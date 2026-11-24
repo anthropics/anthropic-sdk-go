@@ -791,6 +791,18 @@ const (
 	// [shared.LinkedOrganizationSpendLimitReachedErrorDetails] details.
 	ErrorCodeLinkedOrganizationSpendLimitReached ErrorCode = "linked_organization_spend_limit_reached"
 
+	// The API could not confirm that this request came from your organization, so it
+	// refused a change to an API key. If you were updating an API key, the key did not
+	// change. If you were archiving a service account, it is archived, but some of its
+	// API keys are not. If you were removing a user, they are still a member, but they
+	// may be signed out and some of their API keys may be turned off. It is safe to
+	// send the same request again. If the error continues, contact Anthropic support
+	// and give them the `request_id` from this response.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.APIKeyRequesterUnconfirmedErrorDetails] details.
+	ErrorCodeAPIKeyRequesterUnconfirmed ErrorCode = "api_key_requester_unconfirmed"
+
 	// The API key lacks the scope the request needs: `read:claude_tag` for a read,
 	// `write:claude_tag` for a change.
 	//

@@ -274,8 +274,9 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [FileNotDownloadableErrorDetails], [FileExpiredErrorDetails],
 // [CMEKContextUnavailableErrorDetails], [OrgAPIKeyLimitExceededErrorDetails],
 // [WorkspaceAPIKeyLimitExceededErrorDetails],
-// [SandboxEgressRestrictedErrorDetails], [UserProfileNotFoundErrorDetails],
-// [ExternalKeyInWorkspacePolicyErrorDetails], [AlreadyMemberErrorDetails],
+// [APIKeyRequesterUnconfirmedErrorDetails], [SandboxEgressRestrictedErrorDetails],
+// [UserProfileNotFoundErrorDetails], [ExternalKeyInWorkspacePolicyErrorDetails],
+// [AlreadyMemberErrorDetails],
 // [CannotInviteEmailsWithUnverifiedDomainsErrorDetails],
 // [EmailDomainNotAllowedErrorDetails], [InviteAlreadyExistsErrorDetails],
 // [OrgMemberLimitExceededErrorDetails], [RBACGroupGrantsOwnerAccessErrorDetails],
@@ -368,8 +369,9 @@ type ErrorDetailsUnion struct {
 	// "compaction_unavailable", "workspace_human_review_disabled",
 	// "storage_quota_exceeded", "file_not_downloadable", "file_expired",
 	// "cmek_context_unavailable", "org_api_key_limit_exceeded",
-	// "workspace_api_key_limit_exceeded", "sandbox_egress_restricted",
-	// "user_profile_not_found", "external_key_in_workspace_policy", "already_member",
+	// "workspace_api_key_limit_exceeded", "api_key_requester_unconfirmed",
+	// "sandbox_egress_restricted", "user_profile_not_found",
+	// "external_key_in_workspace_policy", "already_member",
 	// "cannot_invite_emails_with_unverified_domains", "email_domain_not_allowed",
 	// "invite_already_exists", "org_member_limit_exceeded",
 	// "rbac_group_grants_owner_access", "rbac_group_owner_access_unconfirmed",
@@ -501,6 +503,7 @@ type anyErrorDetails interface {
 //	case shared.CMEKContextUnavailableErrorDetails:
 //	case shared.OrgAPIKeyLimitExceededErrorDetails:
 //	case shared.WorkspaceAPIKeyLimitExceededErrorDetails:
+//	case shared.APIKeyRequesterUnconfirmedErrorDetails:
 //	case shared.SandboxEgressRestrictedErrorDetails:
 //	case shared.UserProfileNotFoundErrorDetails:
 //	case shared.ExternalKeyInWorkspacePolicyErrorDetails:
@@ -682,6 +685,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsOrgAPIKeyLimitExceeded()
 	case "workspace_api_key_limit_exceeded":
 		return u.AsWorkspaceAPIKeyLimitExceeded()
+	case "api_key_requester_unconfirmed":
+		return u.AsAPIKeyRequesterUnconfirmed()
 	case "sandbox_egress_restricted":
 		return u.AsSandboxEgressRestricted()
 	case "user_profile_not_found":
@@ -1077,6 +1082,11 @@ func (u ErrorDetailsUnion) AsOrgAPIKeyLimitExceeded() (v OrgAPIKeyLimitExceededE
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceAPIKeyLimitExceeded() (v WorkspaceAPIKeyLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsAPIKeyRequesterUnconfirmed() (v APIKeyRequesterUnconfirmedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2619,6 +2629,31 @@ func (r *WorkspaceAPIKeyLimitExceededErrorDetails) UnmarshalJSON(data []byte) er
 }
 
 func (WorkspaceAPIKeyLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// The API could not confirm that this request came from your organization, so it
+// refused a change to an API key. If you were updating an API key, the key did not
+// change. If you were archiving a service account, it is archived, but some of its
+// API keys are not. If you were removing a user, they are still a member, but they
+// may be signed out and some of their API keys may be turned off. It is safe to
+// send the same request again. If the error continues, contact Anthropic support
+// and give them the `request_id` from this response.
+type APIKeyRequesterUnconfirmedErrorDetails struct {
+	ErrorCode constant.APIKeyRequesterUnconfirmedErrorCode `json:"error_code" default:"api_key_requester_unconfirmed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r APIKeyRequesterUnconfirmedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *APIKeyRequesterUnconfirmedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (APIKeyRequesterUnconfirmedErrorDetails) ImplErrorDetailsUnion() {}
 
 // The request depends on a user profile that does not exist in the organization or
 // is no longer active. The request either names this user profile by ID, or names

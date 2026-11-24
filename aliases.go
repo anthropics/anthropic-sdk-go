@@ -649,6 +649,18 @@ const ErrorCodeLinkedOrganizationBillingUnavailable = apierror.ErrorCodeLinkedOr
 // [shared.LinkedOrganizationSpendLimitReachedErrorDetails] details.
 const ErrorCodeLinkedOrganizationSpendLimitReached = apierror.ErrorCodeLinkedOrganizationSpendLimitReached
 
+// The API could not confirm that this request came from your organization, so it
+// refused a change to an API key. If you were updating an API key, the key did not
+// change. If you were archiving a service account, it is archived, but some of its
+// API keys are not. If you were removing a user, they are still a member, but they
+// may be signed out and some of their API keys may be turned off. It is safe to
+// send the same request again. If the error continues, contact Anthropic support
+// and give them the `request_id` from this response.
+//
+// Returned with HTTP status 403 and
+// [shared.APIKeyRequesterUnconfirmedErrorDetails] details.
+const ErrorCodeAPIKeyRequesterUnconfirmed = apierror.ErrorCodeAPIKeyRequesterUnconfirmed
+
 // The API key lacks the scope the request needs: `read:claude_tag` for a read,
 // `write:claude_tag` for a change.
 //
@@ -1337,6 +1349,17 @@ type OrgAPIKeyLimitExceededErrorDetails = shared.OrgAPIKeyLimitExceededErrorDeta
 //
 // This is an alias to an internal type.
 type WorkspaceAPIKeyLimitExceededErrorDetails = shared.WorkspaceAPIKeyLimitExceededErrorDetails
+
+// The API could not confirm that this request came from your organization, so it
+// refused a change to an API key. If you were updating an API key, the key did not
+// change. If you were archiving a service account, it is archived, but some of its
+// API keys are not. If you were removing a user, they are still a member, but they
+// may be signed out and some of their API keys may be turned off. It is safe to
+// send the same request again. If the error continues, contact Anthropic support
+// and give them the `request_id` from this response.
+//
+// This is an alias to an internal type.
+type APIKeyRequesterUnconfirmedErrorDetails = shared.APIKeyRequesterUnconfirmedErrorDetails
 
 // The request depends on a user profile that does not exist in the organization or
 // is no longer active. The request either names this user profile by ID, or names

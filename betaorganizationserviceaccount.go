@@ -215,6 +215,7 @@ func (r *BetaOrganizationServiceAccountService) ListAutoPaging(ctx context.Conte
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) Archive(ctx context.Context, serviceAccountID string, body BetaOrganizationServiceAccountArchiveParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
 	if len(body.Betas) > 0 {

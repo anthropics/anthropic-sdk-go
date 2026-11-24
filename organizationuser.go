@@ -99,6 +99,7 @@ func (r *OrganizationUserService) ListAutoPaging(ctx context.Context, query Orga
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeCannotRemoveLastMember] (HTTP 400)
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeConcurrentMembershipChange] (HTTP 409)
 func (r *OrganizationUserService) Remove(ctx context.Context, userID string, opts ...option.RequestOption) (res *OrganizationUserRemoveResponse, err error) {

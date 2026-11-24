@@ -324,6 +324,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaStorageProfileStillRequiredErrorDetails],
 // [BetaStorageChangedConcurrentlyErrorDetails],
 // [BetaWorkspaceChangedConcurrentlyErrorDetails],
+// [BetaReportPageTooLargeErrorDetails], [BetaTooManyReportGroupsErrorDetails],
 // [BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails],
 // [BetaUnsupportedCharsetErrorDetails], [BetaPluginNameTakenErrorDetails],
 // [BetaSkillNameTakenErrorDetails], [BetaRegistrationPendingErrorDetails],
@@ -400,7 +401,8 @@ type ErrorDetailsUnion struct {
 	// "human_review_on_with_external_storage", "storage_not_attachable",
 	// "transcripts_storage_required", "storage_attach_limit_reached",
 	// "storage_profile_still_required", "storage_changed_concurrently",
-	// "workspace_changed_concurrently", "spend_limits_admin_api_writes_not_enabled",
+	// "workspace_changed_concurrently", "report_page_too_large",
+	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
 	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
 	// "registration_pending", "scan_failed", "scan_pending", "request_body_timeout",
 	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
@@ -570,6 +572,8 @@ type anyErrorDetails interface {
 //	case shared.BetaStorageProfileStillRequiredErrorDetails:
 //	case shared.BetaStorageChangedConcurrentlyErrorDetails:
 //	case shared.BetaWorkspaceChangedConcurrentlyErrorDetails:
+//	case shared.BetaReportPageTooLargeErrorDetails:
+//	case shared.BetaTooManyReportGroupsErrorDetails:
 //	case shared.BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails:
 //	case shared.BetaUnsupportedCharsetErrorDetails:
 //	case shared.BetaPluginNameTakenErrorDetails:
@@ -819,6 +823,10 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageChangedConcurrently()
 	case "workspace_changed_concurrently":
 		return u.AsWorkspaceChangedConcurrently()
+	case "report_page_too_large":
+		return u.AsReportPageTooLarge()
+	case "too_many_report_groups":
+		return u.AsTooManyReportGroups()
 	case "spend_limits_admin_api_writes_not_enabled":
 		return u.AsSpendLimitsAdminAPIWritesNotEnabled()
 	case "unsupported_charset":
@@ -1417,6 +1425,16 @@ func (u ErrorDetailsUnion) AsStorageChangedConcurrently() (v BetaStorageChangedC
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceChangedConcurrently() (v BetaWorkspaceChangedConcurrentlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsReportPageTooLarge() (v BetaReportPageTooLargeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyReportGroups() (v BetaTooManyReportGroupsErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -4131,6 +4149,46 @@ type BetaWorkspaceChangedConcurrentlyField string
 const (
 	BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview BetaWorkspaceChangedConcurrentlyField = "inference_data_privacy.human_review"
 )
+
+// The requested page of the report has more usage than one page can hold. Send a
+// lower `limit` and page through the rest.
+type BetaReportPageTooLargeErrorDetails struct {
+	ErrorCode constant.BetaReportPageTooLargeErrorCode `json:"error_code" default:"report_page_too_large"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaReportPageTooLargeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaReportPageTooLargeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaReportPageTooLargeErrorDetails) ImplErrorDetailsUnion() {}
+
+// A day in the report has usage in more groups than the report can return. The
+// error message names the endpoint to use instead.
+type BetaTooManyReportGroupsErrorDetails struct {
+	ErrorCode constant.BetaTooManyReportGroupsErrorCode `json:"error_code" default:"too_many_report_groups"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyReportGroupsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyReportGroupsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyReportGroupsErrorDetails) ImplErrorDetailsUnion() {}
 
 // The organization cannot retrieve, set or delete spend limits with an Admin API
 // credential.

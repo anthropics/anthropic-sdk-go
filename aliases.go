@@ -417,6 +417,13 @@ const ErrorCodeRBACGroupOwnerAccessUnconfirmed = apierror.ErrorCodeRBACGroupOwne
 // details.
 const ErrorCodeBetaRegionNotSupported = apierror.ErrorCodeBetaRegionNotSupported
 
+// The requested page of the report has more usage than one page can hold. Send a
+// lower `limit` and page through the rest.
+//
+// Returned with HTTP status 400 and [shared.BetaReportPageTooLargeErrorDetails]
+// details.
+const ErrorCodeBetaReportPageTooLarge = apierror.ErrorCodeBetaReportPageTooLarge
+
 // The request body is not valid for its `Content-Encoding`.
 //
 // Returned with HTTP status 400 and
@@ -554,6 +561,13 @@ const ErrorCodeThreadFingerprintMismatch = apierror.ErrorCodeThreadFingerprintMi
 // Returned with HTTP status 400 and [shared.ThreadUnsupportedRequestErrorDetails]
 // details.
 const ErrorCodeThreadUnsupportedRequest = apierror.ErrorCodeThreadUnsupportedRequest
+
+// A day in the report has usage in more groups than the report can return. The
+// error message names the endpoint to use instead.
+//
+// Returned with HTTP status 400 and [shared.BetaTooManyReportGroupsErrorDetails]
+// details.
+const ErrorCodeBetaTooManyReportGroups = apierror.ErrorCodeBetaTooManyReportGroups
 
 // A tool made available in `messages` takes a name that an available tool of
 // another kind, or of another MCP server, already holds.
@@ -1947,6 +1961,18 @@ type BetaWorkspaceChangedConcurrentlyField = shared.BetaWorkspaceChangedConcurre
 
 // Equals "inference_data_privacy.human_review"
 const BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview = shared.BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview
+
+// The requested page of the report has more usage than one page can hold. Send a
+// lower `limit` and page through the rest.
+//
+// This is an alias to an internal type.
+type BetaReportPageTooLargeErrorDetails = shared.BetaReportPageTooLargeErrorDetails
+
+// A day in the report has usage in more groups than the report can return. The
+// error message names the endpoint to use instead.
+//
+// This is an alias to an internal type.
+type BetaTooManyReportGroupsErrorDetails = shared.BetaTooManyReportGroupsErrorDetails
 
 // The organization cannot retrieve, set or delete spend limits with an Admin API
 // credential.

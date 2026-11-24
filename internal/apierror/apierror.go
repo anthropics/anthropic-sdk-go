@@ -559,6 +559,13 @@ const (
 	// details.
 	ErrorCodeBetaRegionNotSupported ErrorCode = "region_not_supported"
 
+	// The requested page of the report has more usage than one page can hold. Send a
+	// lower `limit` and page through the rest.
+	//
+	// Returned with HTTP status 400 and [shared.BetaReportPageTooLargeErrorDetails]
+	// details.
+	ErrorCodeBetaReportPageTooLarge ErrorCode = "report_page_too_large"
+
 	// The request body is not valid for its `Content-Encoding`.
 	//
 	// Returned with HTTP status 400 and
@@ -696,6 +703,13 @@ const (
 	// Returned with HTTP status 400 and [shared.ThreadUnsupportedRequestErrorDetails]
 	// details.
 	ErrorCodeThreadUnsupportedRequest ErrorCode = "thread_unsupported_request"
+
+	// A day in the report has usage in more groups than the report can return. The
+	// error message names the endpoint to use instead.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTooManyReportGroupsErrorDetails]
+	// details.
+	ErrorCodeBetaTooManyReportGroups ErrorCode = "too_many_report_groups"
 
 	// A tool made available in `messages` takes a name that an available tool of
 	// another kind, or of another MCP server, already holds.

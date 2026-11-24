@@ -454,6 +454,7 @@ type Refusal string                                                // Always "re
 type BetaRegionNotSupportedErrorCode string                        // Always "region_not_supported"
 type BetaRegistrationPendingErrorCode string                       // Always "registration_pending"
 type Rename string                                                 // Always "rename"
+type BetaReportPageTooLargeErrorCode string                        // Always "report_page_too_large"
 type RepositoryAuthenticationError string                          // Always "repository_authentication_error"
 type RepositoryCheckoutError string                                // Always "repository_checkout_error"
 type RepositoryCloneError string                                   // Always "repository_clone_error"
@@ -612,6 +613,7 @@ type ThreadUnsupportedRequestErrorCode string                      // Always "th
 type TimeoutError string                                           // Always "timeout_error"
 type TokenCount string                                             // Always "token_count"
 type Tokens string                                                 // Always "tokens"
+type BetaTooManyReportGroupsErrorCode string                       // Always "too_many_report_groups"
 type Tool string                                                   // Always "tool"
 type ToolAddition string                                           // Always "tool_addition"
 type ToolDefinition string                                         // Always "tool_definition"
@@ -1385,6 +1387,9 @@ func (c BetaRegistrationPendingErrorCode) Default() BetaRegistrationPendingError
 	return "registration_pending"
 }
 func (c Rename) Default() Rename { return "rename" }
+func (c BetaReportPageTooLargeErrorCode) Default() BetaReportPageTooLargeErrorCode {
+	return "report_page_too_large"
+}
 func (c RepositoryAuthenticationError) Default() RepositoryAuthenticationError {
 	return "repository_authentication_error"
 }
@@ -1660,9 +1665,12 @@ func (c ThreadNotFoundErrorCode) Default() ThreadNotFoundErrorCode { return "thr
 func (c ThreadUnsupportedRequestErrorCode) Default() ThreadUnsupportedRequestErrorCode {
 	return "thread_unsupported_request"
 }
-func (c TimeoutError) Default() TimeoutError                           { return "timeout_error" }
-func (c TokenCount) Default() TokenCount                               { return "token_count" }
-func (c Tokens) Default() Tokens                                       { return "tokens" }
+func (c TimeoutError) Default() TimeoutError { return "timeout_error" }
+func (c TokenCount) Default() TokenCount     { return "token_count" }
+func (c Tokens) Default() Tokens             { return "tokens" }
+func (c BetaTooManyReportGroupsErrorCode) Default() BetaTooManyReportGroupsErrorCode {
+	return "too_many_report_groups"
+}
 func (c Tool) Default() Tool                                           { return "tool" }
 func (c ToolAddition) Default() ToolAddition                           { return "tool_addition" }
 func (c ToolDefinition) Default() ToolDefinition                       { return "tool_definition" }
@@ -2320,6 +2328,7 @@ func (c Refusal) MarshalJSON() ([]byte, error)                             { ret
 func (c BetaRegionNotSupportedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c BetaRegistrationPendingErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
 func (c Rename) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c BetaReportPageTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c RepositoryAuthenticationError) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c RepositoryCheckoutError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c RepositoryCloneError) MarshalJSON() ([]byte, error)                { return marshalString(c) }
@@ -2508,6 +2517,7 @@ func (c ThreadUnsupportedRequestErrorCode) MarshalJSON() ([]byte, error)  { retu
 func (c TimeoutError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c TokenCount) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Tokens) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c BetaTooManyReportGroupsErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c Tool) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c ToolAddition) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c ToolDefinition) MarshalJSON() ([]byte, error)                     { return marshalString(c) }

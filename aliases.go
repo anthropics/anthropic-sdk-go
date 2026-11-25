@@ -605,6 +605,14 @@ const ErrorCodeBetaUnsupportedCharset = apierror.ErrorCodeBetaUnsupportedCharset
 // details.
 const ErrorCodeBetaUnsupportedRegion = apierror.ErrorCodeBetaUnsupportedRegion
 
+// Deleting a user profile removed it from the Workspace, and a user profile can't
+// be attached to that Workspace again. Create a new Workspace for the user
+// profile.
+//
+// Returned with HTTP status 400 and [shared.UserProfileClearedErrorDetails]
+// details.
+const ErrorCodeUserProfileCleared = apierror.ErrorCodeUserProfileCleared
+
 // The request depends on a user profile that does not exist in the organization or
 // is no longer active. The request either names this user profile by ID, or names
 // a resource, such as an External Key, that is bound to it.
@@ -1495,6 +1503,13 @@ type WorkspaceCreatedIncompleteErrorDetails = shared.WorkspaceCreatedIncompleteE
 //
 // This is an alias to an internal type.
 type StorageProfileMismatchErrorDetails = shared.StorageProfileMismatchErrorDetails
+
+// Deleting a user profile removed it from the Workspace, and a user profile can't
+// be attached to that Workspace again. Create a new Workspace for the user
+// profile.
+//
+// This is an alias to an internal type.
+type UserProfileClearedErrorDetails = shared.UserProfileClearedErrorDetails
 
 // Some of the request's changes may have been saved and others not. Send the same
 // request again to finish it; changes already saved aren't repeated.

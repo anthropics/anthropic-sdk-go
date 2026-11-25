@@ -286,7 +286,8 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [ExternalKeyValidationTimedOutErrorDetails], [KeyProfileMismatchErrorDetails],
 // [WorkspacePolicyViolationErrorDetails], [ExternalKeyChangedErrorDetails],
 // [WorkspaceCreatedIncompleteErrorDetails], [StorageProfileMismatchErrorDetails],
-// [ChangeOutcomeUnknownErrorDetails], [StorageAttachedDuringArchiveErrorDetails],
+// [UserProfileClearedErrorDetails], [ChangeOutcomeUnknownErrorDetails],
+// [StorageAttachedDuringArchiveErrorDetails],
 // [WorkspaceMemberLimitExceededErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
@@ -380,10 +381,10 @@ type ErrorDetailsUnion struct {
 	// "external_key_validation_failed", "external_key_validation_timed_out",
 	// "key_profile_mismatch", "workspace_policy_violation", "external_key_changed",
 	// "workspace_created_incomplete", "storage_profile_mismatch",
-	// "change_outcome_unknown", "storage_attached_during_archive",
-	// "workspace_member_limit_exceeded", "organization_type_not_supported",
-	// "parent_organization_required", "rbac_role_not_found",
-	// "environment_create_disabled", "environment_archived",
+	// "user_profile_cleared", "change_outcome_unknown",
+	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
+	// "organization_type_not_supported", "parent_organization_required",
+	// "rbac_role_not_found", "environment_create_disabled", "environment_archived",
 	// "invalid_config_type_change", "environment_update_disabled",
 	// "heartbeat_precondition_failed", "invalid_metadata", "grant_required",
 	// "organization_not_eligible", "provider_not_allowed", "unsupported_region",
@@ -525,6 +526,7 @@ type anyErrorDetails interface {
 //	case shared.ExternalKeyChangedErrorDetails:
 //	case shared.WorkspaceCreatedIncompleteErrorDetails:
 //	case shared.StorageProfileMismatchErrorDetails:
+//	case shared.UserProfileClearedErrorDetails:
 //	case shared.ChangeOutcomeUnknownErrorDetails:
 //	case shared.StorageAttachedDuringArchiveErrorDetails:
 //	case shared.WorkspaceMemberLimitExceededErrorDetails:
@@ -729,6 +731,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsWorkspaceCreatedIncomplete()
 	case "storage_profile_mismatch":
 		return u.AsStorageProfileMismatch()
+	case "user_profile_cleared":
+		return u.AsUserProfileCleared()
 	case "change_outcome_unknown":
 		return u.AsChangeOutcomeUnknown()
 	case "storage_attached_during_archive":
@@ -1190,6 +1194,11 @@ func (u ErrorDetailsUnion) AsWorkspaceCreatedIncomplete() (v WorkspaceCreatedInc
 }
 
 func (u ErrorDetailsUnion) AsStorageProfileMismatch() (v StorageProfileMismatchErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsUserProfileCleared() (v UserProfileClearedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3056,6 +3065,27 @@ func (r *StorageProfileMismatchErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (StorageProfileMismatchErrorDetails) ImplErrorDetailsUnion() {}
+
+// Deleting a user profile removed it from the Workspace, and a user profile can't
+// be attached to that Workspace again. Create a new Workspace for the user
+// profile.
+type UserProfileClearedErrorDetails struct {
+	ErrorCode constant.UserProfileClearedErrorCode `json:"error_code" default:"user_profile_cleared"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r UserProfileClearedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *UserProfileClearedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (UserProfileClearedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Some of the request's changes may have been saved and others not. Send the same
 // request again to finish it; changes already saved aren't repeated.

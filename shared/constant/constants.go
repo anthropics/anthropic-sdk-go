@@ -653,6 +653,7 @@ type UserDeleted string                                            // Always "us
 type UserProfile string                                            // Always "user_profile"
 type UserProfileActionURL string                                   // Always "user_profile_action_url"
 type UserProfileBillingNotAuthorizedErrorCode string               // Always "user_profile_billing_not_authorized"
+type UserProfileClearedErrorCode string                            // Always "user_profile_cleared"
 type UserProfileDeleted string                                     // Always "user_profile_deleted"
 type UserProfileNotBillableErrorCode string                        // Always "user_profile_not_billable"
 type UserProfileNotFoundErrorCode string                           // Always "user_profile_not_found"
@@ -1726,6 +1727,9 @@ func (c UserProfileActionURL) Default() UserProfileActionURL { return "user_prof
 func (c UserProfileBillingNotAuthorizedErrorCode) Default() UserProfileBillingNotAuthorizedErrorCode {
 	return "user_profile_billing_not_authorized"
 }
+func (c UserProfileClearedErrorCode) Default() UserProfileClearedErrorCode {
+	return "user_profile_cleared"
+}
 func (c UserProfileDeleted) Default() UserProfileDeleted { return "user_profile_deleted" }
 func (c UserProfileNotBillableErrorCode) Default() UserProfileNotBillableErrorCode {
 	return "user_profile_not_billable"
@@ -2561,6 +2565,7 @@ func (c UserProfileActionURL) MarshalJSON() ([]byte, error)            { return 
 func (c UserProfileBillingNotAuthorizedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
+func (c UserProfileClearedErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c UserProfileDeleted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c UserProfileNotBillableErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c UserProfileNotFoundErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }

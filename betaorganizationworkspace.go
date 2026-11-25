@@ -137,6 +137,7 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 //   - [ErrorCodeBetaStorageProfileStillRequired] (HTTP 400)
 //   - [ErrorCodeBetaStorageVerificationFailed] (HTTP 400)
 //   - [ErrorCodeBetaTranscriptsStorageRequired] (HTTP 400)
+//   - [ErrorCodeUserProfileCleared] (HTTP 400)
 //   - [ErrorCodeUserProfileNotFound] (HTTP 400)
 //   - [ErrorCodeWorkspacePolicyViolation] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)

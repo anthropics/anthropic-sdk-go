@@ -89,6 +89,7 @@ func (r *OrganizationWorkspaceService) Get(ctx context.Context, workspaceID stri
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
 //   - [ErrorCodeStorageProfileMismatch] (HTTP 400)
+//   - [ErrorCodeUserProfileCleared] (HTTP 400)
 //   - [ErrorCodeUserProfileNotFound] (HTTP 400)
 //   - [ErrorCodeWorkspacePolicyViolation] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)

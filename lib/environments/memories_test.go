@@ -39,6 +39,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+var silentLogger = slog.New(slog.DiscardHandler)
+
 func shaHex(content string) string {
 	sum := sha256.Sum256([]byte(content))
 	return hex.EncodeToString(sum[:])
@@ -1717,6 +1719,36 @@ func TestDeleteDiscipline_AFileThatReappearsIsNotDeletedAndLeavesPending(t *test
 	clock.now = time.Unix(0, 0).Add(2 * deleteElapsed)
 	runSync(ctx, stores)
 	require.Equal(t, []string{deletedReq("a.md", "v1")}, server.ReceivedSnapshot())
+}
+
+func TestDeleteDiscipline_AFileMovedAwayByAToolStoppedDuringTheListingIsRestored(t *testing.T) {
+	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1", "keep.md": "v1"}, "", nil, nil)
+	ctx := context.Background()
+	server.SetOnList(func() {
+		require.NoError(t, os.Remove(filepath.Join(local, "a.md")))
+		stores.keepMissing()
+	})
+	runSync(ctx, stores)
+	server.SetOnList(nil)
+
+	stores.Finish(ctx)
+
+	require.Empty(t, server.ReceivedSnapshot())
+	require.Equal(t, "v1", readLocal(t, local, "a.md"))
+}
+
+func TestDeleteDiscipline_AFileWrittenBackAfterAToolWasStoppedAndFlushedCanBeDeleted(t *testing.T) {
+	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1", "keep.md": "v1"}, "", nil, nil)
+	ctx := context.Background()
+	require.NoError(t, os.Remove(filepath.Join(local, "a.md")))
+	stores.keepMissing()
+	writeLocal(t, local, "a.md", "v2")
+	stores.FlushWrites(ctx)
+	require.NoError(t, os.Remove(filepath.Join(local, "a.md")))
+
+	stores.Finish(ctx)
+
+	require.Equal(t, []string{updated("a.md", "v2", "v1"), deletedReq("a.md", "v2")}, server.ReceivedSnapshot())
 }
 
 func TestDeleteDiscipline_DisabledModeNeverDeletesButStillSyncs(t *testing.T) {

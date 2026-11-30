@@ -9,20 +9,22 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/sendwindow"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/stainlessheader"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/tools/agenttoolset"
 )
 
 const (
-	heartbeatDefault    = 30 * time.Second
-	heartbeatFloor      = 1 * time.Second
+	sessionReadBackoffCap = 8 * time.Second
+
 	noHeartbeatSentinel = "NO_HEARTBEAT"
 )
 
@@ -33,9 +35,8 @@ type EnvironmentWorkerOptions struct {
 	// takes the work item's environment via [HandleItemOptions]).
 	EnvironmentID string
 
-	// EnvironmentKey is the worker's standing credential: polling always
-	// uses it, and per-session calls fall back to it when a work item's
-	// secret doesn't yield a sessions token. Required by
+	// EnvironmentKey authorizes polling, and the calls for an item whose
+	// secret has no sessions token. Required by
 	// [EnvironmentWorker.Run]; for [EnvironmentWorker.HandleItem] see
 	// [HandleItemOptions].
 	EnvironmentKey string
@@ -58,7 +59,7 @@ type EnvironmentWorkerOptions struct {
 
 	// MaxFileBytes is forwarded to the per-session
 	// [agenttoolset.AgentToolContext], capping the size of files the read and
-	// edit tools load into memory. Zero uses the built-in 256 KiB default; a
+	// edit tools load into memory. Zero uses the built-in defaults; a
 	// positive value sets a custom cap; a negative value disables the cap (use
 	// only when the sandbox can absorb arbitrarily large files).
 	MaxFileBytes int64
@@ -82,9 +83,16 @@ type EnvironmentWorkerOptions struct {
 	// [github.com/anthropics/anthropic-sdk-go/v2.SessionToolRunner].
 	MaxIdle *time.Duration
 
+	// MaxConcurrentCalls is forwarded to the per-session
+	// [github.com/anthropics/anthropic-sdk-go/v2.SessionToolRunner]: how many
+	// tool calls of a session may run at once. Zero uses the default of 1, and a
+	// negative value sets no limit.
+	MaxConcurrentCalls int
+
 	// MemorySyncInterval is how often the session's attached memory stores
 	// are synced back while it runs — checked after each dispatched tool
-	// call, plus one final sync when the session ends cleanly. A session
+	// call, plus one final sync when the session ends cleanly. The worker
+	// also uploads when the session goes idle. A session
 	// that ends on an error or cancel instead gets a push-only
 	// [SessionMemoryStores.FlushWrites], bounded by [MemoryFlushTimeout] like
 	// the final sync, with a warning logged when either bound cuts work off;
@@ -109,12 +117,12 @@ type EnvironmentWorkerOptions struct {
 	MemorySyncDeletions MemoryDeleteMode
 
 	// RequestOptions are applied to every request the worker issues, on top
-	// of the environment-key auth and x-stainless-helper telemetry it adds
-	// itself: the [WorkPoller]'s Poll/Ack/Stop, the lease heartbeat and
-	// force-stop, the per-session skill download, and the SessionToolRunner's
+	// of the auth and x-stainless-helper telemetry it adds
+	// itself: the [WorkPoller]'s Poll/Ack, the lease heartbeat and
+	// force-stop, the skill and memory requests, and the SessionToolRunner's
 	// event stream/list/send. Use it for a proxy/custom header or a base-URL
 	// override that must reach the whole self-hosted runner. These options are
-	// applied first, so the worker's own environment-key auth and helper
+	// applied first, so the worker's own auth and helper
 	// header take precedence and cannot be clobbered by a caller option.
 	RequestOptions []option.RequestOption
 
@@ -126,19 +134,17 @@ type EnvironmentWorkerOptions struct {
 // [WorkPoller] and the per-session
 // [github.com/anthropics/anthropic-sdk-go/v2.SessionToolRunner].
 //
-// For each claimed `session` work item it builds the per-session
-// [agenttoolset.AgentToolContext], downloads the session agent's skills
-// ([agenttoolset.AgentToolContext.SetupSkillsFromSession]), then runs a SessionToolRunner for the
-// session WHILE heartbeating the work-item lease in parallel; on exit it
-// force-stops the work item (unless the lease was lost, in which case the item
-// is left to whoever holds it now) and loops to the next one. The lease
-// heartbeat reports state "stopping"/"stopped" or a lost lease back into the
-// run by cancelling the session runner. The work item of a session that has
+// For each work item it claims the item with a first heartbeat, builds the
+// per-session [agenttoolset.AgentToolContext], downloads the session agent's
+// skills ([agenttoolset.AgentToolContext.SetupSkillsFromSession]), and runs a
+// SessionToolRunner for the session while it keeps the lease. Then it
+// force-stops the item, unless the lease was lost, and polls again. The end of
+// the lease cancels the session runner. The work item of a session that has
 // already terminated is force-stopped without running any tools.
 //
 // [EnvironmentWorker.Run] drives the poll loop. [EnvironmentWorker.HandleItem]
 // exposes the per-item flow for callers that already hold a claimed work item
-// (for example a `worker poll --on-work` hook) and only need the
+// (for example an `ant beta:worker poll --on-work` hook) and only need the
 // run/heartbeat/force-stop machinery.
 //
 // Run emits an OpenTelemetry span, anthropic.environment.work, for each work
@@ -148,20 +154,13 @@ type EnvironmentWorkerOptions struct {
 type EnvironmentWorker struct {
 	client anthropic.Client
 	opts   EnvironmentWorkerOptions
-
-	// memoryClock overrides the SessionMemoryStores time source; tests use
-	// it to drive the sync cadence deterministically. Nil means time.Now.
-	memoryClock func() time.Time
 }
 
 // NewEnvironmentWorker returns an [EnvironmentWorker] bound to client. Call
 // [EnvironmentWorker.Run] to start polling.
 func NewEnvironmentWorker(client anthropic.Client, opts EnvironmentWorkerOptions) *EnvironmentWorker {
 	if opts.Workdir == "" {
-		// Snapshot the cwd at construction so a later os.Chdir cannot move the
-		// per-session workdir out from under the worker. Mirrors the TS/Python
-		// helpers, which capture process.cwd()/os.getcwd() the same way. If the
-		// lookup fails, fall back to "." (resolved at use time).
+		// Read now, so that a later os.Chdir does not move the workdir.
 		if wd, err := os.Getwd(); err == nil {
 			opts.Workdir = wd
 		} else {
@@ -197,44 +196,35 @@ func (w *EnvironmentWorker) Run(ctx context.Context) error {
 		return errors.New("EnvironmentWorker.Run: EnvironmentID and EnvironmentKey are required to poll for work")
 	}
 
-	log := w.opts.Logger
-	if log == nil {
-		log = slog.Default()
-	}
-
 	poller := NewWorkPoller(ctx, w.client, WorkPollerOptions{
 		EnvironmentID:  w.opts.EnvironmentID,
 		EnvironmentKey: w.opts.EnvironmentKey,
 		WorkerID:       w.opts.WorkerID,
 		RequestOptions: w.opts.RequestOptions,
 		AutoStop:       param.NewOpt(false),
-		Logger:         log,
+		Logger:         w.opts.Logger,
 	})
 	defer poller.Close()
 
 	for poller.Next() {
-		work := poller.Current()
-		if work == nil {
-			continue
+		run := w.newWorkItemRun(poller.Current(), w.opts.EnvironmentKey, noHeartbeatSentinel)
+		err := run.handle(poller.workCtx)
+		if err != nil {
+			run.log.Error("work item failed", slog.Any("error", err))
 		}
-		// handleItem logs its own per-item failures; the poll loop keeps going.
-		lost, err := w.handleItem(poller.workCtx, work, w.opts.EnvironmentKey, noHeartbeatSentinel)
-		if lost {
-			// Neither finished with nor failed: the worker no longer holds the item's lease.
+		// An error after the lease was lost is a result of losing it, not a failed item.
+		if run.lease.lost() {
 			err = context.Canceled
 		}
 		poller.finishWork(err)
 	}
-	if err := poller.Err(); err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
-		return err
-	}
-	return nil
+	return poller.Err()
 }
 
 // HandleItemOptions selects the already-claimed work item that
 // [EnvironmentWorker.HandleItem] services. Each empty field falls back to the
 // matching ANTHROPIC_* environment variable — the same variables the
-// `ant worker poll --on-work` hook exports into the child process:
+// `ant beta:worker poll --on-work` hook exports into the child process:
 //
 //	WorkID          ← ANTHROPIC_WORK_ID
 //	EnvironmentID   ← ANTHROPIC_ENVIRONMENT_ID
@@ -265,7 +255,7 @@ type HandleItemOptions struct {
 	EnvironmentKey string
 	// WorkSecret is the work item's per-item secret payload from the poll
 	// response; falls back to ANTHROPIC_WORK_SECRET (the variable the
-	// `ant worker poll --on-work` command sets alongside the others). When
+	// `ant beta:worker poll --on-work` command sets alongside the others). When
 	// present, the sessions token extracted from it is preferred over
 	// EnvironmentKey as the Bearer credential for this item's heartbeat /
 	// force-stop / skill-download / session calls, and EnvironmentKey may be
@@ -275,6 +265,7 @@ type HandleItemOptions struct {
 	// ExpectedLastHeartbeat continues a lease another process already
 	// started: the last_heartbeat value that process's most recent heartbeat
 	// response returned, sent as this item's first expected_last_heartbeat.
+	// Pass it only when that process has stopped sending heartbeats.
 	// Falls back to ANTHROPIC_WORK_LAST_HEARTBEAT; when both are empty the
 	// worker starts the lease itself. A first heartbeat the server rejects
 	// with 412 releases the item without stopping it, like any later one.
@@ -282,18 +273,18 @@ type HandleItemOptions struct {
 }
 
 // HandleItem services a single already-claimed session work item — the per-item
-// flow [EnvironmentWorker.Run] runs for each claimed item: it builds the
-// per-session [agenttoolset.AgentToolContext] (Workdir/MaxFileBytes from the
-// worker's options), downloads the session agent's skills
-// ([agenttoolset.AgentToolContext.SetupSkillsFromSession]), then runs a SessionToolRunner for the
-// session WHILE heartbeating the work-item lease in parallel; on exit — success
-// or error — it force-stops the work item. The one exception is a lost lease:
-// the item then belongs to the queue or another worker and is left alone. Use
-// it from a `worker poll --on-work` hook (or any caller that has already
-// claimed a work item itself).
+// flow [EnvironmentWorker.Run] runs for each item: it claims the item with a
+// first heartbeat, builds the per-session [agenttoolset.AgentToolContext]
+// (Workdir/MaxFileBytes from the worker's options), downloads the session
+// agent's skills ([agenttoolset.AgentToolContext.SetupSkillsFromSession]), and
+// runs a SessionToolRunner for the session while it keeps the lease. On exit —
+// success or error — it force-stops the work item, unless the lease was lost:
+// the item may then be queued again or held by another worker. Use it from an
+// `ant beta:worker poll --on-work` hook (or any caller that has already claimed
+// a work item itself).
 //
 // Each empty field of opts is read from the matching ANTHROPIC_* environment
-// variable (see [HandleItemOptions]); inside a `worker poll --on-work` child
+// variable (see [HandleItemOptions]); inside an `ant beta:worker poll --on-work` child
 // process every value is already exported, so HandleItem(ctx, HandleItemOptions{})
 // just works. After the env-var fallback, WorkID/EnvironmentID/SessionID must
 // all be non-empty or HandleItem returns an error naming the missing one.
@@ -310,8 +301,9 @@ type HandleItemOptions struct {
 // [MinMemorySyncInterval], returns an error before any of this.
 //
 // It returns the SessionToolRunner's terminal error unless that error is a
-// benign session termination or idle timeout, in which case it returns nil.
-// A failed session lookup fails the item (the force-stop still runs), and so
+// benign session termination or idle timeout, in which case it returns nil,
+// as it does when the lease ends or ctx is cancelled. A session lookup that
+// the API refuses fails the item (the force-stop still runs), and so
 // do memory stores that cannot be mounted: the work item carried no sessions
 // token for a session that has stores attached, or a store failed to
 // download (a [SessionMemoryError]). A negative MemorySyncInterval is the
@@ -326,8 +318,6 @@ func (w *EnvironmentWorker) HandleItem(ctx context.Context, opts HandleItemOptio
 	environmentID := cmp.Or(opts.EnvironmentID, os.Getenv("ANTHROPIC_ENVIRONMENT_ID"))
 	sessionID := cmp.Or(opts.SessionID, os.Getenv("ANTHROPIC_SESSION_ID"))
 	environmentKey := cmp.Or(opts.EnvironmentKey, w.opts.EnvironmentKey, os.Getenv("ANTHROPIC_ENVIRONMENT_KEY"))
-	// The per-item secret is optional: the field, then ANTHROPIC_WORK_SECRET,
-	// then empty (use the environment key).
 	workSecret := cmp.Or(opts.WorkSecret, os.Getenv("ANTHROPIC_WORK_SECRET"))
 	expectedLastHeartbeat := cmp.Or(opts.ExpectedLastHeartbeat, os.Getenv("ANTHROPIC_WORK_LAST_HEARTBEAT"), noHeartbeatSentinel)
 
@@ -344,8 +334,6 @@ func (w *EnvironmentWorker) HandleItem(ctx context.Context, opts HandleItemOptio
 		return err
 	}
 
-	// The per-item code only reads work.ID / work.EnvironmentID / work.Secret /
-	// work.Data.Type / work.Data.ID, so a minimally populated item is enough.
 	work := &anthropic.BetaSelfHostedWork{
 		ID:            workID,
 		EnvironmentID: environmentID,
@@ -355,8 +343,7 @@ func (w *EnvironmentWorker) HandleItem(ctx context.Context, opts HandleItemOptio
 			Type: "session",
 		},
 	}
-	_, err := w.handleItem(ctx, work, environmentKey, expectedLastHeartbeat)
-	return err
+	return w.newWorkItemRun(work, environmentKey, expectedLastHeartbeat).handle(ctx)
 }
 
 // checkItemCredential verifies that the item will have a Bearer credential:
@@ -367,7 +354,7 @@ func checkItemCredential(environmentKey, workSecret string) error {
 		return nil
 	}
 	if workSecret == "" {
-		return errors.New("EnvironmentWorker.HandleItem: environment_key is required when there is no work secret — pass it in HandleItemOptions or set ANTHROPIC_ENVIRONMENT_KEY")
+		return errors.New("EnvironmentWorker.HandleItem: environment_key is required when there is no work secret — pass it in HandleItemOptions, construct the worker with it, or set ANTHROPIC_ENVIRONMENT_KEY")
 	}
 	if sessionsTokenFromSecret(workSecret) == "" {
 		return errors.New("EnvironmentWorker.HandleItem: the work secret carries no sessions token and no environment key is set — provide a work secret whose payload carries a sessions token, or provide the environment key")
@@ -375,464 +362,176 @@ func checkItemCredential(environmentKey, workSecret string) error {
 	return nil
 }
 
-// handleItem is the per-item flow shared by [EnvironmentWorker.Run]'s poll loop
-// and [EnvironmentWorker.HandleItem]: build the per-session [agenttoolset.AgentToolContext],
-// download the session agent's skills, run a SessionToolRunner WHILE
-// heartbeating the work-item lease in parallel, and force-stop the work item on
-// exit unless the lease was lost. A non-session work item, or one whose session
-// has already terminated, is only force-stopped.
-//
-// The per-session calls — heartbeat, force-stop, skill download, and the
-// SessionToolRunner's stream/list/send — are authorized by the sessions token
-// extracted from work.Secret (the item's per-item secret payload) when one is
-// present, and by environmentKey otherwise; a payload that yields no token
-// logs a warning and falls back to environmentKey unchanged.
-// expectedLastHeartbeat is the first heartbeat's expected_last_heartbeat:
-// noHeartbeatSentinel to start the lease, or the token a previous heartbeat
-// returned to continue one. lost is whether the worker no longer held the lease
-// when it stopped: the lease was lost, or the API rejected a heartbeat for good.
-func (w *EnvironmentWorker) handleItem(ctx context.Context, work *anthropic.BetaSelfHostedWork, environmentKey, expectedLastHeartbeat string) (lost bool, err error) {
-	log := w.opts.Logger
-	if log == nil {
-		log = slog.Default()
-	}
+type workItemRun struct {
+	worker        *EnvironmentWorker
+	work          *anthropic.BetaSelfHostedWork
+	log           *slog.Logger
+	sessionsToken string
+	reqOpts       []option.RequestOption
+	lease         *lease
+}
 
-	sessionID := work.Data.ID
-	log = log.With(slog.String("work_id", work.ID), slog.String("session_id", sessionID))
-
-	// The per-item credential: the sessions token carried inside the work
-	// item's secret payload when the server issued one, otherwise the
-	// environment key. Never log the payload or the token.
+func (w *EnvironmentWorker) newWorkItemRun(work *anthropic.BetaSelfHostedWork, environmentKey, lastHeartbeat string) *workItemRun {
+	log := cmp.Or(w.opts.Logger, slog.Default()).With(slog.String("work_id", work.ID), slog.String("session_id", work.Data.ID))
 	sessionsToken := sessionsTokenFromSecret(work.Secret)
 	if work.Secret != "" && sessionsToken == "" {
 		log.Warn("work item carried a secret payload but no sessions token could be extracted; falling back to the environment key")
 	}
 	itemCredential := cmp.Or(sessionsToken, environmentKey)
-
-	// The per-item credential authorizes the per-session calls: the lease
-	// heartbeat and the force-stop here, the skill download below, plus the
-	// SessionToolRunner's stream/list/send. The x-stainless-helper header
-	// attributes the heartbeat/force-stop/skill traffic to this helper.
-	// helperReqOpts also clears any X-Api-Key header the parent client sets so
-	// it doesn't ride alongside the bearer credential. Caller-supplied
-	// RequestOptions are applied first so a proxy/custom header reaches every
-	// per-session call while the worker's own X-Api-Key delete, per-item
-	// bearer auth and helper header (appended last) still win.
-	helperOpts, err := helperReqOpts(itemCredential, stainlessheader.EnvironmentsWorker)
-	if err != nil {
-		// Run validates environmentKey and HandleItem validates that a
-		// credential resolves (the key, or a sessions token in the secret),
-		// so an empty credential here means a future code path bypassed that
-		// validation; surface it rather than fire requests with the parent
-		// client's credentials.
-		return false, err
+	reqOpts := helperReqOpts(w.opts.RequestOptions, itemCredential, stainlessheader.EnvironmentsWorker)
+	return &workItemRun{
+		worker:        w,
+		work:          work,
+		log:           log,
+		sessionsToken: sessionsToken,
+		reqOpts:       reqOpts,
+		lease:         newLease(w.client, work, lastHeartbeat, reqOpts, log),
 	}
-	hbStopOpts := make([]option.RequestOption, 0, len(w.opts.RequestOptions)+len(helperOpts))
-	hbStopOpts = append(hbStopOpts, w.opts.RequestOptions...)
-	hbStopOpts = append(hbStopOpts, helperOpts...)
+}
 
-	// The heartbeat records each server-reported lease TTL here; the runner
-	// picks it up from sessCtx as its tool-result send retry window.
-	var leaseTTL sendwindow.Window
-
-	// Per-session context: cancelled when the outer ctx is cancelled (it is a
-	// child), when the session runner finishes, or when the lease heartbeat
-	// says to stop. Constructed BEFORE skill setup so the heartbeat goroutine
-	// below can use it.
-	sessCtx, sessCancel := context.WithCancel(sendwindow.NewContext(ctx, &leaseTTL))
-	defer sessCancel()
-
-	// Start the lease heartbeat BEFORE skill setup. The poller already acked
-	// this work item when it yielded — every second between the ack and the
-	// first heartbeat is a window during which the API sees no
-	// liveness signal and may reclaim the lease. The session lookup and skill
-	// setup below can be slow (a per-skill download/extract can dwarf the
-	// lease TTL on a slow network or a large bundle), so starting the
-	// heartbeat afterwards was a race that let a second worker pick up the
-	// same session.
-	hbDone := make(chan struct{})
-	// Written by the heartbeat goroutine before hbDone closes; read only
-	// after receiving from hbDone.
-	var leaseEnd leaseEndReason
-	go func() {
-		defer close(hbDone)
-		leaseEnd = runHeartbeat(sessCtx, w.client, work, hbStopOpts, expectedLastHeartbeat, log, &leaseTTL)
-		sessCancel()
-	}()
-
-	// Deferred first so it runs last on every exit path: end the heartbeat,
-	// then force-stop the item on a context that outlives ctx (a canceled ctx
-	// must not skip it; a 409 means it already stopped) unless the lease was lost.
-	defer func() {
-		sessCancel()
-		<-hbDone
-		lost = leaseEnd.lost() || leaseEnd == leaseHeartbeatRejected
-		if leaseEnd.lost() {
-			log.Info("lease lost; released without stopping it")
-			return
+func (r *workItemRun) handle(ctx context.Context) error {
+	return r.lease.holdDuring(ctx, func(held context.Context) error {
+		err := r.serveSession(held)
+		if err != nil && held.Err() != nil {
+			r.log.Info("work item interrupted", slog.Any("error", err))
+			return nil
 		}
-
-		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), stopTimeout)
-		defer cancel()
-		if err := stopWork(stopCtx, w.client, work.ID,
-			anthropic.BetaEnvironmentWorkStopParams{
-				EnvironmentID: work.EnvironmentID,
-				BetaSelfHostedWorkStopRequest: anthropic.BetaSelfHostedWorkStopRequestParam{
-					Force: param.NewOpt(true),
-				},
-			},
-			hbStopOpts...,
-		); err != nil && !isStatus(err, 409) {
-			log.Warn("force-stop on exit failed", slog.Any("error", err))
-		}
-	}()
-
-	// The queue also sends "healthcheck" items, which the generated type does not model.
-	if work.Data.Type != "session" {
-		log.Debug("skipping non-session work item", slog.String("type", string(work.Data.Type)))
-		return false, nil
-	}
-
-	env := &agenttoolset.AgentToolContext{
-		Workdir:      w.opts.Workdir,
-		MaxFileBytes: w.opts.MaxFileBytes,
-	}
-	// The session lookup, skill download and memory calls are
-	// environment-scoped, so they need the per-item credential like the
-	// heartbeat/stop and the runner do — without it they fall back to the
-	// client's default credentials and fail.
-	// Use sessCtx so a heartbeat-driven lease loss (the heartbeat goroutine
-	// cancels sessCtx on a permanent failure / stopping state / 412 reclaim)
-	// also aborts the downloads instead of letting them run to completion on
-	// a session we no longer own.
-	//
-	// One session fetch, shared by the skills download and the memory-store
-	// download — two fetches could disagree about the attached resources.
-	session, err := w.client.Beta.Sessions.Get(sessCtx, sessionID, anthropic.BetaSessionGetParams{}, hbStopOpts...)
-	if err != nil {
-		// A session that can't be fetched fails the whole item (the deferred
-		// force-stop still runs), as does a memory store that can't be
-		// materialised below. Per-skill failures stay tolerant: a missing
-		// skill degrades the session, a missing memory folder corrupts it.
-		err = fmt.Errorf("retrieve session %s: %w", sessionID, err)
-		log.Warn("session lookup failed", slog.Any("error", err))
-		return false, err
-	}
-	// A terminated session, which includes an archived one, accepts no tool
-	// result, so there is nothing to run.
-	if session.Status == anthropic.BetaManagedAgentsSessionStatusTerminated {
-		log.Info("skipping the work item of a terminated session")
-		return false, nil
-	}
-	if err := env.SetupSkillsFromSession(sessCtx, w.client, session, hbStopOpts...); err != nil {
-		log.Warn("skill setup failed", slog.Any("error", err))
-	}
-	// Clean up the skills this work item downloaded so one session's skills
-	// don't leak into the next item served by the same worker.
-	defer func() {
-		if err := env.Cleanup(); err != nil {
-			log.Warn("skill cleanup failed", slog.Any("error", err))
-		}
-	}()
-
-	// Memory stores: the memory_stores endpoints accept the per-item
-	// sessions token but reject the environment key, so download and sync
-	// only run when the item carried a usable secret (and the interval isn't
-	// negative). The memory calls ride the same token-scoped request options
-	// as the heartbeat and skill download.
-	var stores *SessionMemoryStores
-	var cleanEnd bool
-	if sessionsToken != "" && w.opts.MemorySyncInterval >= 0 {
-		var err error
-		stores, err = NewSessionMemoryStores(w.client, SessionMemoryStoresOptions{
-			Workdir:        w.opts.Workdir,
-			SyncInterval:   w.opts.MemorySyncInterval,
-			SyncDeletions:  w.opts.MemorySyncDeletions,
-			RequestOptions: hbStopOpts,
-			Logger:         log,
-		})
-		if err != nil {
-			// Unreachable after checkOptions; kept so a bad interval can never
-			// run a session without its memory.
-			return false, err
-		}
-		if w.memoryClock != nil {
-			stores.setClock(w.memoryClock)
-		}
-		// Registered before the download, so a store that landed before a
-		// later one failed still has its directory removed. Runs after the
-		// agenttoolset.CloseAll defer — bash killed, nothing still writing.
-		defer func() { stores.Cleanup(cleanEnd) }()
-		if err := stores.Download(sessCtx, session); err != nil {
-			// A store that cannot be materialised fails the whole item (the
-			// deferred force-stop still runs): a session whose system prompt
-			// names a memory folder that isn't there would run with amnesia
-			// and sync nothing back, which is worse than not running at all.
-			log.Error("memory store download failed", slog.Any("error", err))
-			return false, err
-		}
-		// A store mounted outside the workdir must stay reachable by the file
-		// tools; read-only stores still refuse writes via ReadOnlyRoots.
-		env.AllowedRoots = stores.Roots()
-		env.ReadOnlyRoots = stores.ReadOnlyRoots()
-	} else {
-		// The gate above cannot tell a session that simply has no memory from
-		// one whose memory we cannot mount — only the fetched session can. A
-		// negative interval is a deliberate opt-out and stays quiet; a missing
-		// sessions token on a session that *does* have stores fails the whole
-		// item (the deferred force-stop still runs) — a hosted sandbox refuses
-		// to start in this state, and running here without memories would
-		// silently diverge from it.
-		if w.opts.MemorySyncInterval >= 0 && hasMemoryStore(session) {
-			err := fmt.Errorf("session %s: %w", sessionID, ErrSessionMemoryNoToken)
-			log.Error("memory stores cannot be mounted", slog.Any("error", err))
-			return false, err
-		}
-		log.Debug("memory stores disabled for this item")
-	}
-
-	var (
-		tools      []anthropic.BetaTool
-		closeTools bool
-	)
-	switch {
-	case w.opts.ToolsFunc != nil:
-		tools = w.opts.ToolsFunc(env)
-		closeTools = true
-	case w.opts.Tools != nil:
-		tools = w.opts.Tools
-	default:
-		tools = agenttoolset.BetaAgentToolset20260401(env)
-		closeTools = true
-	}
-	if closeTools {
-		defer agenttoolset.CloseAll(tools)
-	}
-
-	// Authorize the runner's stream/list/send calls with the per-item
-	// credential (via bearerReqOpts — the runner stamps its own x-stainless-helper
-	// header "session-tool-runner" internally *after* these options, so we
-	// just need the auth bits here; any helper tag we passed in would be
-	// overwritten). bearerReqOpts also clears any X-Api-Key header the parent
-	// client sets so it doesn't ride alongside the bearer credential.
-	// Caller-supplied RequestOptions go first so a proxy/custom header
-	// reaches stream/list/send too; the X-Api-Key delete + per-item bearer
-	// auth (appended last) still win.
-	runnerBearerOpts, err := bearerReqOpts(itemCredential)
-	if err != nil {
-		// Same validation invariant as the hbStopOpts construction above —
-		// surface rather than send with the parent client's credentials.
-		return false, err
-	}
-	runnerReqOpts := make([]option.RequestOption, 0, len(w.opts.RequestOptions)+len(runnerBearerOpts))
-	runnerReqOpts = append(runnerReqOpts, w.opts.RequestOptions...)
-	runnerReqOpts = append(runnerReqOpts, runnerBearerOpts...)
-	runner := w.client.Beta.Sessions.Events.NewToolRunner(sessCtx, sessionID, anthropic.SessionToolRunnerOptions{
-		Tools:          tools,
-		MaxIdle:        w.opts.MaxIdle,
-		Logger:         log,
-		RequestOptions: runnerReqOpts,
+		return err
 	})
-	for runner.Next() {
-		call := runner.Current()
-		log.Info("dispatched tool",
-			slog.String("tool", call.Name),
-			slog.Bool("is_error", call.IsError),
-			slog.Bool("posted", call.Posted))
-		if stores != nil {
-			stores.SyncIfDue(sessCtx)
-		}
-	}
-	var runErr error
-	if err := runner.Err(); err != nil &&
-		!errors.Is(err, anthropic.ErrSessionTerminated) &&
-		!errors.Is(err, anthropic.ErrIdleTimeout) {
-		log.Warn("session tool runner exited with error", slog.Any("error", err))
-		runErr = err
-	}
-	cleanEnd = runErr == nil && sessCtx.Err() == nil
-	// Close is documented to always return nil (it satisfies io.Closer so
-	// callers can defer it uniformly), but don't bank on that: a future
-	// non-nil error is surfaced rather than dropped.
-	if err := runner.Close(); err != nil {
-		log.Warn("session tool runner close failed", slog.Any("error", err))
-		if runErr == nil {
-			runErr = err
-		}
-	}
-
-	return false, runErr
 }
 
-// leaseEndReason is why heartbeating of a work item ended. The zero value,
-// leaseHeld, means it has not.
-type leaseEndReason int
-
-const (
-	leaseHeld leaseEndReason = iota
-	// ctx ended first: the run finished or was cancelled with the lease held.
-	leaseRunnerDone
-	// State stopping/stopped, or lease_extended false.
-	leaseHeartbeatStop
-	// A heartbeat met 412: the item was re-queued or another worker holds it.
-	leaseLost
-	// A heartbeat met another 4xx that retrying will not fix.
-	leaseHeartbeatRejected
-	// No heartbeat succeeded for a full lease TTL.
-	leaseAssumedLost
-)
-
-// lost reports whether the item now belongs to the queue or another worker,
-// so this one must not stop it.
-func (r leaseEndReason) lost() bool {
-	return r == leaseLost || r == leaseAssumedLost
-}
-
-// runHeartbeat keeps the work-item lease alive while a session is being served
-// and returns why heartbeating ended: ctx ended first (the run finished or was
-// cancelled), the API reported the work stopping/stopped or no longer
-// extended the lease, a heartbeat was rejected (a 412 means the lease already
-// belongs to someone else), or transient failures ran long enough that the
-// lease must be assumed lost. The caller cancels the session once it returns,
-// so two runners don't end up serving the same work.
-//
-// Each Heartbeat request is sent with a per-request timeout derived from the
-// last server-reported TTL (or heartbeatDefault for the first beat); a hung
-// request can't outlive the lease window. A run of transient failures is
-// bounded by a staleness ceiling: if more than the last known TTL has elapsed
-// since the most recent successful beat, the lease is presumed expired
-// server-side and the session is cancelled rather than executing tools
-// against a session another worker may also have claimed. leaseTTL is updated
-// with the server-reported TTL after every successful beat.
-//
-// The first beat sends expectedLastHeartbeat — noHeartbeatSentinel when this
-// worker starts the lease, or the last_heartbeat a previous heartbeat returned
-// when it continues one another process started; every later beat echoes the
-// previous response's last_heartbeat.
-func runHeartbeat(ctx context.Context, client anthropic.Client, work *anthropic.BetaSelfHostedWork, reqOpts []option.RequestOption, expectedLastHeartbeat string, log *slog.Logger, leaseTTL *sendwindow.Window) leaseEndReason {
-	interval := heartbeatDefault
-	// ttl tracks the last server-reported TTL. It bounds the staleness
-	// ceiling: a run of transient errors lasting longer than this means the
-	// server has almost certainly let the lease expire, so we must stop
-	// heartbeating and cancel the session before posting more tool results
-	// against a reclaimed lease. Initialized to heartbeatDefault so a
-	// permanently-failing first beat is bounded too.
-	ttl := heartbeatDefault
-	last := expectedLastHeartbeat
-	// lastSuccess seeds the staleness clock from goroutine start so the
-	// first-beat-never-succeeds case is bounded by ttl rather than retrying
-	// forever.
-	lastSuccess := time.Now()
-
-	// beat sends one heartbeat and returns leaseHeld to keep beating, or why
-	// the lease ended.
-	beat := func() leaseEndReason {
-		// Per-request timeout: cap at the current wait-between-beats interval
-		// (which tracks ttl/2). A single Heartbeat call must never outlive
-		// the lease window — without this, the call inherits the SDK default
-		// (~10 minutes) and one hung request can let the lease expire while
-		// we sit on the connection. The full slice expression caps capacity
-		// so append cannot mutate the caller's reqOpts backing array.
-		beatOpts := append(reqOpts[:len(reqOpts):len(reqOpts)], option.WithRequestTimeout(interval))
-		resp, err := client.Beta.Environments.Work.Heartbeat(
-			ctx,
-			work.ID,
-			anthropic.BetaEnvironmentWorkHeartbeatParams{
-				EnvironmentID:         work.EnvironmentID,
-				ExpectedLastHeartbeat: param.NewOpt(last),
-			},
-			beatOpts...,
-		)
-		if err != nil {
-			// A 412 means the server re-queued the item or another worker holds
-			// the lease, so this worker must neither keep serving it nor stop
-			// it; checked before ctx so a 412 racing the run's finish counts.
-			if isStatus(err, 412) {
-				server := serverLeaseState(err)
-				log.Error("lease lost: heartbeat precondition failed",
-					slog.Any("server_state", server["state"]),
-					slog.Any("server_ttl_seconds", server["ttl_seconds"]),
-					slog.Any("server_last_heartbeat", server["last_heartbeat"]))
-				return leaseLost
-			}
-			if ctx.Err() != nil {
-				return leaseRunnerDone
-			}
-			if isFatal4xx(err) {
-				log.Error("permanent heartbeat failure", slog.Any("error", err))
-				return leaseHeartbeatRejected
-			}
-			// Bound the transient-retry window. The API lets the
-			// lease lapse silently after ttl elapsed without a successful
-			// heartbeat — without this check we'd keep executing tools
-			// against a reclaimed session.
-			if stale := time.Since(lastSuccess); stale > ttl {
-				log.Error("heartbeat staleness ceiling exceeded; lease presumed expired",
-					slog.Duration("since_last_success", stale),
-					slog.Duration("ttl", ttl),
-					slog.Any("error", err))
-				return leaseAssumedLost
-			}
-			log.Warn("transient heartbeat failure", slog.Any("error", err))
-			return leaseHeld
-		}
-		last = resp.LastHeartbeat
-		lastSuccess = time.Now()
-		if resp.TTLSeconds > 0 {
-			ttl = max(time.Duration(resp.TTLSeconds)*time.Second, heartbeatFloor)
-			interval = clampDur(ttl/2, heartbeatFloor, heartbeatDefault)
-			leaseTTL.Set(ttl)
-		}
-		switch resp.State {
-		case anthropic.BetaSelfHostedWorkHeartbeatResponseStateStopping,
-			anthropic.BetaSelfHostedWorkHeartbeatResponseStateStopped:
-			log.Info("heartbeat reports shutdown", slog.String("state", string(resp.State)))
-			return leaseHeartbeatStop
-		}
-		if !resp.LeaseExtended {
-			log.Warn("lease not extended; shutting down")
-			return leaseHeartbeatStop
-		}
-		return leaseHeld
-	}
-
-	if end := beat(); end != leaseHeld {
-		return end
-	}
-	for {
-		t := time.NewTimer(interval)
-		select {
-		case <-ctx.Done():
-			t.Stop()
-			return leaseRunnerDone
-		case <-t.C:
-		}
-		if end := beat(); end != leaseHeld {
-			return end
-		}
-	}
-}
-
-func clampDur(v, lo, hi time.Duration) time.Duration {
-	return max(lo, min(hi, v))
-}
-
-// serverLeaseState is the server's view of the lease carried in a rejected
-// heartbeat's response body, or nil when the body carries none.
-func serverLeaseState(err error) map[string]any {
-	var apiErr *anthropic.Error
-	if !errors.As(err, &apiErr) {
+func (r *workItemRun) serveSession(held context.Context) error {
+	// The queue can have items of types that the generated type does not model.
+	if r.work.Data.Type != "session" {
+		r.log.Info("skipping a work item that is not for a session", slog.String("type", string(r.work.Data.Type)))
 		return nil
 	}
-	var body struct {
-		Error struct {
-			Details struct {
-				CurrentState map[string]any `json:"current_state"`
-			} `json:"details"`
-		} `json:"error"`
+	session, err := r.readSession(held)
+	if err != nil {
+		return fmt.Errorf("retrieve session %s: %w", r.work.Data.ID, err)
 	}
-	_ = json.Unmarshal([]byte(apiErr.RawJSON()), &body)
-	return body.Error.Details.CurrentState
+	if session.Status == anthropic.BetaManagedAgentsSessionStatusTerminated {
+		r.log.Info("skipping the work item of a terminated session")
+		return nil
+	}
+
+	memory, err := NewSessionMemoryStores(r.worker.client, SessionMemoryStoresOptions{
+		Workdir:        r.worker.opts.Workdir,
+		SyncInterval:   r.worker.opts.MemorySyncInterval,
+		SyncDeletions:  r.worker.opts.MemorySyncDeletions,
+		RequestOptions: r.reqOpts,
+		Logger:         r.log,
+	})
+	if err != nil {
+		return err
+	}
+	// Only after a clean end, because the final sync sends deletions without waiting to confirm them.
+	cleanEnd := false
+	defer func() { memory.cleanup(held, cleanEnd) }()
+	if err := r.downloadMemory(held, memory, session); err != nil {
+		return err
+	}
+	err = r.runTools(held, session, memory)
+	cleanEnd = err == nil && held.Err() == nil
+	return err
+}
+
+func (r *workItemRun) readSession(held context.Context) (*anthropic.BetaManagedAgentsSession, error) {
+	// A failed read would stop the item, so retry while the lease lasts.
+	opts := append(slices.Clip(r.reqOpts), option.WithRequestTimeout(workRequestTimeout))
+	for attempt := 0; ; attempt++ {
+		session, err := r.worker.client.Beta.Sessions.Get(held, r.work.Data.ID, anthropic.BetaSessionGetParams{}, opts...)
+		if err == nil || isFatal4xx(err) {
+			return session, err
+		}
+		delay := backoff(attempt, sessionReadBackoffCap)
+		if !sleep(held, jitter(delay/2, delay)) {
+			return nil, err
+		}
+	}
+}
+
+func (r *workItemRun) downloadMemory(held context.Context, memory *SessionMemoryStores, session *anthropic.BetaManagedAgentsSession) error {
+	if r.worker.opts.MemorySyncInterval < 0 {
+		return nil
+	}
+	if r.sessionsToken == "" && hasMemoryStore(session) {
+		return fmt.Errorf("session %s: %w", r.work.Data.ID, ErrSessionMemoryNoToken)
+	}
+	return memory.Download(held, session)
+}
+
+func (r *workItemRun) runTools(held context.Context, session *anthropic.BetaManagedAgentsSession, memory *SessionMemoryStores) error {
+	env := &agenttoolset.AgentToolContext{
+		Workdir:       r.worker.opts.Workdir,
+		MaxFileBytes:  r.worker.opts.MaxFileBytes,
+		AllowedRoots:  memory.Roots(),
+		ReadOnlyRoots: memory.ReadOnlyRoots(),
+	}
+	defer func() {
+		if err := env.Cleanup(); err != nil {
+			r.log.Warn("skill cleanup failed", slog.Any("error", err))
+		}
+	}()
+	if err := env.SetupSkillsFromSession(held, r.worker.client, session, r.reqOpts...); err != nil || held.Err() != nil {
+		return err
+	}
+
+	tools, closeTools := r.toolsFor(env)
+	defer closeTools()
+
+	dispatched, idle := make(chan struct{}, 1), make(chan struct{}, 1)
+	serving, stopSyncing := context.WithCancel(held)
+	var syncing sync.WaitGroup
+	syncing.Go(func() { syncMemory(serving, memory, dispatched, idle) })
+	defer syncing.Wait()
+	defer stopSyncing()
+
+	ctx := worklease.NewContext(held, worklease.Lease{TTL: r.lease.ttl, UntilLost: r.lease.untilLost, Idle: idle, ToolStopped: memory.keepMissing})
+	runner := r.worker.client.Beta.Sessions.Events.NewToolRunner(ctx, r.work.Data.ID, anthropic.SessionToolRunnerOptions{
+		Tools:              tools,
+		MaxIdle:            r.worker.opts.MaxIdle,
+		MaxConcurrentCalls: r.worker.opts.MaxConcurrentCalls,
+		Logger:             r.log,
+		RequestOptions:     r.reqOpts,
+	})
+	defer runner.Close()
+	for runner.Next() {
+		select {
+		case dispatched <- struct{}{}:
+		default:
+		}
+	}
+	if err := runner.Err(); !errors.Is(err, anthropic.ErrSessionTerminated) && !errors.Is(err, anthropic.ErrIdleTimeout) {
+		return err
+	}
+	return nil
+}
+
+func syncMemory(ctx context.Context, memory *SessionMemoryStores, dispatched, idle <-chan struct{}) {
+	for ctx.Err() == nil {
+		select {
+		case <-ctx.Done():
+		case <-dispatched:
+			memory.SyncIfDue(ctx)
+		case <-idle:
+			bounded, cancel := context.WithTimeout(ctx, MemoryFlushTimeout)
+			memory.FlushWrites(bounded)
+			cancel()
+		}
+	}
+}
+
+func (r *workItemRun) toolsFor(env *agenttoolset.AgentToolContext) (tools []anthropic.BetaTool, closeTools func()) {
+	switch {
+	case r.worker.opts.ToolsFunc != nil:
+		tools = r.worker.opts.ToolsFunc(env)
+	case r.worker.opts.Tools != nil:
+		return r.worker.opts.Tools, func() {}
+	default:
+		tools = agenttoolset.BetaAgentToolset20260401(env)
+	}
+	return tools, func() { agenttoolset.CloseAll(tools) }
 }
 
 // hasMemoryStore reports whether the session has at least one memory store

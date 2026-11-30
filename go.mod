@@ -10,7 +10,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.27.27
 	github.com/aws/aws-sdk-go-v2/credentials v1.17.27
 	github.com/aws/smithy-go v1.22.5
-	github.com/creack/pty v1.1.24
 	github.com/dnaeon/go-vcr v1.2.0
 	github.com/invopop/jsonschema v0.14.0
 	github.com/modelcontextprotocol/go-sdk v1.3.1
@@ -26,6 +25,7 @@ require (
 	golang.org/x/sync v0.16.0
 	golang.org/x/text v0.27.0
 	google.golang.org/api v0.189.0
+	pgregory.net/rapid v1.3.0
 )
 
 require (

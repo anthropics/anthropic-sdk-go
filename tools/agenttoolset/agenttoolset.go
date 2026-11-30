@@ -5,8 +5,8 @@
 // [AgentToolContext.SetupSkills] for a caller holding only a session id).
 //
 // This mirrors the SDK's other first-class tool modules: it is the explicit
-// entry point for these implementations. Importing it pulls in os/exec, a PTY
-// dependency, etc., so it is kept separate from the rest of the SDK — depending
+// entry point for these implementations. Importing it pulls in os/exec,
+// archive handling, etc., so it is kept separate from the rest of the SDK — depending
 // on it is opt-in.
 //
 // The result of [BetaAgentToolset20260401] is a plain []anthropic.BetaTool; hand it to
@@ -28,13 +28,15 @@
 //     containment check and returns that canonical path for the operation, so
 //     a symlink inside a permitted root that points outside it neither passes
 //     the check nor gets followed afterwards. This is a real boundary, not a
-//     lexical hint (modulo the residual TOCTOU noted on resolvePath).
+//     lexical hint (modulo the residual TOCTOU noted on resolvePath). read and
+//     grep also reach the files in which bash saves long output.
 //   - [BetaBashTool] runs an unrestricted /bin/bash and cannot be confined. Run
 //     it — and, for defense in depth, the whole toolset — inside a sandbox the
 //     host controls (e.g. a self-hosted environment runner).
 package agenttoolset
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -77,7 +79,8 @@ type AgentToolContext struct {
 	// into memory: it applies to a whole-file read and to edit, which both read
 	// the whole file. A read with view_range on a larger file streams it and
 	// applies the cap to the selected lines instead. Zero (the default) uses the
-	// built-in 256 KiB cap; a positive value sets a custom cap; a negative
+	// built-in caps of 110,000 bytes for read and 256 KiB for edit; a positive
+	// value sets a custom cap for both; a negative
 	// value disables the size cap entirely. Disabling it reintroduces the OOM
 	// risk on a model-controlled path, so set it negative only when the sandbox
 	// can absorb arbitrarily large files. The non-regular-file (FIFO/device)
@@ -285,14 +288,27 @@ func resolvePath(env *AgentToolContext, p string) (string, error) {
 	return "", fmt.Errorf("path %q is outside the session's working directory", p)
 }
 
+// resolveReadablePath also allows the output that this context's bash tool saved.
+func resolveReadablePath(env *AgentToolContext, p string) (string, error) {
+	abs := p
+	if !filepath.IsAbs(p) {
+		abs = filepath.Join(canonicalRoot(env.Workdir), p)
+	}
+	if real, _ := canonicalize(abs); savedOutputDir(env, real) != "" {
+		return real, nil
+	}
+	return resolvePath(env, p)
+}
+
 // resolveWritablePath is resolvePath for the write and edit tools: the
-// resolved target must also lie outside every env.ReadOnlyRoots entry.
+// resolved target must also lie outside every env.ReadOnlyRoots entry and the
+// output that this context's bash tool saved.
 func resolveWritablePath(env *AgentToolContext, p string) (string, error) {
 	real, err := resolvePath(env, p)
 	if err != nil {
 		return "", err
 	}
-	if ro := readOnlyRootFor(env, real); ro != "" {
+	if ro := cmp.Or(readOnlyRootFor(env, real), savedOutputDir(env, real)); ro != "" {
 		return "", fmt.Errorf("%s is inside read-only directory %s", p, ro)
 	}
 	return real, nil

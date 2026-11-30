@@ -21,6 +21,31 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// stubBetaTool is a BetaTool with controllable Execute behavior, used to
+// exercise both happy and failure paths in the runner.
+type stubBetaTool struct {
+	name string
+	run  func(ctx context.Context, input json.RawMessage) (string, bool)
+	runs atomic.Int32
+}
+
+func (s *stubBetaTool) Name() string        { return s.name }
+func (s *stubBetaTool) Description() string { return s.name }
+func (s *stubBetaTool) InputSchema() BetaToolInputSchemaParam {
+	return BetaToolInputSchemaParam{Properties: map[string]any{}}
+}
+func (s *stubBetaTool) Execute(ctx context.Context, input json.RawMessage) ([]BetaToolResultBlockParamContentUnion, error) {
+	s.runs.Add(1)
+	content, isErr := "ok from "+s.name, false
+	if s.run != nil {
+		content, isErr = s.run(ctx, input)
+	}
+	if isErr {
+		return nil, fmt.Errorf("%s", content)
+	}
+	return []BetaToolResultBlockParamContentUnion{{OfText: &BetaTextBlockParam{Text: content}}}, nil
+}
+
 // messagesServer scripts POST /v1/messages: the first call returns a tool_use
 // for "weather", the second a final text answer.
 func messagesServer(t *testing.T) *httptest.Server {

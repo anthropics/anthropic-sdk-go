@@ -2,12 +2,13 @@
 
 package agenttoolset
 
-import "os"
+import (
+	"os"
+	"syscall"
+)
 
-// killProcessGroup falls back to a single-process kill on Windows.
-func killProcessGroup(p *os.Process) error {
-	if p == nil {
-		return nil
-	}
-	return p.Kill()
-}
+func newSessionAttr() *syscall.SysProcAttr { return nil }
+
+func killGroup(int) {}
+
+func duplicate(*os.File) *os.File { return nil }

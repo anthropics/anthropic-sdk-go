@@ -84,7 +84,8 @@ func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes
 //
 // Vertex AI does not serve the User Profiles API, so a request to it returns an
 // error instead of being sent. A user profile ID on a Messages request is sent
-// as usual.
+// as usual. Vertex AI does not serve the Admin API either, so a request to it
+// also returns an error instead of being sent.
 //
 // The returned option is an [sdkoption.Join] of
 // [sdkoption.WithoutEnvironmentDefaults] and the Vertex configuration, so a
@@ -157,6 +158,9 @@ func vertexMiddleware(region, projectID string) sdkoption.Middleware {
 	return func(r *http.Request, next sdkoption.MiddlewareNext) (*http.Response, error) {
 		if strings.Contains(r.URL.Path, "/v1/user_profiles") {
 			return nil, errors.New("vertex: Vertex AI does not serve the User Profiles API; manage user profiles with a first-party client")
+		}
+		if strings.Contains(r.URL.Path, "/v1/organizations/") {
+			return nil, errors.New("vertex: Vertex AI does not serve the Admin API; manage your organization with a first-party client")
 		}
 
 		// Vertex takes the API version from the body.

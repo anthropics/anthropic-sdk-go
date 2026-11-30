@@ -68,6 +68,7 @@ type Any string                                                    // Always "an
 type APIActor string                                               // Always "api_actor"
 type APIError string                                               // Always "api_error"
 type APIKey string                                                 // Always "api_key"
+type APIKeyRequesterUnconfirmedErrorCode string                    // Always "api_key_requester_unconfirmed"
 type BetaAPIKeyScopeMissingErrorCode string                        // Always "api_key_scope_missing"
 type ApplicationPDF string                                         // Always "application/pdf"
 type BetaApprovalRequiredErrorCode string                          // Always "approval_required"
@@ -453,6 +454,7 @@ type Refusal string                                                // Always "re
 type BetaRegionNotSupportedErrorCode string                        // Always "region_not_supported"
 type BetaRegistrationPendingErrorCode string                       // Always "registration_pending"
 type Rename string                                                 // Always "rename"
+type BetaReportPageTooLargeErrorCode string                        // Always "report_page_too_large"
 type RepositoryAuthenticationError string                          // Always "repository_authentication_error"
 type RepositoryCheckoutError string                                // Always "repository_checkout_error"
 type RepositoryCloneError string                                   // Always "repository_clone_error"
@@ -611,6 +613,7 @@ type ThreadUnsupportedRequestErrorCode string                      // Always "th
 type TimeoutError string                                           // Always "timeout_error"
 type TokenCount string                                             // Always "token_count"
 type Tokens string                                                 // Always "tokens"
+type BetaTooManyReportGroupsErrorCode string                       // Always "too_many_report_groups"
 type Tool string                                                   // Always "tool"
 type ToolAddition string                                           // Always "tool_addition"
 type ToolDefinition string                                         // Always "tool_definition"
@@ -650,6 +653,7 @@ type UserDeleted string                                            // Always "us
 type UserProfile string                                            // Always "user_profile"
 type UserProfileActionURL string                                   // Always "user_profile_action_url"
 type UserProfileBillingNotAuthorizedErrorCode string               // Always "user_profile_billing_not_authorized"
+type UserProfileClearedErrorCode string                            // Always "user_profile_cleared"
 type UserProfileDeleted string                                     // Always "user_profile_deleted"
 type UserProfileNotBillableErrorCode string                        // Always "user_profile_not_billable"
 type UserProfileNotFoundErrorCode string                           // Always "user_profile_not_found"
@@ -764,6 +768,9 @@ func (c Any) Default() Any                                       { return "any" 
 func (c APIActor) Default() APIActor                             { return "api_actor" }
 func (c APIError) Default() APIError                             { return "api_error" }
 func (c APIKey) Default() APIKey                                 { return "api_key" }
+func (c APIKeyRequesterUnconfirmedErrorCode) Default() APIKeyRequesterUnconfirmedErrorCode {
+	return "api_key_requester_unconfirmed"
+}
 func (c BetaAPIKeyScopeMissingErrorCode) Default() BetaAPIKeyScopeMissingErrorCode {
 	return "api_key_scope_missing"
 }
@@ -1381,6 +1388,9 @@ func (c BetaRegistrationPendingErrorCode) Default() BetaRegistrationPendingError
 	return "registration_pending"
 }
 func (c Rename) Default() Rename { return "rename" }
+func (c BetaReportPageTooLargeErrorCode) Default() BetaReportPageTooLargeErrorCode {
+	return "report_page_too_large"
+}
 func (c RepositoryAuthenticationError) Default() RepositoryAuthenticationError {
 	return "repository_authentication_error"
 }
@@ -1656,9 +1666,12 @@ func (c ThreadNotFoundErrorCode) Default() ThreadNotFoundErrorCode { return "thr
 func (c ThreadUnsupportedRequestErrorCode) Default() ThreadUnsupportedRequestErrorCode {
 	return "thread_unsupported_request"
 }
-func (c TimeoutError) Default() TimeoutError                           { return "timeout_error" }
-func (c TokenCount) Default() TokenCount                               { return "token_count" }
-func (c Tokens) Default() Tokens                                       { return "tokens" }
+func (c TimeoutError) Default() TimeoutError { return "timeout_error" }
+func (c TokenCount) Default() TokenCount     { return "token_count" }
+func (c Tokens) Default() Tokens             { return "tokens" }
+func (c BetaTooManyReportGroupsErrorCode) Default() BetaTooManyReportGroupsErrorCode {
+	return "too_many_report_groups"
+}
 func (c Tool) Default() Tool                                           { return "tool" }
 func (c ToolAddition) Default() ToolAddition                           { return "tool_addition" }
 func (c ToolDefinition) Default() ToolDefinition                       { return "tool_definition" }
@@ -1713,6 +1726,9 @@ func (c UserProfile) Default() UserProfile                   { return "user_prof
 func (c UserProfileActionURL) Default() UserProfileActionURL { return "user_profile_action_url" }
 func (c UserProfileBillingNotAuthorizedErrorCode) Default() UserProfileBillingNotAuthorizedErrorCode {
 	return "user_profile_billing_not_authorized"
+}
+func (c UserProfileClearedErrorCode) Default() UserProfileClearedErrorCode {
+	return "user_profile_cleared"
 }
 func (c UserProfileDeleted) Default() UserProfileDeleted { return "user_profile_deleted" }
 func (c UserProfileNotBillableErrorCode) Default() UserProfileNotBillableErrorCode {
@@ -1827,53 +1843,54 @@ func (c Write) Default() Write                           { return "write" }
 func (c Xhigh) Default() Xhigh                           { return "xhigh" }
 func (c Zoom) Default() Zoom                             { return "zoom" }
 
-func (c Active) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Adaptive) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c Advisor) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c Advisor20260301) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c AdvisorMessage) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c AdvisorRedactedResult) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c AdvisorResult) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c AdvisorToolResult) MarshalJSON() ([]byte, error)               { return marshalString(c) }
-func (c AdvisorToolResultError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c Agent) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c AgentArchivedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c AgentToolset20260401) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c AgentWithOverrides) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c AgentArchived) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c AgentCreated) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c AgentCustomToolUse) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c AgentDeleted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c AgentMCPToolResult) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c AgentMCPToolUse) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c AgentMessage) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c AgentThinking) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c AgentThreadContextCompacted) MarshalJSON() ([]byte, error)     { return marshalString(c) }
-func (c AgentThreadMessageReceived) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c AgentThreadMessageSent) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c AgentToolResult) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c AgentToolUse) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c AgentUpdated) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c All) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c AllConnectors) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c Allow) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c AlreadyMemberErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c AlwaysAllow) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c AlwaysAsk) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c AlwaysAwake) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Anthropic) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Any) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c APIActor) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c APIError) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c APIKey) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c BetaAPIKeyScopeMissingErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c ApplicationPDF) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c BetaApprovalRequiredErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
-func (c Approximate) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Ask) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c Assistant) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Attached) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c AuthenticationError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c Active) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Adaptive) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Advisor) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c Advisor20260301) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c AdvisorMessage) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c AdvisorRedactedResult) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c AdvisorResult) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c AdvisorToolResult) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c AdvisorToolResultError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c Agent) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c AgentArchivedError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c AgentToolset20260401) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c AgentWithOverrides) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c AgentArchived) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c AgentCreated) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c AgentCustomToolUse) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c AgentDeleted) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c AgentMCPToolResult) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c AgentMCPToolUse) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c AgentMessage) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c AgentThinking) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c AgentThreadContextCompacted) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c AgentThreadMessageReceived) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c AgentThreadMessageSent) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c AgentToolResult) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c AgentToolUse) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c AgentUpdated) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c All) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c AllConnectors) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c Allow) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c AlreadyMemberErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c AlwaysAllow) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c AlwaysAsk) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c AlwaysAwake) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Anthropic) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Any) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c APIActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c APIError) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c APIKey) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c APIKeyRequesterUnconfirmedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaAPIKeyScopeMissingErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c ApplicationPDF) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c BetaApprovalRequiredErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c Approximate) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Ask) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c Assistant) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Attached) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c AuthenticationError) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c BetaAuthorizationCheckUnavailableErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2315,6 +2332,7 @@ func (c Refusal) MarshalJSON() ([]byte, error)                             { ret
 func (c BetaRegionNotSupportedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c BetaRegistrationPendingErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
 func (c Rename) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c BetaReportPageTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c RepositoryAuthenticationError) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c RepositoryCheckoutError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c RepositoryCloneError) MarshalJSON() ([]byte, error)                { return marshalString(c) }
@@ -2503,6 +2521,7 @@ func (c ThreadUnsupportedRequestErrorCode) MarshalJSON() ([]byte, error)  { retu
 func (c TimeoutError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c TokenCount) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Tokens) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c BetaTooManyReportGroupsErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c Tool) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c ToolAddition) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c ToolDefinition) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
@@ -2546,6 +2565,7 @@ func (c UserProfileActionURL) MarshalJSON() ([]byte, error)            { return 
 func (c UserProfileBillingNotAuthorizedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
+func (c UserProfileClearedErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c UserProfileDeleted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c UserProfileNotBillableErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c UserProfileNotFoundErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }

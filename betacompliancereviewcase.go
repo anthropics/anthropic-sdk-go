@@ -405,6 +405,13 @@ func (r *BetaComplianceReviewEnforcementAction) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Anthropic's label for why messages were flagged. `radnuc` is radiological or
+// nuclear weapons, `cgw` is conventional weapons, `mgw` is military-grade weapons
+// systems, `io` is influence operations, and `frontier_llm` is use of the model to
+// accelerate frontier AI research and development in restricted ways. `benign`
+// means reviewed and found within acceptable use, and `undetermined` means that
+// the reviewed records do not support a category judgment. New values can appear,
+// so accept a value that you don't know.
 type BetaComplianceReviewPolicyCategory string
 
 const (
@@ -481,6 +488,10 @@ func (r *BetaComplianceReviewVerdictParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A policy category that you can report as violated. `radnuc` is radiological or
+// nuclear weapons, `cgw` is conventional weapons, `mgw` is military-grade weapons
+// systems, `io` is influence operations, and `frontier_llm` is use of the model to
+// accelerate frontier AI research and development in restricted ways.
 type BetaComplianceReviewViolatedPolicyCategory string
 
 const (

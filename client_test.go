@@ -415,6 +415,66 @@ func TestErrorWithoutRequestOrResponseDumpsNothing(t *testing.T) {
 	}
 }
 
+func TestErrorNamesTheRequestThatWasSent(t *testing.T) {
+	for name, responseHasRequest := range map[string]bool{
+		"response with its request":    true,
+		"response without its request": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							res := &http.Response{StatusCode: http.StatusBadRequest}
+							if responseHasRequest {
+								res.Request = req
+							}
+							return res, nil
+						},
+					},
+				}),
+				option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+					req.Method = http.MethodPatch
+					req.URL.Scheme, req.URL.Host, req.URL.Path = "http", "sent.example.com", "/sent"
+					req.URL.RawQuery = "token=sent-secret"
+					req.Header.Set("X-Sent-Token", "sent-secret")
+					return next(req)
+				}),
+			)
+			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
+				MaxTokens: 1024,
+				Messages: []anthropic.MessageParam{{
+					OfUser: &anthropic.UserMessageParam{
+						Content: []anthropic.ContentBlockParamUnion{{
+							OfText: &anthropic.TextBlockParam{
+								Text: "x",
+							},
+						}},
+					},
+				}},
+				Model: anthropic.ModelClaudeOpus5_5,
+			})
+			var apiErr *anthropic.Error
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("Expected an API error, got %v", err)
+			}
+			sent, u := "PATCH http://sent.example.com/sent", apiErr.Request.URL
+			if got := apiErr.Request.Method + " " + u.Scheme + "://" + u.Host + u.Path; (got == sent) != responseHasRequest {
+				t.Errorf("Expected %q only if the response has its request, got %q", sent, got)
+			}
+			for _, text := range []string{err.Error(), string(apiErr.DumpRequest(true))} {
+				if strings.Contains(text, "/sent") != responseHasRequest {
+					t.Errorf("Expected the path that was sent only if the response has its request, got:\n%s", text)
+				}
+				if strings.Contains(text, "sent-secret") {
+					t.Errorf("Expected no query or header that a middleware added, got:\n%s", text)
+				}
+			}
+		})
+	}
+}
+
 func TestContextCancel(t *testing.T) {
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),

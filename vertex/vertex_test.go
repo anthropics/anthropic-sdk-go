@@ -1171,3 +1171,41 @@ func TestUserProfilesAPIIsRejected(t *testing.T) {
 		})
 	}
 }
+
+func TestAdminAPIIsRejected(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		send func(client anthropic.Client) error
+	}{
+		{
+			name: "list users",
+			send: func(client anthropic.Client) error {
+				_, err := client.Organization.Users.List(ctx, anthropic.OrganizationUserListParams{})
+				return err
+			},
+		},
+		{
+			name: "beta get data controls",
+			send: func(client anthropic.Client) error {
+				_, err := client.Beta.Organization.Providers.Google.Projects.DataControls.Get(ctx, "123456789012", anthropic.BetaOrganizationProviderGoogleProjectDataControlGetParams{})
+				return err
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			requests := 0
+			client := newUserProfileTestClient(t, func(http.ResponseWriter, *http.Request) { requests++ })
+
+			err := tt.send(client)
+			if err == nil || !strings.Contains(err.Error(), "does not serve the Admin API") {
+				t.Errorf("expected the Admin API error, got %v", err)
+			}
+			if requests != 0 {
+				t.Errorf("expected no request to be sent, got %d", requests)
+			}
+		})
+	}
+}

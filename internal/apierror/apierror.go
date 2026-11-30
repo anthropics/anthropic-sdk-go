@@ -559,6 +559,13 @@ const (
 	// details.
 	ErrorCodeBetaRegionNotSupported ErrorCode = "region_not_supported"
 
+	// The requested page of the report has more usage than one page can hold. Send a
+	// lower `limit` and page through the rest.
+	//
+	// Returned with HTTP status 400 and [shared.BetaReportPageTooLargeErrorDetails]
+	// details.
+	ErrorCodeBetaReportPageTooLarge ErrorCode = "report_page_too_large"
+
 	// The request body is not valid for its `Content-Encoding`.
 	//
 	// Returned with HTTP status 400 and
@@ -697,6 +704,13 @@ const (
 	// details.
 	ErrorCodeThreadUnsupportedRequest ErrorCode = "thread_unsupported_request"
 
+	// A day in the report has usage in more groups than the report can return. The
+	// error message names the endpoint to use instead.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTooManyReportGroupsErrorDetails]
+	// details.
+	ErrorCodeBetaTooManyReportGroups ErrorCode = "too_many_report_groups"
+
 	// A tool made available in `messages` takes a name that an available tool of
 	// another kind, or of another MCP server, already holds.
 	//
@@ -732,6 +746,14 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaUnsupportedRegionErrorDetails]
 	// details.
 	ErrorCodeBetaUnsupportedRegion ErrorCode = "unsupported_region"
+
+	// Deleting a user profile removed it from the Workspace, and a user profile can't
+	// be attached to that Workspace again. Create a new Workspace for the user
+	// profile.
+	//
+	// Returned with HTTP status 400 and [shared.UserProfileClearedErrorDetails]
+	// details.
+	ErrorCodeUserProfileCleared ErrorCode = "user_profile_cleared"
 
 	// The request depends on a user profile that does not exist in the organization or
 	// is no longer active. The request either names this user profile by ID, or names
@@ -790,6 +812,18 @@ const (
 	// Returned with HTTP status 402 and
 	// [shared.LinkedOrganizationSpendLimitReachedErrorDetails] details.
 	ErrorCodeLinkedOrganizationSpendLimitReached ErrorCode = "linked_organization_spend_limit_reached"
+
+	// The API could not confirm that this request came from your organization, so it
+	// refused a change to an API key. If you were updating an API key, the key did not
+	// change. If you were archiving a service account, it is archived, but some of its
+	// API keys are not. If you were removing a user, they are still a member, but they
+	// may be signed out and some of their API keys may be turned off. It is safe to
+	// send the same request again. If the error continues, contact Anthropic support
+	// and give them the `request_id` from this response.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.APIKeyRequesterUnconfirmedErrorDetails] details.
+	ErrorCodeAPIKeyRequesterUnconfirmed ErrorCode = "api_key_requester_unconfirmed"
 
 	// The API key lacks the scope the request needs: `read:claude_tag` for a read,
 	// `write:claude_tag` for a change.

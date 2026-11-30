@@ -10855,20 +10855,6 @@ const (
 	// https://docs.anthropic.com/en/docs/resources/model-deprecations for more
 	// information.
 	ModelClaudeOpus4_5_20251101 Model = "claude-opus-4-5-20251101"
-	// High-performance model for agents and coding
-	//
-	// Deprecated: Will reach end-of-life on November 30, 2026. Please migrate to
-	// claude-sonnet-5-5. Visit
-	// https://docs.anthropic.com/en/docs/resources/model-deprecations for more
-	// information.
-	ModelClaudeSonnet4_5 Model = "claude-sonnet-4-5"
-	// High-performance model for agents and coding
-	//
-	// Deprecated: Will reach end-of-life on November 30, 2026. Please migrate to
-	// claude-sonnet-5-5. Visit
-	// https://docs.anthropic.com/en/docs/resources/model-deprecations for more
-	// information.
-	ModelClaudeSonnet4_5_20250929 Model = "claude-sonnet-4-5-20250929"
 )
 
 type OutputConfigParam struct {
@@ -18093,8 +18079,8 @@ type MessageNewParams struct {
 	// The inference speed mode for this request. `"fast"` enables high
 	// output-tokens-per-second inference.
 	//
-	// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-	// value. See
+	// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+	// `"fast"`. See
 	// [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 	// which models.
 	//
@@ -18255,8 +18241,8 @@ const (
 // The inference speed mode for this request. `"fast"` enables high
 // output-tokens-per-second inference.
 //
-// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-// value. See
+// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+// `"fast"`. See
 // [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 // which models.
 type MessageNewParamsSpeed string
@@ -18355,8 +18341,8 @@ type MessageCountTokensParams struct {
 	// The inference speed mode for this request. `"fast"` enables high
 	// output-tokens-per-second inference.
 	//
-	// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-	// value. See
+	// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+	// `"fast"`. See
 	// [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 	// which models.
 	//
@@ -18479,8 +18465,8 @@ func (r *MessageCountTokensParams) UnmarshalJSON(data []byte) error {
 // The inference speed mode for this request. `"fast"` enables high
 // output-tokens-per-second inference.
 //
-// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-// value. See
+// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+// `"fast"`. See
 // [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 // which models.
 type MessageCountTokensParamsSpeed string

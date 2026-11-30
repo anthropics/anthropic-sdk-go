@@ -170,6 +170,7 @@ func (r *OrganizationServiceAccountService) ListAutoPaging(ctx context.Context, 
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationServiceAccountService) Archive(ctx context.Context, serviceAccountID string, opts ...option.RequestOption) (res *ServiceAccount, err error) {
 	opts = slices.Concat(r.Options, opts)

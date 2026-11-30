@@ -279,7 +279,7 @@ func extractUnsupportedFields(s *jsonschema.Schema) map[string]any {
 //	outputFormat := BetaJSONSchemaOutputFormat(schema)
 //
 //	msg, _ := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-//	    Model: anthropic.Model("claude-sonnet-4-5"),
+//	    Model: anthropic.Model("claude-sonnet-5-5"),
 //	    Messages: anthropic.F([]anthropic.BetaMessageParam{...}),
 //	    MaxTokens: 1024,
 //	    OutputFormat: outputFormat,

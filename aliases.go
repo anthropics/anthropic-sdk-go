@@ -417,6 +417,13 @@ const ErrorCodeRBACGroupOwnerAccessUnconfirmed = apierror.ErrorCodeRBACGroupOwne
 // details.
 const ErrorCodeBetaRegionNotSupported = apierror.ErrorCodeBetaRegionNotSupported
 
+// The requested page of the report has more usage than one page can hold. Send a
+// lower `limit` and page through the rest.
+//
+// Returned with HTTP status 400 and [shared.BetaReportPageTooLargeErrorDetails]
+// details.
+const ErrorCodeBetaReportPageTooLarge = apierror.ErrorCodeBetaReportPageTooLarge
+
 // The request body is not valid for its `Content-Encoding`.
 //
 // Returned with HTTP status 400 and
@@ -555,6 +562,13 @@ const ErrorCodeThreadFingerprintMismatch = apierror.ErrorCodeThreadFingerprintMi
 // details.
 const ErrorCodeThreadUnsupportedRequest = apierror.ErrorCodeThreadUnsupportedRequest
 
+// A day in the report has usage in more groups than the report can return. The
+// error message names the endpoint to use instead.
+//
+// Returned with HTTP status 400 and [shared.BetaTooManyReportGroupsErrorDetails]
+// details.
+const ErrorCodeBetaTooManyReportGroups = apierror.ErrorCodeBetaTooManyReportGroups
+
 // A tool made available in `messages` takes a name that an available tool of
 // another kind, or of another MCP server, already holds.
 //
@@ -590,6 +604,14 @@ const ErrorCodeBetaUnsupportedCharset = apierror.ErrorCodeBetaUnsupportedCharset
 // Returned with HTTP status 400 and [shared.BetaUnsupportedRegionErrorDetails]
 // details.
 const ErrorCodeBetaUnsupportedRegion = apierror.ErrorCodeBetaUnsupportedRegion
+
+// Deleting a user profile removed it from the Workspace, and a user profile can't
+// be attached to that Workspace again. Create a new Workspace for the user
+// profile.
+//
+// Returned with HTTP status 400 and [shared.UserProfileClearedErrorDetails]
+// details.
+const ErrorCodeUserProfileCleared = apierror.ErrorCodeUserProfileCleared
 
 // The request depends on a user profile that does not exist in the organization or
 // is no longer active. The request either names this user profile by ID, or names
@@ -648,6 +670,18 @@ const ErrorCodeLinkedOrganizationBillingUnavailable = apierror.ErrorCodeLinkedOr
 // Returned with HTTP status 402 and
 // [shared.LinkedOrganizationSpendLimitReachedErrorDetails] details.
 const ErrorCodeLinkedOrganizationSpendLimitReached = apierror.ErrorCodeLinkedOrganizationSpendLimitReached
+
+// The API could not confirm that this request came from your organization, so it
+// refused a change to an API key. If you were updating an API key, the key did not
+// change. If you were archiving a service account, it is archived, but some of its
+// API keys are not. If you were removing a user, they are still a member, but they
+// may be signed out and some of their API keys may be turned off. It is safe to
+// send the same request again. If the error continues, contact Anthropic support
+// and give them the `request_id` from this response.
+//
+// Returned with HTTP status 403 and
+// [shared.APIKeyRequesterUnconfirmedErrorDetails] details.
+const ErrorCodeAPIKeyRequesterUnconfirmed = apierror.ErrorCodeAPIKeyRequesterUnconfirmed
 
 // The API key lacks the scope the request needs: `read:claude_tag` for a read,
 // `write:claude_tag` for a change.
@@ -1338,6 +1372,17 @@ type OrgAPIKeyLimitExceededErrorDetails = shared.OrgAPIKeyLimitExceededErrorDeta
 // This is an alias to an internal type.
 type WorkspaceAPIKeyLimitExceededErrorDetails = shared.WorkspaceAPIKeyLimitExceededErrorDetails
 
+// The API could not confirm that this request came from your organization, so it
+// refused a change to an API key. If you were updating an API key, the key did not
+// change. If you were archiving a service account, it is archived, but some of its
+// API keys are not. If you were removing a user, they are still a member, but they
+// may be signed out and some of their API keys may be turned off. It is safe to
+// send the same request again. If the error continues, contact Anthropic support
+// and give them the `request_id` from this response.
+//
+// This is an alias to an internal type.
+type APIKeyRequesterUnconfirmedErrorDetails = shared.APIKeyRequesterUnconfirmedErrorDetails
+
 // The request depends on a user profile that does not exist in the organization or
 // is no longer active. The request either names this user profile by ID, or names
 // a resource, such as an External Key, that is bound to it.
@@ -1458,6 +1503,13 @@ type WorkspaceCreatedIncompleteErrorDetails = shared.WorkspaceCreatedIncompleteE
 //
 // This is an alias to an internal type.
 type StorageProfileMismatchErrorDetails = shared.StorageProfileMismatchErrorDetails
+
+// Deleting a user profile removed it from the Workspace, and a user profile can't
+// be attached to that Workspace again. Create a new Workspace for the user
+// profile.
+//
+// This is an alias to an internal type.
+type UserProfileClearedErrorDetails = shared.UserProfileClearedErrorDetails
 
 // Some of the request's changes may have been saved and others not. Send the same
 // request again to finish it; changes already saved aren't repeated.
@@ -1924,6 +1976,18 @@ type BetaWorkspaceChangedConcurrentlyField = shared.BetaWorkspaceChangedConcurre
 
 // Equals "inference_data_privacy.human_review"
 const BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview = shared.BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview
+
+// The requested page of the report has more usage than one page can hold. Send a
+// lower `limit` and page through the rest.
+//
+// This is an alias to an internal type.
+type BetaReportPageTooLargeErrorDetails = shared.BetaReportPageTooLargeErrorDetails
+
+// A day in the report has usage in more groups than the report can return. The
+// error message names the endpoint to use instead.
+//
+// This is an alias to an internal type.
+type BetaTooManyReportGroupsErrorDetails = shared.BetaTooManyReportGroupsErrorDetails
 
 // The organization cannot retrieve, set or delete spend limits with an Admin API
 // credential.

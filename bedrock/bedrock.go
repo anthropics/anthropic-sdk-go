@@ -241,7 +241,8 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 //
 // Amazon Bedrock does not serve the User Profiles API, so a request to it
 // returns an error instead of being sent. A user profile ID on a Messages
-// request is sent in the request body.
+// request is sent in the request body. Amazon Bedrock does not serve the Admin
+// API either, so a request to it also returns an error instead of being sent.
 //
 // The returned option is an [option.Join] of [option.WithoutEnvironmentDefaults]
 // and the Bedrock configuration, so a client constructed with it skips the
@@ -291,6 +292,9 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 	return func(r *http.Request, next option.MiddlewareNext) (res *http.Response, err error) {
 		if strings.Contains(r.URL.Path, "/v1/user_profiles") {
 			return nil, errors.New("bedrock: Amazon Bedrock does not serve the User Profiles API; manage user profiles with a first-party client")
+		}
+		if strings.Contains(r.URL.Path, "/v1/organizations/") {
+			return nil, errors.New("bedrock: Amazon Bedrock does not serve the Admin API; manage your organization with a first-party client")
 		}
 
 		// Bedrock takes the API version from the body.

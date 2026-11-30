@@ -698,7 +698,16 @@ func (cfg *RequestConfig) apiError(res *http.Response) error {
 	// response without issue.
 	res.Body = io.NopCloser(bytes.NewReader(contents))
 
-	aerr := apierror.Error{Request: cfg.Request, Response: res, StatusCode: res.StatusCode, RequestID: res.Header.Get("request-id"), WorkspaceID: res.Header.Get("anthropic-workspace-id")}
+	// The error names the method, the host and the path that were sent, which a middleware may have
+	// changed. The rest stays as it was built, because a middleware may have added credentials to it.
+	req := *cfg.Request
+	if sent := res.Request; sent != nil {
+		u := *req.URL
+		u.Scheme, u.Host, u.Path, u.RawPath = sent.URL.Scheme, sent.URL.Host, sent.URL.Path, sent.URL.RawPath
+		req.Method, req.URL = sent.Method, &u
+	}
+
+	aerr := apierror.Error{Request: &req, Response: res, StatusCode: res.StatusCode, RequestID: res.Header.Get("request-id"), WorkspaceID: res.Header.Get("anthropic-workspace-id")}
 	if err := aerr.UnmarshalJSON(contents); err != nil {
 		return err
 	}

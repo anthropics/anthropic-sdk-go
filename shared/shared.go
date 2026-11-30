@@ -274,8 +274,9 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [FileNotDownloadableErrorDetails], [FileExpiredErrorDetails],
 // [CMEKContextUnavailableErrorDetails], [OrgAPIKeyLimitExceededErrorDetails],
 // [WorkspaceAPIKeyLimitExceededErrorDetails],
-// [SandboxEgressRestrictedErrorDetails], [UserProfileNotFoundErrorDetails],
-// [ExternalKeyInWorkspacePolicyErrorDetails], [AlreadyMemberErrorDetails],
+// [APIKeyRequesterUnconfirmedErrorDetails], [SandboxEgressRestrictedErrorDetails],
+// [UserProfileNotFoundErrorDetails], [ExternalKeyInWorkspacePolicyErrorDetails],
+// [AlreadyMemberErrorDetails],
 // [CannotInviteEmailsWithUnverifiedDomainsErrorDetails],
 // [EmailDomainNotAllowedErrorDetails], [InviteAlreadyExistsErrorDetails],
 // [OrgMemberLimitExceededErrorDetails], [RBACGroupGrantsOwnerAccessErrorDetails],
@@ -285,7 +286,8 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [ExternalKeyValidationTimedOutErrorDetails], [KeyProfileMismatchErrorDetails],
 // [WorkspacePolicyViolationErrorDetails], [ExternalKeyChangedErrorDetails],
 // [WorkspaceCreatedIncompleteErrorDetails], [StorageProfileMismatchErrorDetails],
-// [ChangeOutcomeUnknownErrorDetails], [StorageAttachedDuringArchiveErrorDetails],
+// [UserProfileClearedErrorDetails], [ChangeOutcomeUnknownErrorDetails],
+// [StorageAttachedDuringArchiveErrorDetails],
 // [WorkspaceMemberLimitExceededErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
@@ -323,6 +325,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaStorageProfileStillRequiredErrorDetails],
 // [BetaStorageChangedConcurrentlyErrorDetails],
 // [BetaWorkspaceChangedConcurrentlyErrorDetails],
+// [BetaReportPageTooLargeErrorDetails], [BetaTooManyReportGroupsErrorDetails],
 // [BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails],
 // [BetaUnsupportedCharsetErrorDetails], [BetaPluginNameTakenErrorDetails],
 // [BetaSkillNameTakenErrorDetails], [BetaRegistrationPendingErrorDetails],
@@ -368,8 +371,9 @@ type ErrorDetailsUnion struct {
 	// "compaction_unavailable", "workspace_human_review_disabled",
 	// "storage_quota_exceeded", "file_not_downloadable", "file_expired",
 	// "cmek_context_unavailable", "org_api_key_limit_exceeded",
-	// "workspace_api_key_limit_exceeded", "sandbox_egress_restricted",
-	// "user_profile_not_found", "external_key_in_workspace_policy", "already_member",
+	// "workspace_api_key_limit_exceeded", "api_key_requester_unconfirmed",
+	// "sandbox_egress_restricted", "user_profile_not_found",
+	// "external_key_in_workspace_policy", "already_member",
 	// "cannot_invite_emails_with_unverified_domains", "email_domain_not_allowed",
 	// "invite_already_exists", "org_member_limit_exceeded",
 	// "rbac_group_grants_owner_access", "rbac_group_owner_access_unconfirmed",
@@ -377,10 +381,10 @@ type ErrorDetailsUnion struct {
 	// "external_key_validation_failed", "external_key_validation_timed_out",
 	// "key_profile_mismatch", "workspace_policy_violation", "external_key_changed",
 	// "workspace_created_incomplete", "storage_profile_mismatch",
-	// "change_outcome_unknown", "storage_attached_during_archive",
-	// "workspace_member_limit_exceeded", "organization_type_not_supported",
-	// "parent_organization_required", "rbac_role_not_found",
-	// "environment_create_disabled", "environment_archived",
+	// "user_profile_cleared", "change_outcome_unknown",
+	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
+	// "organization_type_not_supported", "parent_organization_required",
+	// "rbac_role_not_found", "environment_create_disabled", "environment_archived",
 	// "invalid_config_type_change", "environment_update_disabled",
 	// "heartbeat_precondition_failed", "invalid_metadata", "grant_required",
 	// "organization_not_eligible", "provider_not_allowed", "unsupported_region",
@@ -398,7 +402,8 @@ type ErrorDetailsUnion struct {
 	// "human_review_on_with_external_storage", "storage_not_attachable",
 	// "transcripts_storage_required", "storage_attach_limit_reached",
 	// "storage_profile_still_required", "storage_changed_concurrently",
-	// "workspace_changed_concurrently", "spend_limits_admin_api_writes_not_enabled",
+	// "workspace_changed_concurrently", "report_page_too_large",
+	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
 	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
 	// "registration_pending", "scan_failed", "scan_pending", "request_body_timeout",
 	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
@@ -501,6 +506,7 @@ type anyErrorDetails interface {
 //	case shared.CMEKContextUnavailableErrorDetails:
 //	case shared.OrgAPIKeyLimitExceededErrorDetails:
 //	case shared.WorkspaceAPIKeyLimitExceededErrorDetails:
+//	case shared.APIKeyRequesterUnconfirmedErrorDetails:
 //	case shared.SandboxEgressRestrictedErrorDetails:
 //	case shared.UserProfileNotFoundErrorDetails:
 //	case shared.ExternalKeyInWorkspacePolicyErrorDetails:
@@ -520,6 +526,7 @@ type anyErrorDetails interface {
 //	case shared.ExternalKeyChangedErrorDetails:
 //	case shared.WorkspaceCreatedIncompleteErrorDetails:
 //	case shared.StorageProfileMismatchErrorDetails:
+//	case shared.UserProfileClearedErrorDetails:
 //	case shared.ChangeOutcomeUnknownErrorDetails:
 //	case shared.StorageAttachedDuringArchiveErrorDetails:
 //	case shared.WorkspaceMemberLimitExceededErrorDetails:
@@ -567,6 +574,8 @@ type anyErrorDetails interface {
 //	case shared.BetaStorageProfileStillRequiredErrorDetails:
 //	case shared.BetaStorageChangedConcurrentlyErrorDetails:
 //	case shared.BetaWorkspaceChangedConcurrentlyErrorDetails:
+//	case shared.BetaReportPageTooLargeErrorDetails:
+//	case shared.BetaTooManyReportGroupsErrorDetails:
 //	case shared.BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails:
 //	case shared.BetaUnsupportedCharsetErrorDetails:
 //	case shared.BetaPluginNameTakenErrorDetails:
@@ -682,6 +691,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsOrgAPIKeyLimitExceeded()
 	case "workspace_api_key_limit_exceeded":
 		return u.AsWorkspaceAPIKeyLimitExceeded()
+	case "api_key_requester_unconfirmed":
+		return u.AsAPIKeyRequesterUnconfirmed()
 	case "sandbox_egress_restricted":
 		return u.AsSandboxEgressRestricted()
 	case "user_profile_not_found":
@@ -720,6 +731,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsWorkspaceCreatedIncomplete()
 	case "storage_profile_mismatch":
 		return u.AsStorageProfileMismatch()
+	case "user_profile_cleared":
+		return u.AsUserProfileCleared()
 	case "change_outcome_unknown":
 		return u.AsChangeOutcomeUnknown()
 	case "storage_attached_during_archive":
@@ -814,6 +827,10 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageChangedConcurrently()
 	case "workspace_changed_concurrently":
 		return u.AsWorkspaceChangedConcurrently()
+	case "report_page_too_large":
+		return u.AsReportPageTooLarge()
+	case "too_many_report_groups":
+		return u.AsTooManyReportGroups()
 	case "spend_limits_admin_api_writes_not_enabled":
 		return u.AsSpendLimitsAdminAPIWritesNotEnabled()
 	case "unsupported_charset":
@@ -1081,6 +1098,11 @@ func (u ErrorDetailsUnion) AsWorkspaceAPIKeyLimitExceeded() (v WorkspaceAPIKeyLi
 	return
 }
 
+func (u ErrorDetailsUnion) AsAPIKeyRequesterUnconfirmed() (v APIKeyRequesterUnconfirmedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsSandboxEgressRestricted() (v SandboxEgressRestrictedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -1172,6 +1194,11 @@ func (u ErrorDetailsUnion) AsWorkspaceCreatedIncomplete() (v WorkspaceCreatedInc
 }
 
 func (u ErrorDetailsUnion) AsStorageProfileMismatch() (v StorageProfileMismatchErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsUserProfileCleared() (v UserProfileClearedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1407,6 +1434,16 @@ func (u ErrorDetailsUnion) AsStorageChangedConcurrently() (v BetaStorageChangedC
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceChangedConcurrently() (v BetaWorkspaceChangedConcurrentlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsReportPageTooLarge() (v BetaReportPageTooLargeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyReportGroups() (v BetaTooManyReportGroupsErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2620,6 +2657,31 @@ func (r *WorkspaceAPIKeyLimitExceededErrorDetails) UnmarshalJSON(data []byte) er
 
 func (WorkspaceAPIKeyLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
 
+// The API could not confirm that this request came from your organization, so it
+// refused a change to an API key. If you were updating an API key, the key did not
+// change. If you were archiving a service account, it is archived, but some of its
+// API keys are not. If you were removing a user, they are still a member, but they
+// may be signed out and some of their API keys may be turned off. It is safe to
+// send the same request again. If the error continues, contact Anthropic support
+// and give them the `request_id` from this response.
+type APIKeyRequesterUnconfirmedErrorDetails struct {
+	ErrorCode constant.APIKeyRequesterUnconfirmedErrorCode `json:"error_code" default:"api_key_requester_unconfirmed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r APIKeyRequesterUnconfirmedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *APIKeyRequesterUnconfirmedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (APIKeyRequesterUnconfirmedErrorDetails) ImplErrorDetailsUnion() {}
+
 // The request depends on a user profile that does not exist in the organization or
 // is no longer active. The request either names this user profile by ID, or names
 // a resource, such as an External Key, that is bound to it.
@@ -3003,6 +3065,27 @@ func (r *StorageProfileMismatchErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (StorageProfileMismatchErrorDetails) ImplErrorDetailsUnion() {}
+
+// Deleting a user profile removed it from the Workspace, and a user profile can't
+// be attached to that Workspace again. Create a new Workspace for the user
+// profile.
+type UserProfileClearedErrorDetails struct {
+	ErrorCode constant.UserProfileClearedErrorCode `json:"error_code" default:"user_profile_cleared"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r UserProfileClearedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *UserProfileClearedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (UserProfileClearedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Some of the request's changes may have been saved and others not. Send the same
 // request again to finish it; changes already saved aren't repeated.
@@ -4096,6 +4179,46 @@ type BetaWorkspaceChangedConcurrentlyField string
 const (
 	BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview BetaWorkspaceChangedConcurrentlyField = "inference_data_privacy.human_review"
 )
+
+// The requested page of the report has more usage than one page can hold. Send a
+// lower `limit` and page through the rest.
+type BetaReportPageTooLargeErrorDetails struct {
+	ErrorCode constant.BetaReportPageTooLargeErrorCode `json:"error_code" default:"report_page_too_large"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaReportPageTooLargeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaReportPageTooLargeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaReportPageTooLargeErrorDetails) ImplErrorDetailsUnion() {}
+
+// A day in the report has usage in more groups than the report can return. The
+// error message names the endpoint to use instead.
+type BetaTooManyReportGroupsErrorDetails struct {
+	ErrorCode constant.BetaTooManyReportGroupsErrorCode `json:"error_code" default:"too_many_report_groups"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyReportGroupsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyReportGroupsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyReportGroupsErrorDetails) ImplErrorDetailsUnion() {}
 
 // The organization cannot retrieve, set or delete spend limits with an Admin API
 // credential.

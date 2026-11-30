@@ -1024,21 +1024,21 @@ func init() {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaMessageBatchNewParamsRequestParamsContainerUnion struct {
-	OfContainers *BetaContainerParams `json:",omitzero,inline"`
-	OfString     param.Opt[string]    `json:",omitzero,inline"`
+	OfContainer *BetaContainerParams `json:",omitzero,inline"`
+	OfString    param.Opt[string]    `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaMessageBatchNewParamsRequestParamsContainerUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfContainers, u.OfString)
+	return param.MarshalUnion(u, u.OfContainer, u.OfString)
 }
 func (u *BetaMessageBatchNewParamsRequestParamsContainerUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
 }
 
 func (u *BetaMessageBatchNewParamsRequestParamsContainerUnion) asAny() any {
-	if !param.IsOmitted(u.OfContainers) {
-		return u.OfContainers
+	if !param.IsOmitted(u.OfContainer) {
+		return u.OfContainer
 	} else if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
 	}

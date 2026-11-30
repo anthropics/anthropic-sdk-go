@@ -500,8 +500,8 @@ func TestOpenTelemetrySessionsCreateHasTheAgentModelAndEnvironment(t *testing.T)
 	// is not the one that the span has: the Session's is.
 	agents := map[string]anthropic.BetaSessionNewParamsAgentUnion{
 		"string": {OfString: anthropic.String("agent_1")},
-		"agent":  {OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{ID: "agent_1", Version: anthropic.Int(2)}},
-		"agent with overrides": {OfBetaManagedAgentsAgentWithOverridess: &anthropic.BetaManagedAgentsAgentWithOverridesParams{
+		"agent":  {OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{ID: "agent_1", Version: anthropic.Int(2)}},
+		"agent with overrides": {OfBetaManagedAgentsAgentWithOverrides: &anthropic.BetaManagedAgentsAgentWithOverridesParams{
 			ID:    "agent_1",
 			Model: anthropic.BetaManagedAgentsModelConfigParams{ID: "claude-overridden"},
 		}},

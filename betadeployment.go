@@ -1892,13 +1892,13 @@ func (r *BetaDeploymentNewParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaDeploymentNewParamsAgentUnion struct {
-	OfString                  param.Opt[string]             `json:",omitzero,inline"`
-	OfBetaManagedAgentsAgents *BetaManagedAgentsAgentParams `json:",omitzero,inline"`
+	OfString                 param.Opt[string]             `json:",omitzero,inline"`
+	OfBetaManagedAgentsAgent *BetaManagedAgentsAgentParams `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaDeploymentNewParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgents)
+	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent)
 }
 func (u *BetaDeploymentNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1907,8 +1907,8 @@ func (u *BetaDeploymentNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
 func (u *BetaDeploymentNewParamsAgentUnion) asAny() any {
 	if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgents) {
-		return u.OfBetaManagedAgentsAgents
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
+		return u.OfBetaManagedAgentsAgent
 	}
 	return nil
 }
@@ -2100,13 +2100,13 @@ func (r *BetaDeploymentUpdateParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaDeploymentUpdateParamsAgentUnion struct {
-	OfString                  param.Opt[string]             `json:",omitzero,inline"`
-	OfBetaManagedAgentsAgents *BetaManagedAgentsAgentParams `json:",omitzero,inline"`
+	OfString                 param.Opt[string]             `json:",omitzero,inline"`
+	OfBetaManagedAgentsAgent *BetaManagedAgentsAgentParams `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaDeploymentUpdateParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgents)
+	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent)
 }
 func (u *BetaDeploymentUpdateParamsAgentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -2115,8 +2115,8 @@ func (u *BetaDeploymentUpdateParamsAgentUnion) UnmarshalJSON(data []byte) error 
 func (u *BetaDeploymentUpdateParamsAgentUnion) asAny() any {
 	if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgents) {
-		return u.OfBetaManagedAgentsAgents
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
+		return u.OfBetaManagedAgentsAgent
 	}
 	return nil
 }

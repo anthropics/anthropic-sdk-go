@@ -1083,8 +1083,8 @@ func TestBetaToolRunner_ForwardsContainer(t *testing.T) {
 	}{
 		{"adopts server container", BetaMessageNewParamsContainerUnion{}, "container_123"},
 		{"keeps pinned id", BetaMessageNewParamsContainerUnion{OfString: String("container_mine")}, "container_mine"},
-		{"fills pinned params without id", BetaMessageNewParamsContainerUnion{OfContainers: &BetaContainerParams{}}, map[string]any{"id": "container_123"}},
-		{"keeps pinned params id", BetaMessageNewParamsContainerUnion{OfContainers: &BetaContainerParams{ID: String("container_mine")}}, map[string]any{"id": "container_mine"}},
+		{"fills pinned params without id", BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{}}, map[string]any{"id": "container_123"}},
+		{"keeps pinned params id", BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{ID: String("container_mine")}}, map[string]any{"id": "container_mine"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var bodies []map[string]any

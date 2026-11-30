@@ -3375,18 +3375,18 @@ func (r *BetaManagedAgentsModelConfigParams) UnmarshalJSON(data []byte) error {
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsModelConfigParamsEffortUnion struct {
 	// Check if union is this variant with
-	// !param.IsOmitted(union.OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel)
-	OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel param.Opt[string]                   `json:",omitzero,inline"`
-	OfBetaManagedAgentsEffortLow                                      *BetaManagedAgentsEffortLowParam    `json:",omitzero,inline"`
-	OfBetaManagedAgentsEffortMedium                                   *BetaManagedAgentsEffortMediumParam `json:",omitzero,inline"`
-	OfBetaManagedAgentsEffortHigh                                     *BetaManagedAgentsEffortHighParam   `json:",omitzero,inline"`
-	OfBetaManagedAgentsEffortXhigh                                    *BetaManagedAgentsEffortXhighParam  `json:",omitzero,inline"`
-	OfBetaManagedAgentsEffortMax                                      *BetaManagedAgentsEffortMaxParam    `json:",omitzero,inline"`
+	// !param.IsOmitted(union.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel)
+	OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel param.Opt[string]                   `json:",omitzero,inline"`
+	OfBetaManagedAgentsEffortLow                                     *BetaManagedAgentsEffortLowParam    `json:",omitzero,inline"`
+	OfBetaManagedAgentsEffortMedium                                  *BetaManagedAgentsEffortMediumParam `json:",omitzero,inline"`
+	OfBetaManagedAgentsEffortHigh                                    *BetaManagedAgentsEffortHighParam   `json:",omitzero,inline"`
+	OfBetaManagedAgentsEffortXhigh                                   *BetaManagedAgentsEffortXhighParam  `json:",omitzero,inline"`
+	OfBetaManagedAgentsEffortMax                                     *BetaManagedAgentsEffortMaxParam    `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaManagedAgentsModelConfigParamsEffortUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel,
+	return param.MarshalUnion(u, u.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel,
 		u.OfBetaManagedAgentsEffortLow,
 		u.OfBetaManagedAgentsEffortMedium,
 		u.OfBetaManagedAgentsEffortHigh,
@@ -3398,8 +3398,8 @@ func (u *BetaManagedAgentsModelConfigParamsEffortUnion) UnmarshalJSON(data []byt
 }
 
 func (u *BetaManagedAgentsModelConfigParamsEffortUnion) asAny() any {
-	if !param.IsOmitted(u.OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel) {
-		return &u.OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel
+	if !param.IsOmitted(u.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel) {
+		return &u.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel
 	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortLow) {
 		return u.OfBetaManagedAgentsEffortLow
 	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortMedium) {
@@ -3965,24 +3965,24 @@ func init() {
 	)
 }
 
-func BetaManagedAgentsMultiagentPredefinedAgentParamsOfBetaManagedAgentsAgents(id string) BetaManagedAgentsMultiagentPredefinedAgentParamsUnion {
+func BetaManagedAgentsMultiagentPredefinedAgentParamsOfBetaManagedAgentsAgent(id string) BetaManagedAgentsMultiagentPredefinedAgentParamsUnion {
 	var variant BetaManagedAgentsAgentParams
 	variant.ID = id
-	return BetaManagedAgentsMultiagentPredefinedAgentParamsUnion{OfBetaManagedAgentsAgents: &variant}
+	return BetaManagedAgentsMultiagentPredefinedAgentParamsUnion{OfBetaManagedAgentsAgent: &variant}
 }
 
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentPredefinedAgentParamsUnion struct {
-	OfString                           param.Opt[string]                      `json:",omitzero,inline"`
-	OfBetaManagedAgentsAgents          *BetaManagedAgentsAgentParams          `json:",omitzero,inline"`
-	OfBetaManagedAgentsMultiagentSelfs *BetaManagedAgentsMultiagentSelfParams `json:",omitzero,inline"`
+	OfString                          param.Opt[string]                      `json:",omitzero,inline"`
+	OfBetaManagedAgentsAgent          *BetaManagedAgentsAgentParams          `json:",omitzero,inline"`
+	OfBetaManagedAgentsMultiagentSelf *BetaManagedAgentsMultiagentSelfParams `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgents, u.OfBetaManagedAgentsMultiagentSelfs)
+	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsMultiagentSelf)
 }
 func (u *BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -3991,17 +3991,17 @@ func (u *BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) UnmarshalJSON(da
 func (u *BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) asAny() any {
 	if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgents) {
-		return u.OfBetaManagedAgentsAgents
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsMultiagentSelfs) {
-		return u.OfBetaManagedAgentsMultiagentSelfs
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
+		return u.OfBetaManagedAgentsAgent
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsMultiagentSelf) {
+		return u.OfBetaManagedAgentsMultiagentSelf
 	}
 	return nil
 }
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetID() *string {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
 		return &vt.ID
 	}
 	return nil
@@ -4009,7 +4009,7 @@ func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetID() *string {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetVersion() *int64 {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil && vt.Version.Valid() {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil && vt.Version.Valid() {
 		return &vt.Version.Value
 	}
 	return nil
@@ -4017,9 +4017,9 @@ func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetVersion() *int
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetType() *string {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsMultiagentSelfs; vt != nil {
+	} else if vt := u.OfBetaManagedAgentsMultiagentSelf; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil

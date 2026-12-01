@@ -38,6 +38,7 @@ type BetaService struct {
 	Tunnels      BetaTunnelService
 	Compliance   BetaComplianceService
 	Organization BetaOrganizationService
+	Bedrock      BetaBedrockService
 }
 
 // NewBetaService generates a new service that applies the given options to each
@@ -63,6 +64,7 @@ func NewBetaService(opts ...option.RequestOption) (r BetaService) {
 	r.Tunnels = NewBetaTunnelService(opts...)
 	r.Compliance = NewBetaComplianceService(opts...)
 	r.Organization = NewBetaOrganizationService(opts...)
+	r.Bedrock = NewBetaBedrockService(opts...)
 	return
 }
 

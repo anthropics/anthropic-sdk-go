@@ -29,6 +29,7 @@ func ValueOf[T Constant[T]]() T {
 	return t.Default()
 }
 
+type Accept string                                                 // Always "accept"
 type Active string                                                 // Always "active"
 type Adaptive string                                               // Always "adaptive"
 type Advisor string                                                // Always "advisor"
@@ -46,6 +47,7 @@ type AgentArchived string                                          // Always "ag
 type AgentCreated string                                           // Always "agent.created"
 type AgentCustomToolUse string                                     // Always "agent.custom_tool_use"
 type AgentDeleted string                                           // Always "agent.deleted"
+type AgentMCPElicitation string                                    // Always "agent.mcp_elicitation"
 type AgentMCPToolResult string                                     // Always "agent.mcp_tool_result"
 type AgentMCPToolUse string                                        // Always "agent.mcp_tool_use"
 type AgentMessage string                                           // Always "agent.message"
@@ -83,6 +85,7 @@ type Automatic string                                              // Always "au
 type Available string                                              // Always "available"
 type AvailableToolsLimitExceededErrorCode string                   // Always "available_tools_limit_exceeded"
 type AWS string                                                    // Always "aws"
+type AWSAgentcoreGateway string                                    // Always "aws_agentcore_gateway"
 type AWSRole string                                                // Always "aws_role"
 type Azure string                                                  // Always "azure"
 type Ban string                                                    // Always "ban"
@@ -109,6 +112,7 @@ type BetaBundleAttachmentNotSupportedErrorCode string              // Always "bu
 type BetaBundleOnCallErrorCode string                              // Always "bundle_on_call"
 type BundleTargetDeleted string                                    // Always "bundle_target_deleted"
 type Caller string                                                 // Always "caller"
+type Cancel string                                                 // Always "cancel"
 type Canceled string                                               // Always "canceled"
 type CannotInviteEmailsWithUnverifiedDomainsErrorCode string       // Always "cannot_invite_emails_with_unverified_domains"
 type CannotRemoveLastMemberErrorCode string                        // Always "cannot_remove_last_member"
@@ -201,6 +205,7 @@ type CredentialHostUnreachableError string                         // Always "cr
 type Cron string                                                   // Always "cron"
 type CursorPosition string                                         // Always "cursor_position"
 type Custom string                                                 // Always "custom"
+type Decline string                                                // Always "decline"
 type Default string                                                // Always "default"
 type Delete string                                                 // Always "delete"
 type Deleted string                                                // Always "deleted"
@@ -340,6 +345,7 @@ type LinkedOrganizationBillingUnavailableErrorCode string          // Always "li
 type LinkedOrganizationSpendLimitReachedErrorCode string           // Always "linked_organization_spend_limit_reached"
 type ListTabs string                                               // Always "list_tabs"
 type Low string                                                    // Always "low"
+type Managed string                                                // Always "managed"
 type Manual string                                                 // Always "manual"
 type Max string                                                    // Always "max"
 type MaxWorkflowRunsError string                                   // Always "max_workflow_runs_error"
@@ -366,6 +372,7 @@ type MemoryStoreDeletedResponseType string                         // Always "me
 type MemoryStoreArchived string                                    // Always "memory_store.archived"
 type MemoryStoreCreated string                                     // Always "memory_store.created"
 type MemoryStoreDeleted string                                     // Always "memory_store.deleted"
+type MemoryToolset20261030 string                                  // Always "memory_toolset_20261030"
 type MemoryVersion string                                          // Always "memory_version"
 type MentionOnly string                                            // Always "mention_only"
 type Message string                                                // Always "message"
@@ -382,6 +389,7 @@ type ModelGroup string                                             // Always "mo
 type ModelOverloadedError string                                   // Always "model_overloaded_error"
 type ModelRateLimitedError string                                  // Always "model_rate_limited_error"
 type ModelRequestFailedError string                                // Always "model_request_failed_error"
+type MountPathConflictError string                                 // Always "mount_path_conflict_error"
 type MouseMove string                                              // Always "mouse_move"
 type Multiagent20261001 string                                     // Always "multiagent_20261001"
 type Navigate string                                               // Always "navigate"
@@ -413,6 +421,7 @@ type ParentOrganizationRequiredErrorCode string                    // Always "pa
 type Pending string                                                // Always "pending"
 type PendingConfiguration string                                   // Always "pending_configuration"
 type PermissionError string                                        // Always "permission_error"
+type PersonActor string                                            // Always "person_actor"
 type Plugin string                                                 // Always "plugin"
 type PluginDeleted string                                          // Always "plugin_deleted"
 type PluginInstallationSetting string                              // Always "plugin_installation_setting"
@@ -470,8 +479,16 @@ type Restriction string                                            // Always "re
 type RetriesExhausted string                                       // Always "retries_exhausted"
 type Retrying string                                               // Always "retrying"
 type RightClick string                                             // Always "right_click"
+type RoleActor string                                              // Always "role_actor"
+type S3AccessDeniedError string                                    // Always "s3_access_denied_error"
+type S3CopyError string                                            // Always "s3_copy_error"
+type S3Mount string                                                // Always "s3_mount"
+type S3MountError string                                           // Always "s3_mount_error"
+type S3NotFoundError string                                        // Always "s3_not_found_error"
+type S3Object string                                               // Always "s3_object"
 type SafeguardsReview string                                       // Always "safeguards_review"
 type SandboxEgressRestrictedErrorCode string                       // Always "sandbox_egress_restricted"
+type SandboxPath string                                            // Always "sandbox_path"
 type BetaScanFailedErrorCode string                                // Always "scan_failed"
 type BetaScanPendingErrorCode string                               // Always "scan_pending"
 type Schedule string                                               // Always "schedule"
@@ -665,6 +682,7 @@ type UserProfileProgramStatusUpdated string                        // Always "us
 type UserCustomToolResult string                                   // Always "user.custom_tool_result"
 type UserDefineOutcome string                                      // Always "user.define_outcome"
 type UserInterrupt string                                          // Always "user.interrupt"
+type UserMCPElicitationResponse string                             // Always "user.mcp_elicitation_response"
 type UserMessage string                                            // Always "user.message"
 type UserToolConfirmation string                                   // Always "user.tool_confirmation"
 type UserToolResult string                                         // Always "user.tool_result"
@@ -711,6 +729,7 @@ type WorkflowRunPhaseStarted string                                // Always "wo
 type WorkflowRunStatusEnded string                                 // Always "workflow_run.status_ended"
 type WorkflowRunStatusIdle string                                  // Always "workflow_run.status_idle"
 type WorkflowRunStatusRunning string                               // Always "workflow_run.status_running"
+type WorkingDirectoryError string                                  // Always "working_directory_error"
 type Workspace string                                              // Always "workspace"
 type WorkspaceAPIKeyLimitExceededErrorCode string                  // Always "workspace_api_key_limit_exceeded"
 type WorkspaceArchivedError string                                 // Always "workspace_archived_error"
@@ -726,6 +745,7 @@ type Write string                                                  // Always "wr
 type Xhigh string                                                  // Always "xhigh"
 type Zoom string                                                   // Always "zoom"
 
+func (c Accept) Default() Accept                                 { return "accept" }
 func (c Active) Default() Active                                 { return "active" }
 func (c Adaptive) Default() Adaptive                             { return "adaptive" }
 func (c Advisor) Default() Advisor                               { return "advisor" }
@@ -743,6 +763,7 @@ func (c AgentArchived) Default() AgentArchived                   { return "agent
 func (c AgentCreated) Default() AgentCreated                     { return "agent.created" }
 func (c AgentCustomToolUse) Default() AgentCustomToolUse         { return "agent.custom_tool_use" }
 func (c AgentDeleted) Default() AgentDeleted                     { return "agent.deleted" }
+func (c AgentMCPElicitation) Default() AgentMCPElicitation       { return "agent.mcp_elicitation" }
 func (c AgentMCPToolResult) Default() AgentMCPToolResult         { return "agent.mcp_tool_result" }
 func (c AgentMCPToolUse) Default() AgentMCPToolUse               { return "agent.mcp_tool_use" }
 func (c AgentMessage) Default() AgentMessage                     { return "agent.message" }
@@ -793,14 +814,15 @@ func (c Available) Default() Available { return "available" }
 func (c AvailableToolsLimitExceededErrorCode) Default() AvailableToolsLimitExceededErrorCode {
 	return "available_tools_limit_exceeded"
 }
-func (c AWS) Default() AWS                   { return "aws" }
-func (c AWSRole) Default() AWSRole           { return "aws_role" }
-func (c Azure) Default() Azure               { return "azure" }
-func (c Ban) Default() Ban                   { return "ban" }
-func (c Base64) Default() Base64             { return "base64" }
-func (c Bash) Default() Bash                 { return "bash" }
-func (c Bash20241022) Default() Bash20241022 { return "bash_20241022" }
-func (c Bash20250124) Default() Bash20250124 { return "bash_20250124" }
+func (c AWS) Default() AWS                                 { return "aws" }
+func (c AWSAgentcoreGateway) Default() AWSAgentcoreGateway { return "aws_agentcore_gateway" }
+func (c AWSRole) Default() AWSRole                         { return "aws_role" }
+func (c Azure) Default() Azure                             { return "azure" }
+func (c Ban) Default() Ban                                 { return "ban" }
+func (c Base64) Default() Base64                           { return "base64" }
+func (c Bash) Default() Bash                               { return "bash" }
+func (c Bash20241022) Default() Bash20241022               { return "bash_20241022" }
+func (c Bash20250124) Default() Bash20250124               { return "bash_20250124" }
 func (c BashCodeExecutionOutput) Default() BashCodeExecutionOutput {
 	return "bash_code_execution_output"
 }
@@ -830,6 +852,7 @@ func (c BetaBundleAttachmentNotSupportedErrorCode) Default() BetaBundleAttachmen
 func (c BetaBundleOnCallErrorCode) Default() BetaBundleOnCallErrorCode { return "bundle_on_call" }
 func (c BundleTargetDeleted) Default() BundleTargetDeleted             { return "bundle_target_deleted" }
 func (c Caller) Default() Caller                                       { return "caller" }
+func (c Cancel) Default() Cancel                                       { return "cancel" }
 func (c Canceled) Default() Canceled                                   { return "canceled" }
 func (c CannotInviteEmailsWithUnverifiedDomainsErrorCode) Default() CannotInviteEmailsWithUnverifiedDomainsErrorCode {
 	return "cannot_invite_emails_with_unverified_domains"
@@ -1000,6 +1023,7 @@ func (c CredentialHostUnreachableError) Default() CredentialHostUnreachableError
 func (c Cron) Default() Cron                                     { return "cron" }
 func (c CursorPosition) Default() CursorPosition                 { return "cursor_position" }
 func (c Custom) Default() Custom                                 { return "custom" }
+func (c Decline) Default() Decline                               { return "decline" }
 func (c Default) Default() Default                               { return "default" }
 func (c Delete) Default() Delete                                 { return "delete" }
 func (c Deleted) Default() Deleted                               { return "deleted" }
@@ -1215,6 +1239,7 @@ func (c LinkedOrganizationSpendLimitReachedErrorCode) Default() LinkedOrganizati
 }
 func (c ListTabs) Default() ListTabs                         { return "list_tabs" }
 func (c Low) Default() Low                                   { return "low" }
+func (c Managed) Default() Managed                           { return "managed" }
 func (c Manual) Default() Manual                             { return "manual" }
 func (c Max) Default() Max                                   { return "max" }
 func (c MaxWorkflowRunsError) Default() MaxWorkflowRunsError { return "max_workflow_runs_error" }
@@ -1253,6 +1278,7 @@ func (c MemoryStoreDeletedResponseType) Default() MemoryStoreDeletedResponseType
 func (c MemoryStoreArchived) Default() MemoryStoreArchived     { return "memory_store.archived" }
 func (c MemoryStoreCreated) Default() MemoryStoreCreated       { return "memory_store.created" }
 func (c MemoryStoreDeleted) Default() MemoryStoreDeleted       { return "memory_store.deleted" }
+func (c MemoryToolset20261030) Default() MemoryToolset20261030 { return "memory_toolset_20261030" }
 func (c MemoryVersion) Default() MemoryVersion                 { return "memory_version" }
 func (c MentionOnly) Default() MentionOnly                     { return "mention_only" }
 func (c Message) Default() Message                             { return "message" }
@@ -1271,19 +1297,20 @@ func (c ModelRateLimitedError) Default() ModelRateLimitedError { return "model_r
 func (c ModelRequestFailedError) Default() ModelRequestFailedError {
 	return "model_request_failed_error"
 }
-func (c MouseMove) Default() MouseMove                   { return "mouse_move" }
-func (c Multiagent20261001) Default() Multiagent20261001 { return "multiagent_20261001" }
-func (c Navigate) Default() Navigate                     { return "navigate" }
-func (c NewTab) Default() NewTab                         { return "new_tab" }
-func (c None) Default() None                             { return "none" }
-func (c NotApplied) Default() NotApplied                 { return "not_applied" }
-func (c NotCaptured) Default() NotCaptured               { return "not_captured" }
-func (c NotConfigured) Default() NotConfigured           { return "not_configured" }
-func (c NotFoundError) Default() NotFoundError           { return "not_found_error" }
-func (c Object) Default() Object                         { return "object" }
-func (c OIDC) Default() OIDC                             { return "oidc" }
-func (c Only) Default() Only                             { return "only" }
-func (c Open) Default() Open                             { return "open" }
+func (c MountPathConflictError) Default() MountPathConflictError { return "mount_path_conflict_error" }
+func (c MouseMove) Default() MouseMove                           { return "mouse_move" }
+func (c Multiagent20261001) Default() Multiagent20261001         { return "multiagent_20261001" }
+func (c Navigate) Default() Navigate                             { return "navigate" }
+func (c NewTab) Default() NewTab                                 { return "new_tab" }
+func (c None) Default() None                                     { return "none" }
+func (c NotApplied) Default() NotApplied                         { return "not_applied" }
+func (c NotCaptured) Default() NotCaptured                       { return "not_captured" }
+func (c NotConfigured) Default() NotConfigured                   { return "not_configured" }
+func (c NotFoundError) Default() NotFoundError                   { return "not_found_error" }
+func (c Object) Default() Object                                 { return "object" }
+func (c OIDC) Default() OIDC                                     { return "oidc" }
+func (c Only) Default() Only                                     { return "only" }
+func (c Open) Default() Open                                     { return "open" }
 func (c OrgAPIKeyLimitExceededErrorCode) Default() OrgAPIKeyLimitExceededErrorCode {
 	return "org_api_key_limit_exceeded"
 }
@@ -1320,6 +1347,7 @@ func (c ParentOrganizationRequiredErrorCode) Default() ParentOrganizationRequire
 func (c Pending) Default() Pending                           { return "pending" }
 func (c PendingConfiguration) Default() PendingConfiguration { return "pending_configuration" }
 func (c PermissionError) Default() PermissionError           { return "permission_error" }
+func (c PersonActor) Default() PersonActor                   { return "person_actor" }
 func (c Plugin) Default() Plugin                             { return "plugin" }
 func (c PluginDeleted) Default() PluginDeleted               { return "plugin_deleted" }
 func (c PluginInstallationSetting) Default() PluginInstallationSetting {
@@ -1417,16 +1445,24 @@ func (c BetaRequestBodyTimeoutErrorCode) Default() BetaRequestBodyTimeoutErrorCo
 func (c RequestBodyTooLargeAfterDecodingErrorCode) Default() RequestBodyTooLargeAfterDecodingErrorCode {
 	return "request_body_too_large_after_decoding"
 }
-func (c RequiresAction) Default() RequiresAction     { return "requires_action" }
-func (c Restrict) Default() Restrict                 { return "restrict" }
-func (c Restriction) Default() Restriction           { return "restriction" }
-func (c RetriesExhausted) Default() RetriesExhausted { return "retries_exhausted" }
-func (c Retrying) Default() Retrying                 { return "retrying" }
-func (c RightClick) Default() RightClick             { return "right_click" }
-func (c SafeguardsReview) Default() SafeguardsReview { return "safeguards_review" }
+func (c RequiresAction) Default() RequiresAction           { return "requires_action" }
+func (c Restrict) Default() Restrict                       { return "restrict" }
+func (c Restriction) Default() Restriction                 { return "restriction" }
+func (c RetriesExhausted) Default() RetriesExhausted       { return "retries_exhausted" }
+func (c Retrying) Default() Retrying                       { return "retrying" }
+func (c RightClick) Default() RightClick                   { return "right_click" }
+func (c RoleActor) Default() RoleActor                     { return "role_actor" }
+func (c S3AccessDeniedError) Default() S3AccessDeniedError { return "s3_access_denied_error" }
+func (c S3CopyError) Default() S3CopyError                 { return "s3_copy_error" }
+func (c S3Mount) Default() S3Mount                         { return "s3_mount" }
+func (c S3MountError) Default() S3MountError               { return "s3_mount_error" }
+func (c S3NotFoundError) Default() S3NotFoundError         { return "s3_not_found_error" }
+func (c S3Object) Default() S3Object                       { return "s3_object" }
+func (c SafeguardsReview) Default() SafeguardsReview       { return "safeguards_review" }
 func (c SandboxEgressRestrictedErrorCode) Default() SandboxEgressRestrictedErrorCode {
 	return "sandbox_egress_restricted"
 }
+func (c SandboxPath) Default() SandboxPath                           { return "sandbox_path" }
 func (c BetaScanFailedErrorCode) Default() BetaScanFailedErrorCode   { return "scan_failed" }
 func (c BetaScanPendingErrorCode) Default() BetaScanPendingErrorCode { return "scan_pending" }
 func (c Schedule) Default() Schedule                                 { return "schedule" }
@@ -1754,6 +1790,9 @@ func (c UserProfileProgramStatusUpdated) Default() UserProfileProgramStatusUpdat
 func (c UserCustomToolResult) Default() UserCustomToolResult { return "user.custom_tool_result" }
 func (c UserDefineOutcome) Default() UserDefineOutcome       { return "user.define_outcome" }
 func (c UserInterrupt) Default() UserInterrupt               { return "user.interrupt" }
+func (c UserMCPElicitationResponse) Default() UserMCPElicitationResponse {
+	return "user.mcp_elicitation_response"
+}
 func (c UserMessage) Default() UserMessage                   { return "user.message" }
 func (c UserToolConfirmation) Default() UserToolConfirmation { return "user.tool_confirmation" }
 func (c UserToolResult) Default() UserToolResult             { return "user.tool_result" }
@@ -1818,7 +1857,8 @@ func (c WorkflowRunStatusIdle) Default() WorkflowRunStatusIdle   { return "workf
 func (c WorkflowRunStatusRunning) Default() WorkflowRunStatusRunning {
 	return "workflow_run.status_running"
 }
-func (c Workspace) Default() Workspace { return "workspace" }
+func (c WorkingDirectoryError) Default() WorkingDirectoryError { return "working_directory_error" }
+func (c Workspace) Default() Workspace                         { return "workspace" }
 func (c WorkspaceAPIKeyLimitExceededErrorCode) Default() WorkspaceAPIKeyLimitExceededErrorCode {
 	return "workspace_api_key_limit_exceeded"
 }
@@ -1845,6 +1885,7 @@ func (c Write) Default() Write                           { return "write" }
 func (c Xhigh) Default() Xhigh                           { return "xhigh" }
 func (c Zoom) Default() Zoom                             { return "zoom" }
 
+func (c Accept) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Active) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Adaptive) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Advisor) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
@@ -1862,6 +1903,7 @@ func (c AgentArchived) MarshalJSON() ([]byte, error)                       { ret
 func (c AgentCreated) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c AgentCustomToolUse) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AgentDeleted) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c AgentMCPElicitation) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c AgentMCPToolResult) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AgentMCPToolUse) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c AgentMessage) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -1901,6 +1943,7 @@ func (c Automatic) MarshalJSON() ([]byte, error)                            { re
 func (c Available) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c AvailableToolsLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c AWS) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c AWSAgentcoreGateway) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AWSRole) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Azure) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c Ban) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
@@ -1929,6 +1972,7 @@ func (c BetaBundleAttachmentNotSupportedErrorCode) MarshalJSON() ([]byte, error)
 func (c BetaBundleOnCallErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BundleTargetDeleted) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c Caller) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Cancel) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Canceled) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c CannotInviteEmailsWithUnverifiedDomainsErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
@@ -2049,6 +2093,7 @@ func (c CredentialHostUnreachableError) MarshalJSON() ([]byte, error)      { ret
 func (c Cron) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c CursorPosition) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c Custom) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Decline) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Default) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Delete) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Deleted) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
@@ -2210,6 +2255,7 @@ func (c LinkedOrganizationSpendLimitReachedErrorCode) MarshalJSON() ([]byte, err
 }
 func (c ListTabs) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c Low) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c Managed) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Manual) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Max) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c MaxWorkflowRunsError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
@@ -2236,6 +2282,7 @@ func (c MemoryStoreDeletedResponseType) MarshalJSON() ([]byte, error)  { return 
 func (c MemoryStoreArchived) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c MemoryStoreCreated) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c MemoryStoreDeleted) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c MemoryToolset20261030) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c MemoryVersion) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c MentionOnly) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c Message) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
@@ -2252,6 +2299,7 @@ func (c ModelGroup) MarshalJSON() ([]byte, error)                      { return 
 func (c ModelOverloadedError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
 func (c ModelRateLimitedError) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c ModelRequestFailedError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c MountPathConflictError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c MouseMove) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c Multiagent20261001) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c Navigate) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2287,6 +2335,7 @@ func (c ParentOrganizationRequiredErrorCode) MarshalJSON() ([]byte, error)   { r
 func (c Pending) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c PendingConfiguration) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c PermissionError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c PersonActor) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Plugin) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c PluginDeleted) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c PluginInstallationSetting) MarshalJSON() ([]byte, error)             { return marshalString(c) }
@@ -2354,8 +2403,16 @@ func (c Restriction) MarshalJSON() ([]byte, error)                          { re
 func (c RetriesExhausted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c Retrying) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c RightClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c RoleActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c S3AccessDeniedError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c S3CopyError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c S3Mount) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c S3MountError) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c S3NotFoundError) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c S3Object) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c SafeguardsReview) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c SandboxEgressRestrictedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c SandboxPath) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c BetaScanFailedErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c BetaScanPendingErrorCode) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c Schedule) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
@@ -2579,6 +2636,7 @@ func (c UserProfileProgramStatusUpdated) MarshalJSON() ([]byte, error)       { r
 func (c UserCustomToolResult) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c UserDefineOutcome) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c UserInterrupt) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c UserMCPElicitationResponse) MarshalJSON() ([]byte, error)            { return marshalString(c) }
 func (c UserMessage) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c UserToolConfirmation) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c UserToolResult) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2625,6 +2683,7 @@ func (c WorkflowRunPhaseStarted) MarshalJSON() ([]byte, error)               { r
 func (c WorkflowRunStatusEnded) MarshalJSON() ([]byte, error)                { return marshalString(c) }
 func (c WorkflowRunStatusIdle) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c WorkflowRunStatusRunning) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c WorkingDirectoryError) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c Workspace) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c WorkspaceAPIKeyLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c WorkspaceArchivedError) MarshalJSON() ([]byte, error)                { return marshalString(c) }

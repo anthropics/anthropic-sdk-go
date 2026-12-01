@@ -3,7 +3,9 @@ package bedrock
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream"
@@ -1351,4 +1354,394 @@ func TestBedrockOmitsUnsetUserProfileID(t *testing.T) {
 	if gjson.GetBytes(gotBody, "user_profile_id").Exists() {
 		t.Errorf("expected no user_profile_id in the body, got %s", gotBody)
 	}
+}
+
+func TestBedrockServiceRequests(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	ctx := context.Background()
+	sigV4 := makeStaticAWSConfig("us-east-1")
+
+	type wireRequest struct{ url, version, betas, body string }
+	updateBedrockAgent := func(opts ...option.RequestOption) error {
+		client := anthropic.NewClient(opts...)
+		_, err := client.Beta.Bedrock.Agents.Update(ctx, "agent_1", anthropic.BetaBedrockAgentUpdateParams{Name: anthropic.String("support")})
+		return err
+	}
+
+	newMessage := func(opts ...option.RequestOption) error {
+		client := anthropic.NewClient(opts...)
+		_, err := client.Messages.New(ctx, anthropic.MessageNewParams{Model: "claude-3-sonnet", MaxTokens: 1})
+		return err
+	}
+
+	updateBedrockAgentNamedLikeMessages := func(opts ...option.RequestOption) error {
+		client := anthropic.NewClient(opts...)
+		_, err := client.Beta.Bedrock.Agents.Update(ctx, "x/v1/messages", anthropic.BetaBedrockAgentUpdateParams{Name: anthropic.String("support")})
+		return err
+	}
+
+	streamMessage := func(opts ...option.RequestOption) error {
+		client := anthropic.NewClient(opts...)
+		stream := client.Messages.NewStreaming(ctx, anthropic.MessageNewParams{Model: "claude-3-sonnet", MaxTokens: 1})
+		for stream.Next() {
+		}
+		return stream.Err()
+	}
+
+	tests := []struct {
+		name       string
+		cfg        aws.Config
+		envBaseURL string
+		opts       []option.RequestOption
+		send       func(opts ...option.RequestOption) error
+		want       wireRequest
+		wantAuth   string
+	}{
+		{
+			name: "goes to the control plane under /anthropic, signed with SigV4",
+			cfg:  sigV4,
+			send: updateBedrockAgent,
+			want: wireRequest{"https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name:     "goes to the control plane with a bearer token",
+			cfg:      aws.Config{Region: "us-east-1", BearerAuthTokenProvider: NewStaticBearerTokenProvider("test-token")},
+			send:     updateBedrockAgent,
+			want:     wireRequest{"https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+			wantAuth: "Bearer test-token",
+		},
+		{
+			name: "keeps an escaped path under /anthropic",
+			cfg:  sigV4,
+			send: func(opts ...option.RequestOption) error {
+				client := anthropic.NewClient(opts...)
+				_, err := client.Beta.Bedrock.Agents.Update(ctx, "agent/1", anthropic.BetaBedrockAgentUpdateParams{Name: anthropic.String("support")})
+				return err
+			},
+			want: wireRequest{"https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent%2F1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name: "keeps the query",
+			cfg:  sigV4,
+			send: func(opts ...option.RequestOption) error {
+				client := anthropic.NewClient(opts...)
+				_, err := client.Beta.Bedrock.Agents.Get(ctx, "agent_1", anthropic.BetaBedrockAgentGetParams{Version: anthropic.Int(2)})
+				return err
+			},
+			want: wireRequest{"https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent_1?version=2", "2030-01-01", "managed-agents-2026-04-01", ""},
+		},
+		{
+			name: "goes to a base URL that follows the option, even the runtime's",
+			cfg:  sigV4,
+			opts: []option.RequestOption{option.WithBaseURL("https://bedrock-runtime.us-east-1.amazonaws.com")},
+			send: updateBedrockAgent,
+			want: wireRequest{"https://bedrock-runtime.us-east-1.amazonaws.com/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name: "uses a following base URL that ends in /anthropic as given",
+			cfg:  sigV4,
+			opts: []option.RequestOption{option.WithBaseURL("https://bedrock.us-east-1.amazonaws.com/anthropic")},
+			send: updateBedrockAgent,
+			want: wireRequest{"https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name: "a first-party request still goes to the runtime, adapted",
+			cfg:  sigV4,
+			send: func(opts ...option.RequestOption) error {
+				client := anthropic.NewClient(opts...)
+				_, err := client.Beta.Agents.Update(ctx, "agent_1", anthropic.BetaAgentUpdateParams{Name: anthropic.String("support")})
+				return err
+			},
+			want: wireRequest{"https://bedrock-runtime.us-east-1.amazonaws.com/v1/agents/agent_1", "", "", `{"name":"support","anthropic_version":"2030-01-01","anthropic_beta":["managed-agents-2026-04-01"]}`},
+		},
+		{
+			name: "a Messages request still goes to the runtime without the prefix",
+			cfg:  sigV4,
+			send: newMessage,
+			want: wireRequest{"https://bedrock-runtime.us-east-1.amazonaws.com/model/claude-3-sonnet/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name:       "goes to ANTHROPIC_BEDROCK_BASE_URL as given",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com",
+			send:       updateBedrockAgent,
+			want:       wireRequest{"https://bedrock.example.com/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name:       "goes to ANTHROPIC_BEDROCK_BASE_URL with a bearer token",
+			cfg:        aws.Config{Region: "us-east-1", BearerAuthTokenProvider: NewStaticBearerTokenProvider("test-token")},
+			envBaseURL: "https://bedrock.example.com",
+			send:       updateBedrockAgent,
+			want:       wireRequest{"https://bedrock.example.com/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+			wantAuth:   "Bearer test-token",
+		},
+		{
+			name:       "keeps the path of ANTHROPIC_BEDROCK_BASE_URL",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com/anthropic",
+			send:       updateBedrockAgent,
+			want:       wireRequest{"https://bedrock.example.com/anthropic/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name:       "goes to ANTHROPIC_BEDROCK_BASE_URL, even the runtime's",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock-runtime.us-east-1.amazonaws.com",
+			send:       updateBedrockAgent,
+			want:       wireRequest{"https://bedrock-runtime.us-east-1.amazonaws.com/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name:       "a Messages request goes to ANTHROPIC_BEDROCK_BASE_URL",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com",
+			send:       newMessage,
+			want:       wireRequest{"https://bedrock.example.com/model/claude-3-sonnet/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name:       "a base URL that follows the option wins over ANTHROPIC_BEDROCK_BASE_URL",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com",
+			opts:       []option.RequestOption{option.WithBaseURL("https://proxy.example.com")},
+			send:       updateBedrockAgent,
+			want:       wireRequest{"https://proxy.example.com/v1/agents/agent_1", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name:       "a base URL that follows the option wins over ANTHROPIC_BEDROCK_BASE_URL for a Messages request",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com",
+			opts:       []option.RequestOption{option.WithBaseURL("https://proxy.example.com")},
+			send:       newMessage,
+			want:       wireRequest{"https://proxy.example.com/model/claude-3-sonnet/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name:       "a Messages request keeps the path of ANTHROPIC_BEDROCK_BASE_URL",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com/prefix",
+			send:       newMessage,
+			want:       wireRequest{"https://bedrock.example.com/prefix/model/claude-3-sonnet/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name:       "a streaming Messages request keeps the path of ANTHROPIC_BEDROCK_BASE_URL",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com/prefix",
+			send:       streamMessage,
+			want:       wireRequest{"https://bedrock.example.com/prefix/model/claude-3-sonnet/invoke-with-response-stream", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name: "a Messages request keeps the path of a base URL that follows the option",
+			cfg:  sigV4,
+			opts: []option.RequestOption{option.WithBaseURL("https://proxy.example.com/prefix")},
+			send: newMessage,
+			want: wireRequest{"https://proxy.example.com/prefix/model/claude-3-sonnet/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name: "a Messages request keeps an escaped base URL path and escapes the model",
+			cfg:  sigV4,
+			opts: []option.RequestOption{option.WithBaseURL("https://proxy.example.com/a%2Fb/")},
+			send: func(opts ...option.RequestOption) error {
+				client := anthropic.NewClient(opts...)
+				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{Model: "profile/claude", MaxTokens: 1})
+				return err
+			},
+			want: wireRequest{"https://proxy.example.com/a%2Fb/model/profile%2Fclaude/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name: "an ID that decodes to the Messages path is not a Messages request",
+			cfg:  sigV4,
+			send: updateBedrockAgentNamedLikeMessages,
+			want: wireRequest{"https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/x%2Fv1%2Fmessages", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+		{
+			name:       "an ID that decodes to the Messages path is not a Messages request under a base URL with a path",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com/prefix",
+			send:       updateBedrockAgentNamedLikeMessages,
+			want:       wireRequest{"https://bedrock.example.com/prefix/v1/agents/x%2Fv1%2Fmessages", "2030-01-01", "managed-agents-2026-04-01", `{"name":"support"}`},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("ANTHROPIC_BEDROCK_BASE_URL", tt.envBaseURL)
+			var got wireRequest
+			var gotAuth, signedAsSent string
+			transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				var body []byte
+				if r.Body != nil {
+					body, _ = io.ReadAll(r.Body)
+				}
+				got = wireRequest{r.URL.String(), r.Header.Get("anthropic-version"), r.Header.Get("anthropic-beta"), string(body)}
+				gotAuth, signedAsSent = r.Header.Get("Authorization"), sigV4Authorization(t, sigV4, r, body)
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": []string{"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(`{}`)),
+					Request:    r,
+				}, nil
+			})
+
+			opts := append([]option.RequestOption{
+				WithConfig(tt.cfg),
+				option.WithHTTPClient(&http.Client{Transport: transport}),
+				option.WithHeader("anthropic-version", "2030-01-01"),
+			}, tt.opts...)
+
+			err := tt.send(opts...)
+
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("request = %+v, want %+v", got, tt.want)
+			}
+			wantAuth := tt.wantAuth
+			if wantAuth == "" {
+				wantAuth = signedAsSent
+			}
+			if gotAuth != wantAuth {
+				t.Errorf("Authorization = %q, want %q", gotAuth, wantAuth)
+			}
+		})
+	}
+}
+
+func TestWithLoadDefaultConfigReadsTheBaseURLFromTheEnvironment(t *testing.T) {
+	setStaticAWSEnvironment(t)
+	t.Setenv("ANTHROPIC_BEDROCK_BASE_URL", "https://bedrock.example.com")
+	var gotURL string
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		gotURL = r.URL.String()
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{}`)),
+			Request:    r,
+		}, nil
+	})
+	client := anthropic.NewClient(WithLoadDefaultConfig(context.Background()), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	_, err := client.Beta.Bedrock.Agents.Get(context.Background(), "agent_1", anthropic.BetaBedrockAgentGetParams{})
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+
+	if want := "https://bedrock.example.com/v1/agents/agent_1"; gotURL != want {
+		t.Errorf("URL = %q, want %q", gotURL, want)
+	}
+}
+
+func TestBedrockServiceStreamIsReadAsServerSentEvents(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	unsetEnv(t, "ANTHROPIC_BEDROCK_BASE_URL")
+	var gotURL string
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		gotURL = r.URL.String()
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+			Body:       io.NopCloser(strings.NewReader("event: session.status_running\ndata: {\"type\": \"session.status_running\", \"id\": \"sevt_1\"}\n\n")),
+			Request:    r,
+		}, nil
+	})
+	client := anthropic.NewClient(WithConfig(makeStaticAWSConfig("us-east-1")), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	stream := client.Beta.Bedrock.Sessions.Events.StreamEvents(context.Background(), "sesn_1", anthropic.BetaBedrockSessionEventStreamParams{})
+	var gotIDs []string
+	for stream.Next() {
+		gotIDs = append(gotIDs, stream.Current().ID)
+	}
+
+	if err := stream.Err(); err != nil {
+		t.Fatalf("stream failed: %v", err)
+	}
+	if want := "https://bedrock.us-east-1.amazonaws.com/anthropic/v1/sessions/sesn_1/events/stream"; gotURL != want {
+		t.Errorf("URL = %q, want %q", gotURL, want)
+	}
+	if len(gotIDs) != 1 || gotIDs[0] != "sevt_1" {
+		t.Errorf("event IDs = %q, want [\"sevt_1\"]", gotIDs)
+	}
+}
+
+func TestBedrockServiceRequestSentTwiceKeepsOnePrefix(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	unsetEnv(t, "ANTHROPIC_BEDROCK_BASE_URL")
+	var gotURLs []string
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		gotURLs = append(gotURLs, r.URL.String())
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{}`)),
+			Request:    r,
+		}, nil
+	})
+	sendTwice := option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		if _, err := next(r); err != nil {
+			return nil, err
+		}
+		return next(r)
+	})
+	client := anthropic.NewClient(sendTwice, WithConfig(makeStaticAWSConfig("us-east-1")), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	_, err := client.Beta.Bedrock.Agents.Get(context.Background(), "agent_1", anthropic.BetaBedrockAgentGetParams{})
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+
+	want := "https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent_1"
+	if len(gotURLs) != 2 || gotURLs[0] != want || gotURLs[1] != want {
+		t.Errorf("URLs = %q, want %q twice", gotURLs, want)
+	}
+}
+
+func TestBedrockServiceRequestLeavesTheCallersRequestUnchanged(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	unsetEnv(t, "ANTHROPIC_BEDROCK_BASE_URL")
+	var sentURL, callersURL, callersAuth string
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		sentURL = r.URL.String()
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{}`)),
+			Request:    r,
+		}, nil
+	})
+	readAfterNext := option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		res, err := next(r)
+		callersURL, callersAuth = r.URL.String(), r.Header.Get("Authorization")
+		return res, err
+	})
+	client := anthropic.NewClient(readAfterNext, WithConfig(makeStaticAWSConfig("us-east-1")), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	_, err := client.Beta.Bedrock.Agents.Get(context.Background(), "agent_1", anthropic.BetaBedrockAgentGetParams{})
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+
+	if want := "https://bedrock.us-east-1.amazonaws.com/anthropic/v1/agents/agent_1"; sentURL != want {
+		t.Errorf("sent URL = %q, want %q", sentURL, want)
+	}
+	if want := "https://bedrock-runtime.us-east-1.amazonaws.com/v1/agents/agent_1"; callersURL != want {
+		t.Errorf("caller's URL = %q, want %q", callersURL, want)
+	}
+	if callersAuth != "" {
+		t.Errorf("caller's Authorization = %q, want none", callersAuth)
+	}
+}
+
+// sigV4Authorization returns the Authorization header that signing r as it is,
+// at the time in its X-Amz-Date header, gives.
+func sigV4Authorization(t *testing.T, cfg aws.Config, r *http.Request, body []byte) string {
+	t.Helper()
+	signingTime, _ := time.Parse("20060102T150405Z", r.Header.Get("X-Amz-Date"))
+	credentials, err := cfg.Credentials.Retrieve(r.Context())
+	if err != nil {
+		t.Fatalf("failed to retrieve credentials: %v", err)
+	}
+	hash := sha256.Sum256(body)
+	signed := r.Clone(r.Context())
+	if err := v4.NewSigner().SignHTTP(r.Context(), credentials, signed, hex.EncodeToString(hash[:]), "bedrock", cfg.Region, signingTime); err != nil {
+		t.Fatalf("failed to sign: %v", err)
+	}
+	return signed.Header.Get("Authorization")
 }

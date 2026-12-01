@@ -1143,7 +1143,7 @@ const (
 	ErrorCodeBetaRegistrationPending ErrorCode = "registration_pending"
 
 	// This workspace isn't ready yet: it's still being connected to its storage. Try
-	// again in a few minutes.
+	// again in a minute.
 	//
 	// Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 	ErrorCodeStorageNotReady ErrorCode = "storage_not_ready"

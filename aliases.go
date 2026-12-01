@@ -985,7 +985,7 @@ const ErrorCodeCMEKKeyUnreachable = apierror.ErrorCodeCMEKKeyUnreachable
 const ErrorCodeBetaRegistrationPending = apierror.ErrorCodeBetaRegistrationPending
 
 // This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a few minutes.
+// again in a minute.
 //
 // Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 const ErrorCodeStorageNotReady = apierror.ErrorCodeStorageNotReady
@@ -1189,7 +1189,7 @@ type RequestBodyTooLargeAfterDecodingErrorDetails = shared.RequestBodyTooLargeAf
 type SandboxEgressRestrictedErrorDetails = shared.SandboxEgressRestrictedErrorDetails
 
 // This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a few minutes.
+// again in a minute.
 //
 // This is an alias to an internal type.
 type StorageNotReadyErrorDetails = shared.StorageNotReadyErrorDetails

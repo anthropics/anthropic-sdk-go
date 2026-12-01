@@ -2081,7 +2081,7 @@ func (r *SandboxEgressRestrictedErrorDetails) UnmarshalJSON(data []byte) error {
 func (SandboxEgressRestrictedErrorDetails) ImplErrorDetailsUnion() {}
 
 // This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a few minutes.
+// again in a minute.
 type StorageNotReadyErrorDetails struct {
 	ErrorCode constant.StorageNotReadyErrorCode `json:"error_code" default:"storage_not_ready"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].

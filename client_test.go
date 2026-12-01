@@ -2,12 +2,15 @@ package anthropic_test
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -571,8 +574,8 @@ func TestRequestTimeoutRetried(t *testing.T) {
 		option.WithRequestTimeout((10 * time.Millisecond)),
 		option.WithMaxRetries(1),
 	)
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("expected context.DeadlineExceeded after exhausting retries, got: %v", err)
+	if err != context.DeadlineExceeded {
+		t.Errorf("expected context.DeadlineExceeded itself after exhausting retries, got: %v", err)
 	}
 	if want := 2; attempts != want {
 		t.Errorf("Expected %d attempts, got %d", want, attempts)
@@ -794,6 +797,171 @@ func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
 	}
 	if want := 1; attempts != want {
 		t.Errorf("Expected %d attempts, got %d", want, attempts)
+	}
+}
+
+func TestConnectionFailureNamesHostAndKeepsCause(t *testing.T) {
+	for name, test := range map[string]struct {
+		cause   error
+		timeout bool
+	}{
+		"network":                  {cause: &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}},
+		"timeout":                  {cause: &net.OpError{Op: "dial", Net: "tcp", Err: os.ErrDeadlineExceeded}, timeout: true},
+		"certificate":              {cause: &tls.CertificateVerificationError{Err: errors.New("unknown authority")}},
+		"closed connection":        {cause: io.EOF},
+		"closed HTTP/2 connection": {cause: io.ErrUnexpectedEOF},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL("https://user:password@example.com:8443"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							return nil, test.cause
+						},
+					},
+				}),
+			)
+
+			_, err := client.Messages.New(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_5,
+				},
+				option.WithMaxRetries(0),
+			)
+
+			if want := "anthropic: connection to example.com:8443 failed: " + test.cause.Error(); err == nil || err.Error() != want {
+				t.Errorf("Expected error %q, got %q", want, err)
+			}
+			var urlErr *url.Error
+			if !errors.As(err, &urlErr) || !errors.Is(err, test.cause) {
+				t.Errorf("Expected a *url.Error and %T in the chain of %#v", test.cause, err)
+			}
+			if netErr, ok := err.(net.Error); !ok || netErr.Timeout() != test.timeout {
+				t.Errorf("Expected a net.Error with Timeout() == %t, got %#v", test.timeout, err)
+			}
+		})
+	}
+}
+
+func TestConnectionFailureNamesHostThatFailed(t *testing.T) {
+	for name, test := range map[string]struct {
+		middleware []option.Middleware
+		host       string
+	}{
+		"redirect to another host": {host: "other.example.com:9443"},
+		"middleware that changes the host": {
+			middleware: []option.Middleware{func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+				req.URL.Host = "other.example.com:9443"
+				return next(req)
+			}},
+			host: "other.example.com:9443",
+		},
+		"error without a URL": {
+			middleware: []option.Middleware{func(*http.Request, option.MiddlewareNext) (*http.Response, error) {
+				return nil, &url.Error{Op: "Get", Err: io.EOF}
+			}},
+			host: "example.com:8443",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL("https://user:password@example.com:8443"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							if req.URL.Host == "example.com:8443" {
+								return &http.Response{
+									StatusCode: http.StatusFound,
+									Header:     http.Header{"Location": []string{"https://user:password@other.example.com:9443/path?query"}},
+									Body:       http.NoBody,
+								}, nil
+							}
+							return nil, io.EOF
+						},
+					},
+				}),
+				option.WithMiddleware(test.middleware...),
+			)
+
+			_, err := client.Messages.New(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_5,
+				},
+				option.WithMaxRetries(0),
+			)
+
+			if want := "anthropic: connection to " + test.host + " failed: EOF"; err == nil || err.Error() != want {
+				t.Errorf("Expected error %q, got %q", want, err)
+			}
+		})
+	}
+}
+
+func TestOtherHTTPClientErrorsAreNotWrapped(t *testing.T) {
+	for name, cause := range map[string]error{
+		"error of a custom transport":        errors.New("transport failed"),
+		"network error inside another error": fmt.Errorf("transport failed: %w", &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL("https://user:password@example.com:8443"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							return nil, cause
+						},
+					},
+				}),
+			)
+
+			_, err := client.Messages.New(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_5,
+				},
+				option.WithMaxRetries(0),
+			)
+
+			if _, ok := err.(*url.Error); !ok {
+				t.Errorf("Expected the *url.Error of the HTTP client, got %#v", err)
+			}
+		})
 	}
 }
 

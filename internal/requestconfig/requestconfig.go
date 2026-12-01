@@ -3,12 +3,14 @@ package requestconfig
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math"
 	"math/rand"
 	"mime"
+	"net"
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
@@ -666,8 +668,7 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 
 	switch {
 	case err != nil:
-		// A connection error is returned as it is, without trying to coerce it into an APIError.
-		return err
+		return cfg.connectionError(err)
 	case res.StatusCode >= 400:
 		return cfg.apiError(res)
 	case cfg.ResponseBodyInto == nil && cfg.ResponseInto == nil:
@@ -685,6 +686,26 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 	default:
 		return cfg.decode(res)
 	}
+}
+
+// connectionError wraps err in a ConnectionError if the network or TLS failed.
+func (cfg *RequestConfig) connectionError(err error) error {
+	urlErr, ok := err.(*url.Error)
+	if !ok {
+		return err
+	}
+	// The type of the cause itself decides, not of an error it wraps, because its text is printed.
+	_, isNetErr := urlErr.Err.(net.Error)
+	_, isCertErr := urlErr.Err.(*tls.CertificateVerificationError)
+	if isNetErr || isCertErr || urlErr.Err == io.EOF || urlErr.Err == io.ErrUnexpectedEOF {
+		// A middleware or a redirect can send the request to another host than cfg.Request names.
+		host := cfg.Request.URL.Host
+		if sent, err := url.Parse(urlErr.URL); err == nil && sent.Host != "" {
+			host = sent.Host
+		}
+		return &apierror.ConnectionError{Host: host, Err: urlErr}
+	}
+	return err
 }
 
 // apiError reads the body of an error response and returns the APIError for it.

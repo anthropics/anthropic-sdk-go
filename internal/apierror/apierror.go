@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -13,8 +14,8 @@ import (
 )
 
 // Error represents an error that originates from the API, i.e. when a request is
-// made and the API returns a response with a HTTP status code. Other errors are
-// not wrapped by this SDK.
+// made and the API returns a response with a HTTP status code. A failed connection
+// is not an Error: [errors.As] finds a [*url.Error] in it.
 type Error struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -127,6 +128,21 @@ func (r *Error) DumpResponse(body bool) []byte {
 	r.Response.Body = resp.Body
 	return out
 }
+
+// ConnectionError names the host of a failed connection, not the URL that Err quotes.
+// Like Err, it is a [net.Error].
+type ConnectionError struct {
+	Host string
+	Err  *url.Error
+}
+
+func (e *ConnectionError) Error() string {
+	return fmt.Sprintf("anthropic: connection to %s failed: %v", e.Host, e.Err.Err)
+}
+
+func (e *ConnectionError) Unwrap() error   { return e.Err }
+func (e *ConnectionError) Timeout() bool   { return e.Err.Timeout() }
+func (e *ConnectionError) Temporary() bool { return e.Err.Temporary() }
 
 var sensitiveHeaders = []string{"authorization", "proxy-authorization", "api-key", "x-api-key", "x-amz-security-token", "cookie", "set-cookie"}
 

@@ -216,6 +216,7 @@ type connection struct {
 	sessionStatus                   string
 	retrievedAt, listedAt, closedAt float64
 	listed                          []event
+	filteredOut                     map[string]bool
 	pagedAt                         map[string]float64
 	inOrder, streamed, ended        bool
 
@@ -314,6 +315,8 @@ func (c *connection) deliver(ev event) {
 	f := c.session
 	c.streamed = true
 	c.delivered[id(ev)] = true
+	// A status that the history left out can arrive after a newer one that it listed.
+	c.inOrder = c.inOrder && !(c.filteredOut[id(ev)] && strings.HasPrefix(ev["type"].(string), "session.status_"))
 	f.recordRead(id(ev), f.now())
 	f.recordMustStop(ev["type"] == "session.status_terminated" || ev["type"] == "session.deleted")
 	fmt.Fprintf(&c.unread, "event: %s\ndata: %s\n\n", ev["type"], toJSON(ev))
@@ -952,7 +955,7 @@ func (f *fakeSession) respond(kind string, req *http.Request, body []byte) fakeR
 
 func (f *fakeSession) openStream(req *http.Request) fakeResponse {
 	f.newest = &connection{
-		session: f, ctx: req.Context(), delivered: map[string]bool{}, pagedAt: map[string]float64{},
+		session: f, ctx: req.Context(), delivered: map[string]bool{}, filteredOut: map[string]bool{}, pagedAt: map[string]float64{},
 		retrievedAt: never, listedAt: never, closedAt: never, inOrder: true, pushed: make(chan struct{}, 1),
 	}
 	f.streams = append(f.streams, f.newest)
@@ -963,12 +966,18 @@ func (f *fakeSession) page(req *http.Request) fakeResponse {
 	start, _ := strconv.Atoi(req.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(cmp.Or(req.URL.Query().Get("limit"), "20"))
 	end := start + min(limit, f.pageSize)
-	page := slices.Clone(f.log[start:min(end, len(f.log))])
+	wanted := req.URL.Query()["types[]"]
+	isWanted := func(ev event) bool { return wanted == nil || oneOf(ev["type"].(string), wanted...) }
+	log := filter(f.log, isWanted)
+	for _, ev := range f.log {
+		f.newest.filteredOut[id(ev)] = !isWanted(ev)
+	}
+	page := log[start:min(end, len(log))]
 	var nextPage any = strconv.Itoa(end)
-	if end >= len(f.log) {
+	if end >= len(log) {
 		nextPage = nil
 		if !f.hidesPending {
-			page = append(page, f.pending...)
+			page = append(page, filter(f.pending, isWanted)...)
 		}
 	}
 	if start == 0 {
@@ -1732,6 +1741,17 @@ func TestFakeSession_HistoryIsPagedAndCanEndWithThePendingInput(t *testing.T) {
 		require.Equal(t, c.listed, types(page.Data))
 		require.Equal(t, c.nextPage, page.NextPage)
 	})
+}
+
+func TestFakeSession_HistoryAndPendingInputAreFilteredByType(t *testing.T) {
+	f, _ := streaming(t, fakeOptions{})
+	applied(t, f, at(0).requiringAction(askA).sendMessage().confirm("a", "allow"))
+
+	res := request(t, f, "GET", "/events?types[]=agent.tool_use&types[]=user.tool_confirmation", nil)
+
+	var page struct{ Data []event }
+	require.NoError(t, json.NewDecoder(res.Body).Decode(&page))
+	require.Equal(t, []string{"agent.tool_use", "user.tool_confirmation"}, types(page.Data))
 }
 
 func TestFakeSession_ResultIsKeptOnlyForACallThatIsWaitedOnAndAllowed(t *testing.T) {

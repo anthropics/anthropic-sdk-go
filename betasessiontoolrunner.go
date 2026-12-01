@@ -530,7 +530,7 @@ func (r *sessionRun) readFailed(what string, err error) error {
 func (r *sessionRun) readHistory(ctx context.Context, beforeRead func()) (*sessionView, error) {
 	runner := r.runner
 	view := r.view.withoutEvents()
-	params := BetaSessionEventListParams{Limit: param.NewOpt(int64(1000))}
+	params := BetaSessionEventListParams{Limit: param.NewOpt(int64(1000)), Types: historyEventTypes}
 	beforeRead()
 	history := runner.sessions.Events.ListAutoPaging(ctx, runner.sessionID, params, runner.reqOpts...)
 	for history.Next() {
@@ -730,6 +730,24 @@ func (r *sessionRun) executeOrAbandon(ctx context.Context, timesOutAt time.Time,
 	case <-waiting.Done():
 		return nil, ctx.Err()
 	}
+}
+
+// historyEventTypes are the events that sessionView.apply acts on, except session.deleted, which is only streamed.
+var historyEventTypes = []BetaManagedAgentsSessionEventType{
+	BetaManagedAgentsSessionEventTypeAgentToolUse,
+	BetaManagedAgentsSessionEventTypeAgentCustomToolUse,
+	BetaManagedAgentsSessionEventTypeAgentToolResult,
+	BetaManagedAgentsSessionEventTypeUserToolResult,
+	BetaManagedAgentsSessionEventTypeUserCustomToolResult,
+	BetaManagedAgentsSessionEventTypeUserToolConfirmation,
+	BetaManagedAgentsSessionEventTypeSessionStatusIdle,
+	BetaManagedAgentsSessionEventTypeSessionStatusRunning,
+	BetaManagedAgentsSessionEventTypeSessionStatusRescheduled,
+	BetaManagedAgentsSessionEventTypeSessionStatusTerminated,
+	BetaManagedAgentsSessionEventTypeSessionThreadStatusRunning,
+	BetaManagedAgentsSessionEventTypeSessionThreadStatusRescheduled,
+	BetaManagedAgentsSessionEventTypeSessionThreadStatusIdle,
+	BetaManagedAgentsSessionEventTypeSessionThreadStatusTerminated,
 }
 
 type sessionView struct {

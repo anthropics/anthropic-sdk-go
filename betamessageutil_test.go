@@ -457,6 +457,32 @@ func TestBetaAccumulateMessageDeltaInputTransformations(t *testing.T) {
 	}
 }
 
+// Text is exported, so a caller may read or reassign it between events.
+func TestBetaAccumulateTextDeltaExtendsCurrentText(t *testing.T) {
+	message := accumulateBetaMessage(t,
+		betaMessageStartWithUsage,
+		`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ab"}}`,
+	)
+	delta := anthropic.BetaRawMessageStreamEventUnion{}
+	if err := delta.UnmarshalJSON([]byte(`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"c"}}`)); err != nil {
+		t.Fatal(err)
+	}
+	earlier := message.Content[0].Text
+	message.Content[0].Text = "reassigned"
+
+	if err := message.Accumulate(delta); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := message.Content[0].Text; got != "reassignedc" {
+		t.Errorf("Expected the delta to extend the reassigned text, got %q", got)
+	}
+	if earlier != "ab" {
+		t.Errorf("Expected the text read earlier to stay %q, got %q", "ab", earlier)
+	}
+}
+
 func TestBetaMCPToolListingToParamEchoesBlock(t *testing.T) {
 	// Keys are deliberately not alphabetical: a rebuilt block would re-sort them.
 	const block = `{"type":"mcp_tool_listing","mcp_server_name":"weather","tools":[{"name":"forecast","input_schema":{"type":"object","required":["days"],"properties":{"days":{"type":"integer"}}},"description":"Forecast."},{"name":"alerts","input_schema":{"type":"object"},"description":null}]}`

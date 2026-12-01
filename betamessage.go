@@ -14464,6 +14464,8 @@ type BetaMessage struct {
 		ExtraFields          map[string]respjson.Field
 		raw                  string
 	} `json:"-"`
+	// deltas backs the text Accumulate appends to each block; never serialized.
+	deltas deltaBuffers
 }
 
 // Returns the unmodified JSON received from the API

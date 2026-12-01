@@ -100,7 +100,7 @@ func (acc *BetaMessage) Accumulate(event BetaRawMessageStreamEventUnion) error {
 		cb := &acc.Content[event.Index]
 		switch event.Delta.Type {
 		case "text_delta":
-			cb.Text += event.Delta.Text
+			acc.deltas.concat(event.Index, &cb.Text, event.Delta.Text)
 		case "input_json_delta":
 			if len(event.Delta.PartialJSON) != 0 {
 				if string(cb.Input) == "{}" {
@@ -110,7 +110,7 @@ func (acc *BetaMessage) Accumulate(event BetaRawMessageStreamEventUnion) error {
 				}
 			}
 		case "thinking_delta":
-			cb.Thinking += event.Delta.Thinking
+			acc.deltas.concat(event.Index, &cb.Thinking, event.Delta.Thinking)
 		case "signature_delta":
 			cb.Signature += event.Delta.Signature
 		case "citations_delta":
@@ -130,6 +130,8 @@ func (acc *BetaMessage) Accumulate(event BetaRawMessageStreamEventUnion) error {
 			refreshBetaContentBlockRaw(&acc.Content[i])
 		}
 		acc.JSON.raw, _ = sjson.SetRaw(acc.JSON.raw, "content", rawArray(acc.Content))
+		// No delta follows message_stop.
+		acc.deltas = nil
 	case "content_block_stop":
 		if err := checkContentBlockIndex(event.Type, event.Index, len(acc.Content)); err != nil {
 			return err

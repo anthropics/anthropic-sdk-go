@@ -1897,3 +1897,26 @@ func TestResponseBodyStaysOpenForWhatTakesTheResponse(t *testing.T) {
 		})
 	}
 }
+
+func TestBaseURLParseErrorLeavesOutPasswords(t *testing.T) {
+	for name, test := range map[string]struct {
+		baseURL string
+		quoted  bool
+	}{
+		"password with a slash": {"http://user:fake/pass@localhost/", false},
+		"no password":           {"http://localhost:fake/", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL(test.baseURL),
+			)
+
+			err := client.Get(context.Background(), "path", nil, nil)
+
+			if err == nil || strings.Contains(err.Error(), "fake") != test.quoted {
+				t.Errorf("Expected an error that quotes \"fake\": %t, got %v", test.quoted, err)
+			}
+		})
+	}
+}

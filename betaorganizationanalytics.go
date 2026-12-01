@@ -21,6 +21,7 @@ type BetaOrganizationAnalyticsService struct {
 	Summaries       BetaOrganizationAnalyticsSummaryService
 	Users           BetaOrganizationAnalyticsUserService
 	Apps            BetaOrganizationAnalyticsAppService
+	Projects        BetaOrganizationAnalyticsProjectService
 	Connectors      BetaOrganizationAnalyticsConnectorService
 	Plugins         BetaOrganizationAnalyticsPluginService
 	Skills          BetaOrganizationAnalyticsSkillService
@@ -42,6 +43,7 @@ func NewBetaOrganizationAnalyticsService(opts ...option.RequestOption) (r BetaOr
 	r.Summaries = NewBetaOrganizationAnalyticsSummaryService(opts...)
 	r.Users = NewBetaOrganizationAnalyticsUserService(opts...)
 	r.Apps = NewBetaOrganizationAnalyticsAppService(opts...)
+	r.Projects = NewBetaOrganizationAnalyticsProjectService(opts...)
 	r.Connectors = NewBetaOrganizationAnalyticsConnectorService(opts...)
 	r.Plugins = NewBetaOrganizationAnalyticsPluginService(opts...)
 	r.Skills = NewBetaOrganizationAnalyticsSkillService(opts...)
@@ -2013,6 +2015,30 @@ func (r *BetaAnalyticsProjectActivity) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The user who created the project, identified by user ID and email address.
+type BetaAnalyticsProjectCreatorActor struct {
+	// Email address of the user
+	EmailAddress string `json:"email_address" api:"required"`
+	// Actor type. Always `user_actor`.
+	Type constant.UserActor `json:"type" default:"user_actor"`
+	// Tagged user identifier (e.g. `user_...`)
+	UserID string `json:"user_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		EmailAddress respjson.Field
+		Type         respjson.Field
+		UserID       respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAnalyticsProjectCreatorActor) RawJSON() string { return r.JSON.raw }
+func (r *BetaAnalyticsProjectCreatorActor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // A dimension to group chat project activity by.
 type BetaAnalyticsProjectGroupBy string
 
@@ -2137,6 +2163,114 @@ const (
 	BetaAnalyticsServiceTierPriority         BetaAnalyticsServiceTier = "priority"
 	BetaAnalyticsServiceTierPriorityOnDemand BetaAnalyticsServiceTier = "priority_on_demand"
 	BetaAnalyticsServiceTierStandard         BetaAnalyticsServiceTier = "standard"
+)
+
+// Per-project activity data for a given day, for projects in the new projects
+// experience.
+type BetaAnalyticsSessionProjectActivity struct {
+	// List-price (rate-card) value of the requests sessions made in this project, as a
+	// decimal string in the minor unit of `currency`. Undiscounted, and it does not
+	// tie to billed spend. Null under the same conditions as
+	// `estimated_overage_spend`.
+	AttributedListPrice string `json:"attributed_list_price" api:"required"`
+	// Project creation timestamp in RFC 3339 format. Null if no creation was recorded.
+	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
+	// User who created the project. Null if no creation was recorded, or if the
+	// creator's account no longer exists.
+	CreatedBy BetaAnalyticsProjectCreatorActor `json:"created_by" api:"required"`
+	// Currency for this row's monetary fields (`estimated_overage_spend` and
+	// `attributed_list_price`), as an uppercase ISO-4217 code. Always "USD" when
+	// either amount is populated; null whenever both amounts are null.
+	Currency string `json:"currency" api:"required"`
+	// Number of sessions (the project chat or a thread) that made at least one request
+	// to Claude. A failed or cancelled request counts only if its list price is above
+	// zero. Null on aggregated rows where a distinct count cannot be computed.
+	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
+	// Number of distinct users with activity in the project on the requested day, or,
+	// in date-range mode, over the requested window — recomputed as an exact distinct
+	// count over the window's per-member daily rows, never a sum of per-day values. A
+	// user has activity if they sent a message, or if a session or routine they
+	// started made a request to Claude. A failed or cancelled request counts only if
+	// its list price is above zero.
+	DistinctUserCount int64 `json:"distinct_user_count" api:"required"`
+	// Estimated overage spend attributed to this project, as a decimal string in the
+	// minor unit of `currency` (cents for USD): an allocation of each member's daily
+	// post-discount, pre-credit metered overage spend on each product these sessions
+	// billed under, across that member's projects, in proportion to the list price of
+	// the requests their sessions made in each. Usage outside a project is not
+	// represented. An estimate, not a billing number. Null when spend reporting is not
+	// enabled for this organization or spend data is temporarily unavailable.
+	// Date-range rollup mode returns the window's sum.
+	EstimatedOverageSpend string `json:"estimated_overage_spend" api:"required"`
+	// Number of messages users sent in the project on the requested day
+	MessageCount int64 `json:"message_count" api:"required"`
+	// Tagged project identifier (e.g. `chan_...`)
+	ProjectID string `json:"project_id" api:"required"`
+	// Name a member gave the project. Null when there is no name to show: the project
+	// has no name, is private, is deleted, or cannot be resolved.
+	ProjectName string `json:"project_name" api:"required"`
+	// State of the project now, not on the requested day. `active` or `archived`, or
+	// null when the project is deleted or cannot be resolved. More values may be
+	// added.
+	//
+	// Any of "active", "archived".
+	ProjectStatus BetaAnalyticsSessionProjectStatus `json:"project_status" api:"required"`
+	// Product the project's usage bills under for its whole life, set when the project
+	// is created: `claude_code` or `chat_cowork_unified` (Chat and Cowork unified).
+	// Omitted when the product is not known. More values may be added. Not a
+	// `group_by[]` or `filter[]` dimension here.
+	Product string `json:"product" api:"nullable"`
+	// Tagged RBAC group identifier (`rbac_group_...`), matching the spend-limits API
+	// spelling. Present only when the request grouped by `rbac_group_id`.
+	RBACGroupID string `json:"rbac_group_id" api:"nullable"`
+	// Resolved RBAC group display name, alongside `rbac_group_id` when name resolution
+	// is available. Null if the group has been deleted or its name could not be
+	// resolved; `rbac_group_id` remains the stable key.
+	RBACGroupName string `json:"rbac_group_name" api:"nullable"`
+	// Tagged user identifier (e.g. `user_...`). Present only when the request grouped
+	// by `user_id`.
+	UserID string `json:"user_id" api:"nullable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		AttributedListPrice   respjson.Field
+		CreatedAt             respjson.Field
+		CreatedBy             respjson.Field
+		Currency              respjson.Field
+		DistinctSessionCount  respjson.Field
+		DistinctUserCount     respjson.Field
+		EstimatedOverageSpend respjson.Field
+		MessageCount          respjson.Field
+		ProjectID             respjson.Field
+		ProjectName           respjson.Field
+		ProjectStatus         respjson.Field
+		Product               respjson.Field
+		RBACGroupID           respjson.Field
+		RBACGroupName         respjson.Field
+		UserID                respjson.Field
+		ExtraFields           map[string]respjson.Field
+		raw                   string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAnalyticsSessionProjectActivity) RawJSON() string { return r.JSON.raw }
+func (r *BetaAnalyticsSessionProjectActivity) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// A dimension to group project activity by.
+type BetaAnalyticsSessionProjectGroupBy string
+
+const (
+	BetaAnalyticsSessionProjectGroupByRBACGroupID BetaAnalyticsSessionProjectGroupBy = "rbac_group_id"
+	BetaAnalyticsSessionProjectGroupByUserID      BetaAnalyticsSessionProjectGroupBy = "user_id"
+)
+
+type BetaAnalyticsSessionProjectStatus string
+
+const (
+	BetaAnalyticsSessionProjectStatusActive   BetaAnalyticsSessionProjectStatus = "active"
+	BetaAnalyticsSessionProjectStatusArchived BetaAnalyticsSessionProjectStatus = "archived"
 )
 
 // Per-day entry in the /summaries response.

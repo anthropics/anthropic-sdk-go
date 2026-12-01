@@ -1126,6 +1126,12 @@ const (
 	// details.
 	ErrorCodeBetaRegistrationPending ErrorCode = "registration_pending"
 
+	// This workspace isn't ready yet: it's still being connected to its storage. Try
+	// again in a few minutes.
+	//
+	// Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
+	ErrorCodeStorageNotReady ErrorCode = "storage_not_ready"
+
 	// The Workspace was created, but some of what the request asked for did not take
 	// effect, or may not have. Don't send the create again. The error's `message` says
 	// what to do with the Workspace at `workspace_id`.

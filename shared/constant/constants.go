@@ -562,6 +562,7 @@ type BetaStorageChangedConcurrentlyErrorCode string                // Always "st
 type BetaStorageInUseErrorCode string                              // Always "storage_in_use"
 type BetaStorageNotApprovedErrorCode string                        // Always "storage_not_approved"
 type BetaStorageNotAttachableErrorCode string                      // Always "storage_not_attachable"
+type StorageNotReadyErrorCode string                               // Always "storage_not_ready"
 type StorageProfileMismatchErrorCode string                        // Always "storage_profile_mismatch"
 type BetaStorageProfileStillRequiredErrorCode string               // Always "storage_profile_still_required"
 type StorageQuotaExceededErrorCode string                          // Always "storage_quota_exceeded"
@@ -1580,6 +1581,7 @@ func (c BetaStorageNotApprovedErrorCode) Default() BetaStorageNotApprovedErrorCo
 func (c BetaStorageNotAttachableErrorCode) Default() BetaStorageNotAttachableErrorCode {
 	return "storage_not_attachable"
 }
+func (c StorageNotReadyErrorCode) Default() StorageNotReadyErrorCode { return "storage_not_ready" }
 func (c StorageProfileMismatchErrorCode) Default() StorageProfileMismatchErrorCode {
 	return "storage_profile_mismatch"
 }
@@ -2462,6 +2464,7 @@ func (c BetaStorageChangedConcurrentlyErrorCode) MarshalJSON() ([]byte, error) {
 func (c BetaStorageInUseErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c BetaStorageNotApprovedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c BetaStorageNotAttachableErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c StorageNotReadyErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c StorageProfileMismatchErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c BetaStorageProfileStillRequiredErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)

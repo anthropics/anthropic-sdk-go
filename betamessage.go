@@ -87,6 +87,7 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeRampLimitExceeded] (HTTP 429)
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
+//   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
@@ -181,6 +182,7 @@ func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParam
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeRampLimitExceeded] (HTTP 429)
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
+//   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.

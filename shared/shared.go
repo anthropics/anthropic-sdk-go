@@ -269,10 +269,11 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [RequestBodyTooLargeAfterDecodingErrorDetails],
 // [ContractSpendLimitReachedErrorDetails],
 // [EnforcedSpendLimitReachedErrorDetails], [RampLimitExceededErrorDetails],
-// [CMEKKeyUnreachableErrorDetails], [CompactionUnavailableErrorDetails],
-// [WorkspaceHumanReviewDisabledErrorDetails], [StorageQuotaExceededErrorDetails],
-// [FileNotDownloadableErrorDetails], [FileExpiredErrorDetails],
-// [CMEKContextUnavailableErrorDetails], [OrgAPIKeyLimitExceededErrorDetails],
+// [CMEKKeyUnreachableErrorDetails], [StorageNotReadyErrorDetails],
+// [CompactionUnavailableErrorDetails], [WorkspaceHumanReviewDisabledErrorDetails],
+// [StorageQuotaExceededErrorDetails], [FileNotDownloadableErrorDetails],
+// [FileExpiredErrorDetails], [CMEKContextUnavailableErrorDetails],
+// [OrgAPIKeyLimitExceededErrorDetails],
 // [WorkspaceAPIKeyLimitExceededErrorDetails],
 // [APIKeyRequesterUnconfirmedErrorDetails], [SandboxEgressRestrictedErrorDetails],
 // [UserProfileNotFoundErrorDetails], [ExternalKeyInWorkspacePolicyErrorDetails],
@@ -368,12 +369,12 @@ type ErrorDetailsUnion struct {
 	// "thread_not_found", "skill_read_blocked_undecryptable",
 	// "request_body_too_large_after_decoding", "contract_spend_limit_reached",
 	// "enforced_spend_limit_reached", "ramp_limit_exceeded", "cmek_key_unreachable",
-	// "compaction_unavailable", "workspace_human_review_disabled",
-	// "storage_quota_exceeded", "file_not_downloadable", "file_expired",
-	// "cmek_context_unavailable", "org_api_key_limit_exceeded",
-	// "workspace_api_key_limit_exceeded", "api_key_requester_unconfirmed",
-	// "sandbox_egress_restricted", "user_profile_not_found",
-	// "external_key_in_workspace_policy", "already_member",
+	// "storage_not_ready", "compaction_unavailable",
+	// "workspace_human_review_disabled", "storage_quota_exceeded",
+	// "file_not_downloadable", "file_expired", "cmek_context_unavailable",
+	// "org_api_key_limit_exceeded", "workspace_api_key_limit_exceeded",
+	// "api_key_requester_unconfirmed", "sandbox_egress_restricted",
+	// "user_profile_not_found", "external_key_in_workspace_policy", "already_member",
 	// "cannot_invite_emails_with_unverified_domains", "email_domain_not_allowed",
 	// "invite_already_exists", "org_member_limit_exceeded",
 	// "rbac_group_grants_owner_access", "rbac_group_owner_access_unconfirmed",
@@ -498,6 +499,7 @@ type anyErrorDetails interface {
 //	case shared.EnforcedSpendLimitReachedErrorDetails:
 //	case shared.RampLimitExceededErrorDetails:
 //	case shared.CMEKKeyUnreachableErrorDetails:
+//	case shared.StorageNotReadyErrorDetails:
 //	case shared.CompactionUnavailableErrorDetails:
 //	case shared.WorkspaceHumanReviewDisabledErrorDetails:
 //	case shared.StorageQuotaExceededErrorDetails:
@@ -675,6 +677,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsRampLimitExceeded()
 	case "cmek_key_unreachable":
 		return u.AsCMEKKeyUnreachable()
+	case "storage_not_ready":
+		return u.AsStorageNotReady()
 	case "compaction_unavailable":
 		return u.AsCompactionUnavailable()
 	case "workspace_human_review_disabled":
@@ -1054,6 +1058,11 @@ func (u ErrorDetailsUnion) AsRampLimitExceeded() (v RampLimitExceededErrorDetail
 }
 
 func (u ErrorDetailsUnion) AsCMEKKeyUnreachable() (v CMEKKeyUnreachableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsStorageNotReady() (v StorageNotReadyErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2070,6 +2079,26 @@ func (r *SandboxEgressRestrictedErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (SandboxEgressRestrictedErrorDetails) ImplErrorDetailsUnion() {}
+
+// This workspace isn't ready yet: it's still being connected to its storage. Try
+// again in a few minutes.
+type StorageNotReadyErrorDetails struct {
+	ErrorCode constant.StorageNotReadyErrorCode `json:"error_code" default:"storage_not_ready"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r StorageNotReadyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *StorageNotReadyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (StorageNotReadyErrorDetails) ImplErrorDetailsUnion() {}
 
 // The request's Workspace has Human Review turned off, and this operation is not
 // available there. Use a Workspace with Human Review on.

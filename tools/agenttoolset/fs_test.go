@@ -510,6 +510,43 @@ func TestExecEditUncappedAllowsOversized(t *testing.T) {
 	require.False(t, isErr, "output=%q", out)
 }
 
+func TestExecEditCapsTheResultOfReplaceAll(t *testing.T) {
+	many, long := strings.Repeat("é", 512), strings.Repeat("b", 513)
+	tests := []struct {
+		description  string
+		maxFileBytes int64
+		seed         string
+		newString    string
+		replaceAll   bool
+		wantErr      bool
+		wantOutput   string
+		wantFile     string
+	}{
+		{"a result at the cap is written", 12, "é-é-", "ééb", true, false, "edited", "ééb-ééb-"},
+		{"a result one byte over the cap is refused", 11, "é-é-", "ééb", true, true, "2 replacements would make f.txt 12 bytes", "é-é-"},
+		{"the default cap applies", 0, many, long, true, true, "exceeds 262144-byte limit", many},
+		{"no cap writes any size", -1, many, long, true, false, "edited", strings.Repeat(long, 512)},
+		{"a single match may pass the cap", 4, "é-", "bbbb", true, false, "edited", "bbbb-"},
+		{"an edit without replace_all may pass the cap", 4, "é-", "bbbb", false, false, "edited", "bbbb-"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			work := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(work, "f.txt"), []byte(tc.seed), 0o644))
+
+			out, isErr := runTool(t, BetaEditTool(&AgentToolContext{Workdir: work, MaxFileBytes: tc.maxFileBytes}), mustJSON(t, map[string]any{
+				"file_path": "f.txt", "old_string": "é", "new_string": tc.newString, "replace_all": tc.replaceAll,
+			}))
+
+			require.Equal(t, tc.wantErr, isErr, "output=%q", out)
+			require.Contains(t, out, tc.wantOutput)
+			data, err := os.ReadFile(filepath.Join(work, "f.txt"))
+			require.NoError(t, err)
+			require.Equal(t, tc.wantFile, string(data))
+		})
+	}
+}
+
 func TestExecEditRejectsDirectoryEvenWhenUncapped(t *testing.T) {
 	work := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(work, "sub"), 0o755))

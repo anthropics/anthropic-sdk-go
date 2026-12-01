@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
@@ -22,6 +25,10 @@ import (
 // escape the workspace are refused; a failure on one skill is logged and does
 // not block the others. Call this before starting the dispatcher (e.g. right
 // after the workdir is ready).
+//
+// The skills of the agent's subagents are downloaded too. A skill that fails
+// leaves its directory as it was, and a skill is skipped if an earlier skill
+// was extracted to its directory.
 //
 // Pass the session. A session's resources cannot change while it runs, so the
 // caller fetches it once and shares that snapshot with the memory-store
@@ -48,12 +55,57 @@ func (e *AgentToolContext) SetupSkillsFromSession(ctx context.Context, client an
 	if err != nil {
 		return fmt.Errorf("resolve skills dir: %w", err)
 	}
-	for _, skill := range session.Agent.Skills {
-		if err := e.downloadSkill(ctx, client, skillsRoot, skill.SkillID, skill.Version, log, opts...); err != nil {
-			log.Warn("failed to download skill", slog.String("skill_id", skill.SkillID), slog.Any("error", err))
+	fromEarlierSetups := len(e.downloadedSkillDirs)
+	for _, skill := range skillsWithSubagents(&session.Agent) {
+		if err := e.downloadSkill(ctx, client, skillsRoot, e.downloadedSkillDirs[fromEarlierSetups:], skill.skillID, skill.version, log, opts...); err != nil {
+			if ctx.Err() != nil {
+				break
+			}
+			log.Warn("failed to download skill", slog.String("skill_id", skill.skillID), slog.Any("error", err))
 		}
 	}
 	return nil
+}
+
+type skillVersion struct{ skillID, version string }
+
+// skillsWithSubagents returns each skill once, in the version of the first agent that has it.
+func skillsWithSubagents(agent *anthropic.BetaManagedAgentsSessionAgent) []skillVersion {
+	var skills []skillVersion
+	add := func(skillID, version string) {
+		if !slices.ContainsFunc(skills, func(added skillVersion) bool { return added.skillID == skillID }) {
+			skills = append(skills, skillVersion{skillID, version})
+		}
+	}
+	addAll := func(subagentSkills []anthropic.BetaManagedAgentsSessionThreadAgentSkillUnion) {
+		for _, skill := range subagentSkills {
+			add(skill.SkillID, skill.Version)
+		}
+	}
+
+	for _, skill := range agent.Skills {
+		add(skill.SkillID, skill.Version)
+	}
+	switch multiagent := agent.Multiagent; multiagent.Type {
+	case "coordinator":
+		for _, member := range multiagent.Agents {
+			if member.Type == "agent" {
+				addAll(member.Skills)
+			}
+		}
+	case "multiagent_20261001":
+		var subagents []anthropic.BetaManagedAgentsSessionThreadAgent
+		if multiagent.Subagents.Type == "enabled" {
+			subagents = append(subagents, multiagent.Subagents.PredefinedAgents...)
+		}
+		if multiagent.Workflows.Type == "enabled" {
+			subagents = append(subagents, multiagent.Workflows.PredefinedAgents...)
+		}
+		for _, subagent := range subagents {
+			addAll(subagent.Skills)
+		}
+	}
+	return skills
 }
 
 // SetupSkills is [AgentToolContext.SetupSkillsFromSession] for a caller that holds
@@ -96,7 +148,7 @@ func (e *AgentToolContext) Cleanup() error {
 	return errors.Join(errs...)
 }
 
-func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.Client, skillsRoot, skillID, skillVersion string, log *slog.Logger, opts ...option.RequestOption) error {
+func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.Client, skillsRoot string, claimed []string, skillID, skillVersion string, log *slog.Logger, opts ...option.RequestOption) error {
 	version, err := client.Beta.Skills.Versions.Get(ctx, skillVersion, anthropic.BetaSkillVersionGetParams{SkillID: skillID}, opts...)
 	if err != nil {
 		return fmt.Errorf("retrieve skill version: %w", err)
@@ -111,6 +163,11 @@ func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.C
 	if dest != skillsRoot && !strings.HasPrefix(dest, skillsRoot+string(os.PathSeparator)) {
 		return fmt.Errorf("skill name %q escapes the skills dir", version.Name)
 	}
+	// Different names can be one directory, for example on a file system that ignores case.
+	if slices.ContainsFunc(claimed, func(dir string) bool { return sameFile(dir, dest) }) {
+		return fmt.Errorf("an earlier skill has the name %q", version.Name)
+	}
+
 	// skillVersion may be the alias "latest", which only the retrieve
 	// endpoint resolves; download by the concrete id it returned.
 	resp, err := client.Beta.Skills.Versions.Download(ctx, version.ID, anthropic.BetaSkillVersionDownloadParams{SkillID: skillID}, opts...)
@@ -136,18 +193,48 @@ func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.C
 		return fmt.Errorf("flush skill archive: %w", err)
 	}
 
-	if err := os.RemoveAll(dest); err != nil {
-		return fmt.Errorf("clear %s: %w", dest, err)
-	}
-	// Recorded before the extract, like a successful one: even a
-	// half-extracted directory is this call's to remove, not the caller's.
-	e.downloadedSkillDirs = append(e.downloadedSkillDirs, dest)
-	if err := extractSkillArchive(tmpPath, dest); err != nil {
+	if err := extractAndReplace(tmpPath, dest); err != nil {
 		return fmt.Errorf("extract skill: %w", err)
 	}
+	e.downloadedSkillDirs = append(e.downloadedSkillDirs, dest)
 	log.Info("downloaded skill",
 		slog.String("skill_id", skillID),
 		slog.String("version", version.ID),
 		slog.String("dest", dest))
 	return nil
+}
+
+func sameFile(a, b string) bool {
+	infoA, errA := os.Lstat(a)
+	infoB, errB := os.Lstat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
+}
+
+// rename is replaced by tests.
+var rename = os.Rename
+
+// extractAndReplace extracts beside dest, so that dest is never incomplete.
+func extractAndReplace(archivePath, dest string) error {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
+		return err
+	}
+	work, err := os.MkdirTemp(filepath.Dir(dest), ".skill-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(work)
+
+	stage := filepath.Join(work, "stage")
+	if err := extractSkillArchive(archivePath, stage); err != nil {
+		return err
+	}
+	err = rename(dest, filepath.Join(work, "replaced"))
+	// A directory of a container image can be removed, but not renamed.
+	if errors.Is(err, syscall.EXDEV) {
+		err = os.RemoveAll(dest)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return os.Rename(stage, dest)
 }

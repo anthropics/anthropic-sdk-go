@@ -87,6 +87,7 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeRampLimitExceeded] (HTTP 429)
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
+//   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
@@ -181,6 +182,7 @@ func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParam
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeRampLimitExceeded] (HTTP 429)
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
+//   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
@@ -26660,21 +26662,21 @@ func (r *BetaMessageNewParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaMessageNewParamsContainerUnion struct {
-	OfContainers *BetaContainerParams `json:",omitzero,inline"`
-	OfString     param.Opt[string]    `json:",omitzero,inline"`
+	OfContainer *BetaContainerParams `json:",omitzero,inline"`
+	OfString    param.Opt[string]    `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaMessageNewParamsContainerUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfContainers, u.OfString)
+	return param.MarshalUnion(u, u.OfContainer, u.OfString)
 }
 func (u *BetaMessageNewParamsContainerUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
 }
 
 func (u *BetaMessageNewParamsContainerUnion) asAny() any {
-	if !param.IsOmitted(u.OfContainers) {
-		return u.OfContainers
+	if !param.IsOmitted(u.OfContainer) {
+		return u.OfContainer
 	} else if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
 	}

@@ -14,9 +14,12 @@ import (
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 )
 
-// defaultMaxFileBytes is the read/edit size cap used when
+// defaultMaxFileBytes is the edit size cap used when
 // AgentToolContext.MaxFileBytes is unset (zero).
 const defaultMaxFileBytes = 256 * 1024
+
+// defaultMaxReadBytes is lower, because the API cuts a longer result without saying how to read the rest.
+const defaultMaxReadBytes = 110_000
 
 // readChunkBytes is how much readRangeStreaming reads from the file at a time.
 const readChunkBytes = 64 * 1024
@@ -96,7 +99,7 @@ func execRead(_ context.Context, raw json.RawMessage, env *AgentToolContext) (st
 	if in.FilePath == "" {
 		return errorf("read: file_path is required")
 	}
-	path, err := resolvePath(env, in.FilePath)
+	path, err := resolveReadablePath(env, in.FilePath)
 	if err != nil {
 		return errorf("read: %v", err)
 	}
@@ -113,7 +116,7 @@ func execRead(_ context.Context, raw json.RawMessage, env *AgentToolContext) (st
 	if !info.Mode().IsRegular() {
 		return errorf("read: %s is not a regular file", in.FilePath)
 	}
-	limit, capped := resolveMaxBytes(env.MaxFileBytes, defaultMaxFileBytes)
+	limit, capped := resolveMaxBytes(env.MaxFileBytes, defaultMaxReadBytes)
 	if capped && info.Size() > limit {
 		if len(in.ViewRange) == 0 {
 			return errorf("read: %s is %d bytes, exceeds %d-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].",

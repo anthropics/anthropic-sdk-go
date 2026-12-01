@@ -88,6 +88,7 @@ func NewMessageService(opts ...option.RequestOption) (r MessageService) {
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeRampLimitExceeded] (HTTP 429)
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
+//   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
@@ -163,6 +164,7 @@ func (r *MessageService) New(ctx context.Context, params MessageNewParams, opts 
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeRampLimitExceeded] (HTTP 429)
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
+//   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.

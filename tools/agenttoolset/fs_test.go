@@ -442,9 +442,18 @@ func TestExecEditPreservesCRLF(t *testing.T) {
 	require.Equal(t, []byte("line1\r\nLINE2\r\nline3\r\n"), data)
 }
 
+func TestExecEditAllowsAFileTooLargeToRead(t *testing.T) {
+	work := t.TempDir()
+	markedFile(t, work, 200_000)
+	out, isErr := runTool(t, BetaEditTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{
+		"file_path": "f.txt", "old_string": "OLD", "new_string": "NEW",
+	}))
+	require.False(t, isErr, "output=%q", out)
+}
+
 func TestExecReadRejectsOversizedFile(t *testing.T) {
 	work := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(work, "big.txt"), make([]byte, defaultMaxFileBytes+1), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "big.txt"), make([]byte, 110_001), 0o644))
 	out, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "big.txt"}))
 	require.True(t, isErr)
 	require.Contains(t, out, "exceeds")

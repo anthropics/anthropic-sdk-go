@@ -29,7 +29,7 @@ func TestBetaAgentNewWithOptionalParams(t *testing.T) {
 		Model: anthropic.BetaManagedAgentsModelConfigParams{
 			ID: anthropic.BetaManagedAgentsModelClaudeOpus5_5,
 			Effort: anthropic.BetaManagedAgentsModelConfigParamsEffortUnion{
-				OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel: anthropic.String("low"),
+				OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel: anthropic.String("low"),
 			},
 			InferenceGeo: anthropic.String("inference_geo"),
 			Speed:        anthropic.BetaManagedAgentsModelConfigParamsSpeedStandard,
@@ -69,7 +69,7 @@ func TestBetaAgentNewWithOptionalParams(t *testing.T) {
 							OfDisabled: &anthropic.BetaManagedAgentsMultiagentInlineAgentsDisabledParams{},
 						},
 						PredefinedAgents: []anthropic.BetaManagedAgentsMultiagentPredefinedAgentParamsUnion{{
-							OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+							OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
 								ID:      "agent_011CZkYqphY8vELVzwCUpqiQ",
 								Version: anthropic.Int(1),
 							},
@@ -180,7 +180,7 @@ func TestBetaAgentUpdateWithOptionalParams(t *testing.T) {
 			Model: anthropic.BetaManagedAgentsModelConfigParams{
 				ID: anthropic.BetaManagedAgentsModelClaudeOpus5_5,
 				Effort: anthropic.BetaManagedAgentsModelConfigParamsEffortUnion{
-					OfBetaManagedAgentsModelConfigsEffortBetaManagedAgentsEffortLevel: anthropic.String("low"),
+					OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel: anthropic.String("low"),
 				},
 				InferenceGeo: anthropic.String("inference_geo"),
 				Speed:        anthropic.BetaManagedAgentsModelConfigParamsSpeedStandard,
@@ -190,7 +190,7 @@ func TestBetaAgentUpdateWithOptionalParams(t *testing.T) {
 					Agents: []anthropic.BetaManagedAgentsMultiagentRosterEntryParamsUnion{{
 						OfString: anthropic.String("agent_011CZkYqphY8vELVzwCUpqiQ"),
 					}, {
-						OfBetaManagedAgentsMultiagentSelfs: &anthropic.BetaManagedAgentsMultiagentSelfParams{},
+						OfBetaManagedAgentsMultiagentSelf: &anthropic.BetaManagedAgentsMultiagentSelfParams{},
 					}},
 				},
 			},

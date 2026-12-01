@@ -33,7 +33,7 @@ func main() {
 	session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
 		EnvironmentID: environment.ID,
 		Agent: anthropic.BetaSessionNewParamsAgentUnion{
-			OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
 				ID: agent.ID,
 			},
 		},

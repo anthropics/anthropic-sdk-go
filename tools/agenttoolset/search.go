@@ -218,7 +218,7 @@ func execGrep(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 	if in.Pattern == "" {
 		return errorf("grep: pattern is required")
 	}
-	searchPath, err := resolvePath(env, cmp.Or(in.Path, "."))
+	searchPath, err := resolveReadablePath(env, cmp.Or(in.Path, "."))
 	if err != nil {
 		return errorf("grep: %v", err)
 	}

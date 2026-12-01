@@ -1078,31 +1078,31 @@ func init() {
 	)
 }
 
-func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAgents(id string) BetaManagedAgentsMultiagentRosterEntryParamsUnion {
+func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAgent(id string) BetaManagedAgentsMultiagentRosterEntryParamsUnion {
 	var variant BetaManagedAgentsAgentParams
 	variant.ID = id
-	return BetaManagedAgentsMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAgents: &variant}
+	return BetaManagedAgentsMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAgent: &variant}
 }
 
-func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAdvisors(model string) BetaManagedAgentsMultiagentRosterEntryParamsUnion {
+func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAdvisor(model string) BetaManagedAgentsMultiagentRosterEntryParamsUnion {
 	var variant BetaManagedAgentsAdvisorParams
 	variant.Model = model
-	return BetaManagedAgentsMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAdvisors: &variant}
+	return BetaManagedAgentsMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAdvisor: &variant}
 }
 
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentRosterEntryParamsUnion struct {
-	OfString                           param.Opt[string]                      `json:",omitzero,inline"`
-	OfBetaManagedAgentsAgents          *BetaManagedAgentsAgentParams          `json:",omitzero,inline"`
-	OfBetaManagedAgentsMultiagentSelfs *BetaManagedAgentsMultiagentSelfParams `json:",omitzero,inline"`
-	OfBetaManagedAgentsAdvisors        *BetaManagedAgentsAdvisorParams        `json:",omitzero,inline"`
+	OfString                          param.Opt[string]                      `json:",omitzero,inline"`
+	OfBetaManagedAgentsAgent          *BetaManagedAgentsAgentParams          `json:",omitzero,inline"`
+	OfBetaManagedAgentsMultiagentSelf *BetaManagedAgentsMultiagentSelfParams `json:",omitzero,inline"`
+	OfBetaManagedAgentsAdvisor        *BetaManagedAgentsAdvisorParams        `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgents, u.OfBetaManagedAgentsMultiagentSelfs, u.OfBetaManagedAgentsAdvisors)
+	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsMultiagentSelf, u.OfBetaManagedAgentsAdvisor)
 }
 func (u *BetaManagedAgentsMultiagentRosterEntryParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1111,19 +1111,19 @@ func (u *BetaManagedAgentsMultiagentRosterEntryParamsUnion) UnmarshalJSON(data [
 func (u *BetaManagedAgentsMultiagentRosterEntryParamsUnion) asAny() any {
 	if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgents) {
-		return u.OfBetaManagedAgentsAgents
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsMultiagentSelfs) {
-		return u.OfBetaManagedAgentsMultiagentSelfs
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAdvisors) {
-		return u.OfBetaManagedAgentsAdvisors
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
+		return u.OfBetaManagedAgentsAgent
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsMultiagentSelf) {
+		return u.OfBetaManagedAgentsMultiagentSelf
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAdvisor) {
+		return u.OfBetaManagedAgentsAdvisor
 	}
 	return nil
 }
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetID() *string {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
 		return &vt.ID
 	}
 	return nil
@@ -1131,7 +1131,7 @@ func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetID() *string {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetVersion() *int64 {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil && vt.Version.Valid() {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil && vt.Version.Valid() {
 		return &vt.Version.Value
 	}
 	return nil
@@ -1139,7 +1139,7 @@ func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetVersion() *int64 {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetModel() *string {
-	if vt := u.OfBetaManagedAgentsAdvisors; vt != nil {
+	if vt := u.OfBetaManagedAgentsAdvisor; vt != nil {
 		return &vt.Model
 	}
 	return nil
@@ -1147,11 +1147,11 @@ func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetModel() *string {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) GetType() *string {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsMultiagentSelfs; vt != nil {
+	} else if vt := u.OfBetaManagedAgentsMultiagentSelf; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsAdvisors; vt != nil {
+	} else if vt := u.OfBetaManagedAgentsAdvisor; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
@@ -2741,14 +2741,14 @@ func (r *BetaSessionNewParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaSessionNewParamsAgentUnion struct {
-	OfString                               param.Opt[string]                          `json:",omitzero,inline"`
-	OfBetaManagedAgentsAgents              *BetaManagedAgentsAgentParams              `json:",omitzero,inline"`
-	OfBetaManagedAgentsAgentWithOverridess *BetaManagedAgentsAgentWithOverridesParams `json:",omitzero,inline"`
+	OfString                              param.Opt[string]                          `json:",omitzero,inline"`
+	OfBetaManagedAgentsAgent              *BetaManagedAgentsAgentParams              `json:",omitzero,inline"`
+	OfBetaManagedAgentsAgentWithOverrides *BetaManagedAgentsAgentWithOverridesParams `json:",omitzero,inline"`
 	paramUnion
 }
 
 func (u BetaSessionNewParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgents, u.OfBetaManagedAgentsAgentWithOverridess)
+	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsAgentWithOverrides)
 }
 func (u *BetaSessionNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -2757,17 +2757,17 @@ func (u *BetaSessionNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
 func (u *BetaSessionNewParamsAgentUnion) asAny() any {
 	if !param.IsOmitted(u.OfString) {
 		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgents) {
-		return u.OfBetaManagedAgentsAgents
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgentWithOverridess) {
-		return u.OfBetaManagedAgentsAgentWithOverridess
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
+		return u.OfBetaManagedAgentsAgent
+	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgentWithOverrides) {
+		return u.OfBetaManagedAgentsAgentWithOverrides
 	}
 	return nil
 }
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetMCPServers() []BetaManagedAgentsURLMCPServerParams {
-	if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil {
 		return vt.MCPServers
 	}
 	return nil
@@ -2775,7 +2775,7 @@ func (u BetaSessionNewParamsAgentUnion) GetMCPServers() []BetaManagedAgentsURLMC
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetModel() *BetaManagedAgentsModelConfigParams {
-	if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil {
 		return &vt.Model
 	}
 	return nil
@@ -2783,7 +2783,7 @@ func (u BetaSessionNewParamsAgentUnion) GetModel() *BetaManagedAgentsModelConfig
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetSkills() []BetaManagedAgentsSkillParamsUnion {
-	if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil {
 		return vt.Skills
 	}
 	return nil
@@ -2791,7 +2791,7 @@ func (u BetaSessionNewParamsAgentUnion) GetSkills() []BetaManagedAgentsSkillPara
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetSystem() *string {
-	if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil && vt.System.Valid() {
+	if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil && vt.System.Valid() {
 		return &vt.System.Value
 	}
 	return nil
@@ -2799,7 +2799,7 @@ func (u BetaSessionNewParamsAgentUnion) GetSystem() *string {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetTools() []BetaManagedAgentsAgentWithOverridesParamsToolUnion {
-	if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil {
 		return vt.Tools
 	}
 	return nil
@@ -2807,9 +2807,9 @@ func (u BetaSessionNewParamsAgentUnion) GetTools() []BetaManagedAgentsAgentWithO
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetID() *string {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
 		return (*string)(&vt.ID)
-	} else if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil {
+	} else if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil {
 		return (*string)(&vt.ID)
 	}
 	return nil
@@ -2817,9 +2817,9 @@ func (u BetaSessionNewParamsAgentUnion) GetID() *string {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetType() *string {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil {
+	} else if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
@@ -2827,9 +2827,9 @@ func (u BetaSessionNewParamsAgentUnion) GetType() *string {
 
 // Returns a pointer to the underlying variant's property, if present.
 func (u BetaSessionNewParamsAgentUnion) GetVersion() *int64 {
-	if vt := u.OfBetaManagedAgentsAgents; vt != nil && vt.Version.Valid() {
+	if vt := u.OfBetaManagedAgentsAgent; vt != nil && vt.Version.Valid() {
 		return &vt.Version.Value
-	} else if vt := u.OfBetaManagedAgentsAgentWithOverridess; vt != nil && vt.Version.Valid() {
+	} else if vt := u.OfBetaManagedAgentsAgentWithOverrides; vt != nil && vt.Version.Valid() {
 		return &vt.Version.Value
 	}
 	return nil

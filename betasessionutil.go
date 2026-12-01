@@ -24,6 +24,46 @@ type BetaManagedAgentsEventAccumulator struct {
 }
 
 func (acc *BetaManagedAgentsEventAccumulator) Accumulate(event BetaManagedAgentsStreamSessionEventsUnion) {
+	accumulateManagedAgentsEvent(acc, event.Type, event)
+}
+
+// AccumulateThread is [BetaManagedAgentsEventAccumulator.Accumulate] for the
+// events of [BetaSessionThreadEventService.StreamEvents], the stream of one
+// thread of a session.
+func (acc *BetaManagedAgentsEventAccumulator) AccumulateThread(event BetaManagedAgentsStreamSessionThreadEventsUnion) {
+	accumulateManagedAgentsEvent(acc, event.Type, event)
+}
+
+// AccumulateBedrock is [BetaManagedAgentsEventAccumulator.Accumulate] for the
+// events of [BetaBedrockSessionEventService.StreamEvents], the stream of a
+// session on Amazon Bedrock.
+func (acc *BetaManagedAgentsEventAccumulator) AccumulateBedrock(event BetaManagedAgentsStreamBedrockSessionEventsUnion) {
+	accumulateManagedAgentsEvent(acc, event.Type, event)
+}
+
+// AccumulateBedrockThread is [BetaManagedAgentsEventAccumulator.Accumulate] for
+// the events of [BetaBedrockSessionThreadEventService.StreamEvents], the stream
+// of one thread of a session on Amazon Bedrock.
+func (acc *BetaManagedAgentsEventAccumulator) AccumulateBedrockThread(event BetaManagedAgentsStreamBedrockSessionThreadEventsUnion) {
+	accumulateManagedAgentsEvent(acc, event.Type, event)
+}
+
+func (acc *BetaManagedAgentsEventAccumulator) AgentMessageText(eventID string) string {
+	if acc == nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, block := range acc.AgentMessages[eventID].Content {
+		b.WriteString(block.Text)
+	}
+	return b.String()
+}
+
+func accumulateManagedAgentsEvent[E interface {
+	AsEventStart() BetaManagedAgentsStartEvent
+	AsEventDelta() BetaManagedAgentsDeltaEvent
+	AsAgentMessage() BetaManagedAgentsAgentMessageEvent
+}](acc *BetaManagedAgentsEventAccumulator, eventType string, event E) {
 	if acc == nil {
 		return
 	}
@@ -31,7 +71,7 @@ func (acc *BetaManagedAgentsEventAccumulator) Accumulate(event BetaManagedAgents
 		acc.AgentMessages = map[string]BetaManagedAgentsAgentMessageEvent{}
 	}
 
-	switch event.Type {
+	switch eventType {
 	case "event_start":
 		start := event.AsEventStart()
 		if start.Event.Type == "agent.message" {
@@ -72,15 +112,4 @@ func (acc *BetaManagedAgentsEventAccumulator) Accumulate(event BetaManagedAgents
 			}
 		}
 	}
-}
-
-func (acc *BetaManagedAgentsEventAccumulator) AgentMessageText(eventID string) string {
-	if acc == nil {
-		return ""
-	}
-	var b strings.Builder
-	for _, block := range acc.AgentMessages[eventID].Content {
-		b.WriteString(block.Text)
-	}
-	return b.String()
 }

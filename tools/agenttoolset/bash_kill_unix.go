@@ -7,14 +7,21 @@ import (
 	"syscall"
 )
 
-// killProcessGroup terminates p's whole process group (pty.Start sets Setsid,
-// so PGID == PID), falling back to p.Kill() if the group kill fails.
-func killProcessGroup(p *os.Process) error {
-	if p == nil {
-		return nil
-	}
-	if err := syscall.Kill(-p.Pid, syscall.SIGKILL); err == nil {
-		return nil
-	}
-	return p.Kill()
+// newSessionAttr leaves a process without a terminal, as the leader of its own group.
+func newSessionAttr() *syscall.SysProcAttr { return &syscall.SysProcAttr{Setsid: true} }
+
+func killGroup(leader int) { _ = syscall.Kill(-leader, syscall.SIGKILL) }
+
+// duplicate returns a copy to pass to a process, or nil. Passing f would make each read of it occupy a thread.
+func duplicate(f *os.File) (copied *os.File) {
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+	conn, _ := f.SyscallConn()
+	_ = conn.Control(func(fd uintptr) {
+		if dup, err := syscall.Dup(int(fd)); err == nil {
+			syscall.CloseOnExec(dup)
+			copied = os.NewFile(uintptr(dup), f.Name())
+		}
+	})
+	return copied
 }

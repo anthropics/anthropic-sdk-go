@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -12,6 +13,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -194,7 +196,8 @@ func (b *sseTranslatingBody) emit(eventType string, data []byte) {
 //
 // Like [WithConfig], the returned option includes
 // [option.WithoutEnvironmentDefaults], so first-party credential sources
-// never apply to a client constructed with it.
+// never apply to a client constructed with it. It also reads the base URL from
+// the ANTHROPIC_BEDROCK_BASE_URL environment variable, if that is set.
 func WithLoadDefaultConfig(ctx context.Context, optFns ...func(*config.LoadOptions) error) option.RequestOption {
 	cfg, err := config.LoadDefaultConfig(ctx, optFns...)
 	if err != nil {
@@ -244,6 +247,20 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // request is sent in the request body. Amazon Bedrock does not serve the Admin
 // API either, so a request to it also returns an error instead of being sent.
 //
+// The option also serves the resources under client.Beta.Bedrock:
+//
+//	client := anthropic.NewClient(bedrock.WithConfig(cfg))
+//	agent, err := client.Beta.Bedrock.Agents.New(ctx, params)
+//
+// Their requests go under https://bedrock.{region}.amazonaws.com/anthropic as the
+// SDK builds them, and every other request goes to
+// https://bedrock-runtime.{region}.amazonaws.com.
+//
+// If the ANTHROPIC_BEDROCK_BASE_URL environment variable is set, its value
+// replaces both URLs. An [option.WithBaseURL] that follows this option takes
+// precedence over the variable. Either one gets every request and is used as
+// given, so it needs the /anthropic path itself if its server expects one.
+//
 // The returned option is an [option.Join] of [option.WithoutEnvironmentDefaults]
 // and the Bedrock configuration, so a client constructed with it skips the
 // SDK's first-party credential autoload entirely: environment credentials
@@ -259,15 +276,29 @@ func WithConfig(cfg aws.Config) option.RequestOption {
 
 	signer := v4.NewSigner()
 	middleware := bedrockMiddleware(signer, cfg)
+	envBaseURL := os.Getenv("ANTHROPIC_BEDROCK_BASE_URL")
 
 	return option.Join(option.WithoutEnvironmentDefaults(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
 		if credentialErr != nil {
 			return credentialErr
 		}
-		return rc.Apply(
-			option.WithBaseURL(fmt.Sprintf("https://bedrock-runtime.%s.amazonaws.com", cfg.Region)),
-			option.WithMiddleware(middleware),
-		)
+		if err := rc.Apply(option.WithBaseURL(cmp.Or(envBaseURL, fmt.Sprintf("https://bedrock-runtime.%s.amazonaws.com", cfg.Region)))); err != nil {
+			return err
+		}
+		applied := rc.BaseURL
+		return rc.Apply(option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+			// Options that follow this one can still replace the base URL.
+			derived := envBaseURL == "" && rc.BaseURL == applied
+			if requestconfig.Qualifiers(r)["bedrock"] == "true" && derived {
+				controlPlaneURL, err := url.Parse(fmt.Sprintf("https://bedrock.%s.amazonaws.com/anthropic%s", cfg.Region, r.URL.RequestURI()))
+				if err != nil {
+					return nil, err
+				}
+				r = r.Clone(r.Context())
+				r.URL = controlPlaneURL
+			}
+			return middleware(r, next)
+		}))
 	}))
 }
 
@@ -297,9 +328,14 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			return nil, errors.New("bedrock: Amazon Bedrock does not serve the Admin API; manage your organization with a first-party client")
 		}
 
-		// Bedrock takes the API version from the body.
-		version := r.Header.Get("anthropic-version")
-		r.Header.Del("anthropic-version")
+		// The runtime takes the API version and the betas from the body.
+		runtime := requestconfig.Qualifiers(r)["bedrock"] != "true"
+
+		var version string
+		if runtime {
+			version = r.Header.Get("anthropic-version")
+			r.Header.Del("anthropic-version")
+		}
 
 		var body []byte
 		if r.Body != nil {
@@ -318,7 +354,7 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			}
 
 			// pull the betas off of the header (if set) and put them in the body
-			if betaHeader := r.Header.Values("anthropic-beta"); isJSON && len(betaHeader) > 0 {
+			if betaHeader := r.Header.Values("anthropic-beta"); runtime && isJSON && len(betaHeader) > 0 {
 				r.Header.Del("anthropic-beta")
 				var betas []string
 				for _, value := range betaHeader {
@@ -336,7 +372,7 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 				}
 			}
 
-			if isJSON && r.Method == http.MethodPost && DefaultEndpoints[r.URL.Path] {
+			if endpoint, ok := matchEndpoint(r.URL.EscapedPath()); ok && isJSON && r.Method == http.MethodPost {
 				model := gjson.GetBytes(body, "model").String()
 				stream := gjson.GetBytes(body, "stream").Bool()
 
@@ -369,7 +405,11 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 					return nil, fmt.Errorf("bedrock: %v", err)
 				}
 
-				r.URL.Path = fmt.Sprintf("/model/%s/%s", model, method)
+				rawPath = strings.TrimSuffix(r.URL.EscapedPath(), endpoint) + rawPath
+				r.URL.Path, err = url.PathUnescape(rawPath)
+				if err != nil {
+					return nil, err
+				}
 				// Go ignores a RawPath that does not decode to Path.
 				r.URL.RawPath = rawPath
 			}
@@ -422,4 +462,13 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 
 		return res, nil
 	}
+}
+
+func matchEndpoint(escapedPath string) (string, bool) {
+	for endpoint, enabled := range DefaultEndpoints {
+		if enabled && strings.HasSuffix(escapedPath, endpoint) {
+			return endpoint, true
+		}
+	}
+	return "", false
 }

@@ -6,13 +6,18 @@ import (
 	"testing"
 )
 
-func sseEvent(t *testing.T, raw string) BetaManagedAgentsStreamSessionEventsUnion {
+func decodeEvent[E any](t *testing.T, raw string) E {
 	t.Helper()
-	var ev BetaManagedAgentsStreamSessionEventsUnion
+	var ev E
 	if err := json.Unmarshal([]byte(raw), &ev); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
 	return ev
+}
+
+func sseEvent(t *testing.T, raw string) BetaManagedAgentsStreamSessionEventsUnion {
+	t.Helper()
+	return decodeEvent[BetaManagedAgentsStreamSessionEventsUnion](t, raw)
 }
 
 func eventStart(t *testing.T, eventID string) BetaManagedAgentsStreamSessionEventsUnion {
@@ -208,6 +213,58 @@ func TestBetaManagedAgentsEventAccumulator_UnrecognizedEventTypeIsNoOp(t *testin
 	)
 	if text := acc.AgentMessageText("evt_1"); text != "Hi" {
 		t.Fatalf("expected preview to be untouched by an unrecognized event type, got %q", text)
+	}
+}
+
+func TestBetaManagedAgentsEventAccumulator_EveryStreamFoldsTheSameWay(t *testing.T) {
+	entryPoints := map[string]func(*testing.T, *BetaManagedAgentsEventAccumulator, string){
+		"Accumulate": func(t *testing.T, acc *BetaManagedAgentsEventAccumulator, raw string) {
+			acc.Accumulate(sseEvent(t, raw))
+		},
+		"AccumulateThread": func(t *testing.T, acc *BetaManagedAgentsEventAccumulator, raw string) {
+			acc.AccumulateThread(decodeEvent[BetaManagedAgentsStreamSessionThreadEventsUnion](t, raw))
+		},
+		"AccumulateBedrock": func(t *testing.T, acc *BetaManagedAgentsEventAccumulator, raw string) {
+			acc.AccumulateBedrock(decodeEvent[BetaManagedAgentsStreamBedrockSessionEventsUnion](t, raw))
+		},
+		"AccumulateBedrockThread": func(t *testing.T, acc *BetaManagedAgentsEventAccumulator, raw string) {
+			acc.AccumulateBedrockThread(decodeEvent[BetaManagedAgentsStreamBedrockSessionThreadEventsUnion](t, raw))
+		},
+	}
+	for name, accumulate := range entryPoints {
+		t.Run(name, func(t *testing.T) {
+			var acc BetaManagedAgentsEventAccumulator
+			for _, raw := range []string{
+				`{"type":"event_start","event":{"type":"agent.message","id":"evt_1"}}`,
+				`{"type":"event_delta","event_id":"evt_1","delta":{"type":"content_delta","index":0,"content":{"type":"text","text":"Hel"}}}`,
+				`{"type":"agent.tool_result","id":"evt_2","tool_use_id":"evt_0","content":[{"type":"text","text":"ok"}],"is_error":false,"processed_at":null}`,
+				`{"type":"session.some_future_event","id":"evt_1","result":{"type":"object"}}`,
+				`{"type":"event_delta","event_id":"evt_1","delta":{"type":"content_delta","index":0,"content":{"type":"text","text":"lo"}}}`,
+			} {
+				accumulate(t, &acc, raw)
+			}
+			if text := acc.AgentMessageText("evt_1"); text != "Hello" {
+				t.Fatalf("unexpected preview text: %q", text)
+			}
+			if len(acc.AgentMessages) != 1 {
+				t.Fatalf("expected the other events to open no preview, got %+v", acc.AgentMessages)
+			}
+
+			for _, raw := range []string{
+				`{"type":"agent.message","id":"evt_1","processed_at":"2024-01-01T00:00:00Z","content":[{"type":"text","text":"Hello!"}]}`,
+				`{"type":"event_start","event":{"type":"agent.message","id":"evt_3"}}`,
+				`{"type":"event_delta","event_id":"evt_3","delta":{"type":"content_delta","index":0,"content":{"type":"text","text":"open"}}}`,
+				`{"type":"span.model_request_end","id":"sevt_2","model_request_start_id":"sevt_1","is_error":true,"processed_at":"2024-01-01T00:00:00Z"}`,
+			} {
+				accumulate(t, &acc, raw)
+			}
+			if text := acc.AgentMessageText("evt_1"); text != "Hello!" {
+				t.Fatalf("expected the final event to replace the preview, got %q", text)
+			}
+			if _, ok := acc.AgentMessages["evt_3"]; ok {
+				t.Fatal("expected the open preview to be discarded by span.model_request_end")
+			}
+		})
 	}
 }
 

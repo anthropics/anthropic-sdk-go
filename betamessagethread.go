@@ -441,11 +441,11 @@ func adoptBetaContainer(container *BetaMessageNewParamsContainerUnion, message *
 		return
 	}
 	switch {
-	case container.OfContainers != nil:
-		if !container.OfContainers.ID.Valid() {
-			pinned := *container.OfContainers
+	case container.OfContainer != nil:
+		if !container.OfContainer.ID.Valid() {
+			pinned := *container.OfContainer
 			pinned.ID = String(id)
-			container.OfContainers = &pinned
+			container.OfContainer = &pinned
 		}
 	case !container.OfString.Valid():
 		container.OfString = String(id)

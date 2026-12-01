@@ -27,7 +27,7 @@ func TestBetaDeploymentNewWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Beta.Deployments.New(context.TODO(), anthropic.BetaDeploymentNewParams{
 		Agent: anthropic.BetaDeploymentNewParamsAgentUnion{
-			OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
 				ID:      "agent_011CZkYpogX7uDKUyvBTophP",
 				Version: anthropic.Int(0),
 			},

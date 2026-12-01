@@ -137,7 +137,7 @@ func main() {
 		},
 	})
 	// worker.Run polls for work and loops. If you instead already hold a
-	// claimed work item — e.g. inside an `ant worker poll --on-work` hook,
+	// claimed work item — e.g. inside an `ant beta:worker poll --on-work` hook,
 	// which exports ANTHROPIC_WORK_ID / ANTHROPIC_ENVIRONMENT_ID /
 	// ANTHROPIC_SESSION_ID / ANTHROPIC_ENVIRONMENT_KEY — service that single
 	// item with worker.HandleItem(ctx, environments.HandleItemOptions{}).

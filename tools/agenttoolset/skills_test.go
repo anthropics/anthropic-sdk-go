@@ -2,16 +2,21 @@ package agenttoolset
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"github.com/stretchr/testify/require"
 )
 
 // SetupSkills must apply the request options it is given (the environment key,
@@ -257,5 +262,104 @@ func TestSetupSkills_FetchesTheSessionWithTheSameOptions(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(workdir, "skills", "demo", "SKILL.md")); err != nil {
 		t.Errorf("skill was not extracted: %v", err)
+	}
+}
+
+func TestSetupSkills_DirectoryIsReplacedByTheFirstSkillThatCanBeExtracted(t *testing.T) {
+	var session anthropic.BetaManagedAgentsSession
+	require.NoError(t, session.UnmarshalJSON([]byte(`{"agent":{"skills":[{"skill_id":"first","version":"1"},{"skill_id":"second","version":"1"}]}}`)))
+	for name, c := range map[string]struct {
+		earlier                          string
+		broken, afterSetup, afterCleanup []string
+	}{
+		"first is kept":     {"demo/earlier", nil, []string{"demo", "demo/first"}, nil},
+		"second is kept":    {"demo/earlier", []string{"first"}, []string{"demo", "demo/second"}, nil},
+		"earlier is kept":   {"demo/earlier", []string{"first", "second"}, []string{"demo", "demo/earlier"}, []string{"demo"}},
+		"no folder is made": {"", []string{"first", "second"}, nil, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch id := strings.Split(r.URL.Path, "/")[3]; {
+				case !strings.HasSuffix(r.URL.Path, "/content"):
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = w.Write([]byte(`{"id":"1","name":"demo"}`))
+				case slices.Contains(c.broken, id):
+					_, _ = w.Write([]byte("broken"))
+				default:
+					_, _ = w.Write(zipBytes(t, map[string]string{id: ""}))
+				}
+			}))
+			defer srv.Close()
+			client := anthropic.NewClient(option.WithBaseURL(srv.URL), option.WithAPIKey("k"), option.WithMaxRetries(0))
+			env := &AgentToolContext{Workdir: t.TempDir()}
+			require.NoError(t, os.MkdirAll(filepath.Join(env.Workdir, "skills", c.earlier), 0o700))
+			skills := os.DirFS(filepath.Join(env.Workdir, "skills"))
+
+			require.NoError(t, env.SetupSkillsFromSession(t.Context(), client, &session))
+			folders, _ := fs.Glob(skills, "*")
+			files, _ := fs.Glob(skills, "*/*")
+			require.NoError(t, env.Cleanup())
+			afterCleanup, _ := fs.Glob(skills, "*")
+
+			require.Equal(t, c.afterSetup, slices.Concat(folders, files))
+			require.Equal(t, c.afterCleanup, afterCleanup)
+		})
+	}
+}
+
+func TestSkillReplacesADirectoryThatCannotBeRenamed(t *testing.T) {
+	rename = func(from, to string) error {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: syscall.EXDEV}
+	}
+	t.Cleanup(func() { rename = os.Rename })
+	archive, dest := filepath.Join(t.TempDir(), "archive"), filepath.Join(t.TempDir(), "demo")
+	require.NoError(t, os.WriteFile(archive, zipBytes(t, map[string]string{"new": ""}), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(dest, "old"), 0o700))
+
+	require.NoError(t, extractAndReplace(archive, dest))
+
+	files, _ := fs.Glob(os.DirFS(dest), "*")
+	require.Equal(t, []string{"new"}, files)
+}
+
+func TestSkillsWithSubagentsTracksTheGeneratedTypes(t *testing.T) {
+	read := []string{
+		".Multiagent<Coordinator|Multiagent20261001>.Agents<Advisor|Agent>.Skills",
+		".Multiagent<Coordinator|Multiagent20261001>.Subagents<Disabled|Enabled>.PredefinedAgents.Skills",
+		".Multiagent<Coordinator|Multiagent20261001>.Workflows<Disabled|Enabled>.PredefinedAgents.Skills",
+		".Skills",
+	}
+
+	var generated []string
+	var walk func(typ reflect.Type, path string, parents []reflect.Type)
+	walk = func(typ reflect.Type, path string, parents []reflect.Type) {
+		for slices.Contains([]reflect.Kind{reflect.Slice, reflect.Map, reflect.Pointer}, typ.Kind()) {
+			typ = typ.Elem()
+		}
+		if typ.Kind() != reflect.Struct || slices.Contains(parents, typ) {
+			return
+		}
+		var variants []string
+		for i := range typ.NumMethod() {
+			if variant, ok := strings.CutPrefix(typ.Method(i).Name, "As"); ok && variant != "Any" {
+				variants = append(variants, variant)
+			}
+		}
+		if len(variants) > 0 {
+			path += "<" + strings.Join(variants, "|") + ">"
+		}
+		for _, field := range reflect.VisibleFields(typ) {
+			if strings.Contains(field.Name, "Skill") {
+				generated = append(generated, path+"."+field.Name)
+			} else if field.Tag.Get("json") != "-" {
+				walk(field.Type, path+"."+field.Name, append(slices.Clip(parents), typ))
+			}
+		}
+	}
+	walk(reflect.TypeFor[anthropic.BetaManagedAgentsSessionAgent](), "", nil)
+
+	slices.Sort(generated)
+	if !slices.Equal(generated, read) {
+		t.Errorf("update skillsWithSubagents and this test: a session's agent has skills in %v, and it reads %v", generated, read)
 	}
 }

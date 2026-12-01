@@ -63,7 +63,7 @@ func TestBetaMessageNewWithOptionalParams(t *testing.T) {
 			},
 		},
 		Container: anthropic.BetaMessageNewParamsContainerUnion{
-			OfContainers: &anthropic.BetaContainerParams{
+			OfContainer: &anthropic.BetaContainerParams{
 				ID: anthropic.String("id"),
 				Skills: []anthropic.BetaSkillParams{{
 					SkillID: "pdf",

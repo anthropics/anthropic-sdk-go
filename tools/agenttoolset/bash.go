@@ -1,7 +1,8 @@
 package agenttoolset
 
 import (
-	"bytes"
+	"bufio"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -9,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"os/exec"
 	"regexp"
@@ -18,12 +18,14 @@ import (
 	"time"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/creack/pty"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
 )
 
 const (
-	bashOutputLimit = 100 * 1024
-	bashDefaultTO   = 120 * time.Second
+	// bashTimeout is the default, and the most that the model can ask for.
+	bashTimeout = 295 * time.Second
+	// bashExitDrain is bounded because a background job can hold the pipe open.
+	bashExitDrain = 200 * time.Millisecond
 )
 
 // credentialEnvPrefixes are the environment-variable namespaces stripped from
@@ -61,27 +63,27 @@ func scrubbedEnviron() []string {
 
 var ansi = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
 
-// BashSession is a persistent /bin/bash process attached to a PTY. State
-// (cwd, env, background jobs) survives across Exec calls.
+// BashSession is a persistent /bin/bash process. State (cwd, env, background
+// jobs) survives across Exec calls.
 type BashSession struct {
-	mu        sync.Mutex
-	pty       *os.File
-	cmd       *exec.Cmd
-	buf       bytes.Buffer
-	truncated bool
-	closed    bool
-	done      chan struct{}
-	// notify carries a wakeup whenever the drain goroutine appends output, so
-	// exec waits on an event instead of polling the buffer on a timer. It is
-	// buffered (cap 1) and drained on every select iteration, so a signal is
-	// never missed and a burst of writes collapses harmlessly into one wakeup.
-	notify chan struct{}
+	// owner is set under the bash tool, where a restart replaces the shell and owner's read and grep reach the saved output.
+	owner *AgentToolContext
+	// endsWith kills the shell, and is guarded by the mutex of the bash tool.
+	endsWith *exitstack.Stack
+	// turn is held for the length of an Exec.
+	turn chan struct{}
+
+	mu     sync.Mutex
+	closed bool
+	// shell is nil until a command needs it, and stays after it has ended until a restart.
+	shell *bashShell
+	// savedDir is guarded by mu.
+	savedDir string
 }
 
 var _ io.Closer = (*BashSession)(nil)
 
-// NewBashSession starts bash in dir and begins draining the PTY into an
-// internal buffer.
+// NewBashSession starts bash in dir.
 //
 // env selects the base environment for the spawned shell. When nil the shell
 // inherits the runner's environment minus its ANTHROPIC_* credentials (see
@@ -89,9 +91,18 @@ var _ io.Closer = (*BashSession)(nil)
 // token / environment key out of its own environment. When non-nil it FULLY
 // REPLACES that default — the mapping is used verbatim and is NOT merged with
 // the scrubbed process environment. PS1/PS2/TERM are always overlaid on the
-// chosen base so output stays clean and parseable regardless of the base, and
-// HISTFILE is always emptied so the shell neither loads nor saves a history file.
+// chosen base so output stays clean and parseable regardless of the base.
+// HISTFILE is always emptied so that a nested shell leaves history files alone,
+// and BASH_ENV so that no startup file brings the credentials back.
 func NewBashSession(dir string, env map[string]string) (*BashSession, error) {
+	s := &BashSession{turn: make(chan struct{}, 1)}
+	if err := s.startShell(dir, env); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *BashSession) startShell(dir string, env map[string]string) error {
 	cmd := exec.Command("/bin/bash", "--noprofile", "--norc")
 	cmd.Dir = dir
 	// When env is nil, spawn the shell with the runner's environment minus
@@ -104,126 +115,259 @@ func NewBashSession(dir string, env map[string]string) (*BashSession, error) {
 			base = append(base, k+"="+v)
 		}
 	}
-	cmd.Env = append(base, "PS1=", "PS2=", "TERM=dumb", "HISTFILE=")
-
-	p, err := pty.Start(cmd)
-	if err != nil {
-		return nil, fmt.Errorf("start bash pty: %w", err)
+	cmd.Env = append(base, "PS1=", "PS2=", "TERM=dumb", "HISTFILE=", "BASH_ENV=")
+	cmd.SysProcAttr = newSessionAttr()
+	// With pipes of its own, Wait does not wait for the output to end.
+	stdout, shellStdout, stdoutErr := os.Pipe()
+	stderr, shellStderr, stderrErr := os.Pipe()
+	defer shellStdout.Close()
+	defer shellStderr.Close()
+	cmd.Stdout, cmd.Stderr = shellStdout, shellStderr
+	stdin, err := cmd.StdinPipe()
+	if err = errors.Join(stdoutErr, stderrErr, err); err == nil {
+		err = cmd.Start()
 	}
+	if err != nil {
+		_ = stdout.Close()
+		_ = stderr.Close()
+		return fmt.Errorf("start bash: %w", err)
+	}
+	_, _ = io.WriteString(stdin, bashSetup)
 
-	s := &BashSession{pty: p, cmd: cmd, done: make(chan struct{}), notify: make(chan struct{}, 1)}
-	go s.drain()
-	// bash is interactive because it is on a PTY. Echo and job-control notices
-	// must be off or they mix into the output, and the line editor's history
-	// expansion and completion must be off or they rewrite the command text.
-	_, _, _ = s.exec(context.Background(), "stty -echo 2>/dev/null; set +m +H; bind 'set disable-completion on'", 5*time.Second, false)
-	return s, nil
+	sh := &bashShell{cmd: cmd, stdin: stdin, watchdog: startWatchdog(cmd.Process.Pid, stdout, stderr), drained: make(chan struct{}), exited: make(chan struct{})}
+	go s.drain(sh, stdout, stderr)
+	go func() {
+		_ = cmd.Wait()
+		close(sh.exited)
+		sh.killAfterOutput()
+	}()
+	s.shell = sh
+	return nil
 }
 
-func (s *BashSession) drain() {
-	tmp := make([]byte, 4096)
-	for {
-		n, err := s.pty.Read(tmp)
-		if n > 0 {
-			s.mu.Lock()
-			s.buf.Write(tmp[:n])
-			// Cap the buffer during accumulation so a command that streams
-			// unboundedly can't OOM the runner. Keep the tail so the sentinel
-			// stays detectable.
-			if over := s.buf.Len() - bashOutputLimit; over > 0 {
-				s.buf.Next(over)
-				s.truncated = true
-			}
-			s.mu.Unlock()
-			// Wake any waiting exec; non-blocking so drain never stalls.
-			select {
-			case s.notify <- struct{}{}:
-			default:
-			}
+// startWatchdog starts a process that kills group when this process dies, which ends its input.
+// It keeps the pipes open until then, because SIGPIPE ends a writer and lets its parent go on.
+func startWatchdog(group int, pipes ...*os.File) *exec.Cmd {
+	cmd := exec.Command("/bin/bash", "--noprofile", "--norc", "-c", fmt.Sprint("read; kill -KILL -- -", group))
+	cmd.Dir, cmd.Env, cmd.SysProcAttr = "/", []string{}, newSessionAttr()
+	for _, pipe := range pipes {
+		if copied := duplicate(pipe); copied != nil {
+			defer copied.Close()
+			cmd.ExtraFiles = append(cmd.ExtraFiles, copied)
 		}
+	}
+	if _, err := cmd.StdinPipe(); err != nil || cmd.Start() != nil {
+		return nil
+	}
+	return cmd
+}
+
+type bashShell struct {
+	cmd      *exec.Cmd
+	stdin    io.Writer
+	watchdog *exec.Cmd // nil if it could not start
+	drained  chan struct{}
+	exited   chan struct{}
+	killOnce sync.Once
+	// run is guarded by the mutex of the session. It is nil between commands.
+	run *bashRun
+}
+
+func (s *BashSession) drain(sh *bashShell, stdout, stderr *os.File) {
+	defer close(sh.drained)
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		defer stdout.Close()
+		s.drainStream(sh, stdout, func(run *bashRun) *bashStream { return &run.stdout })
+	})
+	wg.Go(func() {
+		defer stderr.Close()
+		buffered := bufio.NewReader(stderr)
+		_, _ = buffered.ReadBytes(0)
+		s.drainStream(sh, buffered, func(run *bashRun) *bashStream { return &run.stderr })
+	})
+	wg.Wait()
+}
+
+func (s *BashSession) drainStream(sh *bashShell, pipe io.Reader, streamOf func(*bashRun) *bashStream) {
+	tmp := make([]byte, 32*1024)
+	for {
+		n, err := pipe.Read(tmp)
+		s.mu.Lock()
+		if sh.run != nil {
+			sh.run.feed(streamOf(sh.run), tmp[:n])
+		}
+		s.mu.Unlock()
 		if err != nil {
-			close(s.done)
 			return
 		}
 	}
 }
 
-// Exec runs cmd in the persistent shell and returns combined output and the
-// command's exit code embedded in the output tail.
-func (s *BashSession) Exec(ctx context.Context, cmd string, timeout time.Duration) (string, int, error) {
-	if timeout <= 0 {
-		timeout = bashDefaultTO
+func isClosed(ch <-chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
 	}
-	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
-		return "", -1, errBashClosed
-	}
-	s.buf.Reset()
-	s.truncated = false
-	s.mu.Unlock()
-	return s.exec(ctx, cmd, timeout, true)
 }
 
-// exec writes cmd wrapped with a completion sentinel and waits for it. When
-// redirectStdin is true the command group's stdin is /dev/null so a
-// stdin-reading command (`cat`, `read`) gets EOF instead of blocking on the
-// PTY until the timeout; the internal `stty -echo` setup call passes false
-// because stty needs the PTY on fd 0.
-func (s *BashSession) exec(ctx context.Context, cmd string, timeout time.Duration, redirectStdin bool) (string, int, error) {
-	// The trailing printf surfaces the exit code on its own line so we can
-	// strip it from the user-visible output and report is_error accurately.
-	// Per-call random nonce so a command that prints a fixed marker can't
-	// spoof the exit-code framing. The sentinel is split across two adjacent
-	// quoted strings so PTY echo of the input cannot contain the full
-	// sentinel and false-trigger the reader.
-	sentinel := newSentinel()
-	half := len(sentinel) / 2
-	redir := ""
-	if redirectStdin {
-		redir = " </dev/null"
-	}
-	wrapped := fmt.Sprintf("{ %s\n}%s 2>&1; printf '\\n%s''%s%%d\\n' $?\n", cmd, redir, sentinel[:half], sentinel[half:])
-	if _, err := io.WriteString(s.pty, wrapped); err != nil {
-		return "", -1, fmt.Errorf("write to pty: %w", err)
-	}
+// kill leaves the pipes open for the processes that survive it.
+func (sh *bashShell) kill() {
+	sh.killOnce.Do(func() {
+		// The group is first, because a process that reads from the shell goes on once the shell has ended.
+		killGroup(sh.cmd.Process.Pid)
+		_ = sh.cmd.Process.Kill()
+		if sh.watchdog != nil {
+			_ = sh.watchdog.Process.Kill()
+			_ = sh.watchdog.Wait()
+		}
+		<-sh.exited
+		sh.waitForOutput()
+	})
+}
 
-	// Event-driven wait: the drain goroutine signals s.notify whenever it
-	// appends output, and the timer bounds the call. No busy polling.
+// killAfterOutput is for a shell that has exited, whose last output can still be on its way through a job.
+func (sh *bashShell) killAfterOutput() {
+	sh.waitForOutput()
+	sh.kill()
+}
+
+// Exec runs cmd in the persistent shell and returns its output and exit code.
+// The output is stdout and then stderr, or stderr first if cmd failed. A
+// timeout that is not positive uses the default of 295s.
+//
+// A timeout or a cancellation kills the shell and everything it started, and so
+// does a command that ends the shell. The output so far is returned, with a
+// line about a timeout after stderr.
+//
+// Output over 30,000 characters is cut, and ends with the path of a file that
+// holds all of it until the next long output or Close.
+func (s *BashSession) Exec(ctx context.Context, cmd string, timeout time.Duration) (string, int, error) {
+	return s.exec(ctx, cmd, timeout, false)
+}
+
+func (s *BashSession) exec(ctx context.Context, cmd string, timeout time.Duration, restart bool) (out string, code int, err error) {
+	if timeout <= 0 {
+		timeout = bashTimeout
+	}
+	select {
+	case s.turn <- struct{}{}:
+		defer func() { <-s.turn }()
+	case <-ctx.Done():
+	}
+	if restart && ctx.Err() == nil {
+		_ = s.killShell()
+		s.mu.Lock()
+		s.shell = nil
+		s.mu.Unlock()
+		if cmd == "" {
+			return "bash session restarted", 0, nil
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return "", -1, err
+	}
+	sh, run, err := s.newRun()
+	if err != nil {
+		return "", -1, err
+	}
+	// The write blocks while the shell is not reading, and fails only once it is gone.
+	go io.WriteString(sh.stdin, run.script(cmd))
+
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
+	var stderrEnd string
+	select {
+	case <-run.finished:
+	case <-sh.exited:
+		sh.killAfterOutput()
+		code = sh.cmd.ProcessState.ExitCode()
+		return s.endRun(sh, code, ""), code, ErrBashTerminated
+	case <-ctx.Done():
+		err = ctx.Err()
+	case <-timer.C:
+		err = ErrTimedOut
+		stderrEnd = fmt.Sprintf("\ncommand timed out after %gs\n", timeout.Seconds())
+	}
 
-	timedOut := false
-	for {
-		select {
-		case <-ctx.Done():
-			return "", -1, ctx.Err()
-		case <-s.done:
-			return "", -1, ErrBashTerminated
-		case <-s.notify:
-		case <-timer.C:
-			timedOut = true
+	if isClosed(run.finished) {
+		return s.endRun(sh, run.stderr.status, ""), run.stderr.status, nil
+	}
+	// After SIGINT in `$(...)`, bash 5.1 and later still run the outer command, with that part empty.
+	sh.kill()
+	return s.endRun(sh, -1, stderrEnd), -1, err
+}
+
+func (sh *bashShell) waitForOutput() {
+	select {
+	case <-sh.drained:
+	case <-time.After(bashExitDrain):
+	}
+}
+
+func (s *BashSession) newRun() (*bashShell, *bashRun, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, nil, errBashClosed
+	}
+	if s.shell == nil {
+		if err := s.startShell(s.owner.Workdir, s.owner.Env); err != nil {
+			return nil, nil, err
 		}
-		s.mu.Lock()
-		out := append([]byte(nil), s.buf.Bytes()...)
-		truncated := s.truncated
-		s.mu.Unlock()
-		if i := bytes.Index(out, []byte(sentinel)); i >= 0 {
-			body := out[:i]
-			tail := out[i+len(sentinel):]
-			var code int
-			// A parse miss means the framing is corrupt; report -1 instead of
-			// letting code default to 0.
-			if n, err := fmt.Fscan(bytes.NewReader(tail), &code); err != nil || n != 1 {
-				slog.Default().Warn("bash: failed to parse exit code from sentinel tail; treating as failure",
-					slog.Any("error", err), slog.Int("scanned", n))
-				code = -1
-			}
-			return cleanOutput(body, truncated), code, nil
+	} else if isClosed(s.shell.exited) {
+		if s.owner == nil {
+			return nil, nil, ErrBashTerminated
 		}
-		if timedOut {
-			return cleanOutput(out, truncated) + "\n[timed out]", -1, ErrTimedOut
-		}
+		return nil, nil, errBashCommandNotRun
+	}
+	sh := s.shell
+	sh.run = &bashRun{sentinel: newSentinel(), finished: make(chan struct{})}
+	return sh, sh.run, nil
+}
+
+func (s *BashSession) endRun(sh *bashShell, code int, stderrEnd string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	run := sh.run
+	sh.run = nil
+	return run.output(code, stderrEnd, s.replaceSavedOutput)
+}
+
+type bashRun struct {
+	sentinel string
+	// finished is closed when the sentinel was read from both streams.
+	finished       chan struct{}
+	stdout, stderr bashStream
+}
+
+// With bashSetup, commands get the pipes from 30 and 31, numbers that scripts rarely use. They are copies of 10 and 11,
+// where the shell saves 1 and 2 inside the braces, so the programs that it runs do not get them. The shell's own output drops
+// what traps and `set -xv` print around a command, and the NUL ends what it printed at its start, such as a locale warning.
+const bashSetup = `exec 10>&- 11>&-; { exec 30>&10 31>&11; } >/dev/null 2>&1; exec >/dev/null 2>&1; command printf '\0' >&31` + "\n"
+
+func (r *bashRun) script(cmd string) string {
+	// eval keeps most syntax errors from ending the shell, and its braces keep any of the command from running then.
+	// A final backslash needs both newlines. The assignment keeps `set -e` from failing `false && x`.
+	eval := `\builtin unset __ant_status; { \builtin eval '{ :` + "\n" + strings.ReplaceAll(cmd, "'", `'\''`) + "\n\n}\n__ant_status=$?'; }"
+	// A command that reads stdin gets EOF. Redirecting both outputs restores them after an `exec >file`.
+	// The status is 1 for a shell that ends here because it could not get its input back.
+	run := eval + ` </dev/null >&30 2>&31; ! \builtin : "${__ant_status=$?}"`
+	// After `set -m`, an interrupt drops the rest of the line. The split keeps a DEBUG trap from printing the sentinel.
+	// The assignment fails in bash 5.3 after `a=(1`, as would every later one. `\builtin` skips functions and aliases.
+	report := `\builtin printf '\n%s%s%d\n' ` + r.sentinel[:8] + " " + r.sentinel[8:]
+	return run + "\n__ant_status=${__ant_status-$?} && " + report + ` "$__ant_status" >&31 && ` + report + " 0 >&30 || \\builtin exit\n"
+}
+
+func (r *bashRun) feed(stream *bashStream, b []byte) {
+	if stream.ended {
+		return
+	}
+	stream.feed(b, r.sentinel)
+	if r.stdout.ended && r.stderr.ended {
+		close(r.finished)
 	}
 }
 
@@ -235,74 +379,55 @@ func newSentinel() string {
 	return "__ANT_CMD_" + hex.EncodeToString(b) + "_DONE__"
 }
 
-// ErrTimedOut signals the wrapped command did not complete before the
-// per-call deadline; the caller must restart the session because the
-// running group's sentinel will land in a future buffer otherwise.
+// ErrTimedOut signals the command did not complete before the per-call
+// deadline and was killed with the shell; the caller must restart the session.
 var ErrTimedOut = errors.New("bash: command timed out")
 
-// ErrBashTerminated signals the shell exited while a command was running,
-// so no completion sentinel will land; the caller must restart the session.
+// ErrBashTerminated signals the shell has ended; the caller must restart the session.
 var ErrBashTerminated = errors.New("bash session terminated")
 
 // errBashClosed is returned when Exec is called on a closed session.
 var errBashClosed = errors.New("session closed")
 
-// Close terminates the bash process group and the PTY. Safe to call multiple
-// times.
+// Close kills the shell and its background jobs, and removes the saved output.
+// Safe to call multiple times.
 func (s *BashSession) Close() error {
 	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
-		return nil
-	}
 	s.closed = true
 	s.mu.Unlock()
-
-	var firstErr error
-	if s.pty != nil {
-		if err := s.pty.Close(); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	if s.cmd != nil && s.cmd.Process != nil {
-		if err := killProcessGroup(s.cmd.Process); err != nil && firstErr == nil {
-			firstErr = err
-		}
-		// Reap the process; ExitError after SIGKILL is expected.
-		var exitErr *exec.ExitError
-		if err := s.cmd.Wait(); err != nil && !errors.As(err, &exitErr) && firstErr == nil {
-			firstErr = err
-		}
-	}
-	return firstErr
+	return s.killShell()
 }
 
-func cleanOutput(b []byte, truncated bool) string {
-	out := ansi.ReplaceAll(b, nil)
-	out = bytes.ReplaceAll(out, []byte("\r\n"), []byte("\n"))
-	out = bytes.ReplaceAll(out, []byte("\r"), nil)
-	out = bytes.TrimLeft(out, "\n")
-	if truncated {
-		return "[output truncated]\n" + string(out)
+func (s *BashSession) killShell() error {
+	s.mu.Lock()
+	sh := s.shell
+	err := s.removeSavedOutput()
+	s.mu.Unlock()
+
+	if sh != nil {
+		sh.kill()
 	}
-	return string(out)
+	return err
 }
 
 // BetaBashTool returns an anthropic.BetaTool backed by a persistent bash
 // session rooted at env.Workdir. The session is created lazily on first use and
-// persists across calls; the returned tool implements io.Closer.
+// persists across calls; the returned tool implements io.Closer. Once the shell
+// has ended, every call is refused until one passes restart. Under a session
+// tool runner, each session thread has its own shell.
 //
 // bash is the one explicitly-unrestricted tool in the set — it runs /bin/bash
 // directly and ignores the AgentToolContext path policy (Workdir/AllowedRoots/
 // ReadOnlyRoots). Run it inside a sandbox you control.
 func BetaBashTool(env *AgentToolContext) anthropic.BetaTool {
-	return &bashTool{env: env}
+	return &bashTool{env: env, sessions: map[string]*BashSession{}}
 }
 
 type bashTool struct {
-	env  *AgentToolContext
-	mu   sync.Mutex
-	sess *BashSession
+	env *AgentToolContext
+	mu  sync.Mutex
+	// sessions has a shell for each session thread, and one under "" for calls from outside a runner.
+	sessions map[string]*BashSession
 }
 
 func (t *bashTool) Name() string { return "bash" }
@@ -330,73 +455,72 @@ func (t *bashTool) Execute(ctx context.Context, raw json.RawMessage) ([]anthropi
 	return textResult(content), nil
 }
 
-func (t *bashTool) session() (*BashSession, error) {
+// session fails if ctx is done, because the shell may by then belong to a later call.
+func (t *bashTool) session(ctx context.Context, thread *exitstack.Stack) (*BashSession, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.sess != nil {
-		return t.sess, nil
-	}
-	s, err := NewBashSession(t.env.Workdir, t.env.Env)
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	t.sess = s
+	name := cmp.Or(thread, &exitstack.Stack{}).Name
+	s := t.sessions[name]
+	if s == nil {
+		s = &BashSession{owner: t.env, turn: make(chan struct{}, 1)}
+		t.sessions[name] = s
+	}
+	if s.endsWith != thread {
+		s.endsWith = thread
+		thread.Push(func() { _ = s.killShell() })
+	}
 	return s, nil
 }
 
-func (t *bashTool) restart() error {
+func (t *bashTool) Close() error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.sess == nil {
-		return nil
+	var errs []error
+	for _, s := range t.sessions {
+		errs = append(errs, s.Close())
 	}
-	err := t.sess.Close()
-	t.sess = nil
-	return err
+	clear(t.sessions)
+	return errors.Join(errs...)
 }
 
-func (t *bashTool) Close() error {
-	return t.restart()
-}
+const (
+	bashHowToRestart = "Call bash with restart set to true to start a new one. " +
+		"It starts in the original working directory, without the old shell's variables, activated environments and background jobs."
+	bashShellGone = "[The shell is gone. " + bashHowToRestart + "]"
+)
+
+var errBashCommandNotRun = errors.New("[This command did not run, because the shell is gone. " + bashHowToRestart + "]")
 
 func (t *bashTool) run(ctx context.Context, raw json.RawMessage) (string, bool) {
 	var in anthropic.BetaManagedAgentsAgentToolset20260401BashInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return errorf("invalid bash input: %v", err)
 	}
-	if in.Restart {
-		_ = t.restart()
-		if in.Command == "" {
-			return "bash session restarted", false
-		}
-	}
-	if in.Command == "" {
+	if in.Command == "" && !in.Restart {
 		return errorf("bash: command is required")
 	}
-	sess, err := t.session()
+	sess, err := t.session(ctx, exitstack.FromContext(ctx))
 	if err != nil {
 		return errorf("bash: %v", err)
 	}
-	to := time.Duration(in.TimeoutMs) * time.Millisecond
-	out, code, err := sess.Exec(ctx, in.Command, to)
-	if err != nil {
-		// Any non-nil error from Exec leaves the persistent shell in an
-		// unknown state: a context-cancel returns ctx.Err() with the
-		// command still running on the other side of the PTY, a pty write
-		// error means the shell may be unusable, a "session terminated"
-		// means the underlying process is gone. If we kept the session,
-		// the still-running command's stdout plus the per-call exit-code
-		// sentinel would land in the next Exec's buffer and contaminate
-		// it. Restart unconditionally and keep the special-case timeout
-		// message so tool consumers see the same outcome as before.
-		_ = t.restart()
-		if errors.Is(err, ErrTimedOut) {
-			return out + "\nsession restarted after timeout", true
-		}
-		return errorf("bash: %v", err)
+	timeout := bashTimeout
+	if in.TimeoutMs > 0 && in.TimeoutMs < timeout.Milliseconds() {
+		timeout = time.Duration(in.TimeoutMs) * time.Millisecond
 	}
-	if code != 0 {
-		return fmt.Sprintf("%s\nexit code: %d", out, code), true
+
+	out, code, err := sess.exec(ctx, in.Command, timeout, in.Restart)
+	switch {
+	case err == ErrTimedOut || err == ErrBashTerminated:
+		return cmp.Or(out, "(no output)") + "\n" + bashShellGone, code != 0
+	case err == errBashCommandNotRun:
+		return err.Error(), true
+	case err != nil:
+		return errorf("bash: %v", err)
+	case code != 0:
+		return cmp.Or(out, "(no output)"), true
 	}
 	return out, false
 }

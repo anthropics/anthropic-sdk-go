@@ -196,7 +196,7 @@ type attachedStore struct {
 	memoryStoreID string
 	files         storeFiles
 	readOnly      bool
-	// mu guards baseline, refusedSHAs and sentSHAs while a pass fans out its
+	// mu guards baseline, refusedSHAs, sentSHAs and toRestore while a pass fans out its
 	// fetches or uploads; the merge decisions before the fan-out run serially
 	// and take no lock.
 	mu sync.Mutex
@@ -212,6 +212,10 @@ type attachedStore struct {
 	// recorded before the request, dropped after a successful response, else
 	// settled by the next listing.
 	sentSHAs map[string]string
+	// onDiskAtStops lists the files each time a tool was stopped since the last pass. It always needs mu.
+	onDiskAtStops []map[string]string
+	// toRestore has the paths to pull, not delete, until they are on disk again.
+	toRestore map[string]bool
 }
 
 // SessionMemoryStoresOptions configures a [SessionMemoryStores].
@@ -445,6 +449,7 @@ func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthro
 		baseline:       map[string]string{},
 		refusedSHAs:    map[string]string{},
 		pendingDeletes: map[string]time.Time{},
+		toRestore:      map[string]bool{},
 		sentSHAs:       map[string]string{},
 	}
 	if err := s.stampAndPull(ctx, store); err != nil {
@@ -462,9 +467,14 @@ func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthro
 }
 
 func (s *SessionMemoryStores) scanMarker(store *attachedStore) (markerScan, error) {
+	// Only a scan that starts after a stop can show that a file is back.
+	store.noteMissingAtStops()
 	local, err := store.files.HashTree("/")
 	if err != nil {
 		return markerScan{}, err
+	}
+	for rel := range local {
+		delete(store.toRestore, rel)
 	}
 	marker, hasMarker := local[MarkerPath]
 	delete(local, MarkerPath)
@@ -511,6 +521,7 @@ func settleSent(store *attachedStore, remote map[string]anthropic.BetaManagedAge
 func (s *SessionMemoryStores) stampAndPull(ctx context.Context, store *attachedStore) error {
 	store.baseline = map[string]string{}
 	clear(store.sentSHAs)
+	clear(store.toRestore)
 	clear(store.pendingDeletes) // earlier absence observations no longer describe this disk
 	if err := store.files.Put(MarkerPath,
 		fmt.Appendf(nil, "version %d\n%s", markerVersion, store.memoryStoreID)); err != nil {
@@ -565,8 +576,13 @@ func (s *SessionMemoryStores) listMemories(ctx context.Context, memoryStoreID st
 // own [MemoryFlushTimeout]-bounded context — the session context may
 // already be cancelled — and a step that hits the bound logs a warning.
 func (s *SessionMemoryStores) Cleanup(cleanEnd bool) {
+	s.cleanup(context.Background(), cleanEnd)
+}
+
+func (s *SessionMemoryStores) cleanup(parent context.Context, cleanEnd bool) {
+	parent = context.WithoutCancel(parent)
 	if cleanEnd {
-		ctx, cancel := context.WithTimeout(context.Background(), MemoryFlushTimeout)
+		ctx, cancel := context.WithTimeout(parent, MemoryFlushTimeout)
 		s.Finish(ctx)
 		if ctx.Err() != nil {
 			s.log.Warn(fmt.Sprintf("final memory sync cut off after %s; the flush that follows still uploads changed files",
@@ -577,7 +593,7 @@ func (s *SessionMemoryStores) Cleanup(cleanEnd bool) {
 	// A fresh bound of its own even after Finish: Finish may have hit its
 	// bound or swallowed a failure, and after a clean Finish the flush
 	// finds nothing dirty and makes no network calls.
-	ctx, cancel := context.WithTimeout(context.Background(), MemoryFlushTimeout)
+	ctx, cancel := context.WithTimeout(parent, MemoryFlushTimeout)
 	s.FlushWrites(ctx)
 	if ctx.Err() != nil {
 		s.log.Warn(fmt.Sprintf("memory flush cut off after %s; changed files it had not uploaded yet are not saved",
@@ -603,7 +619,7 @@ func (s *SessionMemoryStores) syncAll(ctx context.Context, final bool) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := s.syncStore(ctx, store, final); err != nil {
+			if err := s.syncStore(ctx, store, final); err != nil && ctx.Err() == nil {
 				s.log.Warn("memory sync failed",
 					slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
 			}
@@ -623,11 +639,36 @@ func (s *SessionMemoryStores) SyncIfDue(ctx context.Context) {
 	s.syncAll(ctx, false)
 }
 
+// keepMissing makes the next sync restore the files that are missing now, because
+// a stopped tool can leave a move half done. It may be called during a sync.
+func (s *SessionMemoryStores) keepMissing() {
+	for _, store := range s.stores {
+		onDisk, _ := store.files.HashTree("/")
+		store.mu.Lock()
+		store.onDiskAtStops = append(store.onDiskAtStops, onDisk)
+		store.mu.Unlock()
+	}
+}
+
+// noteMissingAtStops must come before a pass adds files to the baseline.
+func (store *attachedStore) noteMissingAtStops() {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	for _, onDisk := range store.onDiskAtStops {
+		for _, synced := range []map[string]string{store.baseline, store.sentSHAs} {
+			for rel := range synced {
+				store.toRestore[rel] = store.toRestore[rel] || onDisk[rel] == ""
+			}
+		}
+	}
+	store.onDiskAtStops = nil
+}
+
 // FlushWrites uploads new and changed files and does nothing else — no
 // server deletes, no local removals, no pulls.
 //
-// The shutdown rescue for a session that ended on an error or cancel:
-// best-effort, bounded by the caller, so an errored session can still
+// For a session that went idle, and the shutdown rescue for one that ended on
+// an error or cancel: best-effort, bounded by the caller, so an errored session can still
 // lose edits. Each store uploads up to [uploadConcurrency] files at a
 // time; a store cut off part-way logs how many changed files it had not
 // uploaded. Read-only stores, refused files, files the server already
@@ -693,6 +734,7 @@ func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedSto
 		remote[strings.TrimLeft(item.Path, "/")] = item
 	}
 	settleSent(store, remote)
+	store.noteMissingAtStops()
 	var uploads []pendingUpload
 	for _, rel := range slices.Sorted(maps.Keys(dirty)) {
 		localSHA := dirty[rel]
@@ -780,6 +822,7 @@ func (s *SessionMemoryStores) syncStore(ctx context.Context, store *attachedStor
 	if len(local) == 0 && len(store.baseline) > 1 {
 		return s.rebuild(ctx, store, "every memory file is gone at once")
 	}
+	store.noteMissingAtStops()
 
 	deletes := &deletePass{
 		mode:        s.syncDeletions,
@@ -787,26 +830,41 @@ func (s *SessionMemoryStores) syncStore(ctx context.Context, store *attachedStor
 		waiveWindow: final,
 	}
 	var pulls []pendingPull
-	baseline := map[string]string{}
 	for _, rel := range sortedKeyUnion(remote, local, store.baseline) {
+		if ctx.Err() != nil {
+			break
+		}
 		var remoteItem *anthropic.BetaManagedAgentsMemory
 		if item, ok := remote[rel]; ok {
 			remoteItem = &item
 		}
 		localSHA, localPresent := local[rel]
 		baseSHA, hasBase := store.baseline[rel]
-		// Locally deleted, remotely unchanged: a candidate server delete.
-		if !localPresent && hasBase && remoteItem != nil && remoteItem.ContentSha256 == baseSHA && !store.readOnly {
-			if sha, ok := s.corroboratedDelete(ctx, store, rel, remoteItem, baseSHA, deletes); ok {
-				baseline[rel] = sha
-			}
+		if remoteItem == nil {
+			delete(store.toRestore, rel)
+		} else if !localPresent && store.toRestore[rel] {
+			delete(store.pendingDeletes, rel)
+			pulls = append(pulls, pendingPull{rel: rel, listed: *remoteItem})
 			continue
 		}
-		if sha, ok := s.syncPath(ctx, store, rel, remoteItem, localSHA, localPresent, &pulls); ok {
-			baseline[rel] = sha
+		var sha string
+		var ok bool
+		// Locally deleted, remotely unchanged: a candidate server delete.
+		if !localPresent && hasBase && remoteItem != nil && remoteItem.ContentSha256 == baseSHA && !store.readOnly {
+			sha, ok = s.corroboratedDelete(ctx, store, rel, remoteItem, baseSHA, deletes)
+		} else {
+			sha, ok = s.syncPath(ctx, store, rel, remoteItem, localSHA, localPresent, &pulls)
+		}
+		// Recorded at once, so that an interrupted sync keeps what it did.
+		if ok {
+			store.baseline[rel] = sha
+		} else {
+			delete(store.baseline, rel)
 		}
 	}
-	store.baseline = baseline
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	// The content pass: everything above moved only shas.
 	s.pullAll(ctx, store, pulls)
 	if deletes.suppressed > 0 {
@@ -995,6 +1053,7 @@ func (s *SessionMemoryStores) pullAll(ctx context.Context, store *attachedStore,
 			if s.write(store, p.rel, item.Content) {
 				store.mu.Lock()
 				store.baseline[p.rel] = item.ContentSha256
+				delete(store.toRestore, p.rel)
 				store.mu.Unlock()
 			}
 			return nil
@@ -1033,6 +1092,18 @@ func (s *SessionMemoryStores) uploadAll(ctx context.Context, store *attachedStor
 	return unfinished
 }
 
+// writeContext ends at the deadline of ctx, and not on its cancellation. A cancelled request
+// can still be saved after the next listing, and would then read as a remote edit.
+func writeContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), MemoryFlushTimeout)
+	stop := context.AfterFunc(ctx, func() {
+		if deadline, ok := ctx.Deadline(); ok {
+			time.AfterFunc(time.Until(deadline), cancel)
+		}
+	})
+	return writeCtx, func() { stop(); cancel() }
+}
+
 // upload pushes one local file. On failure the path stays out of the
 // baseline, so the next pass retries.
 //
@@ -1064,15 +1135,17 @@ func (s *SessionMemoryStores) upload(ctx context.Context, store *attachedStore, 
 	store.mu.Lock()
 	store.sentSHAs[rel] = hex.EncodeToString(sum[:])
 	store.mu.Unlock()
+	writeCtx, cancel := writeContext(ctx)
+	defer cancel()
 	var item *anthropic.BetaManagedAgentsMemory
 	if existing == nil {
-		item, err = s.client.Beta.MemoryStores.Memories.New(ctx, store.memoryStoreID,
+		item, err = s.client.Beta.MemoryStores.Memories.New(writeCtx, store.memoryStoreID,
 			anthropic.BetaMemoryStoreMemoryNewParams{
 				Path:    "/" + rel,
 				Content: param.NewOpt(string(data)),
 			}, s.reqOpts...)
 	} else {
-		item, err = s.client.Beta.MemoryStores.Memories.Update(ctx, existing.ID,
+		item, err = s.client.Beta.MemoryStores.Memories.Update(writeCtx, existing.ID,
 			anthropic.BetaMemoryStoreMemoryUpdateParams{
 				MemoryStoreID: store.memoryStoreID,
 				Content:       param.NewOpt(string(data)),

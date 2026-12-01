@@ -1,8 +1,7 @@
 // Package environments provides helpers for running self-hosted environment
 // workers: the [WorkPoller] (claim work items and hand them
-// back) and the [EnvironmentWorker] composition (poll + skills + run the
-// session tools while heartbeating + force-stop unless the lease was lost +
-// loop). They are designed to feel at home alongside the SDK's other
+// back) and the [EnvironmentWorker] (claim work items and serve their
+// sessions). They are designed to feel at home alongside the SDK's other
 // iterators (ssestream.Stream[T], BetaToolRunner): pull-style
 // Next/Current/Err/Close plus a Go 1.23 range-over-func All().
 //
@@ -14,6 +13,7 @@
 package environments
 
 import (
+	"cmp"
 	"context"
 	crand "crypto/rand"
 	"encoding/hex"
@@ -38,53 +38,6 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
-
-// bearerReqOpts returns the auth-only per-request options every
-// runner-helper API call must carry:
-//
-//   - WithAuthToken sets the environment key as the Authorization bearer,
-//     replacing the parent client's credential. CallBoundary lets it replace
-//     a credential in the caller's RequestOptions too.
-//   - WithHeaderDel("X-Api-Key") clears an X-Api-Key header the parent client
-//     sets by hand, so it doesn't ride on the wire alongside the bearer
-//     credential.
-//
-// Use this for pass-through call sites where the downstream helper stamps
-// its own x-stainless-helper header (the SessionToolRunner's stream/list/send
-// path). For call sites that own their helper tag (the WorkPoller and the
-// EnvironmentWorker's heartbeat/force-stop), use [helperReqOpts] instead.
-//
-// Returns an error on an empty environmentKey: option.WithAuthToken("")
-// produces a malformed "Authorization: Bearer " header that 401s with a
-// non-obvious server-side error. All callers already validate
-// EnvironmentKey at the worker/poller option boundary; this guard is a
-// belt-and-braces for a future caller that reaches the helpers through a
-// path that misses that validation.
-func bearerReqOpts(environmentKey string) ([]option.RequestOption, error) {
-	if environmentKey == "" {
-		return nil, errors.New("environments: environment key is required")
-	}
-	return []option.RequestOption{
-		requestconfig.CallBoundary{},
-		option.WithHeaderDel("X-Api-Key"),
-		option.WithAuthToken(environmentKey),
-	}, nil
-}
-
-// helperReqOpts wraps [bearerReqOpts] with an x-stainless-helper telemetry
-// tag naming the helper that issued each request. Use this for the WorkPoller
-// and the EnvironmentWorker's heartbeat/force-stop; the SessionToolRunner
-// stamps its own tag internally and so should pass [bearerReqOpts] through
-// unchanged.
-//
-// Surfaces [bearerReqOpts]'s empty-key error to the caller.
-func helperReqOpts(environmentKey string, helper stainlessheader.Value) ([]option.RequestOption, error) {
-	opts, err := bearerReqOpts(environmentKey)
-	if err != nil {
-		return nil, err
-	}
-	return append(opts, stainlessheader.With(helper)), nil
-}
 
 // ManagedAgentsBeta is the anthropic-beta value gating self-hosted
 // environments access. The work resource and the sessions.events.*
@@ -111,35 +64,53 @@ const (
 
 	pollBackoffCap = 60 * time.Second
 
-	// stopTimeout bounds the deferred Stop call so a slow server cannot
-	// stall the consumer's next iteration or Close indefinitely.
-	stopTimeout = 10 * time.Second
+	stopTimeout        = 60 * time.Second
+	stopAttemptTimeout = 10 * time.Second
+	stopRetries        = 5
 
 	idleReportInterval = 5 * time.Minute
+
+	// workRequestTimeout is needed because the client's own timeout can be longer than the lease.
+	workRequestTimeout = 30 * time.Second
 )
 
-// idleLog keeps an idle poll loop visible in the logs without an INFO line per
-// poll: the first empty poll after start-up or after a claim logs at INFO,
-// later ones at DEBUG, with an INFO reminder every idleReportInterval.
-type idleLog struct {
-	since      time.Time
+type pollDelays struct {
+	log        *slog.Logger
+	failures   int
+	idleSince  time.Time // zero unless the last poll that succeeded was empty
 	lastReport time.Time
 }
 
-func (l *idleLog) onEmptyPoll(ctx context.Context, log *slog.Logger, now time.Time) {
-	switch {
-	case l.since.IsZero():
-		l.since, l.lastReport = now, now
-		log.InfoContext(ctx, "idle; polling for work")
-	case now.Sub(l.lastReport) >= idleReportInterval:
-		l.lastReport = now
-		log.InfoContext(ctx, fmt.Sprintf("still polling; idle for %s", now.Sub(l.since).Round(time.Second)))
-	default:
-		log.DebugContext(ctx, "poll returned no work")
-	}
+func (d *pollDelays) afterFailedPoll(ctx context.Context, err error) time.Duration {
+	delay := d.afterFailure()
+	d.log.WarnContext(ctx, "poll failed, backing off", slog.Any("error", err), slog.Duration("backoff", delay))
+	return delay
 }
 
-func (l *idleLog) onClaim() { l.since = time.Time{} }
+func (d *pollDelays) afterFailure() time.Duration {
+	d.failures++
+	return backoff(d.failures, pollBackoffCap) + jitter(0, time.Second)
+}
+
+func (d *pollDelays) afterEmptyPoll(ctx context.Context) time.Duration {
+	d.failures = 0
+	switch now := time.Now(); {
+	case d.idleSince.IsZero():
+		d.idleSince, d.lastReport = now, now
+		d.log.InfoContext(ctx, "idle; polling for work")
+	case now.Sub(d.lastReport) >= idleReportInterval:
+		d.lastReport = now
+		d.log.InfoContext(ctx, fmt.Sprintf("still polling; idle for %s", now.Sub(d.idleSince).Round(time.Second)))
+	default:
+		d.log.DebugContext(ctx, "poll returned no work")
+	}
+	return jitter(time.Second, 3*time.Second)
+}
+
+func (d *pollDelays) reset() {
+	d.failures = 0
+	d.idleSince = time.Time{}
+}
 
 // WorkPollerOptions configures a WorkPoller.
 type WorkPollerOptions struct {
@@ -147,8 +118,9 @@ type WorkPollerOptions struct {
 	// Required.
 	EnvironmentID string
 
-	// EnvironmentKey is the bearer token used to authorize every work.*
-	// call the poller issues — Poll, Ack and Stop. Required.
+	// EnvironmentKey is the bearer token used to authorize Poll and Ack, and
+	// the Stop of an item whose secret has no sessions token or whose token
+	// the API refused. Required.
 	EnvironmentKey string
 
 	// WorkerID is a stable identifier reported back to the server. Defaults
@@ -156,10 +128,10 @@ type WorkPollerOptions struct {
 	WorkerID string
 
 	// RequestOptions are applied to every work.* call the poller issues —
-	// Poll, Ack and Stop — on top of the environment-key auth and
+	// Poll, Ack and Stop — on top of the auth and
 	// x-stainless-helper telemetry the poller adds itself. Use it for a
 	// proxy/custom header or a base-URL override. These options are applied
-	// first, so the poller's own environment-key auth and helper header take
+	// first, so the poller's own auth and helper header take
 	// precedence and cannot be clobbered by a caller option.
 	RequestOptions []option.RequestOption
 
@@ -173,7 +145,7 @@ type WorkPollerOptions struct {
 	// single non-blocking pass.
 	Drain bool
 
-	// AutoStop controls whether the poller posts work.stop itself for each
+	// AutoStop controls whether the poller force-stops each
 	// yielded item once the consumer is done with it (the next Next call or
 	// Close). Omitted (zero value) means on: the poller owns the whole
 	// work-item lifecycle. Set param.NewOpt(false) when the consumer stops or
@@ -202,7 +174,7 @@ type WorkPollerOptions struct {
 	// re-surfaces on the next poll. Set with param.NewOpt(n).
 	ReclaimOlderThanMs param.Opt[int64]
 
-	// Logger receives non-fatal warnings (poll backoff, decode/ack skip,
+	// Logger receives non-fatal warnings (poll backoff, ack failure,
 	// stop failure). Defaults to slog.Default().
 	Logger *slog.Logger
 }
@@ -210,9 +182,8 @@ type WorkPollerOptions struct {
 // WorkPoller long-polls an environment's work queue, claims items, and posts
 // ack — yielding each claimed [anthropic.BetaSelfHostedWork] to the consumer
 // via Next/Current. After the consumer finishes with a yielded item (the next
-// Next call or Close), the poller posts Stop for that work item unless
-// [WorkPollerOptions.AutoStop] is off. Poll, Ack and Stop are all authorized
-// with the environment key.
+// Next call or Close), the poller force-stops that work item unless
+// [WorkPollerOptions.AutoStop] is off.
 //
 // The poller emits an OpenTelemetry span, anthropic.environment.work, for each
 // work item: from when a poll returns the item until the next Next or Close. It
@@ -244,25 +215,20 @@ type WorkPoller struct {
 	opts   WorkPollerOptions
 	log    *slog.Logger
 
-	current     *anthropic.BetaSelfHostedWork
-	err         error  // first construction-time or per-call error, or nil
-	pendingStop func() // runs on next Next or Close; nil between yields
-	failures    int    // consecutive poll failures, for poll backoff
-	discards    int    // consecutive unprocessable items, for discard backoff
-	closed      bool
-	autoStop    bool
+	reqOpts    []option.RequestOption
+	pollParams anthropic.BetaEnvironmentWorkPollParams
+
+	current *anthropic.BetaSelfHostedWork
+	toStop  *anthropic.BetaSelfHostedWork
+	err     error
+	closed  bool
+	delays  pollDelays
 
 	// workCtx is the context to handle the current work item with: ctx, with
 	// workSpan, the item's span. workSpan is nil when the spans are off, and
 	// once it has ended.
 	workCtx  context.Context
 	workSpan trace.Span
-
-	idle idleLog
-	// now is the clock for idle logging and emptyPollWait the base wait between
-	// empty polls (jittered up to three times it); tests replace both.
-	now           func() time.Time
-	emptyPollWait time.Duration
 }
 
 // NewWorkPoller returns a WorkPoller bound to ctx and client. WorkerID
@@ -274,34 +240,43 @@ type WorkPoller struct {
 // returns the corresponding error. The returned pointer is never nil so
 // `defer poller.Close()` is always safe.
 func NewWorkPoller(ctx context.Context, client anthropic.Client, opts WorkPollerOptions) *WorkPoller {
-	log := opts.Logger
-	if log == nil {
-		log = slog.Default()
-	}
-	if opts.WorkerID == "" {
-		opts.WorkerID = defaultWorkerID(log)
-	}
-	log = log.With(
+	log := cmp.Or(opts.Logger, slog.Default()).With(
 		slog.String("component", "work-poller"),
 		slog.String("environment_id", opts.EnvironmentID),
 	)
 	p := &WorkPoller{
-		ctx:           ctx,
-		client:        client,
-		opts:          opts,
-		log:           log,
-		autoStop:      opts.AutoStop.Or(true),
-		workCtx:       ctx,
-		now:           time.Now,
-		emptyPollWait: time.Second,
+		ctx:        ctx,
+		client:     client,
+		opts:       opts,
+		log:        log,
+		reqOpts:    helperReqOpts(opts.RequestOptions, opts.EnvironmentKey, stainlessheader.EnvironmentsWorkPoller),
+		pollParams: opts.pollParams(log),
+		delays:     pollDelays{log: log},
+		workCtx:    ctx,
 	}
 	switch {
 	case opts.EnvironmentID == "":
 		p.err = errors.New("environments: WorkPollerOptions.EnvironmentID is required")
 	case opts.EnvironmentKey == "":
 		p.err = errors.New("environments: WorkPollerOptions.EnvironmentKey is required")
+	default:
+		log.InfoContext(ctx, "poller starting", slog.Bool("drain", opts.Drain), slog.Bool("auto_stop", opts.AutoStop.Or(true)))
 	}
 	return p
+}
+
+func (o WorkPollerOptions) pollParams(log *slog.Logger) anthropic.BetaEnvironmentWorkPollParams {
+	if o.WorkerID == "" {
+		o.WorkerID = defaultWorkerID(log)
+	}
+	params := anthropic.BetaEnvironmentWorkPollParams{AnthropicWorkerID: param.NewOpt(o.WorkerID)}
+	if !param.IsNull(o.BlockMs) {
+		params.BlockMs = param.NewOpt(o.BlockMs.Or(pollBlockMillis))
+	}
+	if o.ReclaimOlderThanMs.Valid() {
+		params.ReclaimOlderThanMs = o.ReclaimOlderThanMs
+	}
+	return params
 }
 
 // Next advances the poller. Returns true if a work item is now available
@@ -310,134 +285,65 @@ func NewWorkPoller(ctx context.Context, client anthropic.Client, opts WorkPoller
 //
 // Each Next call first runs the deferred Stop for the previously yielded
 // work item (if any), then long-polls until a claimable item arrives and
-// acks it. An ack failure causes the item to be force-stopped and skipped,
-// and polling continues.
+// acks it. An item whose ack fails is skipped, and polling continues.
 func (p *WorkPoller) Next() bool {
-	p.runPendingStop()
-	p.finishWork(nil)
-	if p.err != nil || p.closed {
-		return false
-	}
-
-	// The environment key authorizes every work.* call the poller issues:
-	// Poll, Ack and Stop. helperReqOpts also clears any X-Api-Key header the
-	// parent client sets so it doesn't ride alongside the bearer credential.
-	// Caller-supplied RequestOptions are applied first so a proxy/custom
-	// header reaches Poll/Ack/Stop while the poller's own X-Api-Key delete,
-	// environment-key auth and helper header (appended last) still win.
-	helperOpts, err := helperReqOpts(p.opts.EnvironmentKey, stainlessheader.EnvironmentsWorkPoller)
-	if err != nil {
-		// NewWorkPoller already validates EnvironmentKey at construction
-		// (see line 240-245), so reaching here means the validation was
-		// bypassed by a future code path; surface the failure on Err()
-		// and end the iterator rather than firing requests with the
-		// parent client's credentials.
-		p.err = err
-		return false
-	}
-	reqOpts := make([]option.RequestOption, 0, len(p.opts.RequestOptions)+len(helperOpts))
-	reqOpts = append(reqOpts, p.opts.RequestOptions...)
-	reqOpts = append(reqOpts, helperOpts...)
-
-	// block_ms: an explicit value is forwarded as-is, an explicit null omits
-	// the param (non-blocking poll), and the omitted/zero case falls back to
-	// the default 999 so the historical behaviour is preserved.
-	pollParams := anthropic.BetaEnvironmentWorkPollParams{
-		AnthropicWorkerID: param.NewOpt(p.opts.WorkerID),
-	}
-	switch {
-	case p.opts.BlockMs.Valid():
-		pollParams.BlockMs = p.opts.BlockMs
-	case param.IsNull(p.opts.BlockMs):
-		// non-blocking poll: leave BlockMs omitted from the request
-	default:
-		pollParams.BlockMs = param.NewOpt(int64(pollBlockMillis))
-	}
-	if p.opts.ReclaimOlderThanMs.Valid() {
-		pollParams.ReclaimOlderThanMs = p.opts.ReclaimOlderThanMs
-	}
-
-	for {
-		if p.ctx.Err() != nil {
-			// ctx cancellation is normal termination, not an error — same
-			// convention as io.EOF for Go iterators.
+	p.finishCurrent()
+	for p.err == nil && !p.closed && p.ctx.Err() == nil {
+		work, err := p.client.Beta.Environments.Work.Poll(p.ctx, p.opts.EnvironmentID, p.pollParams, p.reqOpts...)
+		switch {
+		case p.ctx.Err() != nil:
+		case isFatal4xx(err):
+			p.log.ErrorContext(p.ctx, "poll failed permanently", slog.Any("error", err))
+			p.err = fmt.Errorf("environments: poll failed: %w", err)
+		case err != nil:
+			sleep(p.ctx, p.delays.afterFailedPoll(p.ctx, err))
+		case work == nil && p.opts.Drain:
+			p.log.InfoContext(p.ctx, "queue drained")
 			return false
-		}
-
-		work, err := p.client.Beta.Environments.Work.Poll(
-			p.ctx,
-			p.opts.EnvironmentID,
-			pollParams,
-			reqOpts...,
-		)
-		if err != nil {
-			if p.ctx.Err() != nil {
-				return false
+		case work == nil:
+			sleep(p.ctx, p.delays.afterEmptyPoll(p.ctx))
+		case p.ack(work):
+			p.current = work
+			if p.opts.AutoStop.Or(true) {
+				p.toStop = work
 			}
-			// A bad environment key or a missing environment is a 4xx that
-			// will never succeed on retry — surface it instead of backing
-			// off forever, matching the heartbeat/stream sibling loops.
-			if isFatal4xx(err) {
-				p.log.ErrorContext(p.ctx, "poll hit permanent 4xx; stopping",
-					slog.Any("error", err))
-				p.err = fmt.Errorf("environments: poll failed: %w", err)
-				return false
-			}
-			p.failures++
-			// Jittered backoff so a fleet of workers recovering from the
-			// same blip don't synchronise their retries.
-			base := backoff(p.failures)
-			d := jitter(base/2, base)
-			p.log.WarnContext(p.ctx, "poll failed, backing off",
-				slog.Any("error", err), slog.Duration("sleep", d))
-			sleep(p.ctx, d)
-			continue
+			return true
 		}
-		p.failures = 0
-
-		if work == nil || work.ID == "" {
-			if p.opts.Drain {
-				// Queue empty and Drain set: end iteration normally (Err
-				// stays nil) rather than sleeping and re-polling, the same
-				// way ctx cancellation ends it.
-				p.log.InfoContext(p.ctx, "work queue drained")
-				return false
-			}
-			p.idle.onEmptyPoll(p.ctx, p.log, p.now())
-			sleep(p.ctx, jitter(p.emptyPollWait, 3*p.emptyPollWait))
-			continue
-		}
-		p.idle.onClaim()
-
-		p.startWorkSpan(work, reqOpts)
-
-		log := p.log.With(slog.String("work_id", work.ID),
-			slog.String("work_type", string(work.Data.Type)))
-
-		if _, err := p.client.Beta.Environments.Work.Ack(
-			p.workCtx,
-			work.ID,
-			anthropic.BetaEnvironmentWorkAckParams{
-				EnvironmentID: p.opts.EnvironmentID,
-			},
-			reqOpts...,
-		); err != nil {
-			// The claim could not be confirmed — discard the item rather than
-			// leaving it dangling, and back off before polling again.
-			log.ErrorContext(p.ctx, "ack failed, discarding work item",
-				slog.Any("error", err))
-			p.discardUnprocessable(work, err, reqOpts, log)
-			continue
-		}
-		log.InfoContext(p.ctx, "claimed work")
-
-		p.discards = 0
-		p.current = work
-		if p.autoStop {
-			p.pendingStop = p.makeStopClosure(p.workCtx, work.ID, work.EnvironmentID, reqOpts, log)
-		}
-		return true
 	}
+	return false
+}
+
+func (p *WorkPoller) ack(work *anthropic.BetaSelfHostedWork) bool {
+	p.startWorkSpan(work)
+	log := p.log.With(slog.String("work_id", work.ID), slog.String("work_type", string(work.Data.Type)))
+	params := anthropic.BetaEnvironmentWorkAckParams{EnvironmentID: work.EnvironmentID}
+	opts := append(slices.Clip(p.reqOpts), option.WithRequestTimeout(workRequestTimeout))
+
+	if _, err := p.client.Beta.Environments.Work.Ack(p.workCtx, work.ID, params, opts...); err != nil {
+		if p.ctx.Err() == nil {
+			log.WarnContext(p.ctx, "ack failed", slog.Any("error", err))
+		}
+		p.finishWork(err)
+		sleep(p.ctx, p.delays.afterFailure())
+		return false
+	}
+	p.delays.reset()
+	log.InfoContext(p.ctx, "claimed work")
+	return true
+}
+
+func (p *WorkPoller) finishCurrent() {
+	if work := p.toStop; work != nil {
+		p.toStop = nil
+		credential := cmp.Or(sessionsTokenFromSecret(work.Secret), p.opts.EnvironmentKey)
+		reqOpts := helperReqOpts(p.opts.RequestOptions, credential, stainlessheader.EnvironmentsWorkPoller)
+		log := p.log.With(slog.String("work_id", work.ID))
+		if err := stop(p.workCtx, p.client, work, true, reqOpts, log); isStatus(err, http.StatusUnauthorized) {
+			// Not forced, because another worker may be serving the item by now.
+			_ = stop(p.workCtx, p.client, work, false, p.reqOpts, log)
+		}
+	}
+	p.finishWork(nil)
 }
 
 // Current returns the most recent claimed work item. Only valid after Next
@@ -446,12 +352,10 @@ func (p *WorkPoller) Current() *anthropic.BetaSelfHostedWork {
 	return p.current
 }
 
-// startWorkSpan starts the span of work, which a poll just returned, with the
-// OpenTelemetry options of the requests that the poller sends with reqOpts.
-func (p *WorkPoller) startWorkSpan(work *anthropic.BetaSelfHostedWork, reqOpts []option.RequestOption) {
+func (p *WorkPoller) startWorkSpan(work *anthropic.BetaSelfHostedWork) {
 	p.workCtx = p.ctx
 	// The options apply to an empty JSON request as they do to the poller's requests.
-	cfg, err := requestconfig.NewRequestConfig(p.ctx, http.MethodPost, "", []byte("{}"), nil, slices.Concat(p.client.Options, reqOpts)...)
+	cfg, err := requestconfig.NewRequestConfig(p.ctx, http.MethodPost, "", []byte("{}"), nil, slices.Concat(p.client.Options, p.reqOpts)...)
 	if err != nil {
 		return
 	}
@@ -496,8 +400,7 @@ func (p *WorkPoller) Close() error {
 		return nil
 	}
 	p.closed = true
-	p.runPendingStop()
-	p.finishWork(nil)
+	p.finishCurrent()
 	return nil
 }
 
@@ -522,103 +425,36 @@ func (p *WorkPoller) All() iter.Seq2[*anthropic.BetaSelfHostedWork, error] {
 	}
 }
 
-func (p *WorkPoller) runPendingStop() {
-	if p.pendingStop == nil {
-		return
+func stop(ctx context.Context, client anthropic.Client, work *anthropic.BetaSelfHostedWork, force bool, reqOpts []option.RequestOption, log *slog.Logger) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), stopTimeout)
+	defer cancel()
+	params := anthropic.BetaEnvironmentWorkStopParams{
+		EnvironmentID:                 work.EnvironmentID,
+		BetaSelfHostedWorkStopRequest: anthropic.BetaSelfHostedWorkStopRequestParam{Force: param.NewOpt(force)},
 	}
-	stop := p.pendingStop
-	p.pendingStop = nil
-	stop()
-}
-
-func (p *WorkPoller) makeStopClosure(workCtx context.Context, workID, envID string, reqOpts []option.RequestOption, log *slog.Logger) func() {
-	return func() {
-		// Not canceled with the caller's ctx, so that a canceled ctx doesn't
-		// skip the Stop, and still inside the item's span.
-		stopCtx, cancel := context.WithTimeout(context.WithoutCancel(workCtx), stopTimeout)
-		defer cancel()
-		stopErr := stopWork(stopCtx, p.client, workID,
-			anthropic.BetaEnvironmentWorkStopParams{EnvironmentID: envID},
-			reqOpts...)
-		if stopErr != nil && !isStatus(stopErr, 409) {
-			log.WarnContext(stopCtx, "stop failed", slog.Any("error", stopErr))
-		}
+	// As bytes, the body of the response can also be empty.
+	opts := append(slices.Clip(reqOpts), option.WithMaxRetries(stopRetries), option.WithRequestTimeout(stopAttemptTimeout), option.WithResponseBodyInto(new([]byte)))
+	_, err := client.Beta.Environments.Work.Stop(ctx, work.ID, params, opts...)
+	if isStatus(err, http.StatusConflict) {
+		return nil // the item has already stopped
 	}
-}
-
-// stopWork posts work.Stop and discards the response body.
-//
-// TODO: remove this helper once either (a) the OpenAPI spec for
-// work.Stop is updated to declare a 204 No Content response (currently
-// it declares a BetaSelfHostedWork JSON body that the server never
-// sends), or (b) the Go SDK's internal/requestconfig short-circuits 204
-// responses the way the TypeScript SDK does in src/internal/parse.ts.
-// Today the server returns 204 with no body / no Content-Type, and the
-// strict Go decoder errors with
-//
-//	"expected destination type of 'string' or '[]byte' for responses
-//	 with content-type '' that is not 'application/json'"
-//
-// for what is actually a successful call. We work around it by
-// rebinding the response destination to **http.Response via
-// WithResponseBodyInto, which trips the bypass in internal/requestconfig
-// (the executor hands the body off without parsing). TS and Python
-// never hit this because their decoders handle 204/empty bodies
-// gracefully; only Go is strict here.
-func stopWork(ctx context.Context, client anthropic.Client, workID string, params anthropic.BetaEnvironmentWorkStopParams, opts ...option.RequestOption) error {
-	var raw *http.Response
-	opts = append(opts, option.WithResponseBodyInto(&raw))
-	_, err := client.Beta.Environments.Work.Stop(ctx, workID, params, opts...)
-	if raw != nil && raw.Body != nil {
-		_ = raw.Body.Close()
+	if err != nil {
+		log.ErrorContext(ctx, "stop failed", slog.Any("error", err))
 	}
 	return err
 }
 
-// discardUnprocessable best-effort force-stops a claimed work item the poller
-// cannot hand to a consumer — its ack failed with ackErr — so the item does not
-// dangle and get redelivered, then backs off before the next poll so a
-// persistently bad item cannot hot-loop the poller. reqOpts carries the
-// environment key.
-func (p *WorkPoller) discardUnprocessable(work *anthropic.BetaSelfHostedWork, ackErr error, reqOpts []option.RequestOption, log *slog.Logger) {
-	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(p.workCtx), stopTimeout)
-	defer cancel()
-	if err := stopWork(stopCtx, p.client, work.ID,
-		anthropic.BetaEnvironmentWorkStopParams{
-			EnvironmentID: work.EnvironmentID,
-			BetaSelfHostedWorkStopRequest: anthropic.BetaSelfHostedWorkStopRequestParam{
-				Force: param.NewOpt(true),
-			},
-		},
-		reqOpts...,
-	); err != nil && !isStatus(err, 409) {
-		log.WarnContext(p.ctx, "force-stop of unprocessable work item failed",
-			slog.Any("error", err))
-	}
-	p.finishWork(ackErr)
-
-	p.discards++
-	base := backoff(p.discards)
-	d := jitter(base/2, base)
-	log.WarnContext(p.ctx, "backing off after unprocessable work item",
-		slog.Duration("sleep", d))
-	sleep(p.ctx, d)
+// helperReqOpts makes credential the only credential of a request. CallBoundary
+// lets it replace one in the caller's options.
+func helperReqOpts(callers []option.RequestOption, credential string, helper stainlessheader.Value) []option.RequestOption {
+	return append(slices.Clip(callers), requestconfig.CallBoundary{}, option.WithHeaderDel("X-Api-Key"), option.WithAuthToken(credential), stainlessheader.With(helper))
 }
 
 // Compile-time assertion that *WorkPoller satisfies io.Closer.
 var _ io.Closer = (*WorkPoller)(nil)
 
-func backoff(n int) time.Duration {
-	if n <= 0 {
-		return time.Second
-	}
-	if n > 6 {
-		return pollBackoffCap
-	}
-	if d := time.Duration(1<<n) * time.Second; d <= pollBackoffCap {
-		return d
-	}
-	return pollBackoffCap
+func backoff(attempt int, limit time.Duration) time.Duration {
+	return min(time.Second<<min(attempt, 30), limit)
 }
 
 func jitter(low, high time.Duration) time.Duration {
@@ -628,13 +464,14 @@ func jitter(low, high time.Duration) time.Duration {
 	return low + time.Duration(rand.Int64N(int64(high-low)))
 }
 
-func sleep(ctx context.Context, d time.Duration) {
+func sleep(ctx context.Context, d time.Duration) bool {
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {
 	case <-ctx.Done():
 	case <-t.C:
 	}
+	return ctx.Err() == nil
 }
 
 // defaultWorkerID returns a process-unique worker id. The id must be unique,

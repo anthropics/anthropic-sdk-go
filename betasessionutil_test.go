@@ -82,6 +82,22 @@ func TestBetaManagedAgentsEventAccumulator_DeltaAppendsAndInserts(t *testing.T) 
 	}
 }
 
+func TestBetaManagedAgentsEventAccumulator_InterleavedDeltasExtendTheirOwnBlock(t *testing.T) {
+	var acc BetaManagedAgentsEventAccumulator
+	feed(&acc,
+		eventStart(t, "evt_1"),
+		eventDelta(t, "evt_1", "a", 0),
+		eventDelta(t, "evt_1", "b", 0),
+		eventDelta(t, "evt_1", "x", 1),
+		eventDelta(t, "evt_1", "y", 1),
+		eventDelta(t, "evt_1", "c", 0),
+	)
+	msg := acc.AgentMessages["evt_1"]
+	if len(msg.Content) != 2 || msg.Content[0].Text != "abc" || msg.Content[1].Text != "xy" {
+		t.Fatalf("unexpected content: %+v", msg.Content)
+	}
+}
+
 func TestBetaManagedAgentsEventAccumulator_DeltaDefaultsIndexZero(t *testing.T) {
 	var acc BetaManagedAgentsEventAccumulator
 	feed(&acc,

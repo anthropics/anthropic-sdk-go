@@ -43,6 +43,8 @@ const (
 	// sessionRunnerStartDelay lets the events read together with a call resolve or deny it first.
 	sessionRunnerStartDelay        = 1 * time.Millisecond
 	sessionRunnerToolReturnTimeout = 5 * time.Second
+	// sessionRunnerStoppedToolTimeout keeps a stopping worker within the time that its item's token has left.
+	sessionRunnerStoppedToolTimeout = 150 * time.Second
 
 	// defaultSessionRunnerToolTimeout lets the bash tool report its own, shorter timeout.
 	defaultSessionRunnerToolTimeout     = 325 * time.Second
@@ -358,9 +360,9 @@ func (r *SessionToolRunner) Err() error {
 	return r.run.results.err()
 }
 
-// Close stops all background goroutines and waits for the running tools, and
-// then at most DrainTimeout for their results to be posted. Safe to call
-// multiple times. Always returns nil — the signature satisfies io.Closer so
+// Close stops all background goroutines and waits at most 150s for the running
+// tools, and then at most DrainTimeout for their results to be posted. Safe to
+// call multiple times. Always returns nil — the signature satisfies io.Closer so
 // callers can `defer r.Close()` uniformly.
 func (r *SessionToolRunner) Close() error {
 	r.cancel()
@@ -689,7 +691,7 @@ func (r *sessionRun) execute(ctx context.Context, ev *sessionEvent, tool BetaToo
 	toolsetName := gjson.Get(ev.RawJSON(), "toolset_name").String()
 	toolCtx, span := telemetry.StartToolUseSpan(toolCtx, runner.telemetry, toolSpanName(tool, !call.Custom), call.Name, toolsetName, tool.Description, call.ToolUseID, resourceIDs...)
 
-	blocks, err := executeOrAbandon(toolCtx, timesOutAt, tool, input)
+	blocks, err := r.executeOrAbandon(toolCtx, timesOutAt, tool, input)
 	// An earlier deadline is that of the caller's context, which stops the runner.
 	if deadline, _ := toolCtx.Deadline(); deadline.Equal(timesOutAt) && errors.Is(toolCtx.Err(), context.DeadlineExceeded) {
 		err = context.DeadlineExceeded
@@ -710,7 +712,7 @@ func (r *sessionRun) execute(ctx context.Context, ev *sessionEvent, tool BetaToo
 	return call.withResult(blocks, err != nil)
 }
 
-func executeOrAbandon(ctx context.Context, timesOutAt time.Time, tool BetaTool, input json.RawMessage) ([]BetaToolResultBlockParamContentUnion, error) {
+func (r *sessionRun) executeOrAbandon(ctx context.Context, timesOutAt time.Time, tool BetaTool, input json.RawMessage) ([]BetaToolResultBlockParamContentUnion, error) {
 	var blocks []BetaToolResultBlockParamContentUnion
 	var err error
 	returned := make(chan struct{})
@@ -719,10 +721,13 @@ func executeOrAbandon(ctx context.Context, timesOutAt time.Time, tool BetaTool, 
 		close(returned)
 	}()
 
+	waiting, abandon := context.WithDeadline(context.Background(), timesOutAt.Add(sessionRunnerToolReturnTimeout))
+	defer abandon()
+	defer context.AfterFunc(r.stopping, func() { time.AfterFunc(sessionRunnerStoppedToolTimeout, abandon) })()
 	select {
 	case <-returned:
 		return blocks, err
-	case <-time.After(time.Until(timesOutAt.Add(sessionRunnerToolReturnTimeout))):
+	case <-waiting.Done():
 		return nil, ctx.Err()
 	}
 }

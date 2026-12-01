@@ -460,6 +460,22 @@ func TestEnvironmentWorker_RunningCallIsCancelledAndNoOtherStartsWhenTheLeaseEnd
 	})
 }
 
+func TestEnvironmentWorker_ItemIsStoppedBeforeItsTokenExpiresWhenAToolIgnoresTheCancellation(t *testing.T) {
+	type test struct {
+		text      string
+		stoppedAt float64
+	}
+	eachEntry(t, map[float64]test{179: {"ran a", 179}, 310: {stopped, 180}}, func(t *testing.T, seconds float64, c test) {
+		steps := at(0).requiringAction(fakeCall{id: "a", seconds: seconds}).at(5).expireTokens(295)
+
+		trace := runWorkers(t, steps, until(400).on(variant{stopsBeforeTokenExpiry: true}))
+
+		require.Equal(t, []string{c.text}, trace.api.session.trace.textsSent("a"))
+		require.Equal(t, []int{200, 200}, trace.of("send", "stop").statuses())
+		requireTimes(t, around(c.stoppedAt, c.stoppedAt), trace.of("send", "stop").times())
+	})
+}
+
 func TestEnvironmentWorker_ResultIsNotPostedOnceTheLeaseIsLost(t *testing.T) {
 	each(t, map[string]stepsCase[float64]{
 		"expired":                {at(0).requiringAction(aFor100s).at(5).failFor("a", "heartbeat", 503, 999), 70},

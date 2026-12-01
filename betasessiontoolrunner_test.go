@@ -1113,8 +1113,8 @@ func TestSessionToolRunner_ToolIsAbandoned5SecondsAfterItsTimeout(t *testing.T) 
 	each(t, map[string]test{
 		"timed out":          {aAndB.at(400).terminate(), timedOut, []string{"a@330", "b@330"}, 400},
 		"interrupted":        {at(0).requiringAction(callA).at(1).interrupt().at(2).requiringAction(callB).at(400).terminate(), stopped, []string{"a@330", "b@330"}, 400},
-		"terminated":         {aAndB.at(1).terminate(), stopped, []string{"a@330"}, 330},
-		"consumer cancelled": {aAndB.at(1).cancelConsumer(), stopped, []string{}, 330},
+		"terminated":         {aAndB.at(200).terminate(), stopped, []string{"a@330"}, 330},
+		"consumer cancelled": {aAndB.at(200).cancelConsumer(), stopped, []string{}, 330},
 	}, func(t *testing.T, c test) {
 		opts := withTools(stuckOnA)
 		opts.runner.DrainTimeout = -1
@@ -1125,6 +1125,25 @@ func TestSessionToolRunner_ToolIsAbandoned5SecondsAfterItsTimeout(t *testing.T) 
 		require.Equal(t, true, trace.posts[0].events[0]["is_error"])
 		require.Equal(t, c.yielded, trace.yieldedAt())
 		requireWithin(t, after(c.exited), trace.exited)
+	})
+}
+
+func TestSessionToolRunner_ToolIsAbandoned150SecondsAfterTheRunnerStops(t *testing.T) {
+	type test struct {
+		text   string
+		exited float64
+	}
+	each(t, map[string]schedule{
+		"terminated":         at(10).terminate(),
+		"read refused":       at(9.5).fail("stream", 401, 1).closeStream("eof"),
+		"consumer cancelled": at(10).cancelConsumer(),
+	}, func(t *testing.T, ending schedule) {
+		eachEntry(t, map[float64]test{159: {"ran a", 159}, 161: {stopped, 160}}, func(t *testing.T, seconds float64, c test) {
+			trace := runSession(t, at(0).requiringAction(fakeCall{id: "a", seconds: seconds}).and(ending), runOptions{})
+
+			require.Equal(t, c.text, trace.textsSent("a")[0])
+			requireWithin(t, timeRange{c.exited - 0.25, c.exited}, trace.exited)
+		})
 	})
 }
 

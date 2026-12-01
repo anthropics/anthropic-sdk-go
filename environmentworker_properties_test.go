@@ -23,7 +23,7 @@ const (
 	// workRecoveryTime is long enough after the last fault for every call and backoff to finish.
 	workRecoveryTime = 700.0
 
-	heartbeatInterval, workRequestTimeout, claimTimeout, toolReturnLimit, drainTimeout, stopTimeout, slack = 30.0, 30.0, 300.0, 330.0, 30.0, 60.0, 0.1
+	heartbeatInterval, workRequestTimeout, claimTimeout, toolReturnLimit, stoppedToolLimit, drainTimeout, stopTimeout, slack = 30.0, 30.0, 300.0, 330.0, 150.0, 30.0, 60.0, 0.1
 )
 
 func failEachFor(worker string, kinds []string, statuses, times []int, applied ...bool) []schedule {
@@ -209,7 +209,7 @@ func (r *itemRun) checkWorkHasALease() {
 	leaseEndedAt := min(r.firstAt("lost", "stopping", "stopped"), r.cancelledAt)
 	drainFrom := leaseEndedAt
 	for _, start := range r.starts {
-		drainFrom = max(drainFrom, start.at+toolReturnLimit)
+		drainFrom = max(drainFrom, min(start.at+toolReturnLimit, leaseEndedAt+stoppedToolLimit))
 	}
 	r.check(slices.Max(append(r.sessionRequests.times(), 0)) <= drainFrom+drainTimeout+slack, "used the session long after the lease ended")
 	for _, start := range r.starts {

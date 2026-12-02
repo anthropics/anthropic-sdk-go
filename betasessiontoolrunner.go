@@ -1146,8 +1146,7 @@ func (p *resultPoster) post(call DispatchedToolCall) DispatchedToolCall {
 	// The call stays open after a refusal, so it needs a result.
 	var refusal *Error
 	if errors.As(err, &refusal) && (refusal.StatusCode == http.StatusBadRequest || refusal.StatusCode == http.StatusRequestEntityTooLarge) {
-		text := fmt.Sprintf("The API refused the result of tool '%s': %d %s",
-			call.Name, refusal.StatusCode, cmp.Or(refusal.Message, http.StatusText(refusal.StatusCode)))
+		text := fmt.Sprintf("The API refused the result of tool '%s': %s", call.Name, refusal)
 		errorResult := call.withResult(textOnlyResult(text), true)
 		if p.send(posting, errorResult) == nil {
 			errorResult.Posted = true

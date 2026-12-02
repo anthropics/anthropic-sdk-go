@@ -181,7 +181,7 @@ func TestEnvironmentWorker_ItemThatFailsIsStoppedAndPollingContinues(t *testing.
 		require.Equal(t, []string{"poll", "ack", "heartbeat", "stop"}, workKinds(trace))
 		require.Less(t, nextPollAfter(trace, 5), never)
 		require.Empty(t, trace.errors)
-		require.Contains(t, trace.logs.String(), "403 Forbidden")
+		require.Contains(t, trace.logs.String(), "403 injected")
 	})
 }
 

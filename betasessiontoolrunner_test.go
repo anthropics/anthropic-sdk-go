@@ -1292,9 +1292,9 @@ func TestSessionToolRunner_RefusedResultIsReplacedWithAnErrorResult(t *testing.T
 	}
 	each(t, map[string]test{
 		"invalid content": {fakeCall{id: "a", output: "empty_image"}, `{"type":"user.tool_result","tool_use_id":"a","is_error":true,
-			"content":[{"type":"text","text":"The API refused the result of tool 'bash': 400 Invalid content"}]}`},
+			"content":[{"type":"text","text":"The API refused the result of tool 'bash': anthropic: 400 Invalid content (path: /v1/sessions/sesn_1/events, type: error)"}]}`},
 		"too large": {fakeCall{id: "a", name: "lookup", custom: true, output: "huge"}, `{"type":"user.custom_tool_result","custom_tool_use_id":"a","is_error":true,
-			"content":[{"type":"text","text":"The API refused the result of tool 'lookup': 413 Request is too large"}]}`},
+			"content":[{"type":"text","text":"The API refused the result of tool 'lookup': anthropic: 413 Request is too large (path: /v1/sessions/sesn_1/events, type: error)"}]}`},
 	}, func(t *testing.T, c test) {
 		trace := runSession(t, at(0).requiringAction(c.call), runOptions{})
 
@@ -1307,7 +1307,7 @@ func TestSessionToolRunner_RefusedResultIsReplacedWithAnErrorResult(t *testing.T
 	})
 }
 
-func TestSessionToolRunner_RefusalWithNoMessageIsDescribedByItsStatus(t *testing.T) {
+func TestSessionToolRunner_RefusalThatIsNotJSONIsDescribedByItsBody(t *testing.T) {
 	refused := false
 	refuseFirstPost := option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 		if req.Method != http.MethodPost || refused {
@@ -1319,7 +1319,7 @@ func TestSessionToolRunner_RefusalWithNoMessageIsDescribedByItsStatus(t *testing
 
 	trace := runSession(t, at(0).requiringAction(callA), runOptions{client: []option.RequestOption{refuseFirstPost}})
 
-	require.Equal(t, []string{"The API refused the result of tool 'bash': 413 Request Entity Too Large"}, trace.textsSent("a"))
+	require.Equal(t, []string{"The API refused the result of tool 'bash': anthropic: 413 <html> (path: /v1/sessions/sesn_1/events)"}, trace.textsSent("a"))
 }
 
 func TestSessionToolRunner_ErrorResultIsSentAtOnceAndRetriedWithTheBackoffOfALaterFailure(t *testing.T) {

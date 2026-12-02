@@ -1,11 +1,14 @@
 package apierror
 
 import (
+	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -71,18 +74,46 @@ func (r *Error) UnmarshalJSON(data []byte) error {
 func (r *Error) UnmarshalAPIJSON(data []byte) error { return r.UnmarshalJSON(data) }
 
 func (r *Error) Error() string {
-	msg := fmt.Sprintf("%d %s", r.StatusCode, http.StatusText(r.StatusCode))
-	if r.Request != nil {
-		msg = fmt.Sprintf("%s %q: %s", r.Request.Method, r.Request.URL, msg)
+	body := gjson.Parse(r.JSON.raw)
+	message := body.Get("error.message").Str
+	text := cmp.Or(message, r.JSON.raw)
+	var msg string
+	switch {
+	case text == "":
+		msg = fmt.Sprintf("anthropic: %d status code (no body)", r.StatusCode)
+	case r.StatusCode < 400:
+		msg = "anthropic: " + text
+	default:
+		msg = fmt.Sprintf("anthropic: %d %s", r.StatusCode, text)
 	}
-	if r.RequestID != "" {
-		msg += fmt.Sprintf(" (Request-ID: %s)", r.RequestID)
+
+	var path string
+	if r.Request != nil && r.Request.URL != nil {
+		path = r.Request.URL.EscapedPath()
 	}
-	if r.WorkspaceID != "" {
-		msg += fmt.Sprintf(" (Workspace-ID: %s)", r.WorkspaceID)
+	var items []string
+	for _, item := range [][2]string{
+		{"error_code", body.Get("error.details.error_code").Str},
+		{"request_id", cmp.Or(r.RequestID, body.Get("request_id").Str)},
+		{"path", path},
+		{"type", body.Get("error.type").Str},
+	} {
+		if item[1] != "" {
+			items = append(items, item[0]+": "+item[1])
+		}
 	}
-	if body := r.JSON.raw; body != "" {
-		msg += " " + body
+	if len(items) > 0 {
+		msg += " (" + strings.Join(items, ", ") + ")"
+	}
+
+	if message != "" {
+		details := body.Get("error.details")
+		rest := details.Map()
+		delete(rest, "error_code")
+		var indented bytes.Buffer
+		if details.Type != gjson.Null && (!details.IsObject() || len(rest) > 0) && json.Indent(&indented, []byte(details.Raw), "", "  ") == nil {
+			msg += "\n\n" + indented.String()
+		}
 	}
 	return msg
 }

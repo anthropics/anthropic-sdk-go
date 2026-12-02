@@ -333,7 +333,7 @@ func TestNonJSONErrorBody(t *testing.T) {
 		if raw := apiErr.RawJSON(); raw != body {
 			t.Errorf("Expected raw body %q, got %q", body, raw)
 		}
-		if want := strings.TrimSpace("413 Request Entity Too Large " + body); !strings.HasSuffix(err.Error(), want) {
+		if want := "413 " + body + " (path: " + apiErr.Request.URL.EscapedPath() + ")"; body != "" && !strings.HasSuffix(err.Error(), want) {
 			t.Errorf("Expected error %q to end with %q", err.Error(), want)
 		}
 	}
@@ -393,8 +393,9 @@ func TestErrorPrintsRequestOnlyIfPresent(t *testing.T) {
 		request *http.Request
 		want    string
 	}{
-		"no request": {nil, "429 Too Many Requests"},
-		"request":    {httptest.NewRequest(http.MethodPost, "https://example.com/cards", nil), `POST "https://example.com/cards": 429 Too Many Requests`},
+		"no request":          {nil, "anthropic: 429 status code (no body)"},
+		"request":             {httptest.NewRequest(http.MethodPost, "https://example.com/cards", nil), "anthropic: 429 status code (no body) (path: /cards)"},
+		"request with no URL": {&http.Request{}, "anthropic: 429 status code (no body)"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			apiErr := &anthropic.Error{StatusCode: http.StatusTooManyRequests, Request: test.request}
@@ -1804,8 +1805,8 @@ func TestStreamErrorHasNoTrailingNewline(t *testing.T) {
 	if err == nil {
 		t.Fatal("Expected the error event to end the stream with an error")
 	}
-	if got := err.Error(); !strings.HasSuffix(got, data) {
-		t.Errorf("Expected the error to end with %q, got %q", data, got)
+	if got := err.Error(); !strings.Contains(got, data) || strings.Contains(got, "\n") {
+		t.Errorf("Expected the error to have %q and no newline, got %q", data, got)
 	}
 }
 

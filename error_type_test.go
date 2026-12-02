@@ -35,9 +35,7 @@ func TestStreamingErrorType(t *testing.T) {
 	assert.Equal(t, 200, apierr.StatusCode)
 	assert.Equal(t, "req_stream123", apierr.RequestID)
 	assert.Equal(t, "wrkspc_123", apierr.WorkspaceID)
-	assert.Contains(t, apierr.Error(), "200 OK")
-	assert.Contains(t, apierr.Error(), "(Request-ID: req_stream123) (Workspace-ID: wrkspc_123)")
-	assert.Contains(t, apierr.Error(), "overloaded_error")
+	assert.Equal(t, "anthropic: Overloaded (request_id: req_stream123, path: /v1/messages, type: overloaded_error)", apierr.Error())
 }
 
 func TestStreamingErrorMalformedBody(t *testing.T) {

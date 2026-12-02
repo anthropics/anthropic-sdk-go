@@ -340,8 +340,9 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 	validationEntries := validationRegistry[t]
 
 	// Response structs keep metadata in a field named JSON. Param structs have
-	// none, and a failed look-up is slow, so check once per type.
+	// none, and look-ups by name are slow, so do them once per type.
 	_, hasMetadata := t.FieldByName("JSON")
+	rawIdx := subFieldIndexes(t)["raw"]
 
 	for i := 0; i < t.NumField(); i++ {
 		idx := []int{i}
@@ -412,10 +413,8 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 	}
 
 	return func(node gjson.Result, value reflect.Value, state *decoderState) (err error) {
-		if hasMetadata {
-			if raw := value.FieldByName("JSON").FieldByName("raw"); raw.IsValid() {
-				setUnexportedField(raw, node.Raw)
-			}
+		if rawIdx != nil {
+			setUnexportedField(value.FieldByIndex(rawIdx), node.Raw)
 		}
 
 		for _, decoder := range anonymousDecoders {

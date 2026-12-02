@@ -12,6 +12,7 @@ import (
 )
 
 func TestRequireSecureTokenEndpoint(t *testing.T) {
+	const leftOut = "non-https token endpoint (the url is left out"
 	cases := map[string]struct {
 		base    string
 		wantErr string
@@ -23,12 +24,26 @@ func TestRequireSecureTokenEndpoint(t *testing.T) {
 		"http on LOCALHOST":        {"http://LOCALHOST:8080", ""},
 		"http on 127.0.0.1":        {"http://127.0.0.1:8080", ""},
 		"http on ::1":              {"http://[::1]:8080", ""},
-		"http on another host":     {"http://api.anthropic.com", "non-https token endpoint"},
+		"http on another host":     {"http://api.anthropic.com", `non-https token endpoint "http://api.anthropic.com"`},
 		"http on a lookalike host": {"http://localhost.example.com", "non-https token endpoint"},
 		"http on 127.0.0.2":        {"http://127.0.0.2", "non-https token endpoint"},
 		"no scheme":                {"api.anthropic.com", "non-https token endpoint"},
+		"no scheme with a port":    {"localhost:8080", `non-https token endpoint "localhost:8080"`},
 		"another scheme":           {"ftp://api.anthropic.com", "non-https token endpoint"},
-		"unparseable":              {"http://[::1", "invalid token endpoint base URL"},
+		"unparseable":              {"http://[::1", `invalid token endpoint base URL "http://[::1"`},
+
+		"http with a password":            {"http://user:pw-dummy@gw.invalid", leftOut},
+		"http with a password and a path": {"http://user:pw-dummy@gw.invalid/base", leftOut},
+		"http, @ and / in the password":   {"http://user:a@b/dummy@gw.invalid", leftOut},
+		"http, @ and ? in the password":   {"http://user:a@b?dummy@gw.invalid", leftOut},
+		"http, @ and # in the password":   {"http://user:a@b#dummy@gw.invalid", leftOut},
+		"http, ? in the password":         {"http://user:12?dummy@gw.invalid", leftOut},
+		"http with only an @ in the path": {"http://gw.invalid/a@b", leftOut},
+		"no scheme with a password":       {"user:pw-dummy@gw.invalid", leftOut},
+		"no scheme, # in the password":    {"user:pw#dummy@gw.invalid", leftOut},
+		"no scheme, ? in the password":    {"user:pw?dummy@gw.invalid", leftOut},
+		"no scheme, / in the password":    {"user:/pw-dummy@gw.invalid", leftOut},
+		"unparseable with a password":     {"https://user:pw/dummy@gw.invalid", "invalid token endpoint base URL (the url and the reason are left out"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -41,6 +56,9 @@ func TestRequireSecureTokenEndpoint(t *testing.T) {
 			}
 			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
 				t.Fatalf("error = %v, want one containing %q", err, tc.wantErr)
+			}
+			if strings.Contains(err.Error(), "dummy") {
+				t.Fatalf("error = %v, want one without the password", err)
 			}
 		})
 	}

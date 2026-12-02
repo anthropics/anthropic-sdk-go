@@ -13,6 +13,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -1895,6 +1896,56 @@ func TestResponseBodyStaysOpenForWhatTakesTheResponse(t *testing.T) {
 					t.Fatalf("the body could not be read: %v", err)
 				}
 			})
+		})
+	}
+}
+
+func TestJSONLStreamEndsWithAnErrorIfTheConnectionDrops(t *testing.T) {
+	for name, test := range map[string]struct {
+		lastLine     string
+		missingBytes int
+		lines        int
+		err          error
+	}{
+		"dropped between lines":           {"", 1, 2, io.ErrUnexpectedEOF},
+		"dropped within a line":           {"{\"", 1, 2, io.ErrUnexpectedEOF},
+		"dropped before a line's newline": {"{}", 1, 2, io.ErrUnexpectedEOF},
+		"whole without a last newline":    {"{}", 0, 3, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := "{}\n{}\n" + test.lastLine
+			var requests atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				// The server drops the connection of a response that is shorter than its Content-Length.
+				w.Header().Set("Content-Length", strconv.Itoa(len(body)+test.missingBytes))
+				_, _ = io.WriteString(w, body)
+			}))
+			defer server.Close()
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL(server.URL),
+			)
+
+			stream := client.Messages.Batches.ResultsStreaming(
+				context.Background(),
+				"message_batch_id",
+				anthropic.MessageBatchResultsParams{},
+			)
+			lines := 0
+			for stream.Next() {
+				lines++
+			}
+
+			if lines != test.lines {
+				t.Errorf("Expected %d lines, got %d", test.lines, lines)
+			}
+			if err := stream.Err(); !errors.Is(err, test.err) {
+				t.Errorf("Expected the error %v, got %v", test.err, err)
+			}
+			if got := requests.Load(); got != 1 {
+				t.Errorf("Expected 1 request, got %d", got)
+			}
 		})
 	}
 }

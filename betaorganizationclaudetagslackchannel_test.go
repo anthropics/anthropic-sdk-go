@@ -35,7 +35,7 @@ func TestBetaOrganizationClaudeTagSlackChannelNewWithOptionalParams(t *testing.T
 			GuestPolicy: anthropic.BetaClaudeTagGuestPolicyUnionParam{
 				OfAllow: &anthropic.BetaClaudeTagGuestPolicyAllowParam{},
 			},
-			Instructions: anthropic.String("instructions"),
+			Instructions: anthropic.String("Keep replies short."),
 			Model:        anthropic.String("x"),
 			ReplyMode: anthropic.BetaClaudeTagReplyModeUnionParam{
 				OfAutomatic: &anthropic.BetaClaudeTagReplyModeAutomaticParam{},

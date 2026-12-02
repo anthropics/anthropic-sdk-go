@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - '**'
+      - '!synced/**'
+      - 'synced/published'
+      - 'synced/*--*'
+      - 'synced/*launch*'
   # No pull_request trigger: pushes to the branches above run this workflow. A pull request from a
   # fork pushes nothing to this repo, so ci-forks.yml calls this workflow for it.
   workflow_call:

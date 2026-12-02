@@ -561,6 +561,13 @@ const (
 	// [shared.OrganizationTypeNotSupportedErrorDetails] details.
 	ErrorCodeOrganizationTypeNotSupported ErrorCode = "organization_type_not_supported"
 
+	// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+	// and `mcp_servers` for the organization, so the request cannot use them.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.OrganizationURLFetchDisabledErrorDetails] details.
+	ErrorCodeOrganizationURLFetchDisabled ErrorCode = "organization_url_fetch_disabled"
+
 	// The endpoint serves only organizations that belong to a parent organization, and
 	// this organization belongs to none.
 	//

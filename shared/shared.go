@@ -255,6 +255,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [CompactionTooManyToolReferencesErrorDetails],
 // [CompactionToolChangesMismatchErrorDetails],
 // [ImageDimensionsTooLargeErrorDetails], [OrganizationOnHoldErrorDetails],
+// [OrganizationURLFetchDisabledErrorDetails],
 // [RequestBodyEncodingInvalidErrorDetails],
 // [RequestBodyEncodingUnsupportedErrorDetails],
 // [ThreadAlreadyContinuedErrorDetails], [ThreadContinueInFlightErrorDetails],
@@ -359,11 +360,11 @@ type ErrorDetailsUnion struct {
 	// "compaction_nothing_to_summarize", "compaction_signature_invalid",
 	// "compaction_too_many_tool_references", "compaction_tool_changes_mismatch",
 	// "image_dimensions_too_large", "organization_on_hold",
-	// "request_body_encoding_invalid", "request_body_encoding_unsupported",
-	// "thread_already_continued", "thread_continue_in_flight",
-	// "thread_fingerprint_mismatch", "thread_unsupported_request",
-	// "tool_name_conflict", "tool_reference_unresolved", "user_profile_required",
-	// "linked_organization_billing_unavailable",
+	// "organization_url_fetch_disabled", "request_body_encoding_invalid",
+	// "request_body_encoding_unsupported", "thread_already_continued",
+	// "thread_continue_in_flight", "thread_fingerprint_mismatch",
+	// "thread_unsupported_request", "tool_name_conflict", "tool_reference_unresolved",
+	// "user_profile_required", "linked_organization_billing_unavailable",
 	// "linked_organization_spend_limit_reached",
 	// "user_profile_billing_not_authorized", "user_profile_not_billable",
 	// "thread_not_found", "skill_read_blocked_undecryptable",
@@ -479,6 +480,7 @@ type anyErrorDetails interface {
 //	case shared.CompactionToolChangesMismatchErrorDetails:
 //	case shared.ImageDimensionsTooLargeErrorDetails:
 //	case shared.OrganizationOnHoldErrorDetails:
+//	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
 //	case shared.RequestBodyEncodingUnsupportedErrorDetails:
 //	case shared.ThreadAlreadyContinuedErrorDetails:
@@ -637,6 +639,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsImageDimensionsTooLarge()
 	case "organization_on_hold":
 		return u.AsOrganizationOnHold()
+	case "organization_url_fetch_disabled":
+		return u.AsOrganizationURLFetchDisabled()
 	case "request_body_encoding_invalid":
 		return u.AsRequestBodyEncodingInvalid()
 	case "request_body_encoding_unsupported":
@@ -958,6 +962,11 @@ func (u ErrorDetailsUnion) AsImageDimensionsTooLarge() (v ImageDimensionsTooLarg
 }
 
 func (u ErrorDetailsUnion) AsOrganizationOnHold() (v OrganizationOnHoldErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsOrganizationURLFetchDisabled() (v OrganizationURLFetchDisabledErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1892,6 +1901,26 @@ func (r *OrganizationTypeNotSupportedErrorDetails) UnmarshalJSON(data []byte) er
 }
 
 func (OrganizationTypeNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+// and `mcp_servers` for the organization, so the request cannot use them.
+type OrganizationURLFetchDisabledErrorDetails struct {
+	ErrorCode constant.OrganizationURLFetchDisabledErrorCode `json:"error_code" default:"organization_url_fetch_disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OrganizationURLFetchDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *OrganizationURLFetchDisabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (OrganizationURLFetchDisabledErrorDetails) ImplErrorDetailsUnion() {}
 
 type OverloadedErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't

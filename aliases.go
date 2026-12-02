@@ -372,6 +372,13 @@ const ErrorCodeOrganizationOnHold = apierror.ErrorCodeOrganizationOnHold
 // [shared.OrganizationTypeNotSupportedErrorDetails] details.
 const ErrorCodeOrganizationTypeNotSupported = apierror.ErrorCodeOrganizationTypeNotSupported
 
+// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+// and `mcp_servers` for the organization, so the request cannot use them.
+//
+// Returned with HTTP status 400 and
+// [shared.OrganizationURLFetchDisabledErrorDetails] details.
+const ErrorCodeOrganizationURLFetchDisabled = apierror.ErrorCodeOrganizationURLFetchDisabled
+
 // The endpoint serves only organizations that belong to a parent organization, and
 // this organization belongs to none.
 //
@@ -1144,6 +1151,12 @@ type OrganizationOnHoldErrorDetails = shared.OrganizationOnHoldErrorDetails
 //
 // This is an alias to an internal type.
 type OrganizationTypeNotSupportedErrorDetails = shared.OrganizationTypeNotSupportedErrorDetails
+
+// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+// and `mcp_servers` for the organization, so the request cannot use them.
+//
+// This is an alias to an internal type.
+type OrganizationURLFetchDisabledErrorDetails = shared.OrganizationURLFetchDisabledErrorDetails
 
 // This is an alias to an internal type.
 type OverloadedErrorObject = shared.OverloadedErrorObject

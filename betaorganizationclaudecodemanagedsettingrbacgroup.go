@@ -268,8 +268,8 @@ type BetaClaudeCodeRBACGroupManagedSettings struct {
 	// checked right now. A deleted group's settings stay in `rbac_group_order` but
 	// match no member.
 	RBACGroupStatus BetaClaudeCodeRBACGroupStatusUnion `json:"rbac_group_status" api:"required"`
-	// The group's settings document, or `null` if the stored document is damaged and
-	// can no longer be read. Replacing it fixes this.
+	// The group's settings document, or `null` if it can no longer be read. Replacing
+	// it fixes this.
 	Settings map[string]any `json:"settings" api:"required"`
 	// Always `claude_code_rbac_group_managed_settings`.
 	Type constant.ClaudeCodeRBACGroupManagedSettings `json:"type" default:"claude_code_rbac_group_managed_settings"`
@@ -513,8 +513,8 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupDeleteParams struct {
 
 type BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams struct {
 	// The whole settings document, a JSON object of Claude Code managed settings. It
-	// replaces any stored document. At most 1 MiB as the server stores it, which can
-	// be larger than the request body.
+	// replaces any stored document. At most 1 MiB, measured as compact JSON with
+	// non-ASCII characters written as Unicode escapes.
 	Settings map[string]any `json:"settings,omitzero" api:"required"`
 	// This endpoint is in beta: requests must send
 	// `ce-claude-code-managed-settings-2026-10-06` in this header.

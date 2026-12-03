@@ -118,9 +118,9 @@ func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultService) Update
 }
 
 type BetaClaudeCodeRBACGroupDefaultManagedSettings struct {
-	// The default settings document, or `null` if none are set or the stored document
-	// is damaged and can no longer be read. To tell these apart, `updated_at` is
-	// `null` only when none are set. Replacing a damaged document fixes this.
+	// The default settings document, or `null` if none are set or the document can no
+	// longer be read. To tell these apart, `updated_at` is `null` only when none are
+	// set. An unreadable document stays `null` until it is replaced.
 	Settings map[string]any `json:"settings" api:"required"`
 	// Always `claude_code_rbac_group_default_managed_settings`.
 	Type constant.ClaudeCodeRBACGroupDefaultManagedSettings `json:"type" default:"claude_code_rbac_group_default_managed_settings"`
@@ -152,8 +152,8 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultGetParams struct {
 
 type BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams struct {
 	// The whole settings document, a JSON object of Claude Code managed settings. It
-	// replaces any stored document. At most 1 MiB as the server stores it, which can
-	// be larger than the request body.
+	// replaces any stored document. At most 1 MiB, measured as compact JSON with
+	// non-ASCII characters written as Unicode escapes.
 	//
 	// To clear the default settings, set `Settings` to
 	// `param.NullMap[map[string]any]()`. If `Settings` is nil, the API returns a

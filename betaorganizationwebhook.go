@@ -326,6 +326,7 @@ type BetaNewOrganizationWebhookEndpoint struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		CreatedAt      respjson.Field
 		Description    respjson.Field
@@ -379,6 +380,7 @@ type BetaOrganizationWebhookEndpoint struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		CreatedAt      respjson.Field
 		Description    respjson.Field
@@ -406,6 +408,7 @@ type BetaOrganizationWebhookEndpointSigningSecret struct {
 	SigningSecret string `json:"signing_secret" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		SigningSecret respjson.Field
 		ExtraFields   map[string]respjson.Field
 		raw           string

@@ -18,6 +18,9 @@ type paramUnion = param.APIUnion
 // aliased to make [param.APIObject] private when embedding
 type paramObj = param.APIObject
 
+// aliased to make [apijson.Redacted] private when embedding
+type redacted = apijson.Redacted
+
 type Page[T any] struct {
 	Data    []T    `json:"data"`
 	HasMore bool   `json:"has_more"`
@@ -25,6 +28,7 @@ type Page[T any] struct {
 	LastID  string `json:"last_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		HasMore     respjson.Field
 		FirstID     respjson.Field
@@ -268,6 +272,7 @@ type PageCursor[T any] struct {
 	NextPage string `json:"next_page" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		ExtraFields map[string]respjson.Field
@@ -386,6 +391,7 @@ type BidirectionalPageCursor[T any] struct {
 	PrevPage string `json:"prev_page" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		PrevPage    respjson.Field

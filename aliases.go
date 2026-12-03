@@ -2,6 +2,7 @@ package anthropic
 
 import (
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apierror"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared"
 )
@@ -11,6 +12,9 @@ type paramUnion = param.APIUnion
 
 // aliased to make [param.APIObject] private when embedding
 type paramObj = param.APIObject
+
+// aliased to make [apijson.Redacted] private when embedding
+type redacted = apijson.Redacted
 
 type Error = apierror.Error
 

@@ -240,6 +240,7 @@ type BetaManagedAgentsAgent struct {
 	Version int64 `json:"version" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		ArchivedAt        respjson.Field
 		CreatedAt         respjson.Field
@@ -2760,6 +2761,7 @@ type BetaManagedAgentsMCPServerURLDefinition struct {
 	URL  string       `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Name        respjson.Field
 		Type        respjson.Field
 		URL         respjson.Field
@@ -4790,6 +4792,7 @@ type BetaManagedAgentsSessionThreadAgent struct {
 	Version int64                                           `json:"version" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field

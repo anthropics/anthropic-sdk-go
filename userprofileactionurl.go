@@ -104,6 +104,7 @@ type UserProfileActionURL struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ExpiresAt   respjson.Field
 		Type        respjson.Field
 		URL         respjson.Field

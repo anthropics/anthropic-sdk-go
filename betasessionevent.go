@@ -4708,6 +4708,7 @@ type BetaManagedAgentsSessionEventUnion struct {
 	// This field is from variant [BetaManagedAgentsWorkflowRunPhaseEndedEvent].
 	PhaseStartedID string `json:"phase_started_id"`
 	JSON           struct {
+		redacted
 		ID                       respjson.Field
 		Content                  respjson.Field
 		Type                     respjson.Field
@@ -6399,6 +6400,7 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 	// This field is from variant [BetaManagedAgentsWorkflowRunPhaseEndedEvent].
 	PhaseStartedID string `json:"phase_started_id"`
 	JSON           struct {
+		redacted
 		ID                       respjson.Field
 		Content                  respjson.Field
 		Type                     respjson.Field

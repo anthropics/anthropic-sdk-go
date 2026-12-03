@@ -294,6 +294,7 @@ type BetaManagedAgentsCredential struct {
 	DisplayName string `json:"display_name" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		ArchivedAt  respjson.Field
 		Auth        respjson.Field
@@ -338,6 +339,7 @@ type BetaManagedAgentsCredentialAuthUnion struct {
 	// This field is from variant [BetaManagedAgentsEnvironmentVariableAuthResponse].
 	SecretName string `json:"secret_name"`
 	JSON       struct {
+		redacted
 		MCPServerURL      respjson.Field
 		Type              respjson.Field
 		ExpiresAt         respjson.Field
@@ -811,6 +813,7 @@ type BetaManagedAgentsMCPOAuthAuthResponse struct {
 	Refresh BetaManagedAgentsMCPOAuthRefreshResponse `json:"refresh" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		MCPServerURL respjson.Field
 		Type         respjson.Field
 		ExpiresAt    respjson.Field
@@ -954,6 +957,7 @@ type BetaManagedAgentsMCPOAuthRefreshResponse struct {
 	Scope string `json:"scope" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ClientID          respjson.Field
 		TokenEndpoint     respjson.Field
 		TokenEndpointAuth respjson.Field
@@ -1246,6 +1250,7 @@ type BetaManagedAgentsStaticBearerAuthResponse struct {
 	Type         constant.StaticBearer `json:"type" default:"static_bearer"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		MCPServerURL respjson.Field
 		Type         respjson.Field
 		ExtraFields  map[string]respjson.Field

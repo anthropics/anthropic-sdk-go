@@ -15,6 +15,9 @@ type paramUnion = param.APIUnion
 // aliased to make [param.APIObject] private when embedding
 type paramObj = param.APIObject
 
+// aliased to make [apijson.Redacted] private when embedding
+type redacted = apijson.Redacted
+
 type APIErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.

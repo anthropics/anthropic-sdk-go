@@ -1254,6 +1254,7 @@ type BetaManagedAgentsSession struct {
 	DeploymentID string `json:"deployment_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                 respjson.Field
 		Agent              respjson.Field
 		ArchivedAt         respjson.Field
@@ -1319,6 +1320,7 @@ type BetaManagedAgentsSessionAgent struct {
 	Version    int64                                     `json:"version" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
@@ -1796,6 +1798,7 @@ type BetaManagedAgentsSessionMultiagentUnion struct {
 	// This field is from variant [BetaManagedAgentsSessionMultiagent20261001].
 	Workflows BetaManagedAgentsSessionMultiagentWorkflowsUnion `json:"workflows"`
 	JSON      struct {
+		redacted
 		Agents    respjson.Field
 		Type      respjson.Field
 		Advisor   respjson.Field
@@ -1858,6 +1861,7 @@ type BetaManagedAgentsSessionMultiagentCoordinator struct {
 	Type   constant.Coordinator                                      `json:"type" default:"coordinator"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Agents      respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
@@ -1903,6 +1907,7 @@ type BetaManagedAgentsSessionMultiagentCoordinatorAgentUnion struct {
 	// This field is from variant [BetaManagedAgentsSessionThreadAgent].
 	Version int64 `json:"version"`
 	JSON    struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
@@ -2016,6 +2021,7 @@ type BetaManagedAgentsSessionMultiagentSubagentsUnion struct {
 	// Any of "enabled", "disabled".
 	Type string `json:"type"`
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2081,6 +2087,7 @@ type BetaManagedAgentsSessionMultiagentSubagentsEnabled struct {
 	Type             constant.Enabled                      `json:"type" default:"enabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2111,6 +2118,7 @@ type BetaManagedAgentsSessionMultiagentWorkflowsUnion struct {
 	// Any of "enabled", "disabled".
 	Type string `json:"type"`
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2175,6 +2183,7 @@ type BetaManagedAgentsSessionMultiagentWorkflowsEnabled struct {
 	Type             constant.Enabled                      `json:"type" default:"enabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2201,6 +2210,7 @@ type BetaManagedAgentsSessionMultiagent20261001 struct {
 	Workflows BetaManagedAgentsSessionMultiagentWorkflowsUnion `json:"workflows" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Advisor     respjson.Field
 		Subagents   respjson.Field
 		Type        respjson.Field
@@ -2263,6 +2273,7 @@ type BetaManagedAgentsSessionUpdatedEvent struct {
 	Title string `json:"title" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		ProcessedAt respjson.Field
 		Type        respjson.Field

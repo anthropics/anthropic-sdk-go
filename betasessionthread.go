@@ -166,6 +166,7 @@ type BetaManagedAgentsInlineAgent struct {
 	Type   constant.Inline                          `json:"type" default:"inline"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
 		MCPServers        respjson.Field
@@ -448,6 +449,7 @@ type BetaManagedAgentsSessionThread struct {
 	WorkflowRunID string `json:"workflow_run_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		Agent          respjson.Field
 		ArchivedAt     respjson.Field
@@ -501,6 +503,7 @@ type BetaManagedAgentsSessionThreadAgentUnion struct {
 	// This field is from variant [BetaManagedAgentsSessionThreadAgent].
 	Version int64 `json:"version"`
 	JSON    struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
@@ -897,6 +900,7 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	// This field is from variant [BetaManagedAgentsWorkflowRunPhaseEndedEvent].
 	PhaseStartedID string `json:"phase_started_id"`
 	JSON           struct {
+		redacted
 		ID                       respjson.Field
 		Content                  respjson.Field
 		Type                     respjson.Field

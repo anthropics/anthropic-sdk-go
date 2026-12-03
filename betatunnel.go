@@ -307,6 +307,7 @@ type BetaTunnelToken struct {
 	Type        constant.TunnelToken `json:"type" default:"tunnel_token"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		TunnelToken respjson.Field
 		Type        respjson.Field

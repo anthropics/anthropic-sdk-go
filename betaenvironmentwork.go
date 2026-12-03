@@ -433,6 +433,7 @@ type BetaSelfHostedWork struct {
 	Type constant.Work `json:"type" default:"work"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		AcknowledgedAt    respjson.Field
 		CreatedAt         respjson.Field
@@ -520,6 +521,7 @@ type BetaSelfHostedWorkListResponse struct {
 	NextPage string `json:"next_page" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		ExtraFields map[string]respjson.Field

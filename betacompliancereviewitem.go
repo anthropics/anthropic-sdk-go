@@ -161,7 +161,7 @@ func (r *BetaComplianceReviewActorUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// An API key.
+// An API key, when the message is attributed to no user or service account.
 type BetaComplianceReviewAPIActor struct {
 	// The ID of the API key (`apikey_...`).
 	APIKeyID string            `json:"api_key_id" api:"required"`
@@ -292,8 +292,8 @@ func (r *BetaComplianceReviewCreateMessageContent) UnmarshalJSON(data []byte) er
 type BetaComplianceReviewItem struct {
 	// The ID of the item. For a message, its own ID, such as `msg_...`.
 	ID string `json:"id" api:"required"`
-	// For a message, who sent it. Null when no sender was recorded. New types can
-	// appear, so accept a type that you don't know.
+	// For a message, who it is attributed to. Null when no sender was recorded. New
+	// types can appear, so accept a type that you don't know.
 	Actor BetaComplianceReviewActorUnion `json:"actor" api:"required"`
 	// Read the item, and save any copy you need, by this time. The item can stop being
 	// readable sooner.
@@ -593,7 +593,8 @@ func (r *BetaComplianceReviewStoredCopyUnavailable) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A signed-in user.
+// A user: the signed-in user who sent the message, the user that the sending API
+// key is linked to, or the creator of a key in a Claude Code Workspace.
 type BetaComplianceReviewUserActor struct {
 	// The user's email address. Set only for a current member of an organization that
 	// the API key can read.

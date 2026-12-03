@@ -67,6 +67,7 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeImageDimensionsTooLarge] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
 //   - [ErrorCodeThreadAlreadyContinued] (HTTP 400)
@@ -162,6 +163,7 @@ func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParam
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeImageDimensionsTooLarge] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
 //   - [ErrorCodeThreadAlreadyContinued] (HTTP 400)
@@ -238,6 +240,7 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 //   - [ErrorCodeCompactionSignatureInvalid] (HTTP 400)
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
 //   - [ErrorCodeToolNameConflict] (HTTP 400)
@@ -26334,8 +26337,9 @@ const BetaAdvisorToolResultErrorErrorCodeModelNotFound = BetaAdvisorToolResultEr
 type BetaMessageNewParams struct {
 	// The maximum number of tokens to generate before stopping.
 	//
-	// Note that our models may stop *before* reaching this maximum. This parameter
-	// only specifies the absolute maximum number of tokens to generate.
+	// Note that our models may stop *before* reaching this maximum. The limit applies
+	// to each call to the requested model. A request that uses server tools can call
+	// the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 	//
 	// Set to `0` to populate the
 	// [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)

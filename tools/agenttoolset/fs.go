@@ -338,6 +338,11 @@ func execEdit(_ context.Context, raw json.RawMessage, env *AgentToolContext) (st
 	}
 	var updated string
 	if in.ReplaceAll {
+		size := int64(len(content)) + int64(count)*int64(len(in.NewString)-len(in.OldString))
+		if capped && count > 1 && size > limit {
+			return errorf("edit: %d replacements would make %s %d bytes, exceeds %d-byte limit.",
+				count, in.FilePath, size, limit)
+		}
 		updated = strings.ReplaceAll(content, in.OldString, in.NewString)
 	} else {
 		if count > 1 {

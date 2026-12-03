@@ -78,9 +78,10 @@ type AgentToolContext struct {
 	// MaxFileBytes caps the size of a file the read and edit tools will load
 	// into memory: it applies to a whole-file read and to edit, which both read
 	// the whole file. A read with view_range on a larger file streams it and
-	// applies the cap to the selected lines instead. Zero (the default) uses the
-	// built-in caps of 110,000 bytes for read and 256 KiB for edit; a positive
-	// value sets a custom cap for both; a negative
+	// applies the cap to the selected lines instead. A replace_all edit of two
+	// or more matches is also refused when its result would exceed the cap.
+	// Zero (the default) uses the built-in caps of 110,000 bytes for read and
+	// 256 KiB for edit; a positive value sets a custom cap for both; a negative
 	// value disables the size cap entirely. Disabling it reintroduces the OOM
 	// risk on a model-controlled path, so set it negative only when the sandbox
 	// can absorb arbitrarily large files. The non-regular-file (FIFO/device)

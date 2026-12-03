@@ -82,6 +82,20 @@ func TestBetaManagedAgentsEventAccumulator_DeltaAppendsAndInserts(t *testing.T) 
 	}
 }
 
+func TestBetaManagedAgentsEventAccumulator_OneBlockTextIsNotCopied(t *testing.T) {
+	var acc BetaManagedAgentsEventAccumulator
+	feed(&acc,
+		eventStart(t, "evt_1"),
+		eventDelta(t, "evt_1", "Hel", 0),
+		eventDelta(t, "evt_1", "lo", 0),
+	)
+	var text string
+	allocs := testing.AllocsPerRun(100, func() { text = acc.AgentMessageText("evt_1") })
+	if text != "Hello" || allocs != 0 {
+		t.Fatalf("expected %q with no allocation, got %q with %v per call", "Hello", text, allocs)
+	}
+}
+
 func TestBetaManagedAgentsEventAccumulator_DeltaDefaultsIndexZero(t *testing.T) {
 	var acc BetaManagedAgentsEventAccumulator
 	feed(&acc,

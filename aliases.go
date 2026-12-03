@@ -372,6 +372,13 @@ const ErrorCodeOrganizationOnHold = apierror.ErrorCodeOrganizationOnHold
 // [shared.OrganizationTypeNotSupportedErrorDetails] details.
 const ErrorCodeOrganizationTypeNotSupported = apierror.ErrorCodeOrganizationTypeNotSupported
 
+// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+// and `mcp_servers` for the organization, so the request cannot use them.
+//
+// Returned with HTTP status 400 and
+// [shared.OrganizationURLFetchDisabledErrorDetails] details.
+const ErrorCodeOrganizationURLFetchDisabled = apierror.ErrorCodeOrganizationURLFetchDisabled
+
 // The endpoint serves only organizations that belong to a parent organization, and
 // this organization belongs to none.
 //
@@ -985,7 +992,7 @@ const ErrorCodeCMEKKeyUnreachable = apierror.ErrorCodeCMEKKeyUnreachable
 const ErrorCodeBetaRegistrationPending = apierror.ErrorCodeBetaRegistrationPending
 
 // This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a few minutes.
+// again in a minute.
 //
 // Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 const ErrorCodeStorageNotReady = apierror.ErrorCodeStorageNotReady
@@ -1145,6 +1152,12 @@ type OrganizationOnHoldErrorDetails = shared.OrganizationOnHoldErrorDetails
 // This is an alias to an internal type.
 type OrganizationTypeNotSupportedErrorDetails = shared.OrganizationTypeNotSupportedErrorDetails
 
+// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+// and `mcp_servers` for the organization, so the request cannot use them.
+//
+// This is an alias to an internal type.
+type OrganizationURLFetchDisabledErrorDetails = shared.OrganizationURLFetchDisabledErrorDetails
+
 // This is an alias to an internal type.
 type OverloadedErrorObject = shared.OverloadedErrorObject
 
@@ -1189,7 +1202,7 @@ type RequestBodyTooLargeAfterDecodingErrorDetails = shared.RequestBodyTooLargeAf
 type SandboxEgressRestrictedErrorDetails = shared.SandboxEgressRestrictedErrorDetails
 
 // This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a few minutes.
+// again in a minute.
 //
 // This is an alias to an internal type.
 type StorageNotReadyErrorDetails = shared.StorageNotReadyErrorDetails

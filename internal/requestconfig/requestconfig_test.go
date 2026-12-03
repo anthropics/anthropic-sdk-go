@@ -58,10 +58,7 @@ func TestErrorWithRequestID(t *testing.T) {
 	assert.Equal(t, expectedRequestID, apiErr.RequestID, "Expected RequestID to be %s, got %s", expectedRequestID, apiErr.RequestID)
 	assert.Equal(t, "wrkspc_123", apiErr.WorkspaceID)
 
-	// Verify that the error message includes the RequestID
-	errorMsg := apiErr.Error()
-	assert.Contains(t, errorMsg, "Request-ID: req_123456789", "Error message should contain request ID")
-	assert.Contains(t, errorMsg, "Workspace-ID: wrkspc_123", "Error message should contain workspace ID")
+	assert.Equal(t, "anthropic: 400 Invalid request (request_id: req_123456789, path: /test, type: invalid_request_error)", apiErr.Error())
 }
 
 func TestErrorType(t *testing.T) {

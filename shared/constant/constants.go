@@ -414,6 +414,7 @@ type BetaOrganizationNotEnrolledInBetaErrorCode string             // Always "or
 type OrganizationOnHoldErrorCode string                            // Always "organization_on_hold"
 type OrganizationService string                                    // Always "organization_service"
 type OrganizationTypeNotSupportedErrorCode string                  // Always "organization_type_not_supported"
+type OrganizationURLFetchDisabledErrorCode string                  // Always "organization_url_fetch_disabled"
 type OutcomeEvaluation string                                      // Always "outcome_evaluation"
 type OverloadedError string                                        // Always "overloaded_error"
 type PageLocation string                                           // Always "page_location"
@@ -1337,6 +1338,9 @@ func (c OrganizationOnHoldErrorCode) Default() OrganizationOnHoldErrorCode {
 func (c OrganizationService) Default() OrganizationService { return "organization_service" }
 func (c OrganizationTypeNotSupportedErrorCode) Default() OrganizationTypeNotSupportedErrorCode {
 	return "organization_type_not_supported"
+}
+func (c OrganizationURLFetchDisabledErrorCode) Default() OrganizationURLFetchDisabledErrorCode {
+	return "organization_url_fetch_disabled"
 }
 func (c OutcomeEvaluation) Default() OutcomeEvaluation { return "outcome_evaluation" }
 func (c OverloadedError) Default() OverloadedError     { return "overloaded_error" }
@@ -2328,6 +2332,7 @@ func (c BetaOrganizationNotEnrolledInBetaErrorCode) MarshalJSON() ([]byte, error
 func (c OrganizationOnHoldErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c OrganizationService) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c OrganizationTypeNotSupportedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c OrganizationURLFetchDisabledErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c OutcomeEvaluation) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c OverloadedError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c PageLocation) MarshalJSON() ([]byte, error)                          { return marshalString(c) }

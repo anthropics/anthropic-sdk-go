@@ -238,7 +238,9 @@ func givenAmong(f *fakeSession, events []event) []event {
 func stoppingSince(f *fakeSession) float64 { return min(f.mustStopAt, f.trace.cancelled) }
 
 func upToDate(f *fakeSession) bool {
-	return f.view != nil && f.view.inOrder && len(givenAmong(f, f.log)) == len(f.log)
+	return f.view != nil && f.view.inOrder && !slices.ContainsFunc(f.log, func(ev event) bool {
+		return !f.view.delivered[id(ev)] && !f.view.filteredOut[id(ev)]
+	})
 }
 
 // permission is allow, deny or unconfirmed, as far as the runner was told.
@@ -904,6 +906,12 @@ func TestSessionOracle_ExpectsNoCallToRunOnceEventsAreReorderedAfterTheLastRead(
 	steps := at(0).requiringAction(childA).terminateThread().interrupt().at(1).reorder().interrupt().interrupt()
 
 	require.NotContains(t, violations(t, 1, steps, performing(connect, wait(2))), "left to run")
+}
+
+func TestSessionOracle_ExpectsNoCountdownOnceAStatusThatTheHistoryLeftOutIsStreamed(t *testing.T) {
+	steps := at(0).startTurn(primary).at(1).emitOtherEvent("session.status_of_the_future").endTurn(primary).at(50).sendMessage()
+
+	require.NotContains(t, violations(t, 1, steps, idleFor(20).withLatency(1, 0)), "past the countdown")
 }
 
 func TestSessionOracle_ExpectsNoYieldForADenialThatFollowsTheResultOfTheCall(t *testing.T) {

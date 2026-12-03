@@ -41,3 +41,36 @@
 The generator writes the rest of this file. Rules for reviewing this
 repository's hand-written code go in this section, and a change anywhere else in
 the file belongs in the generator.
+
+### Report these as Important, as well as functional bugs
+
+- Middleware that replaces `req.Body` without also setting `GetBody` and
+  `ContentLength`. Without `GetBody`, later middleware and `net/http` can't
+  resend the body on a retry or redirect, and a stale `ContentLength` makes
+  `net/http` fail the request
+- Middleware that reads a whole `res.Body` up front without closing it and
+  putting back a readable copy
+- A type switch on `AsAny()` that only reads a field the union itself already
+  carries
+- A hand-written `ToParam` that sets an optional scalar field (`param.Opt[T]`)
+  without `paramutil.ToOpt(r.X, r.JSON.X)`, which keeps absent and `null` apart
+  from zero
+- `append` onto a variadic parameter, which can write into the caller's slice.
+  Use `slices.Concat` or a new slice
+- A single-value type assertion `x.(T)` on an interface value whose concrete
+  type the SDK doesn't control, such as `http.DefaultTransport`, which callers
+  can replace. Use the `, ok` form
+- `time.Sleep`, or a channel send outside a `select`, in non-test code. Wait
+  with a timer in a `select` that also has `case <-ctx.Done()`, and put a
+  channel send in a `select` with `ctx.Done()` too
+- `context.Background()` or `context.TODO()` in a function that has a `ctx`.
+  Work that must outlive cancellation uses `context.WithoutCancel(ctx)`
+
+### Don't report these
+
+- An exported `Reset…ForTest` hook, since its name says it is for tests
+- Platform translation or request signing middleware that reads every request
+- Unknown keys dropped by a caller's own `json.Unmarshal` into a param type
+- A `context.Context` field on a type whose `Next` takes no context, such as
+  `WorkPoller`
+- `panic(err)` on a failed call in `examples/`

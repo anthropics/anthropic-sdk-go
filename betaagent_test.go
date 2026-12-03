@@ -29,7 +29,7 @@ func TestBetaAgentNewWithOptionalParams(t *testing.T) {
 		Model: anthropic.BetaManagedAgentsModelConfigParams{
 			ID: anthropic.BetaManagedAgentsModelClaudeOpus5_5,
 			Effort: anthropic.BetaManagedAgentsModelConfigParamsEffortUnion{
-				OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel: anthropic.String("low"),
+				OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel: anthropic.String("high"),
 			},
 			InferenceGeo: anthropic.String("inference_geo"),
 			Speed:        anthropic.BetaManagedAgentsModelConfigParamsSpeedStandard,

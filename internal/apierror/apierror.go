@@ -1,10 +1,14 @@
 package apierror
 
 import (
+	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -13,8 +17,8 @@ import (
 )
 
 // Error represents an error that originates from the API, i.e. when a request is
-// made and the API returns a response with a HTTP status code. Other errors are
-// not wrapped by this SDK.
+// made and the API returns a response with a HTTP status code. A failed connection
+// is not an Error: [errors.As] finds a [*url.Error] in it.
 type Error struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -70,18 +74,46 @@ func (r *Error) UnmarshalJSON(data []byte) error {
 func (r *Error) UnmarshalAPIJSON(data []byte) error { return r.UnmarshalJSON(data) }
 
 func (r *Error) Error() string {
-	msg := fmt.Sprintf("%d %s", r.StatusCode, http.StatusText(r.StatusCode))
-	if r.Request != nil {
-		msg = fmt.Sprintf("%s %q: %s", r.Request.Method, r.Request.URL, msg)
+	body := gjson.Parse(r.JSON.raw)
+	message := body.Get("error.message").Str
+	text := cmp.Or(message, r.JSON.raw)
+	var msg string
+	switch {
+	case text == "":
+		msg = fmt.Sprintf("anthropic: %d status code (no body)", r.StatusCode)
+	case r.StatusCode < 400:
+		msg = "anthropic: " + text
+	default:
+		msg = fmt.Sprintf("anthropic: %d %s", r.StatusCode, text)
 	}
-	if r.RequestID != "" {
-		msg += fmt.Sprintf(" (Request-ID: %s)", r.RequestID)
+
+	var path string
+	if r.Request != nil && r.Request.URL != nil {
+		path = r.Request.URL.EscapedPath()
 	}
-	if r.WorkspaceID != "" {
-		msg += fmt.Sprintf(" (Workspace-ID: %s)", r.WorkspaceID)
+	var items []string
+	for _, item := range [][2]string{
+		{"error_code", body.Get("error.details.error_code").Str},
+		{"request_id", cmp.Or(r.RequestID, body.Get("request_id").Str)},
+		{"path", path},
+		{"type", body.Get("error.type").Str},
+	} {
+		if item[1] != "" {
+			items = append(items, item[0]+": "+item[1])
+		}
 	}
-	if body := r.JSON.raw; body != "" {
-		msg += " " + body
+	if len(items) > 0 {
+		msg += " (" + strings.Join(items, ", ") + ")"
+	}
+
+	if message != "" {
+		details := body.Get("error.details")
+		rest := details.Map()
+		delete(rest, "error_code")
+		var indented bytes.Buffer
+		if details.Type != gjson.Null && (!details.IsObject() || len(rest) > 0) && json.Indent(&indented, []byte(details.Raw), "", "  ") == nil {
+			msg += "\n\n" + indented.String()
+		}
 	}
 	return msg
 }
@@ -127,6 +159,21 @@ func (r *Error) DumpResponse(body bool) []byte {
 	r.Response.Body = resp.Body
 	return out
 }
+
+// ConnectionError names the host of a failed connection, not the URL that Err quotes.
+// Like Err, it is a [net.Error].
+type ConnectionError struct {
+	Host string
+	Err  *url.Error
+}
+
+func (e *ConnectionError) Error() string {
+	return fmt.Sprintf("anthropic: connection to %s failed: %v", e.Host, e.Err.Err)
+}
+
+func (e *ConnectionError) Unwrap() error   { return e.Err }
+func (e *ConnectionError) Timeout() bool   { return e.Err.Timeout() }
+func (e *ConnectionError) Temporary() bool { return e.Err.Temporary() }
 
 var sensitiveHeaders = []string{"authorization", "proxy-authorization", "api-key", "x-api-key", "x-amz-security-token", "cookie", "set-cookie"}
 
@@ -513,6 +560,13 @@ const (
 	// Returned with HTTP status 400 and
 	// [shared.OrganizationTypeNotSupportedErrorDetails] details.
 	ErrorCodeOrganizationTypeNotSupported ErrorCode = "organization_type_not_supported"
+
+	// Anthropic has turned off URL image and document sources, the `web_fetch` tool
+	// and `mcp_servers` for the organization, so the request cannot use them.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.OrganizationURLFetchDisabledErrorDetails] details.
+	ErrorCodeOrganizationURLFetchDisabled ErrorCode = "organization_url_fetch_disabled"
 
 	// The endpoint serves only organizations that belong to a parent organization, and
 	// this organization belongs to none.
@@ -1127,7 +1181,7 @@ const (
 	ErrorCodeBetaRegistrationPending ErrorCode = "registration_pending"
 
 	// This workspace isn't ready yet: it's still being connected to its storage. Try
-	// again in a few minutes.
+	// again in a minute.
 	//
 	// Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 	ErrorCodeStorageNotReady ErrorCode = "storage_not_ready"

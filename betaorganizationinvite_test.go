@@ -25,7 +25,7 @@ func TestBetaOrganizationInviteNewWithOptionalParams(t *testing.T) {
 		option.WithQuery("beta", "true"),
 	)
 	_, err := client.Beta.Organization.Invites.New(context.TODO(), anthropic.BetaOrganizationInviteNewParams{
-		Email:        "user@emaildomain.com",
+		Email:        "user@example.com",
 		Role:         anthropic.BetaOrganizationInviteNewParamsRoleUser,
 		RBACGroupIDs: []string{"string"},
 	})

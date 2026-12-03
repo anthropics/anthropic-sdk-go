@@ -24,7 +24,7 @@ func TestOrganizationInviteNewWithOptionalParams(t *testing.T) {
 		option.WithAPIKey("my-anthropic-api-key"),
 	)
 	_, err := client.Organization.Invites.New(context.TODO(), anthropic.OrganizationInviteNewParams{
-		Email:        "user@emaildomain.com",
+		Email:        "user@example.com",
 		Role:         anthropic.OrganizationInviteNewParamsRoleUser,
 		RBACGroupIDs: []string{"string"},
 	})

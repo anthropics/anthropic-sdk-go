@@ -52,8 +52,12 @@ func (acc *BetaManagedAgentsEventAccumulator) AgentMessageText(eventID string) s
 	if acc == nil {
 		return ""
 	}
+	content := acc.AgentMessages[eventID].Content
+	if len(content) == 1 {
+		return content[0].Text
+	}
 	var b strings.Builder
-	for _, block := range acc.AgentMessages[eventID].Content {
+	for _, block := range content {
 		b.WriteString(block.Text)
 	}
 	return b.String()

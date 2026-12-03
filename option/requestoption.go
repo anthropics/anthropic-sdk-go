@@ -151,6 +151,10 @@ type RequestOption = requestconfig.RequestOption
 // For security reasons, ensure that the base URL is trusted.
 func WithBaseURL(base string) RequestOption {
 	u, err := url.Parse(base)
+	if err != nil && strings.Contains(base, "@") {
+		// err quotes the URL, and its reason can quote part of a password.
+		err = fmt.Errorf("(the url and the reason are left out because the url may hold a password; percent-encode special characters in the password)")
+	}
 	if err == nil && u.Path != "" && !strings.HasSuffix(u.Path, "/") {
 		u.Path += "/"
 	}

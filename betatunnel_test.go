@@ -25,7 +25,7 @@ func TestBetaTunnelNewWithOptionalParams(t *testing.T) {
 		option.WithQuery("beta", "true"),
 	)
 	_, err := client.Beta.Tunnels.New(context.TODO(), anthropic.BetaTunnelNewParams{
-		DisplayName: anthropic.String("x"),
+		DisplayName: anthropic.String("Internal MCP servers"),
 		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})

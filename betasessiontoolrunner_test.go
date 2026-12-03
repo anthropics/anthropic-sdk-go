@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -1291,9 +1292,9 @@ func TestSessionToolRunner_RefusedResultIsReplacedWithAnErrorResult(t *testing.T
 	}
 	each(t, map[string]test{
 		"invalid content": {fakeCall{id: "a", output: "empty_image"}, `{"type":"user.tool_result","tool_use_id":"a","is_error":true,
-			"content":[{"type":"text","text":"The API refused the result of tool 'bash': 400 Invalid content"}]}`},
+			"content":[{"type":"text","text":"The API refused the result of tool 'bash': anthropic: 400 Invalid content (path: /v1/sessions/sesn_1/events, type: error)"}]}`},
 		"too large": {fakeCall{id: "a", name: "lookup", custom: true, output: "huge"}, `{"type":"user.custom_tool_result","custom_tool_use_id":"a","is_error":true,
-			"content":[{"type":"text","text":"The API refused the result of tool 'lookup': 413 Request is too large"}]}`},
+			"content":[{"type":"text","text":"The API refused the result of tool 'lookup': anthropic: 413 Request is too large (path: /v1/sessions/sesn_1/events, type: error)"}]}`},
 	}, func(t *testing.T, c test) {
 		trace := runSession(t, at(0).requiringAction(c.call), runOptions{})
 
@@ -1306,7 +1307,7 @@ func TestSessionToolRunner_RefusedResultIsReplacedWithAnErrorResult(t *testing.T
 	})
 }
 
-func TestSessionToolRunner_RefusalWithNoMessageIsDescribedByItsStatus(t *testing.T) {
+func TestSessionToolRunner_RefusalThatIsNotJSONIsDescribedByItsBody(t *testing.T) {
 	refused := false
 	refuseFirstPost := option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 		if req.Method != http.MethodPost || refused {
@@ -1318,7 +1319,7 @@ func TestSessionToolRunner_RefusalWithNoMessageIsDescribedByItsStatus(t *testing
 
 	trace := runSession(t, at(0).requiringAction(callA), runOptions{client: []option.RequestOption{refuseFirstPost}})
 
-	require.Equal(t, []string{"The API refused the result of tool 'bash': 413 Request Entity Too Large"}, trace.textsSent("a"))
+	require.Equal(t, []string{"The API refused the result of tool 'bash': anthropic: 413 <html> (path: /v1/sessions/sesn_1/events)"}, trace.textsSent("a"))
 }
 
 func TestSessionToolRunner_ErrorResultIsSentAtOnceAndRetriedWithTheBackoffOfALaterFailure(t *testing.T) {
@@ -1389,10 +1390,20 @@ func TestSessionToolRunner_ConnectsByOpeningTheStreamThenReadingTheSessionAndThe
 	require.Equal(t, []string{"stream", "get", "list", "list", "send"}, trace.kinds())
 }
 
-func TestSessionToolRunner_HistoryIsAskedForInPagesOf1000Events(t *testing.T) {
-	trace := runSession(t, at(0), runOptions{until: 10})
+var historyEventTypes = []string{
+	"agent.tool_use", "agent.custom_tool_use", "agent.tool_result",
+	"user.tool_result", "user.custom_tool_result", "user.tool_confirmation",
+	"session.status_idle", "session.status_running", "session.status_rescheduled", "session.status_terminated",
+	"session.thread_status_running", "session.thread_status_rescheduled", "session.thread_status_idle", "session.thread_status_terminated",
+}
 
-	require.Equal(t, "limit=1000", trace.ofKind("list")[0].http.URL.RawQuery)
+func TestSessionToolRunner_HistoryIsAskedForInPagesOf1000ToolAndStatusEvents(t *testing.T) {
+	trace := runSession(t, endedTurn, runOptions{until: 10}.withLatency(0, 2))
+
+	require.Equal(t, []url.Values{
+		{"limit": {"1000"}, "types[]": historyEventTypes},
+		{"limit": {"1000"}, "types[]": historyEventTypes, "page": {"2"}},
+	}, mapSlice(trace.ofKind("list"), func(r tracedRequest) url.Values { return r.http.URL.Query() }))
 }
 
 func TestSessionToolRunner_RequestIsRetriedAsTheClientIsConfiguredTo(t *testing.T) {
@@ -1753,10 +1764,11 @@ func TestSessionToolRunner_StaysAttachedWhileTheSessionMayStillNeedIt(t *testing
 		"no events":                     at(0),
 		"unowned call":                  at(0).requiringAction(unownedA),
 		"new turn lost":                 endedTurn.at(30).lose(2).startTurn(primary),
-		"unknown status event":          endedTurn.at(30).emitOtherEvent("session.status_of_the_future"),
 		"unknown retrieved status":      endedTurn.at(30).setRetrievedStatus("of_the_future"),
 		"unconfirmed call":              at(0).requiringAction(askA),
 		"unconfirmed call listed again": at(0).requiringAction(askA).at(1).exhaustRetries(primary).at(5).requireAction(primary),
+		"unknown status event and retrieved status": endedTurn.at(30).
+			emitOtherEvent("session.status_of_the_future").setRetrievedStatus("of_the_future"),
 		"unconfirmed call when a subagent ends": at(0).requiringAction(childA).
 			at(1).interruptThread(child).emitCalls(askB).requireAction(primary).at(5).terminateThread(),
 	}, func(t *testing.T, steps schedule) {
@@ -1770,6 +1782,7 @@ func TestSessionToolRunner_DoesNotCountDownWhileTheSessionRuns(t *testing.T) {
 	each(t, map[string]schedule{
 		"running":     endedTurn.at(30).startTurn(primary),
 		"rescheduled": endedTurn.at(30).lose(1).startTurn(primary).at(31).reschedule(primary),
+		"unknown":     endedTurn.at(30).emitOtherEvent("session.status_of_the_future"),
 	}, func(t *testing.T, steps schedule) {
 		trace := runSession(t, steps, idleFor(60).cancelledAt(500))
 
@@ -1797,10 +1810,11 @@ func TestSessionToolRunner_CountdownStartsWhenTheLastCallHasFinished(t *testing.
 }
 
 func TestSessionToolRunner_CountdownStartsWhenThePageWithTheIdleIsRead(t *testing.T) {
-	steps := endedTurn.emitOtherEvent("session.updated").emitOtherEvent("session.updated").emitOtherEvent("session.updated")
+	steps := idleWhileASubagentRuns.emitCalls(unownedChildA).terminateThreadShown(false)
 
-	trace := runSession(t, steps, idleFor(60).withLatency(2, 8))
+	trace := runSession(t, steps, idleFor(60).withLatency(2, 5))
 
+	require.Equal(t, []string{"stream", "get", "list", "list"}, trace.kinds()[:4])
 	requireWithin(t, after(66), trace.closes[0])
 }
 
@@ -1828,6 +1842,10 @@ func TestSessionToolRunner_CountdownGoesOnThroughWhatGivesTheRunnerNothingToRun(
 		"unknown event":   {endedTurn.at(30).emitOtherEvent("a.future_event"), after(60, 0.5)},
 		"reconnect":       {endedTurn.at(30).closeStream("eof"), after(60, 1)},
 		"duplicates":      {endedTurn.at(30).duplicate(9), after(60, 0.5)},
+		"reconnect after an unknown status event": {
+			endedTurn.at(30).emitOtherEvent("session.status_of_the_future").at(40).closeStream("eof"),
+			after(60, 1),
+		},
 		"reordered events, listed in order": {
 			at(0).requiringAction(childA).at(1).reorder().terminateThread().at(2).endTurn(primary).at(30).closeStream("eof"),
 			after(62, 1),
@@ -2245,4 +2263,18 @@ func TestSessionToolRunner_ToolAndThreadStatusEventsTrackGeneratedTypes(t *testi
 	require.ElementsMatch(t, []string{
 		"AsSessionThreadStatusRunning", "AsSessionThreadStatusRescheduled", "AsSessionThreadStatusIdle", "AsSessionThreadStatusTerminated",
 	}, variantsNamed[anthropic.BetaManagedAgentsSessionEventUnion]("ThreadStatus"), message)
+}
+
+func TestSessionToolRunner_HistoryEventTypesTrackGeneratedTypes(t *testing.T) {
+	union := reflect.TypeFor[anthropic.BetaManagedAgentsSessionEventUnion]()
+	generated := mapSlice(variantsNamed[anthropic.BetaManagedAgentsSessionEventUnion](""), func(name string) string {
+		method, _ := union.MethodByName(name)
+		field, _ := method.Type.Out(0).FieldByName("Type")
+		return field.Tag.Get("default")
+	})
+	toolOrStatus := regexp.MustCompile(`tool|^session\.(thread_)?status_`)
+	serverSide := []string{"agent.mcp_tool_use", "agent.mcp_tool_result"}
+
+	require.ElementsMatch(t, slices.Concat(historyEventTypes, serverSide), filter(generated, toolOrStatus.MatchString),
+		"If sessionView.apply acts on the new event, add it to historyEventTypes in betasessiontoolrunner.go and in this file. Otherwise exclude it here.")
 }

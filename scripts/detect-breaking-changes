@@ -98,6 +98,7 @@ TEST_PATHS=(
 	betaorganizationanalyticssummary_test.go
 	betaorganizationanalyticsuser_test.go
 	betaorganizationanalyticsappchatproject_test.go
+	betaorganizationanalyticsproject_test.go
 	betaorganizationanalyticsconnector_test.go
 	betaorganizationanalyticsplugin_test.go
 	betaorganizationanalyticsskill_test.go

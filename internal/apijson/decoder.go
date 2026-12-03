@@ -385,7 +385,7 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 			inlineDecoders = append(inlineDecoders, df)
 			continue
 		}
-		if ptag.metadata {
+		if ptag.metadata || ptag.name == "-" {
 			continue
 		}
 

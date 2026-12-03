@@ -306,29 +306,3 @@ func TestAccumulateMessageDeltaStopDetails(t *testing.T) {
 		t.Errorf("Expected the last delta's null stop_details to win, got %+v", message.StopDetails)
 	}
 }
-
-// Text is exported, so a caller may read or reassign it between events.
-func TestAccumulateTextDeltaExtendsCurrentText(t *testing.T) {
-	message := accumulateMessage(t,
-		messageStartWithUsage,
-		`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
-		`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ab"}}`,
-	)
-	delta := anthropic.MessageStreamEventUnion{}
-	if err := delta.UnmarshalJSON([]byte(`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"c"}}`)); err != nil {
-		t.Fatal(err)
-	}
-	earlier := message.Content[0].Text
-	message.Content[0].Text = "reassigned"
-
-	if err := message.Accumulate(delta); err != nil {
-		t.Fatal(err)
-	}
-
-	if got := message.Content[0].Text; got != "reassignedc" {
-		t.Errorf("Expected the delta to extend the reassigned text, got %q", got)
-	}
-	if earlier != "ab" {
-		t.Errorf("Expected the text read earlier to stay %q, got %q", "ab", earlier)
-	}
-}

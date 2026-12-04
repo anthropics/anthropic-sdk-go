@@ -18,6 +18,7 @@ import (
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
 	"github.com/stretchr/testify/require"
 )
 
@@ -963,14 +964,16 @@ func TestBashSavedOutputIsOutOfReach(t *testing.T) {
 	tool := BetaBashTool(env)
 	t.Cleanup(func() { CloseAll([]anthropic.BetaTool{tool}) })
 	path := savedOutputPath.FindStringSubmatch(runBash(t, tool, "seq 10000"))[1]
+	testutil.LenientDisk(t, canonicalRoot(tmp))
 
 	for name, call := range map[string]struct {
 		tool  anthropic.BetaTool
 		input map[string]any
 	}{
-		"of write":           {BetaWriteTool(env), map[string]any{"file_path": path, "content": "x"}},
-		"of edit":            {BetaEditTool(env), map[string]any{"file_path": path, "old_string": "10000", "new_string": "x"}},
-		"of another context": {BetaReadTool(&AgentToolContext{Workdir: t.TempDir()}), map[string]any{"file_path": path}},
+		"of write":                     {BetaWriteTool(env), map[string]any{"file_path": path, "content": "x"}},
+		"of write in another spelling": {BetaWriteTool(env), map[string]any{"file_path": strings.Replace(path, "bash-", "BASH-", 1), "content": "x"}},
+		"of edit":                      {BetaEditTool(env), map[string]any{"file_path": path, "old_string": "10000", "new_string": "x"}},
+		"of another context":           {BetaReadTool(&AgentToolContext{Workdir: t.TempDir()}), map[string]any{"file_path": path}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, isErr := runTool(t, call.tool, mustJSON(t, call.input))

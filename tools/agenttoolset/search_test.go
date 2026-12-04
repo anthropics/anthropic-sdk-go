@@ -286,16 +286,21 @@ func TestExecGrepPassesNoConfigToRipgrep(t *testing.T) {
 	require.Contains(t, strings.Split(string(got), "\n"), "--no-config")
 }
 
+func TestRipgrepInATopLevelFolderThatFoldsToNothingIsInsideTheRootDirectory(t *testing.T) {
+	_, outside := outsidePermittedRoots(&AgentToolContext{Workdir: "/"}, "/\u200c/rg")
+	require.False(t, outside)
+}
+
 func TestGrepRunsOnlyARipgrepOutsideThePermittedRoots(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the stand-in rg is a shell script")
 	}
 	host := t.TempDir()
 	at := func(rel string) string { return filepath.Join(host, rel) }
-	for _, dir := range []string{"work/bin", "WORK/bin", "allowed/bin", "caf\u00e9", "cafe\u0301/bin", "system", "linked-file", "linked-batch"} {
+	for _, dir := range []string{"work/bin", "WORK/bin", "wo\u200crk/bin", "work/.\u200c./bin", "work/\u200c", "allowed/bin", "caf\u00e9", "cafe\u0301/bin", "system", "linked-file", "linked-batch"} {
 		require.NoError(t, os.MkdirAll(at(dir), 0o755))
 	}
-	for _, file := range []string{"work/bin/rg", "WORK/bin/rg", "allowed/bin/rg", "cafe\u0301/bin/rg", "system/rg", "system/rg.CMD"} {
+	for _, file := range []string{"work/bin/rg", "WORK/bin/rg", "wo\u200crk/bin/rg", "work/.\u200c./bin/rg", "work/\u200c/rg", "allowed/bin/rg", "cafe\u0301/bin/rg", "system/rg", "system/rg.CMD"} {
 		require.NoError(t, os.WriteFile(at(file), []byte("#!/bin/sh\necho \"$0\"\n"), 0o755))
 	}
 	require.NoError(t, os.Symlink(at("work/bin"), at("linked-dir")))
@@ -320,6 +325,9 @@ func TestGrepRunsOnlyARipgrepOutsideThePermittedRoots(t *testing.T) {
 		{description: "rg outside behind a symlink is started by its real path", path: []string{at("linked-system")}, want: ripgrep},
 		{description: "rg in the workdir", path: []string{at("work/bin")}, want: builtIn},
 		{description: "rg in the workdir spelled in another letter case", path: []string{at("WORK/bin")}, want: builtIn},
+		{description: "rg in the workdir spelled with a character that HFS+ ignores", path: []string{at("wo\u200crk/bin")}, want: builtIn},
+		{description: "rg in a directory of the workdir that folds to ..", path: []string{at("work/.\u200c./bin")}, want: builtIn},
+		{description: "rg in a directory of the workdir that folds to nothing", path: []string{at("work/\u200c")}, want: builtIn},
 		{description: "rg in an allowed root", path: []string{at("allowed/bin")}, want: builtIn},
 		{description: "rg in an allowed root spelled in another Unicode form", path: []string{at("cafe\u0301/bin")}, allowedRoots: []string{at("caf\u00e9")}, want: builtIn},
 		{description: "rg outside after that one", path: []string{at("cafe\u0301/bin"), at("system")}, allowedRoots: []string{at("caf\u00e9")}, want: ripgrep},

@@ -212,6 +212,7 @@ type storeFiles interface {
 	Get(rel string) ([]byte, error)
 	HashTree(under string) (map[string]string, error)
 	HashFile(rel string) (string, error)
+	IsSameFile(a, b string) (bool, error)
 	Remove(rel string) error
 	CreateRoot() error
 	Root() filestore.Root
@@ -738,11 +739,24 @@ func (store *attachedStore) noteMissingAtStops() {
 func (s *SessionMemoryStores) writeFile(ctx context.Context, path, content string, replacing *string) (bool, error) {
 	var rel string
 	holder := slices.IndexFunc(s.stores, func(store *attachedStore) bool {
-		var err error
-		rel, err = filepath.Rel(store.realRoot, path)
-		return err == nil && filepath.IsLocal(rel) && !store.readOnly
+		var isInside bool
+		rel, isInside = store.relativePath(path)
+		return isInside && !store.readOnly
 	})
 	if holder < 0 {
+		for _, store := range s.stores {
+			if _, isInside := store.relativePath(path); isInside {
+				continue
+			}
+			folder := store.files.Root().Path
+			switch isInside, err := filestore.IsInside(path, store.realRoot); {
+			case err != nil:
+				s.log.Warn("failed to check a memory folder", slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
+				return true, notSaved("cannot check whether the path is in the memory folder " + folder + ".")
+			case isInside:
+				return true, notSaved("the path of this memory folder is " + folder + ".")
+			}
+		}
 		return false, nil
 	}
 	store, rel := s.stores[holder], filepath.ToSlash(rel)
@@ -780,7 +794,52 @@ func (s *SessionMemoryStores) writeFile(ctx context.Context, path, content strin
 	}
 }
 
+func (store *attachedStore) relativePath(path string) (string, bool) {
+	rel, err := filepath.Rel(store.realRoot, path)
+	return rel, err == nil && filepath.IsLocal(rel)
+}
+
+// pathOnDisk returns rel as the folder lists it. A disk can find a file under other spellings too.
+func pathOnDisk(root, rel string) (string, error) {
+	names := strings.Split(rel, "/")
+	dir := root
+	for i, name := range names {
+		if _, err := filestore.Lstat(filepath.Join(dir, name)); err == nil && rel != "." {
+			listed, err := os.ReadDir(dir)
+			if err != nil {
+				return "", err
+			}
+			isSameFile := func(entry fs.DirEntry) bool {
+				same, _ := filestore.IsSameFile(filepath.Join(dir, entry.Name()), filepath.Join(dir, name))
+				return same
+			}
+			found := slices.IndexFunc(listed, func(entry fs.DirEntry) bool { return entry.Name() == name })
+			if found < 0 {
+				// Hard links are the same file too, so a similar name goes first.
+				found = slices.IndexFunc(listed, func(entry fs.DirEntry) bool {
+					return filestore.Fold(entry.Name()) == filestore.Fold(name) && isSameFile(entry)
+				})
+			}
+			if found < 0 {
+				found = slices.IndexFunc(listed, isSameFile)
+			}
+			if found < 0 {
+				return "", notSaved("the folder does not list this file.")
+			}
+			names[i] = listed[found].Name()
+		}
+		dir = filepath.Join(dir, names[i])
+	}
+	return strings.Join(names, "/"), nil
+}
+
 func (s *SessionMemoryStores) save(ctx context.Context, store *attachedStore, rel, content string, replacing *string) error {
+	if _, synced := store.baseline[rel]; !synced {
+		var err error
+		if rel, err = pathOnDisk(store.realRoot, rel); err != nil {
+			return err
+		}
+	}
 	if isMarker(rel) {
 		return notSaved("this file marks the folder as a memory store.")
 	}
@@ -1200,7 +1259,14 @@ func (s *SessionMemoryStores) removeLocal(store *attachedStore, rel, expectSHA s
 // A ".." component in the wire path reaches here as a *FileStoreError — that
 // is the escape guard.
 func (s *SessionMemoryStores) write(store *attachedStore, rel, content string, opts ...filestore.PutOption) bool {
-	if err := store.files.Put(rel, []byte(content), opts...); err != nil {
+	isMarkerFile, err := store.files.IsSameFile(rel, MarkerPath)
+	if isMarkerFile {
+		err = &filestore.FileStoreError{Reason: "is the file that marks the folder as a memory store", RelPath: rel}
+	}
+	if err == nil {
+		err = store.files.Put(rel, []byte(content), opts...)
+	}
+	if err != nil {
 		s.log.Warn("failed to write memory",
 			slog.String("path", rel), slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
 		return false

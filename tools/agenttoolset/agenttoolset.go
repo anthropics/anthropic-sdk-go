@@ -36,7 +36,6 @@
 package agenttoolset
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,6 +49,7 @@ import (
 	"syscall"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
 )
 
 // AgentToolContext carries per-session configuration the agent_toolset_20260401
@@ -321,7 +321,8 @@ func resolveReadablePath(env *AgentToolContext, p string) (string, error) {
 	if !filepath.IsAbs(p) {
 		abs = filepath.Join(canonicalRoot(env.Workdir), p)
 	}
-	if real, _ := canonicalize(abs); savedOutputDir(env, real) != "" {
+	real, _ := canonicalize(abs)
+	if slices.ContainsFunc(savedOutputDirsOf(env), func(dir string) bool { return within(real, dir) }) {
 		return real, nil
 	}
 	return resolvePath(env, p)
@@ -335,32 +336,25 @@ func resolveWritablePath(env *AgentToolContext, p string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if ro := cmp.Or(readOnlyRootFor(env, real), savedOutputDir(env, real)); ro != "" {
-		return "", fmt.Errorf("%s is inside read-only directory %s", p, ro)
-	}
-	return real, nil
-}
-
-// readOnlyRootFor returns the entry of env.ReadOnlyRoots that target falls
-// under, or "". Roots resolve here on every call, symmetric with AllowedRoots
-// in resolvePath, so a symlinked store path cannot grant access on one side
-// while its write protection misses on the other. target is canonicalized
-// again so the comparison also holds for a caller that did not obtain it from
-// resolvePath, e.g. under a symlinked prefix such as /tmp on macOS.
-func readOnlyRootFor(env *AgentToolContext, target string) string {
-	if len(env.ReadOnlyRoots) == 0 {
-		return ""
-	}
-	tgt := filepath.Clean(target)
-	if real, err := canonicalize(tgt); err == nil {
-		tgt = real
-	}
-	for _, root := range env.ReadOnlyRoots {
-		if within(tgt, canonicalRoot(root)) {
-			return root
+	for i, dir := range slices.Concat(env.ReadOnlyRoots, savedOutputDirsOf(env)) {
+		root, err := dir, error(nil)
+		// A command can replace a saved output with a link, so that is not followed.
+		if i < len(env.ReadOnlyRoots) {
+			root, err = canonicalize(absOrSelf(dir))
+		}
+		isInside := false
+		if err == nil {
+			// Not within: a refusal must not depend on how the path is spelled.
+			isInside, err = filestore.IsInside(real, root)
+		}
+		if err != nil {
+			return "", fmt.Errorf("cannot check whether %s is inside read-only directory %s: %s", p, dir, fsErrorMessage(err))
+		}
+		if isInside {
+			return "", fmt.Errorf("%s is inside read-only directory %s", p, dir)
 		}
 	}
-	return ""
+	return real, nil
 }
 
 // within reports whether path equals root or lies beneath it, comparing whole
@@ -371,8 +365,8 @@ func within(path, root string) bool {
 	return path == root || strings.HasPrefix(path, strings.TrimSuffix(root, sep)+sep)
 }
 
-// canonicalRoot resolves a configured root (Workdir, an AllowedRoots or
-// ReadOnlyRoots entry) the way resolvePath resolves targets, so both sides of
+// canonicalRoot resolves a configured root (Workdir or an AllowedRoots
+// entry) the way resolvePath resolves targets, so both sides of
 // a containment check have had the same symlinks followed. A root whose
 // symlinks cannot be resolved is compared as its absolute path, which no
 // canonicalized target lies under, so it grants nothing.

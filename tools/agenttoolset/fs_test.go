@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
 	"github.com/stretchr/testify/require"
 )
 
@@ -843,6 +844,7 @@ func TestWriteAndEditToolsRefuseReadOnlyRoots(t *testing.T) {
 	require.NoError(t, os.MkdirAll(ro, 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(ro, "facts.md"), []byte("immutable"), 0o644))
 
+	testutil.LenientDisk(t, canonicalRoot(work))
 	env := &AgentToolContext{Workdir: work, ReadOnlyRoots: []string{ro}}
 	write := BetaWriteTool(env)
 	edit := BetaEditTool(env)
@@ -852,6 +854,8 @@ func TestWriteAndEditToolsRefuseReadOnlyRoots(t *testing.T) {
 	for _, input := range []map[string]any{
 		{"file_path": "memory/notes/facts.md", "content": "overwritten"},
 		{"file_path": "memory/notes/new.md", "content": "new"},
+		{"file_path": "MEMORY/notes/new.md", "content": "new"},
+		{"file_path": "memory/notes\u2060/new.md", "content": "new"},
 	} {
 		msg, isErr := runTool(t, write, mustJSON(t, input))
 		require.True(t, isErr, "write into a read-only root must fail: %v", input)
@@ -874,6 +878,26 @@ func TestWriteAndEditToolsRefuseReadOnlyRoots(t *testing.T) {
 	got, err = os.ReadFile(filepath.Join(work, "scratch.txt"))
 	require.NoError(t, err)
 	require.Equal(t, "ok", string(got))
+}
+
+func TestWriteToolFailsWhenAReadOnlyRootCannotBeChecked(t *testing.T) {
+	for reason, prepare := range map[string]func(t *testing.T, root string){
+		errSymlinkLoop.Error(): func(t *testing.T, root string) { require.NoError(t, os.Symlink(root, root)) },
+		"permission denied":    testutil.FailLookupsOf,
+	} {
+		t.Run(reason, func(t *testing.T) {
+			work := canonicalRoot(t.TempDir())
+			root := filepath.Join(work, "notes")
+			prepare(t, root)
+
+			msg, isErr := runTool(t, BetaWriteTool(&AgentToolContext{Workdir: work, ReadOnlyRoots: []string{root}}),
+				mustJSON(t, map[string]any{"file_path": "new.md", "content": "x"}))
+
+			require.True(t, isErr)
+			require.Equal(t, "write: cannot check whether new.md is inside read-only directory "+root+": "+reason, msg)
+			require.NoFileExists(t, filepath.Join(work, "new.md"))
+		})
+	}
 }
 
 var (

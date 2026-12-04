@@ -305,6 +305,19 @@ func (s *FileStore) HashFile(rel string) (string, error) {
 	return s.hashViaCache(filepath.ToSlash(relKey), dest, nowNs())
 }
 
+// IsSameFile reports whether the disk has one file for a and b, however they are spelled.
+func (s *FileStore) IsSameFile(a, b string) (bool, error) {
+	pathA, err := s.resolveUnderRoot(a)
+	if err != nil {
+		return false, err
+	}
+	pathB, err := s.resolveUnderRoot(b)
+	if err != nil {
+		return false, err
+	}
+	return IsSameFile(pathA, pathB)
+}
+
 // Move renames src to dst; an existing dst is refused. The banned store root
 // as either end does nothing.
 func (s *FileStore) Move(src, dst string) error {

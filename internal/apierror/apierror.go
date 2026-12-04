@@ -808,9 +808,9 @@ const (
 	// details.
 	ErrorCodeBetaUnsupportedRegion ErrorCode = "unsupported_region"
 
-	// Deleting a user profile removed it from the Workspace, and a user profile can't
-	// be attached to that Workspace again. Create a new Workspace for the user
-	// profile.
+	// An earlier delete of a user profile removed it from the Workspace, and a user
+	// profile can't be attached to that Workspace again. Create a new Workspace for
+	// the user profile.
 	//
 	// Returned with HTTP status 400 and [shared.UserProfileClearedErrorDetails]
 	// details.

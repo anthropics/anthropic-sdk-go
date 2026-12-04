@@ -3137,9 +3137,9 @@ func (r *StorageProfileMismatchErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (StorageProfileMismatchErrorDetails) ImplErrorDetailsUnion() {}
 
-// Deleting a user profile removed it from the Workspace, and a user profile can't
-// be attached to that Workspace again. Create a new Workspace for the user
-// profile.
+// An earlier delete of a user profile removed it from the Workspace, and a user
+// profile can't be attached to that Workspace again. Create a new Workspace for
+// the user profile.
 type UserProfileClearedErrorDetails struct {
 	ErrorCode constant.UserProfileClearedErrorCode `json:"error_code" default:"user_profile_cleared"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].

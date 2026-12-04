@@ -576,6 +576,7 @@ type Stopped string                                                // Always "st
 type BetaStorageAlreadyRegisteredErrorCode string                  // Always "storage_already_registered"
 type BetaStorageAttachLimitReachedErrorCode string                 // Always "storage_attach_limit_reached"
 type StorageAttachedDuringArchiveErrorCode string                  // Always "storage_attached_during_archive"
+type BetaStorageCapacityReachedErrorCode string                    // Always "storage_capacity_reached"
 type BetaStorageChangedConcurrentlyErrorCode string                // Always "storage_changed_concurrently"
 type BetaStorageInUseErrorCode string                              // Always "storage_in_use"
 type BetaStorageNotApprovedErrorCode string                        // Always "storage_not_approved"
@@ -1611,6 +1612,9 @@ func (c BetaStorageAttachLimitReachedErrorCode) Default() BetaStorageAttachLimit
 func (c StorageAttachedDuringArchiveErrorCode) Default() StorageAttachedDuringArchiveErrorCode {
 	return "storage_attached_during_archive"
 }
+func (c BetaStorageCapacityReachedErrorCode) Default() BetaStorageCapacityReachedErrorCode {
+	return "storage_capacity_reached"
+}
 func (c BetaStorageChangedConcurrentlyErrorCode) Default() BetaStorageChangedConcurrentlyErrorCode {
 	return "storage_changed_concurrently"
 }
@@ -2520,6 +2524,7 @@ func (c BetaStorageAttachLimitReachedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
 func (c StorageAttachedDuringArchiveErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaStorageCapacityReachedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c BetaStorageChangedConcurrentlyErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

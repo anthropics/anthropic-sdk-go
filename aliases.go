@@ -495,6 +495,13 @@ const ErrorCodeBetaSlackChannelSetUpSettingsRefused = apierror.ErrorCodeBetaSlac
 // [shared.BetaStorageAttachLimitReachedErrorDetails] details.
 const ErrorCodeBetaStorageAttachLimitReached = apierror.ErrorCodeBetaStorageAttachLimitReached
 
+// Anthropic has no room for this External Storage at the moment. Contact your
+// Anthropic account team.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaStorageCapacityReachedErrorDetails] details.
+const ErrorCodeBetaStorageCapacityReached = apierror.ErrorCodeBetaStorageCapacityReached
+
 // Anthropic has not approved keeping data in a customer-owned storage bucket for
 // the organization, project or user profile this request applies to, or has paused
 // or withdrawn its approval. If you did not expect this, contact Anthropic.
@@ -1954,6 +1961,12 @@ type BetaHumanReviewNotAvailableErrorDetails = shared.BetaHumanReviewNotAvailabl
 //
 // This is an alias to an internal type.
 type BetaHumanReviewOnWithExternalStorageErrorDetails = shared.BetaHumanReviewOnWithExternalStorageErrorDetails
+
+// Anthropic has no room for this External Storage at the moment. Contact your
+// Anthropic account team.
+//
+// This is an alias to an internal type.
+type BetaStorageCapacityReachedErrorDetails = shared.BetaStorageCapacityReachedErrorDetails
 
 // This External Storage can't be attached to the setting named in `field`. The
 // error's `message` says why.

@@ -324,6 +324,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaExternalStorageNotAvailableErrorDetails],
 // [BetaHumanReviewNotAvailableErrorDetails],
 // [BetaHumanReviewOnWithExternalStorageErrorDetails],
+// [BetaStorageCapacityReachedErrorDetails],
 // [BetaStorageNotAttachableErrorDetails],
 // [BetaTranscriptsStorageRequiredErrorDetails],
 // [BetaStorageAttachLimitReachedErrorDetails],
@@ -404,18 +405,19 @@ type ErrorDetailsUnion struct {
 	// "cannot_sign_out_membership_admin", "cannot_sign_out_owner",
 	// "cannot_sign_out_privileged_member", "approval_required",
 	// "external_storage_not_available", "human_review_not_available",
-	// "human_review_on_with_external_storage", "storage_not_attachable",
-	// "transcripts_storage_required", "storage_attach_limit_reached",
-	// "storage_profile_still_required", "storage_changed_concurrently",
-	// "workspace_changed_concurrently", "report_page_too_large",
-	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
-	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
-	// "registration_pending", "scan_failed", "scan_pending", "request_body_timeout",
-	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
-	// "cmek_feature_unsupported", "rbac_group_managed_settings_not_found",
-	// "rbac_group_order_limit_exceeded", "rbac_group_not_found",
-	// "slack_channel_set_up_settings_refused", "api_key_scope_missing",
-	// "claude_tag_writes_not_enabled", "compliance_configuration_restricted",
+	// "human_review_on_with_external_storage", "storage_capacity_reached",
+	// "storage_not_attachable", "transcripts_storage_required",
+	// "storage_attach_limit_reached", "storage_profile_still_required",
+	// "storage_changed_concurrently", "workspace_changed_concurrently",
+	// "report_page_too_large", "too_many_report_groups",
+	// "spend_limits_admin_api_writes_not_enabled", "unsupported_charset",
+	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
+	// "scan_pending", "request_body_timeout", "settings_document_limit_exceeded",
+	// "settings_history_limit_exceeded", "cmek_feature_unsupported",
+	// "rbac_group_managed_settings_not_found", "rbac_group_order_limit_exceeded",
+	// "rbac_group_not_found", "slack_channel_set_up_settings_refused",
+	// "api_key_scope_missing", "claude_tag_writes_not_enabled",
+	// "compliance_configuration_restricted",
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
 	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
@@ -575,6 +577,7 @@ type anyErrorDetails interface {
 //	case shared.BetaExternalStorageNotAvailableErrorDetails:
 //	case shared.BetaHumanReviewNotAvailableErrorDetails:
 //	case shared.BetaHumanReviewOnWithExternalStorageErrorDetails:
+//	case shared.BetaStorageCapacityReachedErrorDetails:
 //	case shared.BetaStorageNotAttachableErrorDetails:
 //	case shared.BetaTranscriptsStorageRequiredErrorDetails:
 //	case shared.BetaStorageAttachLimitReachedErrorDetails:
@@ -826,6 +829,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsHumanReviewNotAvailable()
 	case "human_review_on_with_external_storage":
 		return u.AsHumanReviewOnWithExternalStorage()
+	case "storage_capacity_reached":
+		return u.AsStorageCapacityReached()
 	case "storage_not_attachable":
 		return u.AsStorageNotAttachable()
 	case "transcripts_storage_required":
@@ -1425,6 +1430,11 @@ func (u ErrorDetailsUnion) AsHumanReviewNotAvailable() (v BetaHumanReviewNotAvai
 }
 
 func (u ErrorDetailsUnion) AsHumanReviewOnWithExternalStorage() (v BetaHumanReviewOnWithExternalStorageErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsStorageCapacityReached() (v BetaStorageCapacityReachedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -4093,6 +4103,29 @@ func (r *BetaHumanReviewOnWithExternalStorageErrorDetails) UnmarshalJSON(data []
 }
 
 func (BetaHumanReviewOnWithExternalStorageErrorDetails) ImplErrorDetailsUnion() {}
+
+// Anthropic has no room for this External Storage at the moment. Contact your
+// Anthropic account team.
+type BetaStorageCapacityReachedErrorDetails struct {
+	ErrorCode constant.BetaStorageCapacityReachedErrorCode `json:"error_code" default:"storage_capacity_reached"`
+	// The request field at fault.
+	Field string `json:"field" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Field       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaStorageCapacityReachedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaStorageCapacityReachedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaStorageCapacityReachedErrorDetails) ImplErrorDetailsUnion() {}
 
 // This External Storage can't be attached to the setting named in `field`. The
 // error's `message` says why.

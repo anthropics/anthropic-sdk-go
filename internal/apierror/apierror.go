@@ -680,6 +680,13 @@ const (
 	// [shared.BetaStorageAttachLimitReachedErrorDetails] details.
 	ErrorCodeBetaStorageAttachLimitReached ErrorCode = "storage_attach_limit_reached"
 
+	// Anthropic has no room for this External Storage at the moment. Contact your
+	// Anthropic account team.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaStorageCapacityReachedErrorDetails] details.
+	ErrorCodeBetaStorageCapacityReached ErrorCode = "storage_capacity_reached"
+
 	// Anthropic has not approved keeping data in a customer-owned storage bucket for
 	// the organization, project or user profile this request applies to, or has paused
 	// or withdrawn its approval. If you did not expect this, contact Anthropic.

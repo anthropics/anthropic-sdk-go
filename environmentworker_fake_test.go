@@ -163,6 +163,20 @@ func (rs workRequests) headers(name string) []string {
 	return distinct(mapSlice(rs, func(r *workRequest) string { return r.http.Header.Get(name) }))
 }
 
+func (t *workTrace) results() []event {
+	return mapSlice(t.of("send"), func(r *workRequest) event { return sentEvents([]byte(r.content))[0] })
+}
+
+func (t *workTrace) textsSent() [][]string {
+	return mapSlice(t.results(), func(result event) []string {
+		return mapSlice(result["content"].([]any), func(block any) string { return block.(event)["text"].(string) })
+	})
+}
+
+func (t *workTrace) errorsSent() []bool {
+	return mapSlice(t.results(), func(result event) bool { return result["is_error"].(bool) })
+}
+
 func distinct(all []string) []string { return slices.Compact(slices.Sorted(slices.Values(all))) }
 
 // fakeWorkAPI is guarded by the mutex of its session.
@@ -181,6 +195,8 @@ type fakeWorkAPI struct {
 	resources    []event
 	memories     map[string]string
 	memoryWrites []string
+	// maxMemoryBytes is the size above which an upload gets a 400. Zero means no limit.
+	maxMemoryBytes int
 
 	faults            map[[2]string][]fault
 	disconnectedUntil map[string]float64
@@ -306,6 +322,18 @@ func (s schedule) writeNote(name, text string) schedule {
 
 func (s schedule) removeNote(name string) schedule {
 	return s.addWork("removeNote", func(api *fakeWorkAPI) bool { return os.Remove(api.note(name)) == nil }, name)
+}
+
+func (s schedule) acceptMemoryBytes(limit int) schedule {
+	return s.always("acceptMemoryBytes", func(api *fakeWorkAPI) { api.maxMemoryBytes = limit }, limit)
+}
+
+func (s schedule) writeMemory(path, content string) schedule {
+	return s.always("writeMemory", func(api *fakeWorkAPI) { api.memories[path] = content }, path, content)
+}
+
+func (s schedule) deleteMemory(path string) schedule {
+	return s.always("deleteMemory", func(api *fakeWorkAPI) { delete(api.memories, path) }, path)
 }
 
 func (s schedule) cancel(client string) schedule {
@@ -652,9 +680,16 @@ func (api *fakeWorkAPI) handleMemory(request *workRequest) fakeResponse {
 	if path == "" && req.Method == "GET" {
 		return fakeResponse{status: 200, body: event{"data": mapSlice(slices.Sorted(maps.Keys(api.memories)), memory), "next_page": nil}}
 	}
+	tooLarge := api.maxMemoryBytes > 0 && len(body.Content) > api.maxMemoryBytes
 	if path == "" {
 		path = strings.TrimPrefix(body.Path, "/")
 		api.memoryWrites = append(api.memoryWrites, created(path, body.Content))
+		if tooLarge {
+			return refusal(400, nil)
+		}
+		if _, exists := api.memories[path]; exists {
+			return refusal(409, nil)
+		}
 		api.memories[path] = body.Content
 		return fakeResponse{status: 200, body: memory(path)}
 	}
@@ -665,6 +700,8 @@ func (api *fakeWorkAPI) handleMemory(request *workRequest) fakeResponse {
 	}
 	current, exists := api.memories[path]
 	switch {
+	case tooLarge:
+		return refusal(400, nil)
 	case !exists:
 		return refusal(404, nil)
 	case expected != "" && expected != sha(current):

@@ -13,6 +13,7 @@ package environments
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -1161,6 +1162,51 @@ func TestMemorySync_AFailedUploadKeepsTheLocalEditAndRetries(t *testing.T) {
 	require.Equal(t, []string{push, push}, server.ReceivedSnapshot())
 }
 
+func TestMemorySync_AWriteThatFailsOnDiskSaysThatTheStoreSavedIt(t *testing.T) {
+	for name, savedUnheard := range map[string]bool{"answered": false, "found in a listing": true} {
+		for _, file := range []string{"note.md", "new.md"} {
+			for _, later := range []string{"", "later"} {
+				t.Run(fmt.Sprint(name, " ", file, " ", later), func(t *testing.T) {
+					disk := &faults{}
+					local, server, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, disk)
+					disk.put = always
+					if savedUnheard {
+						server.Write(file, "v2")
+					}
+
+					_, err := stores.writeFile(context.Background(), filepath.Join(stores.stores[0].realRoot, file), "v2", nil)
+					require.EqualError(t, err, "the memory store saved this, but the file could not be written.")
+
+					disk.put = nil
+					if later != "" {
+						writeLocal(t, local, file, later)
+					}
+					stores.Finish(context.Background())
+					require.Equal(t, cmp.Or(later, "v2"), server.Files[file])
+					require.Equal(t, cmp.Or(later, "v2"), readLocal(t, local, file))
+				})
+			}
+		}
+	}
+}
+
+func TestMemorySync_AWriteKeepsOnlyTheExecutableBitOfTheFile(t *testing.T) {
+	for before, after := range map[os.FileMode]os.FileMode{0o755: 0o700, 0o644: 0o600} {
+		t.Run(before.String(), func(t *testing.T) {
+			_, _, stores := downloadedStores(t, map[string]string{"run.sh": "v1"}, "", nil, nil)
+			script := filepath.Join(stores.stores[0].realRoot, "run.sh")
+			require.NoError(t, os.Chmod(script, before))
+
+			_, err := stores.writeFile(context.Background(), script, "v2", nil)
+
+			require.NoError(t, err)
+			info, err := os.Stat(script)
+			require.NoError(t, err)
+			require.Equal(t, after, info.Mode())
+		})
+	}
+}
+
 func TestMemorySync_AFailedPullLeavesTheOldFileAndRetries(t *testing.T) {
 	disk := &faults{}
 	local, server, stores := downloadedStores(t, map[string]string{"f.md": "v1"}, "", nil, disk)
@@ -1460,21 +1506,27 @@ func TestFolderTrust_ASingleLocalDeletionWithTheMarkerIntactStillPropagates(t *t
 }
 
 func TestFolderTrust_TheMarkerNeverSyncsInEitherDirection(t *testing.T) {
-	var logBuf bytes.Buffer
-	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", &logBuf, nil)
-	ctx := context.Background()
+	for _, name := range []string{MarkerPath, strings.ToUpper(MarkerPath), `\` + MarkerPath, "./" + MarkerPath, MarkerPath + "\u200c"} {
+		t.Run(name, func(t *testing.T) {
+			var logBuf bytes.Buffer
+			local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", &logBuf, nil)
+			ctx := context.Background()
+			writeLocal(t, local, name, folderTrustMarker)
 
-	// The marker sits in the folder yet is never uploaded or remote-deleted.
-	runSync(ctx, stores)
-	require.Empty(t, server.ReceivedSnapshot())
+			// The marker sits in the folder yet is never uploaded or remote-deleted.
+			runSync(ctx, stores)
+			require.Empty(t, server.ReceivedSnapshot())
 
-	// A marker path the server lists is refused: skipped with a warning,
-	// never written over the real marker on disk.
-	server.Write(MarkerPath, "not a store id")
-	runSync(ctx, stores)
-	require.Empty(t, server.ReceivedSnapshot())
-	require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
-	require.Contains(t, logBuf.String(), "reserved marker path")
+			// A marker path the server lists is refused: skipped with a warning,
+			// never written over the real marker on disk.
+			server.Write(name, "not a store id")
+			runSync(ctx, stores)
+			require.Empty(t, server.ReceivedSnapshot())
+			require.Equal(t, folderTrustMarker, readLocal(t, local, name))
+			require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
+			require.Contains(t, logBuf.String(), "reserved marker path")
+		})
+	}
 }
 
 func TestFolderTrust_DisposeToleratesAnAlreadyDeletedFolder(t *testing.T) {

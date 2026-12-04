@@ -1,5 +1,5 @@
 // Package worklease carries the lease on a work item from
-// lib/environments.EnvironmentWorker to anthropic.SessionToolRunner.
+// lib/environments.EnvironmentWorker to anthropic.SessionToolRunner and its tools.
 package worklease
 
 import (
@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Lease is what a SessionToolRunner shares with the worker that holds the lease.
+// Lease is what a SessionToolRunner and its tools share with the worker that holds the lease.
 type Lease struct {
 	// TTL is the retry window for the results of a runner that is stopping.
 	TTL func() time.Duration
@@ -17,6 +17,10 @@ type Lease struct {
 	Idle chan<- struct{}
 	// ToolStopped is called when a tool was stopped or timed out, before its result is posted.
 	ToolStopped func()
+	// WriteMemoryFile saves content to the memory store whose folder holds path, and then writes the file.
+	// If replacing is not nil, the file must still have that text. It returns false and does nothing
+	// if no writable store's folder holds path.
+	WriteMemoryFile func(ctx context.Context, path, content string, replacing *string) (bool, error)
 }
 
 type ctxKey struct{}

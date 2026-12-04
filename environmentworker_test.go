@@ -1052,6 +1052,334 @@ func TestEnvironmentWorker_MemoryIsSyncedAfterACallOnceTheIntervalHasPassed(t *t
 	})
 }
 
+func writing(id, path, content string) fakeCall {
+	return fakeCall{id: id, name: "write", extra: event{"input": event{"file_path": path, "content": content}}}
+}
+
+func editing(path, old, replacement string) fakeCall {
+	return fakeCall{id: "a", name: "edit", extra: event{"input": event{"file_path": path, "old_string": old, "new_string": replacement}}}
+}
+
+func reading(path string) fakeCall {
+	return fakeCall{id: "read", name: "read", extra: event{"input": event{"file_path": path}}}
+}
+
+const (
+	notSaved     = "not saved to memory, so the change was not made"
+	notConfirmed = "the memory store did not confirm the change, so read the file again before you retry"
+	noAnswer     = notConfirmed + ": no answer within 30 seconds"
+)
+
+func TestEnvironmentWorker_WriteIsSavedBeforeItsResultAndWithoutAListing(t *testing.T) {
+	eachOf(t, []string{"note.md", "new.md"}, func(t *testing.T, name string) {
+		notes := notesIn(t)
+		note := filepath.Join(notes, name)
+
+		trace := runWorkers(t, attached(notes).at(2).requiringAction(writing("a", note, "v2"), writing("b", note, "v3")), until(5).withTools())
+
+		whileRunning := filter(trace.of("memory_read", "memory_write", "send"), func(r *workRequest) bool { return 1 < r.at && r.at < 5 })
+		require.Equal(t, []string{"memory_write", "send", "memory_write", "send"}, workRequests(whileRunning).kinds())
+		require.Equal(t, "v3", trace.api.memories[name])
+		require.Equal(t, [][]string{{"wrote 2 bytes to " + note}, {"wrote 2 bytes to " + note}}, trace.textsSent())
+	})
+}
+
+func TestEnvironmentWorker_WriteToAFolderBelowASymlinkIsSavedBeforeItsResult(t *testing.T) {
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(t.TempDir(), link))
+	notes := filepath.Join(link, "notes")
+
+	trace := runWorkers(t, attached(notes).at(2).requiringAction(writing("a", notes+"/note.md", "v2")), until(5).withTools())
+
+	require.Equal(t, []string{"memory_write", "send"}, trace.of("memory_write", "send").kinds())
+}
+
+func TestEnvironmentWorker_WriteOutsideTheMemoryFoldersSendsNoMemoryRequest(t *testing.T) {
+	notes := notesIn(t)
+	other := notes + "-other.md"
+
+	trace := runWorkers(t, attached(notes).requiringAction(writing("a", other, "v1")), until(5).in(filepath.Dir(notes)).withTools())
+
+	require.FileExists(t, other)
+	require.Empty(t, trace.of("memory_write"))
+}
+
+func TestEnvironmentWorker_WriteByToolsThatWereNotToldOfAReadOnlyStoreIsNotUploaded(t *testing.T) {
+	notes := notesIn(t)
+	write := agenttoolset.BetaWriteTool(&agenttoolset.AgentToolContext{Workdir: filepath.Dir(notes)})
+	steps := at(0).attachMemory(nil, notes, "read_only").requiringAction(writing("a", notes+"/new.md", "v1"))
+
+	trace := runWorkers(t, steps, until(5).withTools(write))
+
+	require.Equal(t, []bool{false}, trace.errorsSent())
+	require.Empty(t, trace.of("memory_write"))
+}
+
+func TestEnvironmentWorker_WriteThatTheStoreRefusesFailsAndChangesNothing(t *testing.T) {
+	type test struct{ tool, name, read string }
+	eachOf(t, []test{{"write", "new.md", "no such file or directory"}, {"write", "note.md", "v1"}, {"edit", "note.md", "v1"}}, func(t *testing.T, c test) {
+		notes := notesIn(t)
+		note := filepath.Join(notes, c.name)
+		call := map[string]fakeCall{"write": writing("a", note, "123456789"), "edit": editing(note, "v1", "123456789")}[c.tool]
+
+		trace := runWorkers(t, attached(notes).acceptMemoryBytes(8).requiringAction(call, reading(note)), until(5).withTools())
+
+		require.True(t, trace.errorsSent()[0])
+		require.Equal(t, []string{c.tool + ": " + note + ": " + notSaved + ": refused"}, trace.textsSent()[0])
+		require.True(t, strings.HasSuffix(trace.textsSent()[1][0], c.read))
+		require.Len(t, trace.api.memoryWrites, 1)
+	})
+}
+
+func TestEnvironmentWorker_WriteFailsWhenItsUploadFails(t *testing.T) {
+	errors := map[int]string{403: notSaved + ": injected", 503: notConfirmed + ": injected", reset: notConfirmed + ": connection error", hang: noAnswer}
+	eachEntry(t, errors, func(t *testing.T, status int, want string) {
+		notes := notesIn(t)
+		note := notes + "/note.md"
+		steps := attached(notes).at(1).failFor("a", "memory_write", status, 1).at(2).requiringAction(writing("a", note, "v2"), reading(note))
+
+		trace := runWorkers(t, steps, until(40).withoutClientRetries().withTools())
+
+		require.Equal(t, [][]string{{"write: " + note + ": " + want}, {"v1"}}, trace.textsSent())
+		require.Contains(t, trace.logs.String(), "failed to save memory")
+		require.Equal(t, status == reset, strings.Contains(trace.logs.String(), "connection reset"))
+		require.Equal(t, map[string]string{"note.md": "v1"}, trace.api.memories)
+	})
+}
+
+func TestEnvironmentWorker_WriteThatWasSavedWithoutAResponseStaysSaved(t *testing.T) {
+	type test struct {
+		name    string
+		retried bool
+	}
+	eachOf(t, []test{{"note.md", false}, {"note.md", true}, {"new.md", false}, {"new.md", true}}, func(t *testing.T, c test) {
+		notes := notesIn(t)
+		calls := []fakeCall{writing("a", notes+"/"+c.name, "v2")}
+		failed, saved := []bool{true}, map[string]string{"note.md": "v1"}
+		saved[c.name] = "v2"
+		if c.retried {
+			calls = append(calls, writing("b", notes+"/"+c.name, "v2"))
+			failed = append(failed, false)
+		}
+		steps := attached(notes).at(1).failForApplied("a", "memory_write", reset, 1, true).at(2).requiringAction(calls...).at(5).terminate()
+
+		trace := runWorkers(t, steps, until(10).withoutClientRetries().withTools())
+
+		require.Equal(t, failed, trace.errorsSent())
+		require.Equal(t, saved, trace.api.memories)
+	})
+}
+
+func TestEnvironmentWorker_WriteThatWasSavedWithoutAResponseIsTrackedAfterAnotherWriteFails(t *testing.T) {
+	failures := map[string]schedule{
+		"refused":                     at(1).failFor("a", "memory_write", 400, 1),
+		"not confirmed":               at(1).failFor("a", "memory_write", 503, 1),
+		"conflict and failed listing": at(1).failFor("a", "memory_read", 0, 1).failFor("a", "memory_read", 503, 1),
+		"conflict and failed sync":    at(1).failFor("a", "memory_read", 0, 2).failFor("a", "memory_read", 503, 1),
+	}
+	each(t, failures, func(t *testing.T, failure schedule) {
+		type test struct {
+			name    string
+			changes schedule
+			want    string
+		}
+		eachOf(t, []test{
+			{"note.md", at(4).writeNote("note.md", "later"), "later"},
+			{"new.md", at(4).writeNote("new.md", "later"), "later"},
+			{"note.md", at(4), "v2"},
+			{"new.md", at(4), "v2"},
+		}, func(t *testing.T, c test) {
+			notes := notesIn(t)
+			steps := attached(notes).at(1).failForApplied("a", "memory_write", reset, 1, true).and(failure).
+				at(2).requiringAction(writing("a", notes+"/"+c.name, "v2"), writing("b", notes+"/"+c.name, "v3")).
+				and(c.changes).at(5).terminate()
+
+			trace := runWorkers(t, steps, until(10).withoutClientRetries().withTools())
+
+			require.Equal(t, []bool{true, true}, trace.errorsSent())
+			require.Equal(t, c.want, trace.api.memories[c.name])
+		})
+	})
+}
+
+func TestEnvironmentWorker_LaterChangeIsUploadedOverTwoWritesThatWereSavedWithoutAResponse(t *testing.T) {
+	changes := map[string]schedule{"later": at(4).writeNote("note.md", "later"), "v2": at(4)}
+	eachEntry(t, changes, func(t *testing.T, want string, change schedule) {
+		notes := notesIn(t)
+		// The first write has the same content as the file, so the second one's precondition holds.
+		steps := attached(notes).at(1).failForApplied("a", "memory_write", reset, 2, true).
+			at(2).requiringAction(writing("a", notes+"/note.md", "v1"), writing("b", notes+"/note.md", "v2")).
+			and(change).at(5).terminate()
+
+		trace := runWorkers(t, steps, until(10).withoutClientRetries().withTools())
+
+		require.Equal(t, []bool{true, true}, trace.errorsSent())
+		require.Equal(t, map[string]string{"note.md": want}, trace.api.memories)
+	})
+}
+
+func TestEnvironmentWorker_FileRemovedAfterAWriteThatWasSavedWithoutAResponseStaysInTheStore(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).at(1).failForApplied("a", "memory_write", reset, 1, true).
+		at(2).requiringAction(writing("a", notes+"/note.md", "v2")).at(4).removeNote("note.md").at(5).terminate()
+
+	trace := runWorkers(t, steps, until(10).withoutClientRetries().withTools())
+
+	require.Equal(t, map[string]string{"note.md": "v2"}, trace.api.memories)
+}
+
+func TestEnvironmentWorker_WriteSucceedsWhenTheClientRetriesAnUploadThatWasSaved(t *testing.T) {
+	notes := notesIn(t)
+	note := notes + "/note.md"
+	steps := attached(notes).at(1).failForApplied("a", "memory_write", reset, 1, true).at(2).requiringAction(writing("a", note, "v2"), reading(note))
+
+	trace := runWorkers(t, steps, until(60).withTools())
+
+	require.Equal(t, []string{"memory_write", "memory_write", "send", "send"}, trace.of("memory_write", "send").kinds())
+	require.Equal(t, []int{reset, 409}, trace.of("memory_write").statuses())
+	require.Equal(t, [][]string{{"wrote 2 bytes to " + note}, {"v2"}}, trace.textsSent())
+	require.Equal(t, map[string]string{"note.md": "v2"}, trace.api.memories)
+}
+
+func TestEnvironmentWorker_WriteFailsWhenASyncDoesNotEnd(t *testing.T) {
+	notes := notesIn(t)
+	note := notes + "/note.md"
+	steps := attached(notes).startTurn(primary).at(5).failFor("a", "memory_read", hang, 2).
+		at(20).emitCalls(reading(note)).at(21).processInput(primary).emitCalls(writing("a", note, "v2"))
+
+	trace := runWorkers(t, steps, until(55).withTools())
+
+	require.Equal(t, []string{"write: " + note + ": " + noAnswer}, trace.textsSent()[1])
+}
+
+func TestEnvironmentWorker_RequestOfASyncIsCutOffAfter30Seconds(t *testing.T) {
+	each(t, map[string]schedule{
+		"list":    at(5).failFor("a", "memory_read", hang, 1),
+		"get":     at(5).writeMemory("note.md", "theirs").failFor("a", "memory_read", 0, 1).failFor("a", "memory_read", hang, 1),
+		"delete":  at(5).removeNote("note.md").failFor("a", "memory_write", hang, 1),
+		"rebuild": at(5).removeNote("note.md").removeNote(environments.MarkerPath).failFor("a", "memory_read", hang, 1),
+	}, func(t *testing.T, steps schedule) {
+		calls := turnWithCall("a", 20).and(turnWithCall("b", 55))
+
+		trace := runWorkers(t, attached(notesIn(t)).and(steps).and(calls), until(100))
+
+		hung := filter(trace.of("memory_read", "memory_write"), func(r *workRequest) bool { return r.status == hang })
+		require.Len(t, hung, 1)
+		requireWithin(t, after(hung[0].at+30), hung[0].respondedAt)
+	})
+}
+
+func TestEnvironmentWorker_DownloadIsNotCutOffAfter30Seconds(t *testing.T) {
+	trace := runWorkers(t, attached(notesIn(t)).failFor("a", "memory_read", hang, 1), until(45))
+
+	require.Len(t, trace.of("memory_read"), 1)
+	requireWithin(t, after(45), trace.of("memory_read")[0].respondedAt)
+}
+
+func TestEnvironmentWorker_WriteToAMemoryThatAnotherSessionChangedFailsAndGetsThatVersion(t *testing.T) {
+	type test struct{ name, content string }
+	eachOf(t, []test{{"note.md", "mine"}, {"note.md", "v1"}, {"new.md", "mine"}}, func(t *testing.T, c test) {
+		notes := notesIn(t)
+		note := filepath.Join(notes, c.name)
+		steps := attached(notes).at(1).writeMemory(c.name, "theirs").
+			at(2).requiringAction(writing("a", note, c.content), reading(note), writing("b", note, "merged"))
+
+		trace := runWorkers(t, steps, until(5).withTools())
+
+		require.Equal(t, []bool{true, false, false}, trace.errorsSent())
+		require.Equal(t, []string{"write: " + note + ": " + notSaved + ": refused. Read the file again before you retry."}, trace.textsSent()[0])
+		require.Equal(t, []string{"theirs"}, trace.textsSent()[1])
+		require.Equal(t, "merged", trace.api.memories[c.name])
+	})
+}
+
+func TestEnvironmentWorker_WriteToAMemoryThatAnotherSessionDeletedCreatesItAgain(t *testing.T) {
+	eachOf(t, []string{"mine", "v1"}, func(t *testing.T, content string) {
+		notes := notesIn(t)
+		steps := attached(notes).at(1).deleteMemory("note.md").at(2).requiringAction(writing("a", notes+"/note.md", content))
+
+		trace := runWorkers(t, steps, until(5).withTools())
+
+		require.Equal(t, []bool{false}, trace.errorsSent())
+		require.Equal(t, []int{404, 200}, trace.of("memory_write").statuses())
+		require.Equal(t, map[string]string{"note.md": content}, trace.api.memories)
+	})
+}
+
+func TestEnvironmentWorker_EditFailsWhenASyncReplacesTheFileWhileItWaits(t *testing.T) {
+	notes := notesIn(t)
+	note := notes + "/note.md"
+	steps := attached(notes).startTurn(primary).at(10).writeMemory("note.md", "theirs").
+		at(20).emitCalls(reading(note)).at(21.6).processInput(primary).emitCalls(editing(note, "v1", "mine"))
+	opts := until(40).withTools()
+	opts.latency = 1
+
+	trace := runWorkers(t, steps, opts)
+
+	require.Equal(t, []string{"edit: " + note + ": " + notSaved + ": the file changed in the meantime. Read it again before you retry."}, trace.textsSent()[1])
+	require.Equal(t, map[string]string{"note.md": "theirs"}, trace.api.memories)
+}
+
+func TestEnvironmentWorker_WriteThatCannotBeSavedFailsWithoutARequest(t *testing.T) {
+	type test struct {
+		steps schedule
+		call  func(notes string) fakeCall
+		want  string
+	}
+	each(t, map[string]test{
+		"the marker": {
+			at(1), func(notes string) fakeCall { return writing("a", notes+"/"+environments.MarkerPath, "v2") },
+			notSaved + ": this file marks the folder as a memory store.",
+		},
+		"the marker in another letter case": {
+			at(1), func(notes string) fakeCall {
+				return writing("a", notes+"/"+strings.ToUpper(environments.MarkerPath), "v2")
+			}, notSaved + ": this file marks the folder as a memory store.",
+		},
+		"backslash": {
+			at(1), func(notes string) fakeCall { return writing("a", notes+`/a\b.md`, "v2") }, notSaved + ": a path with a backslash cannot sync.",
+		},
+		"marker removed": {
+			at(1).removeNote(environments.MarkerPath), func(notes string) fakeCall { return writing("a", notes+"/note.md", "v2") },
+			notSaved + ": the folder cannot sync without its original .anthropic-memory-store file.",
+		},
+		"the folder": {
+			at(1), func(notes string) fakeCall { return writing("a", notes, "v2") }, notSaved + ": the path is not a regular file",
+		},
+		"below a file": {
+			at(1), func(notes string) fakeCall { return writing("a", notes+"/note.md/new.md", "v2") }, "/note.md/new.md: not a directory",
+		},
+		"binary file": {
+			at(1).writeNote("new.md", "v1\xff"), func(notes string) fakeCall { return editing(notes+"/new.md", "v1", "v2") },
+			notSaved + ": the file is not valid utf-8",
+		},
+	}, func(t *testing.T, c test) {
+		notes := notesIn(t)
+
+		trace := runWorkers(t, attached(notes).and(c.steps).at(2).requiringAction(c.call(notes)), until(5).withTools())
+
+		require.Equal(t, []bool{true}, trace.errorsSent())
+		require.True(t, strings.HasSuffix(trace.textsSent()[0][0], c.want), trace.textsSent())
+		require.Empty(t, trace.of("memory_write"))
+	})
+}
+
+func TestEnvironmentWorker_FileThatIsWrittenAndRemovedAfterAToolWasStoppedIsDeleted(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).running(child).emitCalls(fakeCall{id: "c", thread: child, seconds: 40}).requireAction(child).at(6).interruptThread(child).
+		at(7).emitCalls(writing("a", notes+"/new.md", "v1")).at(8).removeNote("new.md").at(9).terminate()
+	opts := until(60).with(func(w *workerConfig) {
+		w.ToolsFunc = func(env *agenttoolset.AgentToolContext) []anthropic.BetaTool {
+			return append(slices.Clip(w.Tools), agenttoolset.BetaWriteTool(env))
+		}
+	})
+	opts.stopWhenCancelled = true
+
+	trace := runWorkers(t, steps, opts)
+
+	require.Equal(t, []string{created("new.md", "v1"), deleted("new.md", "v1")}, trace.api.memoryWrites)
+}
+
 func TestEnvironmentWorker_SyncIsInterruptedWhenServingEnds(t *testing.T) {
 	endings := map[string]schedule{"stopping": at(25).stopFromOutside(false), "cancelled": at(30).cancel("a"), "terminated": at(30).terminate()}
 	each(t, endings, func(t *testing.T, ending schedule) {

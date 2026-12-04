@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
 	"net/http"
 	"os"
@@ -15,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 )
 
 // defaultMaxFileBytes is the edit size cap used when
@@ -353,7 +356,7 @@ func (c *lineRangeCollector) text() string {
 	return string(c.collected)
 }
 
-func execWrite(_ context.Context, raw json.RawMessage, env *AgentToolContext) (string, bool) {
+func execWrite(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (string, bool) {
 	var in anthropic.BetaManagedAgentsAgentToolset20260401WriteInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return errorf("invalid write input: %v", err)
@@ -365,18 +368,13 @@ func execWrite(_ context.Context, raw json.RawMessage, env *AgentToolContext) (s
 	if err != nil {
 		return errorf("write: %v", err)
 	}
-	if dir := filepath.Dir(path); dir != "" {
-		if err := os.MkdirAll(dir, 0o700); err != nil {
-			return errorf("write %s: mkdir: %s", in.FilePath, fsErrorMessage(err))
-		}
-	}
-	if err := atomicWriteFile(path, []byte(in.Content)); err != nil {
-		return errorf("write %s: %s", in.FilePath, fsErrorMessage(err))
+	if err := writeText(ctx, "write", in.FilePath, path, in.Content, nil); err != nil {
+		return err.Error(), true
 	}
 	return fmt.Sprintf("wrote %d bytes to %s", len(in.Content), in.FilePath), false
 }
 
-func execEdit(_ context.Context, raw json.RawMessage, env *AgentToolContext) (string, bool) {
+func execEdit(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (string, bool) {
 	var in anthropic.BetaManagedAgentsAgentToolset20260401EditInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return errorf("invalid edit input: %v", err)
@@ -434,10 +432,31 @@ func execEdit(_ context.Context, raw json.RawMessage, env *AgentToolContext) (st
 		}
 		updated = strings.Replace(content, in.OldString, in.NewString, 1)
 	}
-	if err := atomicWriteFile(path, []byte(updated)); err != nil {
-		return errorf("edit %s: %s", in.FilePath, fsErrorMessage(err))
+	if err := writeText(ctx, "edit", in.FilePath, path, updated, &content); err != nil {
+		return err.Error(), true
 	}
 	return fmt.Sprintf("edited %s (%d replacement(s))", in.FilePath, count), false
+}
+
+func writeText(ctx context.Context, op, filePath, path, text string, replacing *string) error {
+	if lease, ok := worklease.FromContext(ctx); ok {
+		isMemory, err := lease.WriteMemoryFile(ctx, path, text, replacing)
+		switch {
+		case errors.As(err, new(*fs.PathError)):
+			return fmt.Errorf("%s %s: %s", op, filePath, fsErrorMessage(err))
+		case err != nil:
+			return fmt.Errorf("%s: %s: %w", op, filePath, err)
+		case isMemory:
+			return nil
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("%s %s: mkdir: %s", op, filePath, fsErrorMessage(err))
+	}
+	if err := atomicWriteFile(path, []byte(text)); err != nil {
+		return fmt.Errorf("%s %s: %s", op, filePath, fsErrorMessage(err))
+	}
+	return nil
 }
 
 // atomicWriteFile writes data to a temp file in the destination directory and

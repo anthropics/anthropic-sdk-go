@@ -94,7 +94,8 @@ type EnvironmentWorkerOptions struct {
 	// MemorySyncInterval is how often the session's attached memory stores
 	// are synced back while it runs — checked after each dispatched tool
 	// call, plus one final sync when the session ends cleanly. The worker
-	// also uploads when the session goes idle. A session
+	// also uploads when the session goes idle.
+	// A write or edit of a memory file fails unless the store saves it. A session
 	// that ends on an error or cancel instead gets a push-only
 	// [SessionMemoryStores.FlushWrites], bounded by [MemoryFlushTimeout] like
 	// the final sync, with a warning logged when either bound cuts work off;
@@ -489,7 +490,13 @@ func (r *workItemRun) runTools(held context.Context, session *anthropic.BetaMana
 	defer syncing.Wait()
 	defer stopSyncing()
 
-	ctx := worklease.NewContext(held, worklease.Lease{TTL: r.lease.ttl, UntilLost: r.lease.untilLost, Idle: idle, ToolStopped: memory.keepMissing})
+	ctx := worklease.NewContext(held, worklease.Lease{
+		TTL:             r.lease.ttl,
+		UntilLost:       r.lease.untilLost,
+		Idle:            idle,
+		ToolStopped:     memory.keepMissing,
+		WriteMemoryFile: memory.writeFile,
+	})
 	runner := r.worker.client.Beta.Sessions.Events.NewToolRunner(ctx, r.work.Data.ID, anthropic.SessionToolRunnerOptions{
 		Tools:              tools,
 		MaxIdle:            r.worker.opts.MaxIdle,

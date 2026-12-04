@@ -41,7 +41,7 @@ func BetaGlobTool(env *AgentToolContext) anthropic.BetaTool {
 			"path":    prop("string", "Directory to search in. Defaults to the workdir."),
 		}, "pattern"),
 		env: env,
-		run: execGlob,
+		run: textTool(execGlob),
 	}
 }
 
@@ -59,7 +59,7 @@ func BetaGrepTool(env *AgentToolContext) anthropic.BetaTool {
 			"path":    prop("string", "Directory to search in. Defaults to the workdir."),
 		}, "pattern"),
 		env: env,
-		run: execGrep,
+		run: textTool(execGrep),
 	}
 }
 

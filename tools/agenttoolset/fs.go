@@ -3,13 +3,16 @@ package agenttoolset
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 )
@@ -20,6 +23,12 @@ const defaultMaxFileBytes = 256 * 1024
 
 // defaultMaxReadBytes is lower, because the API cuts a longer result without saying how to read the rest.
 const defaultMaxReadBytes = 110_000
+
+// Images and PDFs have their own caps, because the text caps would refuse most real ones.
+const (
+	defaultMaxImageBase64Bytes = 5 * 1024 * 1024
+	defaultMaxPDFBytes         = 20 * 1024 * 1024
+)
 
 // readChunkBytes is how much readRangeStreaming reads from the file at a time.
 const readChunkBytes = 64 * 1024
@@ -41,11 +50,12 @@ func resolveMaxBytes(configured, def int64) (limit int64, capped bool) {
 }
 
 // BetaReadTool returns an anthropic.BetaTool that reads file contents under
-// env.Workdir or an allowed root.
+// env.Workdir or an allowed root. Text files return as a text block. Images and
+// PDFs return as a base64 image or document block.
 func BetaReadTool(env *AgentToolContext) anthropic.BetaTool {
 	return &funcTool{
 		name:        "read",
-		description: "Read a UTF-8 text file rooted at the workdir.",
+		description: "Read a UTF-8 text, image, or PDF file rooted at the workdir.",
 		schema: objectSchema(map[string]any{
 			"file_path": prop("string", "Path of the file to read, rooted at the workdir (absolute paths inside it are allowed)."),
 			"view_range": map[string]any{
@@ -70,7 +80,7 @@ func BetaWriteTool(env *AgentToolContext) anthropic.BetaTool {
 			"content":   prop("string", "Full file contents to write."),
 		}, "file_path", "content"),
 		env: env,
-		run: execWrite,
+		run: textTool(execWrite),
 	}
 }
 
@@ -87,35 +97,109 @@ func BetaEditTool(env *AgentToolContext) anthropic.BetaTool {
 			"replace_all": prop("boolean", "Replace every occurrence instead of requiring a unique match."),
 		}, "file_path", "old_string", "new_string"),
 		env: env,
-		run: execEdit,
+		run: textTool(execEdit),
 	}
 }
 
-func execRead(_ context.Context, raw json.RawMessage, env *AgentToolContext) (string, bool) {
+func execRead(_ context.Context, raw json.RawMessage, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
 	var in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput
 	if err := json.Unmarshal(raw, &in); err != nil {
-		return errorf("invalid read input: %v", err)
+		return nil, toolErrorf("invalid read input: %v", err)
 	}
 	if in.FilePath == "" {
-		return errorf("read: file_path is required")
+		return nil, toolErrorf("read: file_path is required")
 	}
 	path, err := resolveReadablePath(env, in.FilePath)
 	if err != nil {
-		return errorf("read: %v", err)
+		return nil, toolErrorf("read: %v", err)
 	}
 	if len(in.ViewRange) != 0 && len(in.ViewRange) != 2 {
-		return errorf("read: view_range must be [start_line, end_line]")
+		return nil, toolErrorf("read: view_range must be [start_line, end_line]")
 	}
 	// Stat before any open: the size cap stops a multi-GB file from OOM'ing
 	// the runner, and the mode check rejects FIFOs/devices/dirs before
 	// open() can block on them.
 	info, err := os.Stat(path)
 	if err != nil {
-		return errorf("read %s: %s", in.FilePath, fsErrorMessage(err))
+		return nil, toolErrorf("read %s: %s", in.FilePath, fsErrorMessage(err))
 	}
 	if !info.Mode().IsRegular() {
-		return errorf("read: %s is not a regular file", in.FilePath)
+		return nil, toolErrorf("read: %s is not a regular file", in.FilePath)
 	}
+	if media, err := readMedia(path, info, in, env); media != nil || err != nil {
+		return media, err
+	}
+	text, isErr := readText(path, info, in, env)
+	// JSON encoding would replace invalid bytes with U+FFFD.
+	if !isErr && !utf8.ValidString(text) {
+		return nil, toolErrorf("read: %s: not valid UTF-8 text, and not a PNG, JPEG, GIF, WebP or PDF file with its usual extension. The view_range parameter can still read lines that are valid UTF-8.", in.FilePath)
+	}
+	return textOrError(text, isErr)
+}
+
+// readMedia returns the image or PDF at path as a base64 content block, or nil
+// for any other file. It goes by the content as well as the name, because the
+// API refuses a request that holds a block whose data is not of its media type.
+func readMedia(path string, info os.FileInfo, in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+	switch strings.ToLower(filepath.Ext(in.FilePath)) {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf":
+	default:
+		return nil, nil
+	}
+	mediaType, err := sniffMediaType(path)
+	if err != nil {
+		return nil, toolErrorf("read %s: %s", in.FilePath, fsErrorMessage(err))
+	}
+	var limit int64
+	var capped bool
+	switch mediaType {
+	case "image/png", "image/jpeg", "image/gif", "image/webp":
+		limit, capped = resolveMaxBytes(env.MaxImageBase64Bytes, defaultMaxImageBase64Bytes)
+		// n raw bytes encode to 4*ceil(n/3) base64 bytes.
+		limit = limit / 4 * 3
+	case "application/pdf":
+		limit, capped = resolveMaxBytes(env.MaxPDFBytes, defaultMaxPDFBytes)
+	default:
+		return nil, nil
+	}
+	if len(in.ViewRange) != 0 {
+		return nil, toolErrorf("read: view_range is not supported for image/PDF files")
+	}
+	if env.MaxFileBytes > 0 && (!capped || env.MaxFileBytes < limit) {
+		limit, capped = env.MaxFileBytes, true
+	}
+	if capped && info.Size() > limit {
+		return nil, toolErrorf("read: %s is %d bytes, exceeds %d-byte limit for image/PDF files.", in.FilePath, info.Size(), limit)
+	}
+	data, over, err := readFileAtMost(path, info.Size(), limit, capped)
+	if err != nil {
+		return nil, toolErrorf("read %s: %s", in.FilePath, fsErrorMessage(err))
+	}
+	if over {
+		return nil, toolErrorf("read: %s holds more than the %d-byte limit for image/PDF files.", in.FilePath, limit)
+	}
+	encoded := base64.StdEncoding.EncodeToString(data)
+	if mediaType == "application/pdf" {
+		doc := &anthropic.BetaRequestDocumentBlockParam{}
+		doc.Source.OfBase64 = &anthropic.BetaBase64PDFSourceParam{Data: encoded}
+		return []anthropic.BetaToolResultBlockParamContentUnion{{OfDocument: doc}}, nil
+	}
+	img := &anthropic.BetaImageBlockParam{}
+	img.Source.OfBase64 = &anthropic.BetaBase64ImageSourceParam{Data: encoded, MediaType: anthropic.BetaBase64ImageSourceMediaType(mediaType)}
+	return []anthropic.BetaToolResultBlockParamContentUnion{{OfImage: img}}, nil
+}
+
+func sniffMediaType(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	head, err := io.ReadAll(io.LimitReader(f, 512))
+	return http.DetectContentType(head), err
+}
+
+func readText(path string, info os.FileInfo, in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput, env *AgentToolContext) (string, bool) {
 	limit, capped := resolveMaxBytes(env.MaxFileBytes, defaultMaxReadBytes)
 	if capped && info.Size() > limit {
 		if len(in.ViewRange) == 0 {

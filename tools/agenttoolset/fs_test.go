@@ -1,7 +1,9 @@
 package agenttoolset
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -87,7 +89,7 @@ func TestExecRead(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.description, func(t *testing.T) {
-			got, isErr := execRead(context.Background(), mustJSON(t, tc.input), env)
+			got, isErr := runTool(t, BetaReadTool(env), mustJSON(t, tc.input))
 			require.Equal(t, tc.wantErr, isErr, "is_error mismatch; output=%q", got)
 			if !tc.wantErr {
 				require.Equal(t, tc.want, got)
@@ -366,6 +368,12 @@ func TestExecEdit(t *testing.T) {
 			want:        "y\ny\n",
 		},
 		{
+			description: "the other bytes of a file that isn't valid UTF-8 are left as they are",
+			initial:     "caf\xe9\nbeta\n",
+			input:       map[string]any{"file_path": "f.txt", "old_string": "beta", "new_string": "BETA"},
+			want:        "caf\xe9\nBETA\n",
+		},
+		{
 			description: "old_string not present in the file errors rather than silently writing an unchanged file",
 			initial:     "abc",
 			input:       map[string]any{"file_path": "f.txt", "old_string": "zzz", "new_string": "y"},
@@ -632,7 +640,7 @@ func TestExecReadViewRangeStreamsFileOverCap(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.description, func(t *testing.T) {
-			got, isErr := execRead(context.Background(), mustJSON(t, tc.input), env)
+			got, isErr := runTool(t, BetaReadTool(env), mustJSON(t, tc.input))
 			require.Equal(t, tc.wantErr, isErr, "is_error mismatch; output=%q", got)
 			if !tc.wantErr {
 				require.Equal(t, tc.want, got)
@@ -662,7 +670,7 @@ func TestExecReadViewRangeStreamsAcrossChunkBoundaries(t *testing.T) {
 	require.Greater(t, sb.Len(), 2*readChunkBytes)
 	require.NoError(t, os.WriteFile(filepath.Join(work, "big.txt"), []byte(sb.String()), 0o644))
 
-	got, isErr := execRead(context.Background(), mustJSON(t, map[string]any{"file_path": "big.txt", "view_range": []int{1000, 1002}}), &AgentToolContext{Workdir: work})
+	got, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "big.txt", "view_range": []int{1000, 1002}}))
 	require.False(t, isErr, "output=%q", got)
 	require.Equal(t, strings.Join(rows[999:1002], "\n"), got)
 }
@@ -866,4 +874,256 @@ func TestWriteAndEditToolsRefuseReadOnlyRoots(t *testing.T) {
 	got, err = os.ReadFile(filepath.Join(work, "scratch.txt"))
 	require.NoError(t, err)
 	require.Equal(t, "ok", string(got))
+}
+
+var (
+	jpegBytes = append([]byte{0xff, 0xd8, 0xff, 0xe0}, make([]byte, 32)...)
+	pngBytes  = append([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, make([]byte, 32)...)
+	gifBytes  = append([]byte("GIF89a"), 0xff, 0xfe)
+	webpBytes = append([]byte("RIFF\x24\x00\x00\x00WEBPVP8 "), 0xff, 0xfe)
+	pdfBytes  = append([]byte("%PDF-1.4\n%"), 0xe2, 0xe3, 0xcf, 0xd3, '\n')
+)
+
+func TestExecReadReturnsImagesAndPDFsAsContentBlocks(t *testing.T) {
+	tests := []struct {
+		filename      string
+		data          []byte
+		wantType      string
+		wantMediaType string
+	}{
+		{"slide.jpg", jpegBytes, "image", "image/jpeg"},
+		{"slide.JPEG", jpegBytes, "image", "image/jpeg"},
+		{"chart.png", pngBytes, "image", "image/png"},
+		{"loop.gif", gifBytes, "image", "image/gif"},
+		{"photo.webp", webpBytes, "image", "image/webp"},
+		{"doc.pdf", pdfBytes, "document", "application/pdf"},
+		{"jpeg-named.png", jpegBytes, "image", "image/jpeg"},
+		{"pdf-named.png", pdfBytes, "document", "application/pdf"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.filename, func(t *testing.T) {
+			work := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(work, tc.filename), tc.data, 0o644))
+
+			out, err := BetaReadTool(&AgentToolContext{Workdir: work}).Execute(context.Background(), mustJSON(t, map[string]any{"file_path": tc.filename}))
+
+			require.NoError(t, err)
+			require.JSONEq(t,
+				fmt.Sprintf(`[{"type":%q,"source":{"type":"base64","media_type":%q,"data":%q}}]`, tc.wantType, tc.wantMediaType, base64.StdEncoding.EncodeToString(tc.data)),
+				string(mustJSON(t, out)))
+		})
+	}
+}
+
+func TestExecReadCapsImagesAndPDFs(t *testing.T) {
+	const defaultMaxImageBytes = defaultMaxImageBase64Bytes / 4 * 3
+	tests := []struct {
+		description string
+		env         AgentToolContext
+		filename    string
+		header      []byte
+		size        int64
+		wantErr     string
+	}{
+		{
+			description: "the default text cap does not apply to an image",
+			filename:    "a.png", header: pngBytes, size: defaultMaxReadBytes + 1,
+		},
+		{
+			description: "an image whose base64 form is exactly the default cap is returned",
+			filename:    "a.png", header: pngBytes, size: defaultMaxImageBytes,
+		},
+		{
+			description: "an image over the default cap is refused even with MaxFileBytes disabled",
+			env:         AgentToolContext{MaxFileBytes: -1},
+			filename:    "a.png", header: pngBytes, size: defaultMaxImageBytes + 1,
+			wantErr: "read: a.png is 3932161 bytes, exceeds 3932160-byte limit for image/PDF files.",
+		},
+		{
+			description: "a PDF over the default cap is refused",
+			filename:    "a.pdf", header: pdfBytes, size: defaultMaxPDFBytes + 1,
+			wantErr: "read: a.pdf is 20971521 bytes, exceeds 20971520-byte limit for image/PDF files.",
+		},
+		{
+			description: "MaxImageBase64Bytes counts base64 bytes",
+			env:         AgentToolContext{MaxImageBase64Bytes: 1024},
+			filename:    "a.png", header: pngBytes, size: 769,
+			wantErr: "read: a.png is 769 bytes, exceeds 768-byte limit for image/PDF files.",
+		},
+		{
+			description: "MaxPDFBytes counts raw bytes",
+			env:         AgentToolContext{MaxPDFBytes: 1024},
+			filename:    "a.pdf", header: pdfBytes, size: 1025,
+			wantErr: "read: a.pdf is 1025 bytes, exceeds 1024-byte limit for image/PDF files.",
+		},
+		{
+			description: "a negative MaxImageBase64Bytes disables the image cap",
+			env:         AgentToolContext{MaxImageBase64Bytes: -1},
+			filename:    "a.png", header: pngBytes, size: defaultMaxImageBytes + 1,
+		},
+		{
+			description: "a negative MaxPDFBytes disables the PDF cap",
+			env:         AgentToolContext{MaxPDFBytes: -1},
+			filename:    "a.pdf", header: pdfBytes, size: defaultMaxPDFBytes + 1,
+		},
+		{
+			description: "a positive MaxFileBytes below the media cap applies",
+			env:         AgentToolContext{MaxFileBytes: 1024},
+			filename:    "a.png", header: pngBytes, size: 1025,
+			wantErr: "read: a.png is 1025 bytes, exceeds 1024-byte limit for image/PDF files.",
+		},
+		{
+			description: "a positive MaxFileBytes applies with the media cap disabled",
+			env:         AgentToolContext{MaxFileBytes: 1024, MaxPDFBytes: -1},
+			filename:    "a.pdf", header: pdfBytes, size: 1025,
+			wantErr: "read: a.pdf is 1025 bytes, exceeds 1024-byte limit for image/PDF files.",
+		},
+		{
+			description: "a positive MaxFileBytes above the media cap does not raise it",
+			env:         AgentToolContext{MaxFileBytes: 4096, MaxPDFBytes: 1024},
+			filename:    "a.pdf", header: pdfBytes, size: 1025,
+			wantErr: "read: a.pdf is 1025 bytes, exceeds 1024-byte limit for image/PDF files.",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			tc.env.Workdir = t.TempDir()
+			path := filepath.Join(tc.env.Workdir, tc.filename)
+			require.NoError(t, os.WriteFile(path, tc.header, 0o644))
+			require.NoError(t, os.Truncate(path, tc.size))
+
+			out, err := BetaReadTool(&tc.env).Execute(context.Background(), mustJSON(t, map[string]any{"file_path": tc.filename}))
+
+			if tc.wantErr != "" {
+				require.Equal(t, &ToolError{Content: tc.wantErr}, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, out, 1)
+			require.Nil(t, out[0].OfText)
+		})
+	}
+}
+
+func TestExecReadGoesByTheExtensionOfALinkToAnImage(t *testing.T) {
+	work := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(work, "ab12cd"), pngBytes, 0o644))
+	require.NoError(t, os.Symlink("ab12cd", filepath.Join(work, "photo.png")))
+
+	out, err := BetaReadTool(&AgentToolContext{Workdir: work}).Execute(context.Background(), mustJSON(t, map[string]any{"file_path": "photo.png"}))
+
+	require.NoError(t, err)
+	require.Len(t, out, 1)
+	require.NotNil(t, out[0].OfImage)
+}
+
+func TestExecReadRefusesViewRangeOfAnImage(t *testing.T) {
+	work := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(work, "slide.jpg"), jpegBytes, 0o644))
+
+	out, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "slide.jpg", "view_range": []int{1, 2}}))
+
+	require.True(t, isErr)
+	require.Equal(t, "read: view_range is not supported for image/PDF files", out)
+}
+
+func TestExecReadReturnsTextNamedAsAnImageAsText(t *testing.T) {
+	const lfsPointer = "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n"
+	tests := []struct {
+		description string
+		content     string
+		input       map[string]any
+		want        string
+	}{
+		{
+			description: "a Git LFS pointer",
+			content:     lfsPointer,
+			input:       map[string]any{"file_path": "chart.png"},
+			want:        lfsPointer,
+		},
+		{
+			description: "an empty file",
+			content:     "",
+			input:       map[string]any{"file_path": "chart.png"},
+			want:        "",
+		},
+		{
+			description: "view_range applies as it does to any text file",
+			content:     lfsPointer,
+			input:       map[string]any{"file_path": "chart.png", "view_range": []int{2, 2}},
+			want:        "oid sha256:0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			work := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(work, "chart.png"), []byte(tc.content), 0o644))
+
+			out, err := BetaReadTool(&AgentToolContext{Workdir: work}).Execute(context.Background(), mustJSON(t, tc.input))
+
+			require.NoError(t, err)
+			require.Equal(t, textResult(tc.want), out)
+		})
+	}
+}
+
+func TestExecReadRefusesInvalidUTF8(t *testing.T) {
+	const refusal = "not valid UTF-8 text, and not a PNG, JPEG, GIF, WebP or PDF file with its usual extension. The view_range parameter can still read lines that are valid UTF-8."
+	work := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(work, "blob.bin"), []byte{0xff, 0xfe, 0x00, 0x01}, 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "blob.pdf"), []byte{0xff, 0xfe, 0x00, 0x01}, 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "latin1.log"), []byte("one\ntwo\ncaf\xe9\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "big.log"), bytes.Repeat([]byte{0xe9, '\n'}, defaultMaxReadBytes), 0o644))
+
+	tests := []struct {
+		description string
+		input       map[string]any
+		want        string
+		wantErr     bool
+	}{
+		{
+			description: "a binary file is refused",
+			input:       map[string]any{"file_path": "blob.bin"},
+			want:        "read: blob.bin: " + refusal,
+			wantErr:     true,
+		},
+		{
+			description: "a binary file that is named as a PDF and is not one is refused",
+			input:       map[string]any{"file_path": "blob.pdf"},
+			want:        "read: blob.pdf: " + refusal,
+			wantErr:     true,
+		},
+		{
+			description: "a text file with one invalid byte is refused",
+			input:       map[string]any{"file_path": "latin1.log"},
+			want:        "read: latin1.log: " + refusal,
+			wantErr:     true,
+		},
+		{
+			description: "view_range returns the valid lines of such a file",
+			input:       map[string]any{"file_path": "latin1.log", "view_range": []int{1, 2}},
+			want:        "one\ntwo",
+		},
+		{
+			description: "view_range of an invalid line is refused",
+			input:       map[string]any{"file_path": "latin1.log", "view_range": []int{3, 3}},
+			want:        "read: latin1.log: " + refusal,
+			wantErr:     true,
+		},
+		{
+			description: "view_range of an invalid line in a file over the size cap is refused",
+			input:       map[string]any{"file_path": "big.log", "view_range": []int{1, 2}},
+			want:        "read: big.log: " + refusal,
+			wantErr:     true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			got, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, tc.input))
+
+			require.Equal(t, tc.wantErr, isErr, "is_error mismatch; output=%q", got)
+			require.Equal(t, tc.want, got)
+			require.NotContains(t, got, "bash", "the toolset may not include bash, so the error must not point at it")
+		})
+	}
 }

@@ -85,8 +85,19 @@ type AgentToolContext struct {
 	// value disables the size cap entirely. Disabling it reintroduces the OOM
 	// risk on a model-controlled path, so set it negative only when the sandbox
 	// can absorb arbitrarily large files. The non-regular-file (FIFO/device)
-	// guard always applies regardless of this value.
+	// guard always applies regardless of this value. The built-in caps do not
+	// apply to the images and PDFs that read returns. A positive value does.
 	MaxFileBytes int64
+
+	// MaxImageBase64Bytes caps the base64 size of an image returned by read.
+	// Zero uses the 5 MiB default. A negative value disables the cap. A
+	// positive MaxFileBytes still applies.
+	MaxImageBase64Bytes int64
+
+	// MaxPDFBytes caps the raw size of a PDF returned by read. Zero uses the
+	// 20 MiB default. A negative value disables the cap. A positive
+	// MaxFileBytes still applies.
+	MaxPDFBytes int64
 
 	// Env sets the bash subprocess environment. When non-nil it fully replaces
 	// the inherited environment with exactly these entries; when nil the
@@ -172,15 +183,13 @@ type ToolError struct {
 func (e *ToolError) Error() string { return e.Content }
 
 // funcTool adapts a plain function into an anthropic.BetaTool. Used for
-// stateless tools that only need the shared AgentToolContext. Soft tool failures (the
-// (string, true) return) become a *[ToolError] so the surrounding tool
-// runner surfaces them to the model as an error result.
+// stateless tools that only need the shared AgentToolContext.
 type funcTool struct {
 	name        string
 	description string
 	schema      anthropic.BetaToolInputSchemaParam
 	env         *AgentToolContext
-	run         func(ctx context.Context, input json.RawMessage, env *AgentToolContext) (string, bool)
+	run         func(ctx context.Context, input json.RawMessage, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error)
 }
 
 func (t *funcTool) Name() string                                    { return t.name }
@@ -190,7 +199,20 @@ func (t *funcTool) Execute(ctx context.Context, input json.RawMessage) ([]anthro
 	if err := rejectUnrestrictedPaths(t.env); err != nil {
 		return nil, err
 	}
-	content, isErr := t.run(ctx, input, t.env)
+	return t.run(ctx, input, t.env)
+}
+
+// textTool adapts a function that only returns text into a funcTool.run.
+func textTool(run func(ctx context.Context, input json.RawMessage, env *AgentToolContext) (string, bool)) func(context.Context, json.RawMessage, *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+	return func(ctx context.Context, input json.RawMessage, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+		return textOrError(run(ctx, input, env))
+	}
+}
+
+// textOrError turns a soft tool failure (the (string, true) return) into a
+// *[ToolError] so the surrounding tool runner surfaces it to the model as an
+// error result.
+func textOrError(content string, isErr bool) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
 	if isErr {
 		return nil, &ToolError{Content: content}
 	}
@@ -212,6 +234,10 @@ func prop(typ, description string) map[string]any {
 
 func errorf(format string, a ...any) (string, bool) {
 	return fmt.Sprintf(format, a...), true
+}
+
+func toolErrorf(format string, a ...any) error {
+	return &ToolError{Content: fmt.Sprintf(format, a...)}
 }
 
 // fsErrorMessage maps a filesystem error to a consistent, language-independent

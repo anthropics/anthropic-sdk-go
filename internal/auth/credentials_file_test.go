@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -232,6 +233,102 @@ func TestResolveCredentials_UserOAuthRefresh(t *testing.T) {
 	}
 	if updated.Type != "oauth_token" {
 		t.Fatalf("credentials type not set, got %q", updated.Type)
+	}
+}
+
+func TestResolveCredentials_UserOAuthRefreshKeepsLoginDetails(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{
+			"access_token":  "new-tok",
+			"refresh_token": "new-refresh",
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	expiredAt := time.Now().Add(-time.Minute)
+	saved := config.Credentials{
+		AccessToken:      "old-tok",
+		RefreshToken:     "old-refresh",
+		ExpiresAt:        &expiredAt,
+		Scope:            "user:inference org:admin",
+		OrganizationUUID: "org-uuid",
+		OrganizationName: "Org Name",
+		AccountEmail:     "user@example.com",
+		WorkspaceID:      "wrkspc_1",
+		WorkspaceName:    "Workspace Name",
+	}
+	fields := reflect.ValueOf(saved)
+	for i := range fields.NumField() {
+		if fields.Field(i).IsZero() {
+			t.Fatalf("set %s above, so that this test covers it", fields.Type().Field(i).Name)
+		}
+	}
+	credPath := filepath.Join(t.TempDir(), "creds.json")
+	if err := config.WriteCredentials(credPath, saved); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := ResolveCredentials(&config.Config{
+		AuthenticationInfo: &config.AuthenticationInfo{
+			Type:            config.AuthenticationTypeUserOAuth,
+			CredentialsPath: credPath,
+			UserOAuth:       &config.UserOAuth{ClientID: "my-client"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := result.Provider(context.Background(), server.URL, http.DefaultClient.Do); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(credPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got config.Credentials
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := saved
+	want.AccessToken, want.RefreshToken, want.ExpiresAt = "new-tok", "new-refresh", nil
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("file after the refresh:\n got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestResolveCredentials_UserOAuthRefreshAcceptsOtherType(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"access_token": "new-tok"})
+	}))
+	t.Cleanup(server.Close)
+
+	credPath := filepath.Join(t.TempDir(), "creds.json")
+	writeCredentials(t, credPath, map[string]any{
+		"type":          "access_token",
+		"access_token":  "old-tok",
+		"expires_at":    time.Now().Add(-time.Minute).Unix(),
+		"refresh_token": "old-refresh",
+	})
+	result, err := ResolveCredentials(&config.Config{
+		AuthenticationInfo: &config.AuthenticationInfo{
+			Type:            config.AuthenticationTypeUserOAuth,
+			CredentialsPath: credPath,
+			UserOAuth:       &config.UserOAuth{ClientID: "my-client"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := result.Provider(context.Background(), server.URL, http.DefaultClient.Do); err != nil {
+		t.Fatal(err)
+	}
+	cred, err := readCredentialsFile(credPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cred.Type != "oauth_token" || cred.AccessToken != "new-tok" || cred.RefreshToken != "old-refresh" {
+		t.Errorf("file after the refresh: got type %q, access_token %q, refresh_token %q", cred.Type, cred.AccessToken, cred.RefreshToken)
 	}
 }
 

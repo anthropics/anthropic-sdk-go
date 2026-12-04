@@ -478,6 +478,8 @@ func (r *BetaPlugin) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who created the Plugin; null when no creator is recorded.
+//
 // BetaPluginCreatedByUnion contains all possible properties and values from
 // [BetaPluginUserActor], [BetaPluginAPIActor].
 //
@@ -561,6 +563,9 @@ const (
 	BetaPluginOrganizationInstallationPreferenceRequired     BetaPluginOrganizationInstallationPreference = "required"
 )
 
+// Who owns the Plugin: the organization, or the member whose personal plugin
+// marketplace it lives in.
+//
 // BetaPluginOwnerUnion contains all possible properties and values from
 // [BetaPluginOwnerOrganization], [BetaPluginOwnerUser].
 //

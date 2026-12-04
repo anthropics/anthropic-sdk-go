@@ -144,6 +144,9 @@ func (r *BetaPluginShare) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who the Plugin is shared with: `organization` (every member), `rbac_group` (one
+// RBAC Group), or `organization_member` (one member).
+//
 // BetaPluginShareTargetUnion contains all possible properties and values from
 // [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
 // [BetaPluginTargetOrganizationMember].

@@ -442,6 +442,10 @@ func (r *UserProfileEfsProgram) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A limit Anthropic has placed on the entity this profile represents and not yet
+// resolved, discriminated by `type`: `restriction` or `ban`. More types may be
+// added; read a `type` you do not recognize as `restriction`.
+//
 // UserProfileEnforcementActionUnion contains all possible properties and values
 // from [UserProfileEnforcementActionRestriction],
 // [UserProfileEnforcementActionBan].

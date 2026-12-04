@@ -315,6 +315,10 @@ func (r *BetaManagedAgentsMemory) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One item in a
+// [List Memories](https://platform.claude.com/docs/en/api/beta/memory_stores/memories/list)
+// response: a `memory`, or a `memory_prefix` marker when `depth` is `1`.
+//
 // BetaManagedAgentsMemoryListItemUnion contains all possible properties and values
 // from [BetaManagedAgentsMemory], [BetaManagedAgentsMemoryPrefix].
 //

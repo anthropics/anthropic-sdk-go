@@ -369,6 +369,8 @@ func (r *BetaManagedAgentsBedrockAgentListItemModel) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses on Amazon Bedrock.
+//
 // BetaManagedAgentsBedrockAgentToolUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolset20260401],
 // [BetaManagedAgentsMCPToolset], [BetaManagedAgentsCustomTool],
@@ -561,6 +563,15 @@ func BetaManagedAgentsBedrockAgentToolParamsOfCustom(description string, inputSc
 	return BetaManagedAgentsBedrockAgentToolParamsUnion{OfCustom: &custom}
 }
 
+// Union type for tool configurations in the tools array of an agent on Amazon
+// Bedrock.
+//
+// Amazon Bedrock does not support the `web_fetch` and `web_search` tools, so
+// `agent_toolset_20260401` holds only `bash`, `read`, `write`, `edit`, `glob` and
+// `grep`. A request fails with a 400 error if a `configs` entry of an
+// `agent_toolset_20260401` tool names `web_fetch` or `web_search`, even with
+// `enabled: false`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -758,6 +769,8 @@ func init() {
 	)
 }
 
+// An IAM role that a session runs as, as shown in API responses.
+//
 // BetaManagedAgentsBedrockExecutionIdentityUnion contains all possible properties
 // and values from [BetaManagedAgentsAWSRoleExecutionIdentity].
 //
@@ -820,6 +833,8 @@ func BetaManagedAgentsBedrockExecutionIdentityParamsOfAWSRole(roleARN string) Be
 	return BetaManagedAgentsBedrockExecutionIdentityParamsUnion{OfAWSRole: &awsRole}
 }
 
+// An IAM role that a session runs as on Amazon Bedrock.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -887,6 +902,11 @@ func (r *BetaManagedAgentsBedrockModelConfigParams) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How hard Claude works on each inference call. Accepts a bare level string
+// (`"high"`) or `{"type": "high"}`. When omitted, the model's default level
+// applies, if the model has one. An agent update that omits it and sends the
+// stored model ID keeps the stored level, if the model still accepts that level.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -965,6 +985,9 @@ const (
 	BetaManagedAgentsBedrockModelConfigParamsEffortBetaManagedAgentsEffortLevelMax BetaManagedAgentsBedrockModelConfigParamsEffortBetaManagedAgentsEffortLevel = "max"
 )
 
+// Resolved multiagent orchestration configuration as returned on an `agent` on
+// Amazon Bedrock.
+//
 // BetaManagedAgentsBedrockMultiagentUnion contains all possible properties and
 // values from [BetaManagedAgentsBedrockMultiagentCoordinator].
 //
@@ -1073,6 +1096,8 @@ func BetaManagedAgentsBedrockMultiagentParamsOfCoordinator(agents []BetaManagedA
 	return BetaManagedAgentsBedrockMultiagentParamsUnion{OfCoordinator: &coordinator}
 }
 
+// Multiagent orchestration configuration for an `agent` on Amazon Bedrock.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1118,6 +1143,8 @@ func init() {
 	)
 }
 
+// A resolved multiagent roster entry.
+//
 // BetaManagedAgentsBedrockMultiagentRosterEntryUnion contains all possible
 // properties and values from [BetaManagedAgentsAgentReference].
 //
@@ -1182,6 +1209,9 @@ func BetaManagedAgentsBedrockMultiagentRosterEntryParamsOfBetaManagedAgentsAgent
 	return BetaManagedAgentsBedrockMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAgent: &variant}
 }
 
+// An entry in a multiagent roster: an agent ID string, a versioned agent
+// reference, or `self`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1236,6 +1266,8 @@ func (u BetaManagedAgentsBedrockMultiagentRosterEntryParamsUnion) GetType() *str
 	return nil
 }
 
+// The caller that made a request: a person or an IAM role.
+//
 // BetaManagedAgentsCallerIdentityUnion contains all possible properties and values
 // from [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor].
 //
@@ -1309,6 +1341,8 @@ func (r *BetaManagedAgentsCallerIdentityUnion) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// MCP server connection through a gateway as returned in API responses.
+//
 // BetaManagedAgentsGatewayMCPServerUnion contains all possible properties and
 // values from [BetaManagedAgentsAWSAgentCoreGatewayMCPServer].
 //
@@ -1374,6 +1408,8 @@ func BetaManagedAgentsGatewayMCPServerParamsOfAWSAgentcoreGateway(gatewayARN str
 	return BetaManagedAgentsGatewayMCPServerParamsUnion{OfAWSAgentcoreGateway: &awsAgentcoreGateway}
 }
 
+// MCP server connection through a gateway.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1460,6 +1496,8 @@ func (r *BetaManagedAgentsMemoryToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsMemoryToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -1564,6 +1602,8 @@ func (r *BetaManagedAgentsMemoryToolConfigParams) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Overrides the default_config setting.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1837,6 +1877,8 @@ func (r *BetaManagedAgentsSandboxPathSkillParams) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A folder of skills for the session's sandbox, as returned in API responses.
+//
 // BetaManagedAgentsSandboxSkillUnion contains all possible properties and values
 // from [BetaManagedAgentsSandboxPathSkill], [BetaManagedAgentsS3MountSkill].
 //
@@ -1924,6 +1966,18 @@ func BetaManagedAgentsSandboxSkillParamsOfS3Mount(mountPath string, region strin
 	return BetaManagedAgentsSandboxSkillParamsUnion{OfS3Mount: &s3Mount}
 }
 
+// A folder of skills for the session's sandbox. If the folder holds a `SKILL.md`
+// file, it is one skill. Otherwise, each direct subfolder that holds a `SKILL.md`
+// file is a skill. The model gets a list of the skills only if the session's agent
+// has the `bash` tool enabled. The service runs a fixed command in the sandbox to
+// make the list, and it never asks the client to confirm that command. If the
+// `bash` tool's permission policy is `auto`, the list can be missing. Only the
+// settings on the session's agent count, and they apply to every agent in that
+// agent's `multiagent` roster. The list can also be missing when the sandbox is
+// slow to start, or when those settings change to allow it only after the
+// session's first model request. Without the list of skills, the model gets only
+// the folder's path, and it must find the skills itself.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

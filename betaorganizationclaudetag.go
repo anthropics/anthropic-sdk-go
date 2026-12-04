@@ -53,6 +53,10 @@ func (r *BetaClaudeTagDefaultSettingSource) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What Claude does in a channel while a Slack guest is in it, for everyone in the
+// channel. It changes nothing in a channel without Slack guests. More types can be
+// added.
+//
 // BetaClaudeTagGuestPolicyUnion contains all possible properties and values from
 // [BetaClaudeTagGuestPolicyAllow], [BetaClaudeTagGuestPolicyRestrict],
 // [BetaClaudeTagGuestPolicyChannelOnly].
@@ -133,6 +137,10 @@ func (r BetaClaudeTagGuestPolicyUnion) ToParam() BetaClaudeTagGuestPolicyUnionPa
 	return param.Override[BetaClaudeTagGuestPolicyUnionParam](json.RawMessage(r.RawJSON()))
 }
 
+// What Claude does in a channel while a Slack guest is in it, for everyone in the
+// channel. It changes nothing in a channel without Slack guests. More types can be
+// added.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -332,6 +340,9 @@ func (r *BetaClaudeTagGuestPolicyRestrictParam) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How Claude takes part in a Slack channel. A channel alone stores one. More types
+// can be added.
+//
 // BetaClaudeTagReplyModeUnion contains all possible properties and values from
 // [BetaClaudeTagReplyModeAutomatic], [BetaClaudeTagReplyModeMentionOnly],
 // [BetaClaudeTagReplyModeAlwaysAwake], [BetaClaudeTagReplyModeThread].
@@ -421,6 +432,9 @@ func (r BetaClaudeTagReplyModeUnion) ToParam() BetaClaudeTagReplyModeUnionParam 
 	return param.Override[BetaClaudeTagReplyModeUnionParam](json.RawMessage(r.RawJSON()))
 }
 
+// How Claude takes part in a Slack channel. A channel alone stores one. More types
+// can be added.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -684,6 +698,8 @@ func (r *BetaClaudeTagReplyModeThreadParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The settings level a value comes from. More types can be added.
+//
 // BetaClaudeTagSettingSourceUnion contains all possible properties and values from
 // [BetaClaudeTagSlackChannelSettingSource],
 // [BetaClaudeTagSlackWorkspaceSettingSource],

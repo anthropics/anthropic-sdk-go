@@ -79,6 +79,8 @@ func (r *BetaComplianceReviewItemService) Get(ctx context.Context, itemID string
 	return res, err
 }
 
+// Who a message is attributed to.
+//
 // BetaComplianceReviewActorUnion contains all possible properties and values from
 // [BetaComplianceReviewUserActor], [BetaComplianceReviewAPIActor],
 // [BetaComplianceReviewServiceAccountActor].
@@ -198,6 +200,8 @@ func (r *BetaComplianceReviewContentNotCaptured) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Why a message's content isn't returned.
+//
 // BetaComplianceReviewContentUnavailableReasonUnion contains all possible
 // properties and values from [BetaComplianceReviewContentNotCaptured],
 // [BetaComplianceReviewStoredCopyUnavailable].
@@ -340,6 +344,8 @@ func (r *BetaComplianceReviewItem) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What is particular to one kind of review item.
+//
 // BetaComplianceReviewItemDetailsUnion contains all possible properties and values
 // from [BetaComplianceReviewMessageDetails].
 //
@@ -401,6 +407,8 @@ func (r *BetaComplianceReviewItemDetailsUnion) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The stored copy of one call.
+//
 // BetaComplianceReviewMessageContentUnion contains all possible properties and
 // values from [BetaComplianceReviewCreateMessageContent].
 //
@@ -487,6 +495,8 @@ func (r *BetaComplianceReviewMessageDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Why a review item is readable.
+//
 // BetaComplianceReviewReadReasonUnion contains all possible properties and values
 // from [BetaComplianceReviewSafeguardsReason].
 //

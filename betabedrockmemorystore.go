@@ -349,6 +349,8 @@ func (r *BetaManagedAgentsManagedMemoryStoreBackendParam) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Where a memory store's memories are kept. Set on create and never changed.
+//
 // BetaManagedAgentsMemoryStoreBackendUnion contains all possible properties and
 // values from [BetaManagedAgentsManagedMemoryStoreBackend].
 //
@@ -411,6 +413,8 @@ func (r BetaManagedAgentsMemoryStoreBackendUnion) ToParam() BetaManagedAgentsMem
 	return param.Override[BetaManagedAgentsMemoryStoreBackendUnionParam](json.RawMessage(r.RawJSON()))
 }
 
+// Where a memory store's memories are kept. Set on create and never changed.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

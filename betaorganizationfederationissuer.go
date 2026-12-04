@@ -312,6 +312,8 @@ func (r *BetaFederationIssuer) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How signing keys are obtained for signature verification.
+//
 // BetaFederationIssuerJWKSUnion contains all possible properties and values from
 // [BetaJWKSDiscovery], [BetaJWKSExplicitURL], [BetaJWKSInline].
 //
@@ -603,6 +605,8 @@ func (r *BetaOrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How signing keys are obtained. Defaults to OIDC discovery.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -728,6 +732,8 @@ func (r *BetaOrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Replaces the entire JWKS configuration.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

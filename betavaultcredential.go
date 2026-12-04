@@ -315,6 +315,8 @@ func (r *BetaManagedAgentsCredential) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Authentication configuration for this credential.
+//
 // BetaManagedAgentsCredentialAuthUnion contains all possible properties and values
 // from [BetaManagedAgentsMCPOAuthAuthResponse],
 // [BetaManagedAgentsStaticBearerAuthResponse],
@@ -566,6 +568,8 @@ func (r *BetaManagedAgentsEnvironmentVariableAuthResponse) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Outbound hosts the secret value is substituted on.
+//
 // BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion contains all
 // possible properties and values from
 // [BetaManagedAgentsUnrestrictedCredentialNetworkingResponse],
@@ -1543,6 +1547,8 @@ func (r *BetaVaultCredentialNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Authentication configuration for the credential.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1714,6 +1720,9 @@ func (r *BetaVaultCredentialUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// New authentication settings for the credential. The `type` must match the
+// credential's current type, which can't be changed.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

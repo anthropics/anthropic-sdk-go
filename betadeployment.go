@@ -367,6 +367,9 @@ func (r *BetaManagedAgentsDeployment) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// An event sent to a session immediately after it is created. Supports
+// `user.message`, `user.define_outcome`, and `system.message`.
+//
 // BetaManagedAgentsDeploymentInitialEventUnion contains all possible properties
 // and values from [BetaManagedAgentsDeploymentUserMessageEvent],
 // [BetaManagedAgentsDeploymentUserDefineOutcomeEvent],
@@ -512,6 +515,9 @@ func BetaManagedAgentsDeploymentInitialEventParamsOfSystemMessage(content []Beta
 	return BetaManagedAgentsDeploymentInitialEventParamsUnion{OfSystemMessage: &systemMessage}
 }
 
+// An event sent to a session immediately after it is created. Supports
+// `user.message`, `user.define_outcome`, and `system.message`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -612,6 +618,8 @@ func init() {
 	)
 }
 
+// Why a deployment is paused. Non-null exactly when `status` is `paused`.
+//
 // BetaManagedAgentsDeploymentPausedReasonUnion contains all possible properties
 // and values from [BetaManagedAgentsManualDeploymentPausedReason],
 // [BetaManagedAgentsErrorDeploymentPausedReason].
@@ -679,6 +687,8 @@ func (r *BetaManagedAgentsDeploymentPausedReasonUnion) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The error that triggered an auto-pause. Matches the failed run's `error.type`.
+//
 // BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion contains all possible
 // properties and values from
 // [BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject],
@@ -942,6 +952,8 @@ func (r *BetaManagedAgentsDeploymentUserDefineOutcomeEvent) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to grade the outcome. Text or file reference.
+//
 // BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion contains all
 // possible properties and values from [BetaManagedAgentsFileRubric],
 // [BetaManagedAgentsTextRubric].
@@ -1035,6 +1047,8 @@ func (r *BetaManagedAgentsDeploymentUserMessageEvent) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsDeploymentUserMessageEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -1284,6 +1298,8 @@ func (r *BetaManagedAgentsGitHubRepositoryResourceConfig) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Branch or commit to check out. Defaults to the repository's default branch.
+//
 // BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion contains all
 // possible properties and values from [BetaManagedAgentsBranchCheckout],
 // [BetaManagedAgentsCommitCheckout].
@@ -1557,6 +1573,8 @@ func (r *BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonEr
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A configured session resource. Echoes the input minus write-only credentials.
+//
 // BetaManagedAgentsSessionResourceConfigUnion contains all possible properties and
 // values from [BetaManagedAgentsGitHubRepositoryResourceConfig],
 // [BetaManagedAgentsFileResourceConfig],
@@ -1888,6 +1906,10 @@ func (r *BetaDeploymentNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent to deploy. Accepts the `agent` ID string, which pins the latest version,
+// or an `agent` object with both id and version specified. The agent must exist
+// and not be archived.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1913,6 +1935,8 @@ func (u *BetaDeploymentNewParamsAgentUnion) asAny() any {
 	return nil
 }
 
+// Union of resources that can be mounted into a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2096,6 +2120,10 @@ func (r *BetaDeploymentUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent to deploy. Accepts the `agent` ID string, which re-pins to the latest
+// version, or an `agent` object with both id and version specified. Omit to
+// preserve. Cannot be cleared.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2121,6 +2149,8 @@ func (u *BetaDeploymentUpdateParamsAgentUnion) asAny() any {
 	return nil
 }
 
+// Union of resources that can be mounted into a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

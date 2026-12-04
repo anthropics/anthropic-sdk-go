@@ -215,6 +215,9 @@ func (r *BetaOrganizationClaudeTagBundleTargetService) Delete(ctx context.Contex
 	return res, err
 }
 
+// One Bundle attached to one Slack channel or one Slack workspace. More types of
+// target can be added.
+//
 // BetaClaudeTagBundleTargetUnion contains all possible properties and values from
 // [BetaClaudeTagSlackChannelBundleTarget],
 // [BetaClaudeTagSlackWorkspaceBundleTarget].

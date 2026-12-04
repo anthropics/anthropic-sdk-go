@@ -268,6 +268,8 @@ func (r *BetaManagedAgentsAgent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved skill as returned in API responses.
+//
 // BetaManagedAgentsAgentSkillUnion contains all possible properties and values
 // from [BetaManagedAgentsAnthropicSkill], [BetaManagedAgentsCustomSkill].
 //
@@ -333,6 +335,8 @@ func (r *BetaManagedAgentsAgentSkillUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses.
+//
 // BetaManagedAgentsAgentToolUnion contains all possible properties and values from
 // [BetaManagedAgentsAgentToolset20260401], [BetaManagedAgentsMCPToolset],
 // [BetaManagedAgentsCustomTool].
@@ -514,6 +518,8 @@ func (r *BetaManagedAgentsAgentReference) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Configuration for a specific agent tool.
+//
 // BetaManagedAgentsAgentToolConfigUnion contains all possible properties and
 // values from [BetaManagedAgentsBashToolConfig],
 // [BetaManagedAgentsEditToolConfig], [BetaManagedAgentsReadToolConfig],
@@ -680,6 +686,8 @@ func (r *BetaManagedAgentsAgentToolConfigUnionPermissionPolicy) UnmarshalJSON(da
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Configuration override for a specific tool within a toolset.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -938,6 +946,8 @@ func (r *BetaManagedAgentsAgentToolsetDefaultConfig) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion contains all
 // possible properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -1035,6 +1045,9 @@ func (r *BetaManagedAgentsAgentToolsetDefaultConfigParams) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Default permission policy for tools. Controls whether tool calls are
+// auto-approved or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1543,6 +1556,8 @@ func (r *BetaManagedAgentsBashToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsBashToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -1643,6 +1658,9 @@ func (r *BetaManagedAgentsBashToolConfigParams) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1868,6 +1886,8 @@ func (r *BetaManagedAgentsEditToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsEditToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -1968,6 +1988,9 @@ func (r *BetaManagedAgentsEditToolConfigParams) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2273,6 +2296,8 @@ func (r *BetaManagedAgentsEffortXhighParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Execution principal for runs of this agent as returned in API responses.
+//
 // BetaManagedAgentsExecutionIdentityUnion contains all possible properties and
 // values from [BetaManagedAgentsAWSRoleExecutionIdentity],
 // [BetaManagedAgentsServiceAccountExecutionIdentity].
@@ -2345,6 +2370,9 @@ func BetaManagedAgentsExecutionIdentityParamsOfAWSRole(roleARN string) BetaManag
 	return BetaManagedAgentsExecutionIdentityParamsUnion{OfAWSRole: &awsRole}
 }
 
+// Execution principal for runs of this agent: `service_account` (the default) or
+// `aws_role`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2420,6 +2448,8 @@ func (r *BetaManagedAgentsGlobToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsGlobToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -2520,6 +2550,9 @@ func (r *BetaManagedAgentsGlobToolConfigParams) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2599,6 +2632,8 @@ func (r *BetaManagedAgentsGrepToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsGrepToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -2699,6 +2734,9 @@ func (r *BetaManagedAgentsGrepToolConfigParams) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2798,6 +2836,8 @@ func (r *BetaManagedAgentsMCPToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsMCPToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -2890,6 +2930,8 @@ func (r *BetaManagedAgentsMCPToolConfigParams) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Overrides the `default_config` setting.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2982,6 +3024,8 @@ func (r *BetaManagedAgentsMCPToolsetDefaultConfig) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion contains all
 // possible properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -3076,6 +3120,8 @@ func (r *BetaManagedAgentsMCPToolsetDefaultConfigParams) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Default permission policy for tools from this server.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -3238,6 +3284,10 @@ func (r *BetaManagedAgentsModelConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How hard Claude works on each inference call. One of `low`, `medium`, `high`,
+// `xhigh`, `max`. Always present; resolved to the per-model default at save time
+// when not supplied.
+//
 // BetaManagedAgentsModelConfigEffortUnion contains all possible properties and
 // values from [BetaManagedAgentsEffortLow], [BetaManagedAgentsEffortMedium],
 // [BetaManagedAgentsEffortHigh], [BetaManagedAgentsEffortXhigh],
@@ -3372,6 +3422,10 @@ func (r *BetaManagedAgentsModelConfigParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How hard Claude works on each inference call. Accepts a bare level string
+// (`"high"`) or `{"type": "high"}`. On create, omitting it resolves the per-model
+// default; on update, omitting it leaves the stored value unchanged.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -3460,6 +3514,8 @@ const (
 	BetaManagedAgentsModelConfigParamsSpeedFast     BetaManagedAgentsModelConfigParamsSpeed = "fast"
 )
 
+// Whether the session's primary thread can consult an advisor model.
+//
 // BetaManagedAgentsMultiagentAdvisorUnion contains all possible properties and
 // values from [BetaManagedAgentsMultiagentAdvisorEnabled],
 // [BetaManagedAgentsMultiagentAdvisorDisabled].
@@ -3611,6 +3667,8 @@ func BetaManagedAgentsMultiagentAdvisorParamsOfEnabled(model string) BetaManaged
 	return BetaManagedAgentsMultiagentAdvisorParamsUnion{OfEnabled: &enabled}
 }
 
+// Whether the session's primary thread can consult an advisor model.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -3683,6 +3741,8 @@ func (r *BetaManagedAgentsMultiagentCoordinator) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A resolved multiagent roster entry.
+//
 // BetaManagedAgentsMultiagentCoordinatorAgentUnion contains all possible
 // properties and values from [BetaManagedAgentsAgentReference],
 // [BetaManagedAgentsAdvisor].
@@ -3780,6 +3840,10 @@ func (r *BetaManagedAgentsMultiagentCoordinatorParams) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can define inline agents. The agent defines an inline agent
+// itself, in a workflow run's plan or when it spawns a session thread, and the
+// inline agent is not saved.
+//
 // BetaManagedAgentsMultiagentInlineAgentsUnion contains all possible properties
 // and values from [BetaManagedAgentsMultiagentInlineAgentsEnabled],
 // [BetaManagedAgentsMultiagentInlineAgentsDisabled].
@@ -3924,6 +3988,10 @@ func (r *BetaManagedAgentsMultiagentInlineAgentsEnabledParams) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can define inline agents. The agent defines an inline agent
+// itself, in a workflow run's plan or when it spawns a session thread, and the
+// inline agent is not saved.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -3973,6 +4041,10 @@ func BetaManagedAgentsMultiagentPredefinedAgentParamsOfBetaManagedAgentsAgent(id
 	return BetaManagedAgentsMultiagentPredefinedAgentParamsUnion{OfBetaManagedAgentsAgent: &variant}
 }
 
+// One agent in a `predefined_agents` list. It is an agent ID string, an `agent`
+// reference with an optional `version`, or `self` for the agent that owns this
+// configuration.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -4051,6 +4123,8 @@ func (r *BetaManagedAgentsMultiagentSelfParams) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can spawn session threads.
+//
 // BetaManagedAgentsMultiagentSubagentsUnion contains all possible properties and
 // values from [BetaManagedAgentsMultiagentSubagentsEnabled],
 // [BetaManagedAgentsMultiagentSubagentsDisabled].
@@ -4212,6 +4286,8 @@ func (r *BetaManagedAgentsMultiagentSubagentsEnabledParams) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can spawn session threads.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -4271,6 +4347,8 @@ func init() {
 	)
 }
 
+// Whether the agent can start workflow runs.
+//
 // BetaManagedAgentsMultiagentWorkflowsUnion contains all possible properties and
 // values from [BetaManagedAgentsMultiagentWorkflowsEnabled],
 // [BetaManagedAgentsMultiagentWorkflowsDisabled].
@@ -4431,6 +4509,8 @@ func (r *BetaManagedAgentsMultiagentWorkflowsEnabledParams) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can start workflow runs.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -4575,6 +4655,8 @@ func (r *BetaManagedAgentsReadToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsReadToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -4675,6 +4757,9 @@ func (r *BetaManagedAgentsReadToolConfigParams) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -4815,6 +4900,8 @@ func (r *BetaManagedAgentsSessionThreadAgent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved skill as returned in API responses.
+//
 // BetaManagedAgentsSessionThreadAgentSkillUnion contains all possible properties
 // and values from [BetaManagedAgentsAnthropicSkill],
 // [BetaManagedAgentsCustomSkill].
@@ -4881,6 +4968,8 @@ func (r *BetaManagedAgentsSessionThreadAgentSkillUnion) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses.
+//
 // BetaManagedAgentsSessionThreadAgentToolUnion contains all possible properties
 // and values from [BetaManagedAgentsAgentToolset20260401],
 // [BetaManagedAgentsMCPToolset], [BetaManagedAgentsCustomTool].
@@ -5056,6 +5145,8 @@ func BetaManagedAgentsSkillParamsOfCustom(skillID string) BetaManagedAgentsSkill
 	return BetaManagedAgentsSkillParamsUnion{OfCustom: &custom}
 }
 
+// Skill to load in the session container.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -5242,6 +5333,8 @@ func (r *BetaManagedAgentsWebFetchToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -5358,6 +5451,9 @@ func (r *BetaManagedAgentsWebFetchToolConfigParams) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -5630,6 +5726,8 @@ const (
 	BetaManagedAgentsWebFetchURLSourceShorthandNone BetaManagedAgentsWebFetchURLSourceShorthand = "none"
 )
 
+// Which tools' results contribute URLs that may be fetched.
+//
 // BetaManagedAgentsWebFetchURLSourceToolFilterUnion contains all possible
 // properties and values from [BetaManagedAgentsWebFetchURLSourceAll],
 // [BetaManagedAgentsWebFetchURLSourceNone],
@@ -5740,6 +5838,8 @@ func BetaManagedAgentsWebFetchURLSourceToolFilterParamOfExcept(tools []BetaManag
 	return BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam{OfExcept: &except}
 }
 
+// Which tools' results contribute URLs that may be fetched.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -5805,6 +5905,10 @@ func init() {
 	)
 }
 
+// Which tools' results contribute URLs that may be fetched. Accepts the string
+// "all" or "none", or an object whose type is "all", "none", "only" or "except".
+// Responses use the object form.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -5902,6 +6006,8 @@ func (r *BetaManagedAgentsWebFetchURLSourceToolReferenceParam) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether URLs in the text of user messages may be fetched.
+//
 // BetaManagedAgentsWebFetchURLSourceUserInputUnion contains all possible
 // properties and values from [BetaManagedAgentsWebFetchURLSourceAll],
 // [BetaManagedAgentsWebFetchURLSourceNone].
@@ -5975,6 +6081,8 @@ func (r BetaManagedAgentsWebFetchURLSourceUserInputUnion) ToParam() BetaManagedA
 	return param.Override[BetaManagedAgentsWebFetchURLSourceUserInputUnionParam](json.RawMessage(r.RawJSON()))
 }
 
+// Whether URLs in the text of user messages may be fetched.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6018,6 +6126,10 @@ func init() {
 	)
 }
 
+// Whether URLs in the text of user messages may be fetched. Accepts the string
+// "all" or "none", or the object {"type": "all"} or {"type": "none"}. Responses
+// use the object form.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6140,6 +6252,8 @@ func (r *BetaManagedAgentsWebSearchToolConfig) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -6255,6 +6369,9 @@ func (r *BetaManagedAgentsWebSearchToolConfigParams) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6334,6 +6451,8 @@ func (r *BetaManagedAgentsWriteToolConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for tool execution.
+//
 // BetaManagedAgentsWriteToolConfigPermissionPolicyUnion contains all possible
 // properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
 // [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
@@ -6434,6 +6553,9 @@ func (r *BetaManagedAgentsWriteToolConfigParams) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permission policy for this tool. Controls whether tool calls are auto-approved
+// or require confirmation.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6540,6 +6662,8 @@ func (r *BetaAgentNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations in the tools array.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6808,6 +6932,8 @@ func (r *BetaAgentUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations in the tools array.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

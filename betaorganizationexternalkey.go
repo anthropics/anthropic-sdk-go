@@ -343,6 +343,11 @@ func (r *BetaExternalKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether any workspace uses this config to encrypt its data — counting live and
+// archived workspaces (an archived workspace's data remains encrypted under the
+// config), excluding deleted ones. Only an attached config is used by the
+// encryption path; an `unattached` config is inert and can be deleted.
+//
 // BetaExternalKeyAttachmentUnion contains all possible properties and values from
 // [BetaExternalKeyAttachedAttachment], [BetaExternalKeyUnattachedAttachment].
 //
@@ -403,6 +408,8 @@ func (r *BetaExternalKeyAttachmentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// KMS provider identity and auth coordinates.
+//
 // BetaExternalKeyProviderConfigUnion contains all possible properties and values
 // from [BetaAWSExternalKeyConfig], [BetaGCPExternalKeyConfig],
 // [BetaAzureExternalKeyConfig].
@@ -657,6 +664,8 @@ func (r *BetaOrganizationExternalKeyNewParams) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// KMS provider identity and auth coordinates.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -798,6 +807,8 @@ const (
 	BetaOrganizationExternalKeyUpdateParamsGeoUs BetaOrganizationExternalKeyUpdateParamsGeo = "us"
 )
 
+// KMS provider identity and auth coordinates.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

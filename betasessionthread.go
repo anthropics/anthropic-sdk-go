@@ -187,6 +187,8 @@ func (r *BetaManagedAgentsInlineAgent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved skill as returned in API responses.
+//
 // BetaManagedAgentsInlineAgentSkillUnion contains all possible properties and
 // values from [BetaManagedAgentsAnthropicSkill], [BetaManagedAgentsCustomSkill].
 //
@@ -252,6 +254,8 @@ func (r *BetaManagedAgentsInlineAgentSkillUnion) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses.
+//
 // BetaManagedAgentsInlineAgentToolUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolset20260401],
 // [BetaManagedAgentsMCPToolset], [BetaManagedAgentsCustomTool].
@@ -473,6 +477,9 @@ func (r *BetaManagedAgentsSessionThread) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved agent definition for this thread. Snapshot of the agent at thread
+// creation time.
+//
 // BetaManagedAgentsSessionThreadAgentUnion contains all possible properties and
 // values from [BetaManagedAgentsSessionThreadAgent], [BetaManagedAgentsAdvisor],
 // [BetaManagedAgentsInlineAgent].
@@ -746,6 +753,8 @@ func (r *BetaManagedAgentsSessionThreadUsage) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Server-sent event in a single thread's stream.
+//
 // BetaManagedAgentsStreamSessionThreadEventsUnion contains all possible properties
 // and values from [BetaManagedAgentsUserMessageEvent],
 // [BetaManagedAgentsUserInterruptEvent],

@@ -492,6 +492,9 @@ func BetaManagedAgentsBedrockSessionInitialEventParamsOfUserMessage(content []Be
 	return BetaManagedAgentsBedrockSessionInitialEventParamsUnion{OfUserMessage: &userMessage}
 }
 
+// An event sent to the `session` immediately after it is created on Amazon
+// Bedrock.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -664,6 +667,8 @@ func (r *BetaManagedAgentsBedrockSessionListItemMemoryStoreResource) UnmarshalJS
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A resource of a `session`, as the list of sessions on Amazon Bedrock returns it.
+//
 // BetaManagedAgentsBedrockSessionListItemResourceUnion contains all possible
 // properties and values from
 // [BetaManagedAgentsBedrockSessionListItemMemoryStoreResource].
@@ -750,6 +755,9 @@ func (r *BetaManagedAgentsBedrockSessionListItemUsage) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved multiagent orchestration configuration as returned on a `session` on
+// Amazon Bedrock.
+//
 // BetaManagedAgentsBedrockSessionMultiagentUnion contains all possible properties
 // and values from [BetaManagedAgentsBedrockSessionMultiagentCoordinator].
 //
@@ -828,6 +836,9 @@ func (r *BetaManagedAgentsBedrockSessionMultiagentCoordinator) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A resource of a session's sandbox on Amazon Bedrock, as returned in API
+// responses.
+//
 // BetaManagedAgentsBedrockSessionResourceUnion contains all possible properties
 // and values from [BetaManagedAgentsBedrockMemoryStoreResource],
 // [BetaManagedAgentsS3MountResource], [BetaManagedAgentsS3ObjectResource],
@@ -963,6 +974,10 @@ func BetaManagedAgentsBedrockSessionResourceParamsOfSandboxPath(path string) Bet
 	return BetaManagedAgentsBedrockSessionResourceParamsUnion{OfSandboxPath: &sandboxPath}
 }
 
+// A resource for a session's sandbox on Amazon Bedrock. With any type but
+// `memory_store`, the session's agent must have the `read` tool enabled, or the
+// create-session request fails with a 400 error.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1116,6 +1131,8 @@ func init() {
 	)
 }
 
+// A session-resolved multiagent roster entry.
+//
 // BetaManagedAgentsBedrockSessionRosterEntryUnion contains all possible properties
 // and values from [BetaManagedAgentsBedrockSessionThreadAgent].
 //
@@ -1716,6 +1733,9 @@ func (r *BetaBedrockSessionNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent identifier. Accepts the `agent` ID string, which pins the latest version
+// for the session, or an `agent` object with both id and version specified.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

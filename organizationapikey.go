@@ -153,6 +153,9 @@ func (r *APIKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The principal the API key acts as (a User or a Service Account), or `null` if
+// the API key is not bound to a principal.
+//
 // APIKeyPrincipalUnion contains all possible properties and values from
 // [APIKeyUserActor], [APIKeyServiceAccountActor].
 //
@@ -218,6 +221,12 @@ func (r *APIKeyPrincipalUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Where the API key belongs: its Workspace
+// (`{"type": "workspace", "workspace_id": "wrkspc_..."}`, with the Workspace's
+// real ID even when it is the organization's default Workspace), or the
+// organization (`{"type": "organization"}`) for a principal-bound API key that has
+// no Workspace.
+//
 // APIKeyScopeUnion contains all possible properties and values from
 // [APIKeyOrganizationScope], [APIKeyWorkspaceScope].
 //

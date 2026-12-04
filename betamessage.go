@@ -1178,6 +1178,8 @@ func (r *BetaBillingPolicyParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Where to act: either a viewport coordinate or an element reference.
+//
 // BetaBrowserClickTargetUnion contains all possible properties and values from
 // [BetaBrowserCoordinateTarget], [BetaBrowserRefTarget].
 //
@@ -6569,6 +6571,9 @@ func (r *BetaClearThinking20251015EditParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Number of most recent assistant turns to keep thinking blocks for. Older turns
+// will have their thinking blocks removed.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6666,6 +6671,8 @@ func (r *BetaClearToolUses20250919EditParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether to clear all tool inputs (bool) or specific tool inputs to clear (list)
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -6691,6 +6698,8 @@ func (u *BetaClearToolUses20250919EditClearToolInputsUnionParam) asAny() any {
 	return nil
 }
 
+// Condition that triggers the context management strategy
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -12725,6 +12734,13 @@ func (r *BetaFallbackCreditUsage) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the fallback-credit reprice was applied to this response's billing.
+//
+// A union discriminated on `type`. `redeemed`: the retry is billed as if the
+// conversation had been on the retry model all along — including when the
+// resulting shift is zero because there was nothing to move. `not_applied`: no
+// reprice was applied; the arm's `reason` says why.
+//
 // BetaFallbackCreditUsageStatusUnion contains all possible properties and values
 // from [BetaFallbackCreditRedeemed], [BetaFallbackCreditNotApplied].
 //
@@ -12973,6 +12989,20 @@ const (
 	BetaFallbackParamSpeedFast     BetaFallbackParamSpeed = "fast"
 )
 
+// The thinking configuration for the fallback attempt that uses this `fallbacks`
+// entry's `model`. If you leave it out, the attempt uses the request's `thinking`
+// when `model` supports that thinking `type`.
+//
+// If you leave it out and the request's thinking `type` is `between_tools` but
+// `model` doesn't support `between_tools`, the attempt uses `disabled` if `model`
+// supports it. Otherwise, if `model` doesn't support the request's thinking
+// `type`, if the request doesn't set `thinking`, or if you set this field to
+// `null`, the attempt uses the thinking `type` that `model` uses when a request
+// leaves out `thinking`. The request's `thinking.display` still applies where
+// `model` allows it.
+//
+// These rules apply with the `server-side-fallback-2026-07-01` beta header.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -13110,6 +13140,15 @@ func BetaFallbacksParamOfDefault() BetaFallbacksParamUnion {
 	return BetaFallbacksParamUnion{OfDefault: constant.ValueOf[constant.Default]()}
 }
 
+// Opt-in server-side retry on one or more substitute models when the requested
+// model declines for policy reasons. Tried in order: if the first entry also
+// declines, the second is tried, and so on. Some models don't support fallbacks;
+// on those models, a list of fallback models returns a 400 error. See
+// [Server-side fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback).
+// The string "default" requests the requested model's server-defined default
+// fallback configuration. On a model that doesn't support fallbacks, the request
+// runs on the requested model alone, so a declined request stays declined.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -13360,6 +13399,10 @@ func (r *BetaInputTokensTriggerParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One entry of `input_transformations`: either a change the API made to the
+// request's input before showing it to the model, or a block that failed a binding
+// check and was still shown to the model unchanged. The `type` field says which.
+//
 // BetaInputTransformationUnion contains all possible properties and values from
 // [BetaThinkingDroppedInputTransformation],
 // [BetaThinkingMismatchAllowedInputTransformation].
@@ -14698,6 +14741,12 @@ func BetaMessageThreadParamOfContinue(previousMessageID string) BetaMessageThrea
 	return BetaMessageThreadParamUnion{OfContinue: &continue_}
 }
 
+// Server-held conversation state (a Thread). `{"type": "create"}` asks the server
+// to hold this conversation's state under the response's `id`;
+// `{"type": "continue", "previous_message_id": ...}` resumes from a previous
+// response so only the new turn's messages are sent. The response shape is
+// unchanged.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -16479,6 +16528,9 @@ func (r *BetaResponseToolAdditionBlock) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The tool made available: a reference to a `tools` entry or MCP toolset, or a
+// `tool_definition` carrying the definition by value.
+//
 // BetaResponseToolAdditionBlockToolUnion contains all possible properties and
 // values from [BetaResponseToolChangeToolReference],
 // [BetaResponseToolChangeMCPToolReference],
@@ -16680,6 +16732,8 @@ func (r *BetaResponseToolRemovalBlock) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A reference to the withdrawn `tools` entry, MCP tool or MCP toolset.
+//
 // BetaResponseToolRemovalBlockToolUnion contains all possible properties and
 // values from [BetaResponseToolChangeToolReference],
 // [BetaResponseToolChangeMCPToolReference],
@@ -19199,6 +19253,17 @@ func BetaThinkingConfigParamOfEnabled(budgetTokens int64) BetaThinkingConfigPara
 	return BetaThinkingConfigParamUnion{OfEnabled: &enabled}
 }
 
+// Configuration for Claude's thinking.
+//
+// With `{"type": "adaptive"}`, Claude decides when and how much to think. With
+// `{"type": "enabled"}` (manual extended thinking), you set a `budget_tokens` of
+// at least 1,024. Thinking tokens count toward your `max_tokens` limit.
+//
+// Which `type` values are accepted, and what happens when you omit `thinking`,
+// depend on the model. See
+// [thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#configuring-thinking)
+// for each model's behavior.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -19863,6 +19928,9 @@ func BetaToolChoiceParamOfTool(name string) BetaToolChoiceUnionParam {
 	return BetaToolChoiceUnionParam{OfTool: &tool}
 }
 
+// How the model should use the provided tools. The model can use a specific tool,
+// any available tool, decide by itself, or not use tools at all.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -23378,6 +23446,9 @@ func init() {
 	)
 }
 
+// Which party invoked the tool call: the model directly, or a server tool on its
+// behalf.
+//
 // BetaToolUseCallerUnion contains all possible properties and values from
 // [BetaDirectCaller], [BetaServerToolCaller], [BetaServerToolCaller20260120].
 //
@@ -25090,6 +25161,9 @@ func (r BetaWebFetchURLSources) ToParam() BetaWebFetchURLSourcesParam {
 	return param.Override[BetaWebFetchURLSourcesParam](json.RawMessage(r.RawJSON()))
 }
 
+// Which client tools' results contribute fetchable URLs: "all", "none", or an only
+// or except list of client tool names from tools[].
+//
 // BetaWebFetchURLSourcesClientToolResultsUnion contains all possible properties
 // and values from [BetaWebFetchURLSourceAll], [BetaWebFetchURLSourceNone],
 // [BetaWebFetchURLSourceOnly], [BetaWebFetchURLSourceExcept].
@@ -25172,6 +25246,10 @@ func (r *BetaWebFetchURLSourcesClientToolResultsUnion) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Which server tools' results contribute fetchable URLs: "all", "none", or an only
+// or except list of server tool names from tools[]; only web_search and web_fetch
+// results ever contribute.
+//
 // BetaWebFetchURLSourcesServerToolResultsUnion contains all possible properties
 // and values from [BetaWebFetchURLSourceAll], [BetaWebFetchURLSourceNone],
 // [BetaWebFetchURLSourceOnly], [BetaWebFetchURLSourceExcept].
@@ -25254,6 +25332,8 @@ func (r *BetaWebFetchURLSourcesServerToolResultsUnion) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether URLs in user messages are fetchable: "all" or "none".
+//
 // BetaWebFetchURLSourcesUserInputUnion contains all possible properties and values
 // from [BetaWebFetchURLSourceAll], [BetaWebFetchURLSourceNone].
 //
@@ -25342,6 +25422,9 @@ func (r *BetaWebFetchURLSourcesParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Which client tools' results contribute fetchable URLs: "all", "none", or an only
+// or except list of client tool names from tools[].
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -25407,6 +25490,10 @@ func init() {
 	)
 }
 
+// Which server tools' results contribute fetchable URLs: "all", "none", or an only
+// or except list of server tool names from tools[]; only web_search and web_fetch
+// results ever contribute.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -25472,6 +25559,8 @@ func init() {
 	)
 }
 
+// Whether URLs in user messages are fetchable: "all" or "none".
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -26662,6 +26751,8 @@ func (r *BetaMessageNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Container identifier for reuse across requests.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -26687,6 +26778,26 @@ func (u *BetaMessageNewParamsContainerUnion) asAny() any {
 	return nil
 }
 
+// The `fallback_credit_token` from a prior refusal's `stop_details`.
+//
+// When a preceding request was refused and returned a `fallback_credit_token`,
+// pass that code here on the retry to have the retry's cache-creation tokens for
+// the prefix that was warm on the refused model billed at the cache-read rate.
+// Must be redeemed by the same organization and workspace, with the same request
+// body (optionally extended by one appended `assistant` message whose content is
+// the partial text — with any trailing whitespace stripped from the final text
+// block — and paired server-tool blocks streamed before the refusal; the
+// appended-assistant form is not available for requests with `output_format` set
+// or forced `tool_choice`), on an eligible fallback model, on the same platform,
+// and within 5 minutes of the refusal; a mismatch is a 400. A token minted
+// mid-server-tool-loop whose partial content was continuable may only be redeemed
+// with the appended-assistant form — if an exact-body retry is rejected with a 400
+// saying the token must be redeemed by continuing the partial response, retry with
+// the appended-assistant form instead.
+//
+// When the appended-assistant form is used on a model that otherwise disallows
+// assistant-turn prefill, this token also authorizes that one prefill.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -26993,6 +27104,12 @@ const (
 	BetaMessageCountTokensParamsSpeedFast     BetaMessageCountTokensParamsSpeed = "fast"
 )
 
+// System prompt.
+//
+// A system prompt is a way of providing context and instructions to Claude, such
+// as specifying a particular goal or role. See our
+// [guide to system prompts](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#give-claude-a-role).
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

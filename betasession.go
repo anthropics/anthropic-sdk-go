@@ -346,6 +346,8 @@ func (r *BetaManagedAgentsAgentWithOverridesParams) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations in the tools array.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -827,6 +829,8 @@ func (r *BetaManagedAgentsGitHubRepositoryResourceParams) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Branch or commit to check out. Defaults to the repository's default branch.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -923,6 +927,8 @@ const (
 	BetaManagedAgentsMemoryStoreResourceParamAccessReadOnly  BetaManagedAgentsMemoryStoreResourceParamAccess = "read_only"
 )
 
+// Resolved multiagent orchestration configuration as returned in API responses.
+//
 // BetaManagedAgentsMultiagentUnion contains all possible properties and values
 // from [BetaManagedAgentsMultiagentCoordinator],
 // [BetaManagedAgentsMultiagent20261001].
@@ -1003,6 +1009,8 @@ func BetaManagedAgentsMultiagentParamsOfCoordinator(agents []BetaManagedAgentsMu
 	return BetaManagedAgentsMultiagentParamsUnion{OfCoordinator: &coordinator}
 }
 
+// Multiagent orchestration configuration.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1090,6 +1098,9 @@ func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAdvisor(mode
 	return BetaManagedAgentsMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAdvisor: &variant}
 }
 
+// An entry in a multiagent roster: an agent ID string, a versioned agent
+// reference, or `self`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1344,6 +1355,8 @@ func (r *BetaManagedAgentsSessionAgent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved skill as returned in API responses.
+//
 // BetaManagedAgentsSessionAgentSkillUnion contains all possible properties and
 // values from [BetaManagedAgentsAnthropicSkill], [BetaManagedAgentsCustomSkill].
 //
@@ -1409,6 +1422,8 @@ func (r *BetaManagedAgentsSessionAgentSkillUnion) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses.
+//
 // BetaManagedAgentsSessionAgentToolUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolset20260401],
 // [BetaManagedAgentsMCPToolset], [BetaManagedAgentsCustomTool].
@@ -1593,6 +1608,8 @@ func (r *BetaManagedAgentsSessionAgentUpdateParam) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations in the tools array.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1778,6 +1795,8 @@ func init() {
 	)
 }
 
+// Resolved multiagent orchestration configuration as returned on a `session`.
+//
 // BetaManagedAgentsSessionMultiagentUnion contains all possible properties and
 // values from [BetaManagedAgentsSessionMultiagentCoordinator],
 // [BetaManagedAgentsSessionMultiagent20261001].
@@ -1875,6 +1894,8 @@ func (r *BetaManagedAgentsSessionMultiagentCoordinator) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A session-resolved multiagent roster entry.
+//
 // BetaManagedAgentsSessionMultiagentCoordinatorAgentUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionThreadAgent],
 // [BetaManagedAgentsAdvisor].
@@ -2005,6 +2026,8 @@ func (r *BetaManagedAgentsSessionMultiagentCoordinatorAgentUnionModel) Unmarshal
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can spawn session threads.
+//
 // BetaManagedAgentsSessionMultiagentSubagentsUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionMultiagentSubagentsEnabled],
 // [BetaManagedAgentsMultiagentSubagentsDisabled].
@@ -2102,6 +2125,8 @@ func (r *BetaManagedAgentsSessionMultiagentSubagentsEnabled) UnmarshalJSON(data 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can start workflow runs.
+//
 // BetaManagedAgentsSessionMultiagentWorkflowsUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionMultiagentWorkflowsEnabled],
 // [BetaManagedAgentsMultiagentWorkflowsDisabled].
@@ -2572,6 +2597,9 @@ func (r *BetaManagedAgentsUserToolResultEvent) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsUserToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -2748,6 +2776,9 @@ func (r *BetaSessionNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent identifier. Accepts the `agent` ID string, which pins the latest version
+// for the session, or an `agent` object with both id and version specified.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2846,6 +2877,9 @@ func (u BetaSessionNewParamsAgentUnion) GetVersion() *int64 {
 	return nil
 }
 
+// An event sent to the `session` immediately after it is created. Supports
+// `user.message` and `user.define_outcome`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2921,6 +2955,8 @@ func init() {
 	)
 }
 
+// Union of resources that can be mounted into a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

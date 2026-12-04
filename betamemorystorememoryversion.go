@@ -146,6 +146,10 @@ func (r *BetaMemoryStoreMemoryVersionService) Redact(ctx context.Context, memory
 	return res, err
 }
 
+// Identifies who performed an operation. Recorded when the operation happens and
+// not updated afterwards, so the ID may refer to a user, service account, API key,
+// or session that has since been deleted.
+//
 // BetaManagedAgentsActorUnion contains all possible properties and values from
 // [BetaManagedAgentsSessionActor], [BetaManagedAgentsAPIActor],
 // [BetaManagedAgentsUserActor], [BetaManagedAgentsServiceAccountActor].

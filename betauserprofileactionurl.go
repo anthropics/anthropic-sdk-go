@@ -69,6 +69,8 @@ func (r *BetaUserProfileActionURLService) New(ctx context.Context, userProfileID
 	return res, err
 }
 
+// The action that the person who opens the URL takes, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

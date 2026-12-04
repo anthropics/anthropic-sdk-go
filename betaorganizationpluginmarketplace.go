@@ -390,6 +390,8 @@ const (
 	BetaPluginMarketplaceDefaultInstallationPreferenceRequired     BetaPluginMarketplaceDefaultInstallationPreference = "required"
 )
 
+// The organization, or the member whose personal plugin marketplace it is.
+//
 // BetaPluginMarketplaceOwnerUnion contains all possible properties and values from
 // [BetaPluginOwnerOrganization], [BetaPluginOwnerUser].
 //

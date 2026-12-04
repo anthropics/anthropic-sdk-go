@@ -508,6 +508,8 @@ func (r *BetaManagedAgentsSessionResourceUnion) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The requested session resource.
+//
 // BetaSessionResourceGetResponseUnion contains all possible properties and values
 // from [BetaManagedAgentsGitHubRepositoryResource],
 // [BetaManagedAgentsFileResource], [BetaManagedAgentsMemoryStoreResource].
@@ -611,6 +613,8 @@ func (r *BetaSessionResourceGetResponseUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The updated session resource.
+//
 // BetaSessionResourceUpdateResponseUnion contains all possible properties and
 // values from [BetaManagedAgentsGitHubRepositoryResource],
 // [BetaManagedAgentsFileResource], [BetaManagedAgentsMemoryStoreResource].

@@ -144,6 +144,10 @@ func (r *BetaSessionEventService) StreamEvents(ctx context.Context, sessionID st
 	return ssestream.NewStream[BetaManagedAgentsStreamSessionEventsUnion](ssestream.NewDecoder(raw), err)
 }
 
+// The server's per-invocation judgement under the auto permission policy. Its type
+// always equals the event's top-level evaluated_permission. Open union: clients
+// must tolerate unknown variants.
+//
 // BetaManagedAgentsAgentAutoEvaluatedPermissionUnion contains all possible
 // properties and values from [BetaManagedAgentsAgentAutoEvaluatedPermissionAllow],
 // [BetaManagedAgentsAgentAutoEvaluatedPermissionAsk],
@@ -365,6 +369,9 @@ func (r *BetaManagedAgentsAgentMCPToolResultEvent) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsAgentMCPToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -577,6 +584,8 @@ func (r *BetaManagedAgentsAgentMessageEvent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in an agent message.
+//
 // BetaManagedAgentsAgentMessageEventContentUnion contains all possible properties
 // and values from [BetaManagedAgentsTextBlock], [BetaManagedAgentsRedactedBlock].
 //
@@ -722,6 +731,8 @@ func (r *BetaManagedAgentsAgentThreadMessageReceivedEvent) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion contains all
 // possible properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -885,6 +896,8 @@ func (r *BetaManagedAgentsAgentThreadMessageSentEvent) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsAgentThreadMessageSentEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -1009,6 +1022,10 @@ func (r *BetaManagedAgentsAgentThreadMessageSentEventContentUnionSource) Unmarsh
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Names the resolved permission_policy that produced evaluated_permission, and
+// under auto carries the judgement. Open union: clients must tolerate unknown
+// variants.
+//
 // BetaManagedAgentsAgentToolEvaluationUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolEvaluationAlwaysAllow],
 // [BetaManagedAgentsAgentToolEvaluationAlwaysAsk],
@@ -1175,6 +1192,9 @@ func (r *BetaManagedAgentsAgentToolResultEvent) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsAgentToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -1492,6 +1512,8 @@ func (r *BetaManagedAgentsBillingErrorObject) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsBillingErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -1592,6 +1614,8 @@ func (r *BetaManagedAgentsCompactionLimitReachedErrorObject) UnmarshalJSON(data 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -1701,6 +1725,8 @@ func (r *BetaManagedAgentsCredentialHostUnreachableErrorObject) UnmarshalJSON(da
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion contains
 // all possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -1817,6 +1843,8 @@ func (r BetaManagedAgentsDocumentBlock) ToParam() BetaManagedAgentsDocumentBlock
 	return param.Override[BetaManagedAgentsDocumentBlockParam](json.RawMessage(r.RawJSON()))
 }
 
+// The source of the document data.
+//
 // BetaManagedAgentsDocumentBlockSourceUnion contains all possible properties and
 // values from [BetaManagedAgentsBase64DocumentSource],
 // [BetaManagedAgentsPlainTextDocumentSource],
@@ -1932,6 +1960,8 @@ func (r *BetaManagedAgentsDocumentBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The source of the document data.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2068,6 +2098,8 @@ func BetaManagedAgentsEventParamsOfSystemMessage(content []BetaManagedAgentsSyst
 	return BetaManagedAgentsEventParamsUnion{OfSystemMessage: &systemMessage}
 }
 
+// Union type for event parameters that can be sent to a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2425,6 +2457,8 @@ func (r BetaManagedAgentsImageBlock) ToParam() BetaManagedAgentsImageBlockParam 
 	return param.Override[BetaManagedAgentsImageBlockParam](json.RawMessage(r.RawJSON()))
 }
 
+// The source of the image data.
+//
 // BetaManagedAgentsImageBlockSourceUnion contains all possible properties and
 // values from [BetaManagedAgentsBase64ImageSource],
 // [BetaManagedAgentsURLImageSource], [BetaManagedAgentsFileImageSource].
@@ -2527,6 +2561,8 @@ func (r *BetaManagedAgentsImageBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The source of the image data.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2656,6 +2692,8 @@ func (r *BetaManagedAgentsMCPAuthenticationFailedErrorObject) UnmarshalJSON(data
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -2761,6 +2799,8 @@ func (r *BetaManagedAgentsMCPConnectionFailedErrorObject) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -2863,6 +2903,8 @@ func (r *BetaManagedAgentsModelOverloadedErrorObject) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -2963,6 +3005,8 @@ func (r *BetaManagedAgentsModelRateLimitedErrorObject) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3063,6 +3107,8 @@ func (r *BetaManagedAgentsModelRequestFailedErrorObject) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3296,6 +3342,9 @@ func (r *BetaManagedAgentsRepositoryAuthenticationErrorObject) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
 // BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion contains
 // all possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3403,6 +3452,9 @@ func (r *BetaManagedAgentsRepositoryCheckoutErrorObject) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
 // BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3508,6 +3560,9 @@ func (r *BetaManagedAgentsRepositoryCloneErrorObject) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
 // BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3613,6 +3668,9 @@ func (r *BetaManagedAgentsRepositoryForbiddenErrorObject) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
 // BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3719,6 +3777,9 @@ func (r *BetaManagedAgentsRepositoryNotFoundErrorObject) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
 // BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -4027,6 +4088,8 @@ func (r *BetaManagedAgentsSendSessionEvents) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for events that can be sent to a session.
+//
 // BetaManagedAgentsSendSessionEventsDataUnion contains all possible properties and
 // values from [BetaManagedAgentsUserMessageEvent],
 // [BetaManagedAgentsUserInterruptEvent],
@@ -4563,6 +4626,8 @@ func (r *BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus) UnmarshalJSON(
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for all event types in a session.
+//
 // BetaManagedAgentsSessionEventUnion contains all possible properties and values
 // from [BetaManagedAgentsUserMessageEvent], [BetaManagedAgentsUserInterruptEvent],
 // [BetaManagedAgentsUserToolConfirmationEvent],
@@ -6246,6 +6311,8 @@ func (r *BetaManagedAgentsSpanOutcomeEvaluationStartEvent) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Server-sent event in the session stream.
+//
 // BetaManagedAgentsStreamSessionEventsUnion contains all possible properties and
 // values from [BetaManagedAgentsUserMessageEvent],
 // [BetaManagedAgentsUserInterruptEvent],
@@ -7301,6 +7368,8 @@ func (r *BetaManagedAgentsToolUseLimitReachedErrorObject) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -7404,6 +7473,8 @@ func (r *BetaManagedAgentsUnknownErrorObject) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next.
+//
 // BetaManagedAgentsUnknownErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -7636,6 +7707,9 @@ func (r *BetaManagedAgentsUserCustomToolResultEvent) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsUserCustomToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -7797,6 +7871,9 @@ func (r *BetaManagedAgentsUserCustomToolResultEventParams) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -8026,6 +8103,9 @@ func (r *BetaManagedAgentsUserDefineOutcomeEvent) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to grade the outcome. File rubrics are currently resolved to their text
+// content; clients should handle both variants.
+//
 // BetaManagedAgentsUserDefineOutcomeEventRubricUnion contains all possible
 // properties and values from [BetaManagedAgentsFileRubric],
 // [BetaManagedAgentsTextRubric].
@@ -8119,6 +8199,8 @@ func (r *BetaManagedAgentsUserDefineOutcomeEventParams) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to grade the outcome. Text or file reference.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -8253,6 +8335,8 @@ func (r *BetaManagedAgentsUserMessageEvent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsUserMessageEventContentUnion contains all possible properties
 // and values from [BetaManagedAgentsTextBlock], [BetaManagedAgentsImageBlock],
 // [BetaManagedAgentsDocumentBlock], [BetaManagedAgentsRedactedBlock].
@@ -8392,6 +8476,8 @@ func (r *BetaManagedAgentsUserMessageEventParams) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -8678,6 +8764,9 @@ func (r *BetaManagedAgentsUserToolResultEventParams) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -8941,6 +9030,10 @@ func (r *BetaManagedAgentsWorkflowRunErrorEvent) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Why a workflow run did not finish, or was not created. More types may be added.
+// On `workflow_run.status_ended`, for a `type` you do not recognize, rely on the
+// event's `result.type`.
+//
 // BetaManagedAgentsWorkflowRunErrorObjectUnion contains all possible properties
 // and values from [BetaManagedAgentsTimeoutWorkflowRunErrorObject],
 // [BetaManagedAgentsProgramWorkflowRunErrorObject],
@@ -9134,6 +9227,8 @@ func (r *BetaManagedAgentsWorkflowRunPhaseStartedEvent) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How a workflow run ended.
+//
 // BetaManagedAgentsWorkflowRunResultUnion contains all possible properties and
 // values from [BetaManagedAgentsWorkflowRunResultCompleted],
 // [BetaManagedAgentsWorkflowRunResultErrorObject],

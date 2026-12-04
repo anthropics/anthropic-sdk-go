@@ -288,6 +288,8 @@ func (r *BetaCloudConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Network configuration policy.
+//
 // BetaCloudConfigNetworkingUnion contains all possible properties and values from
 // [BetaUnrestrictedNetwork], [BetaLimitedNetwork].
 //
@@ -384,6 +386,8 @@ func (r *BetaCloudConfigParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Network configuration policy. Omit on update to preserve the existing value.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -499,6 +503,8 @@ func (r *BetaEnvironment) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Environment configuration (either Anthropic Cloud or self-hosted)
+//
 // BetaEnvironmentConfigUnion contains all possible properties and values from
 // [BetaCloudConfig], [BetaSelfHostedConfig].
 //
@@ -871,6 +877,8 @@ func (r *BetaEnvironmentNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Environment configuration
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -991,6 +999,8 @@ func (r *BetaEnvironmentUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Updated environment configuration
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

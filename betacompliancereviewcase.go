@@ -302,6 +302,8 @@ const (
 	BetaComplianceReviewCaseOrderByUpdatedAt BetaComplianceReviewCaseOrderBy = "updated_at"
 )
 
+// The status of a review case.
+//
 // BetaComplianceReviewCaseStatusUnion contains all possible properties and values
 // from [BetaComplianceReviewCaseOpen], [BetaComplianceReviewCaseClosed].
 //

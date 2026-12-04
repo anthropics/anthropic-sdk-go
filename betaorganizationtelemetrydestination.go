@@ -402,6 +402,12 @@ func (r *BetaTelemetryDestinationDeliveryHealth) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Why the destination is disabled: `caller` when a caller disabled it, or the
+// reason the API disabled it automatically (`sustained_failure`,
+// `invalid_address`, or `redirect`). Every automatic disable is reversible with an
+// update that sets `state` to `enabled`. An update that sets `disabled` on a
+// destination that is already disabled keeps its reason.
+//
 // BetaTelemetryDestinationDisabledReasonUnion contains all possible properties and
 // values from [BetaTelemetryDestinationDisabledReasonCaller],
 // [BetaTelemetryDestinationDisabledReasonSustainedFailure],
@@ -570,6 +576,16 @@ func (r *BetaTelemetryDestinationDisabledReasonSustainedFailure) UnmarshalJSON(d
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether a telemetry destination receives deliveries.
+//
+// A caller can set either state. The API also disables an enabled destination on
+// its own in some cases. The `reason` of the disabled state says whether a caller
+// or the API disabled the destination and, when the API did, why.
+//
+// See the
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// to learn when the API disables a destination.
+//
 // BetaTelemetryDestinationStateUnion contains all possible properties and values
 // from [BetaTelemetryDestinationStateEnabled],
 // [BetaTelemetryDestinationStateDisabled].
@@ -726,6 +742,10 @@ func (r *BetaTelemetryDestinationStateEnabledParams) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The state to set on a telemetry destination, by `type` alone.
+//
+// A caller can't set the `reason` of a disabled state. Only the API sets it.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -814,6 +834,8 @@ func (r *BetaTelemetryDestinationTestResponse) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The outcome of a test: `success`, or `failure` with the reason.
+//
 // BetaTelemetryDestinationTestResultUnion contains all possible properties and
 // values from [BetaTelemetryDestinationTestSuccess],
 // [BetaTelemetryDestinationTestFailure].
@@ -978,6 +1000,16 @@ func (r *BetaTelemetryDestinationTracesParams) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Which of the organization's workspaces a telemetry destination covers.
+//
+// Several destinations can cover the same workspace. Each of them receives the
+// workspace's spans while it is enabled.
+//
+// The workspace list of an `include` or `exclude` destination isn't part of the
+// destination object. List the destination's workspaces to read it. Add or remove
+// one workspace at a time, or replace the whole list with an update. A list holds
+// at most 1,000 workspaces.
+//
 // BetaTelemetryDestinationWorkspacesUnion contains all possible properties and
 // values from [BetaTelemetryDestinationWorkspacesAll],
 // [BetaTelemetryDestinationWorkspacesInclude],
@@ -1199,6 +1231,9 @@ func (r *BetaTelemetryDestinationWorkspacesIncludeParams) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Which of the organization's workspaces a telemetry destination covers, as a
+// create or update request sets it.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

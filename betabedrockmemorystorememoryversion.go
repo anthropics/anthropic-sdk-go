@@ -138,6 +138,10 @@ func (r *BetaBedrockMemoryStoreMemoryVersionService) Redact(ctx context.Context,
 	return res, err
 }
 
+// Who wrote a memory version. A write through a memory tool is a `session_actor`.
+// A write through the API is the caller, with the fields `created_by` has on a
+// memory store. Treat a `type` you don't know as an unknown writer.
+//
 // BetaManagedAgentsBedrockMemoryActorUnion contains all possible properties and
 // values from [BetaManagedAgentsBedrockSessionActor],
 // [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor].

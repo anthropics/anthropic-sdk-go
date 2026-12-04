@@ -184,6 +184,8 @@ func (r *DataResidency) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. 'unrestricted' means all geos are allowed.
+//
 // DataResidencyAllowedInferenceGeosUnion contains all possible properties and
 // values from [[]AllowedInferenceGeo], [constant.Unrestricted].
 //
@@ -264,6 +266,10 @@ func (r *DataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
+// allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
+// specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -328,6 +334,9 @@ func (r *DataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
+// of specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

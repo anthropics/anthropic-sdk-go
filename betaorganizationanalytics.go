@@ -1269,6 +1269,8 @@ func (r *BetaAnalyticsCostUsersItem) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The user this row's usage or cost is attributed to. Always a `user_actor`.
+//
 // BetaAnalyticsCostUsersItemActorUnion contains all possible properties and values
 // from [BetaAnalyticsUserActor].
 //
@@ -3254,6 +3256,8 @@ func (r *BetaAnalyticsUsageUsersItem) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The user this row's usage or cost is attributed to. Always a `user_actor`.
+//
 // BetaAnalyticsUsageUsersItemActorUnion contains all possible properties and
 // values from [BetaAnalyticsUserActor].
 //

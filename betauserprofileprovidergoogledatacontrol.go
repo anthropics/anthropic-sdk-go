@@ -147,6 +147,8 @@ func (r *BetaGoogleManagedBucketReferenceParam) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-managed encryption key control, discriminated by `type`.
+//
 // BetaGoogleManagedCMEKControlUnion contains all possible properties and values
 // from [BetaGoogleManagedCMEKDisabled], [BetaGoogleManagedCMEKEnabled].
 //
@@ -216,6 +218,8 @@ func (r *BetaGoogleManagedCMEKControlUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to set the `cmek` control, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -467,6 +471,8 @@ func (r *BetaGoogleManagedCMEKRegionPending) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One region's status for the `cmek` control, discriminated by `type`.
+//
 // BetaGoogleManagedCMEKRegionStatusUnion contains all possible properties and
 // values from [BetaGoogleManagedCMEKRegionNotConfigured],
 // [BetaGoogleManagedCMEKRegionPending], [BetaGoogleManagedCMEKRegionActive],
@@ -722,6 +728,8 @@ func (r *BetaGoogleManagedStorageBucket) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-owned storage control, discriminated by `type`.
+//
 // BetaGoogleManagedStorageControlUnion contains all possible properties and values
 // from [BetaGoogleManagedStorageDisabled], [BetaGoogleManagedStorageEnabled].
 //
@@ -791,6 +799,8 @@ func (r *BetaGoogleManagedStorageControlUnion) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to set the `storage` control, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1102,6 +1112,8 @@ func (r *BetaGoogleManagedStorageRegionPending) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One region's status for the `storage` control, discriminated by `type`.
+//
 // BetaGoogleManagedStorageRegionStatusUnion contains all possible properties and
 // values from [BetaGoogleManagedStorageRegionNotConfigured],
 // [BetaGoogleManagedStorageRegionPending], [BetaGoogleManagedStorageRegionActive],

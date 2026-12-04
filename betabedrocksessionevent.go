@@ -240,6 +240,9 @@ func (r *BetaManagedAgentsBedrockAgentMCPToolResultEvent) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion contains all
 // possible properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -410,6 +413,9 @@ func (r *BetaManagedAgentsBedrockAgentToolResultEvent) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsBedrockAgentToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -582,6 +588,8 @@ func BetaManagedAgentsBedrockDocumentSourceParamOfText(data string) BetaManagedA
 	return BetaManagedAgentsBedrockDocumentSourceUnionParam{OfText: &text}
 }
 
+// Union type for document source variants on Amazon Bedrock.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -686,6 +694,8 @@ func BetaManagedAgentsBedrockEventParamsOfUserMCPElicitationResponse[
 	return BetaManagedAgentsBedrockEventParamsUnion{OfUserMCPElicitationResponse: &userMCPElicitationResponse}
 }
 
+// Union type for event parameters that can be sent to a session on Amazon Bedrock.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -880,6 +890,8 @@ func BetaManagedAgentsBedrockImageSourceParamOfBase64(data string, mediaType str
 	return BetaManagedAgentsBedrockImageSourceUnionParam{OfBase64: &base64}
 }
 
+// Union type for image source variants on Amazon Bedrock.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -933,6 +945,9 @@ func init() {
 	)
 }
 
+// Union type for events that can be sent to a session on Amazon Bedrock, as the
+// server returns them.
+//
 // BetaManagedAgentsBedrockInputEventUnion contains all possible properties and
 // values from [BetaManagedAgentsBedrockUserMessageEvent],
 // [BetaManagedAgentsBedrockUserInterruptEvent],
@@ -1280,6 +1295,8 @@ func (r *BetaManagedAgentsBedrockMCPElicitationDeclineParam) UnmarshalJSON(data 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A request from an MCP server to the person who created the session.
+//
 // BetaManagedAgentsBedrockMCPElicitationRequestUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockMCPElicitationURLRequest].
 //
@@ -1339,6 +1356,8 @@ func (r *BetaManagedAgentsBedrockMCPElicitationRequestUnion) UnmarshalJSON(data 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// An answer to an MCP server's request.
+//
 // BetaManagedAgentsBedrockMCPElicitationResponseUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockMCPElicitationAccept],
 // [BetaManagedAgentsBedrockMCPElicitationDecline],
@@ -1424,6 +1443,8 @@ func (r BetaManagedAgentsBedrockMCPElicitationResponseUnion) ToParam() BetaManag
 	return param.Override[BetaManagedAgentsBedrockMCPElicitationResponseUnionParam](json.RawMessage(r.RawJSON()))
 }
 
+// An answer to an MCP server's request.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1776,6 +1797,8 @@ func (r *BetaManagedAgentsBedrockSessionErrorEventErrorUnionRetryStatus) Unmarsh
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for all event types in a session on Amazon Bedrock.
+//
 // BetaManagedAgentsBedrockSessionEventUnion contains all possible properties and
 // values from [BetaManagedAgentsBedrockUserMessageEvent],
 // [BetaManagedAgentsBedrockUserInterruptEvent],
@@ -2544,6 +2567,8 @@ func BetaManagedAgentsBedrockUserContentBlockParamOfDocument[
 	return BetaManagedAgentsBedrockUserContentBlockUnionParam{OfDocument: &document}
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2719,6 +2744,9 @@ func (r *BetaManagedAgentsBedrockUserCustomToolResultEvent) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion contains all
 // possible properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -2904,6 +2932,8 @@ func (r *BetaManagedAgentsBedrockUserDefineOutcomeEvent) UnmarshalJSON(data []by
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to grade the outcome.
+//
 // BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion contains all possible
 // properties and values from [BetaManagedAgentsFileRubric],
 // [BetaManagedAgentsTextRubric].
@@ -3132,6 +3162,8 @@ func (r *BetaManagedAgentsBedrockUserMessageEvent) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsBedrockUserMessageEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -3358,6 +3390,11 @@ func (r *BetaManagedAgentsMountPathConflictErrorObject) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `exhausted`. Create a new session with
+// another path, or change the sandbox. This error can end a running turn with the
+// stop reason `retries_exhausted`. If the session is already idle, it keeps its
+// stop reason, and no `session.status_idle` event follows.
+//
 // BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3468,6 +3505,13 @@ func (r *BetaManagedAgentsS3AccessDeniedErrorObject) UnmarshalJSON(data []byte) 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `exhausted`. Fix the cause before trying
+// again. This error can end a running turn with the stop reason
+// `retries_exhausted`. To retry, send a new message, which tries the mounts and
+// copies again. Messages the session already accepted are kept, so do not send
+// them again. If the session is already idle, it keeps its stop reason, and no
+// `session.status_idle` event follows.
+//
 // BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3578,6 +3622,13 @@ func (r *BetaManagedAgentsS3CopyErrorObject) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `exhausted`. Fix the cause before trying
+// again. This error can end a running turn with the stop reason
+// `retries_exhausted`. To retry, send a new message, which tries the mounts and
+// copies again. Messages the session already accepted are kept, so do not send
+// them again. If the session is already idle, it keeps its stop reason, and no
+// `session.status_idle` event follows.
+//
 // BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3685,6 +3736,13 @@ func (r *BetaManagedAgentsS3MountErrorObject) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `exhausted`. Fix the cause, if there is
+// one, before trying again. This error can end a running turn with the stop reason
+// `retries_exhausted`. To retry, send a new message, which tries the mounts and
+// copies again. Messages the session already accepted are kept, so do not send
+// them again. If the session is already idle, it keeps its stop reason, and no
+// `session.status_idle` event follows.
+//
 // BetaManagedAgentsS3MountErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3791,6 +3849,13 @@ func (r *BetaManagedAgentsS3NotFoundErrorObject) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `exhausted`. Fix the cause before trying
+// again. This error can end a running turn with the stop reason
+// `retries_exhausted`. To retry, send a new message, which tries the mounts and
+// copies again. Messages the session already accepted are kept, so do not send
+// them again. If the session is already idle, it keeps its stop reason, and no
+// `session.status_idle` event follows.
+//
 // BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
@@ -3884,6 +3949,8 @@ func (r *BetaManagedAgentsSendBedrockSessionEvents) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Server-sent event in the session stream.
+//
 // BetaManagedAgentsStreamBedrockSessionEventsUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockUserMessageEvent],
 // [BetaManagedAgentsBedrockUserInterruptEvent],
@@ -4658,6 +4725,11 @@ func (r *BetaManagedAgentsWorkingDirectoryErrorObject) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the client should do next. Always `exhausted`. Create a new session with
+// another path, or change the sandbox. This error can end a running turn with the
+// stop reason `retries_exhausted`. If the session is already idle, it keeps its
+// stop reason, and no `session.status_idle` event follows.
+//
 // BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].

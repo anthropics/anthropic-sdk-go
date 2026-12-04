@@ -344,6 +344,8 @@ func (r *BetaPluginVersion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who uploaded this version; null when not recorded.
+//
 // BetaPluginVersionCreatedByUnion contains all possible properties and values from
 // [BetaPluginUserActor], [BetaPluginAPIActor].
 //

@@ -252,6 +252,8 @@ func (r *BetaDeletedPluginInstallationSetting) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whose setting was removed.
+//
 // BetaDeletedPluginInstallationSettingTargetUnion contains all possible properties
 // and values from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
 // [BetaPluginTargetOrganizationMember].
@@ -381,6 +383,10 @@ const (
 	BetaPluginInstallationSettingInstallationPreferenceRequired     BetaPluginInstallationSettingInstallationPreference = "required"
 )
 
+// Whose setting this is: `organization` (the Plugin's own organization-wide
+// setting) or `rbac_group` (one RBAC Group's own setting); `organization_member`
+// does not occur here.
+//
 // BetaPluginInstallationSettingTargetUnion contains all possible properties and
 // values from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
 // [BetaPluginTargetOrganizationMember].

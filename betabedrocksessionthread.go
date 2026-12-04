@@ -190,6 +190,8 @@ func (r *BetaManagedAgentsBedrockSessionThread) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The resolved agent a `session_thread` runs.
+//
 // BetaManagedAgentsBedrockSessionThreadAgentEntryUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockSessionThreadAgent].
 //
@@ -271,6 +273,8 @@ func (r *BetaManagedAgentsBedrockSessionThreadAgentEntryUnion) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Server-sent event in a single thread's stream.
+//
 // BetaManagedAgentsStreamBedrockSessionThreadEventsUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockUserMessageEvent],
 // [BetaManagedAgentsBedrockUserInterruptEvent],

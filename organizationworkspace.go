@@ -113,7 +113,7 @@ func (r *OrganizationWorkspaceService) List(ctx context.Context, query Organizat
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/workspaces"
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit", "user_profile_ids"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -598,6 +598,10 @@ type OrganizationWorkspaceListParams struct {
 	// `include_default` still apply, and IDs of Workspaces the caller can't list are
 	// left out.
 	IDs []string `query:"ids,omitzero" json:"-"`
+	// Only the Workspaces with one of these user profiles (`uprof_...`) attached. At
+	// most 10 IDs. `before_id` isn't accepted with this filter; page forward with
+	// `after_id`.
+	UserProfileIDs []string `query:"user_profile_ids,omitzero" json:"-"`
 	paramObj
 }
 

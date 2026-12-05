@@ -866,10 +866,11 @@ func (cfg *RequestConfig) Apply(opts ...RequestOption) error {
 // or global defaults.
 // PreRequestOptions will return a [RequestConfig] with the options applied.
 //
-// Only request option functions of type [PreRequestOptionFunc] are applied.
+// Only request option functions of type [PreRequestOptionFunc] are applied,
+// including those inside [JoinedOption] at any depth.
 func PreRequestOptions(opts ...RequestOption) (RequestConfig, error) {
 	cfg := RequestConfig{}
-	for _, opt := range opts {
+	for _, opt := range flatten(nil, opts) {
 		if opt, ok := opt.(PreRequestOptionFunc); ok {
 			err := opt.Apply(&cfg)
 			if err != nil {

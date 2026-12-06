@@ -1,9 +1,9 @@
 package option
 
 import (
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/httpdump"
 	"log"
 	"net/http"
-	"net/http/httputil"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apierror"
 )
@@ -44,12 +44,12 @@ func dumpRedactedRequest(req *http.Request) ([]byte, error) {
 	origHeaders := req.Header
 	req.Header = apierror.RedactHeaders(origHeaders)
 	defer func() { req.Header = origHeaders }()
-	return httputil.DumpRequest(req, true)
+	return httpdump.DumpRequest(req, true)
 }
 
 func dumpRedactedResponse(resp *http.Response) ([]byte, error) {
 	origHeaders := resp.Header
 	resp.Header = apierror.RedactHeaders(origHeaders)
 	defer func() { resp.Header = origHeaders }()
-	return httputil.DumpResponse(resp, true)
+	return httpdump.DumpResponse(resp, true)
 }

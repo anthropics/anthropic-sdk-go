@@ -3,7 +3,6 @@ package requestconfig
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -696,7 +695,7 @@ func (cfg *RequestConfig) connectionError(err error) error {
 	}
 	// The type of the cause itself decides, not of an error it wraps, because its text is printed.
 	_, isNetErr := urlErr.Err.(net.Error)
-	_, isCertErr := urlErr.Err.(*tls.CertificateVerificationError)
+	isCertErr := isCertVerificationError(urlErr.Err)
 	if isNetErr || isCertErr || urlErr.Err == io.EOF || urlErr.Err == io.ErrUnexpectedEOF {
 		// A middleware or a redirect can send the request to another host than cfg.Request names.
 		host := cfg.Request.URL.Host

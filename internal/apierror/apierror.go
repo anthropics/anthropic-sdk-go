@@ -5,8 +5,8 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/httpdump"
 	"net/http"
-	"net/http/httputil"
 	"net/url"
 	"strings"
 
@@ -140,7 +140,7 @@ func (r *Error) DumpRequest(body bool) []byte {
 	}
 	req := *r.Request
 	req.Header = RedactHeaders(r.Request.Header)
-	out, _ := httputil.DumpRequestOut(&req, body)
+	out, _ := httpdump.DumpRequestOut(&req, body)
 	// The dump may swap in an unread copy of the body; keep it for later reads.
 	r.Request.Body = req.Body
 	return out
@@ -154,7 +154,7 @@ func (r *Error) DumpResponse(body bool) []byte {
 	}
 	resp := *r.Response
 	resp.Header = RedactHeaders(r.Response.Header)
-	out, _ := httputil.DumpResponse(&resp, body)
+	out, _ := httpdump.DumpResponse(&resp, body)
 	// The dump may swap in an unread copy of the body; keep it for later reads.
 	r.Response.Body = resp.Body
 	return out

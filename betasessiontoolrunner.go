@@ -1035,7 +1035,7 @@ func (c *runningCalls) tryStart(ctx context.Context, ev *sessionEvent, run func(
 	if len(c.byThread) < c.limit && !c.has(ev.SessionThreadID) {
 		ctx, cancel := context.WithCancel(ctx)
 		c.byThread[ev.SessionThreadID] = runningCall{ev.ID, cancel}
-		c.group.Go(func() { run(ctx) })
+		waitGroupGo(&c.group, func() { run(ctx) })
 	}
 }
 
@@ -1071,7 +1071,7 @@ func (s *threadExitStacks) closeSoonIf(condition func(thread string) bool) {
 	for thread, stack := range s.byThread {
 		if condition(thread) {
 			delete(s.byThread, thread)
-			s.closing.Go(stack.Close)
+			waitGroupGo(&s.closing, stack.Close)
 		}
 	}
 }
@@ -1424,4 +1424,14 @@ func isFatal4xxStatus(err error) bool {
 	}
 	c := apiErr.StatusCode
 	return c >= 400 && c < 500 && c != 408 && c != 409 && c != 429
+}
+
+// waitGroupGo is [sync.WaitGroup.Go], which needs Go 1.25's standard library;
+// TinyGo's is older.
+func waitGroupGo(wg *sync.WaitGroup, f func()) {
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		f()
+	}()
 }

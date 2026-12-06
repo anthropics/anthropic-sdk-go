@@ -681,6 +681,36 @@ func TestEnvironmentWorker_DefaultToolsAreTheAgentToolsetInTheWorkdir(t *testing
 	require.Contains(t, trace.of("send")[0].content, "hello")
 }
 
+func TestEnvironmentWorker_OnToolCallReceivesInputAndResult(t *testing.T) {
+	each(t, map[string]workerOptions{"Run": {}, "HandleItem": handling}, func(t *testing.T, opts workerOptions) {
+		var calls []anthropic.DispatchedToolCall
+		opts = opts.with(func(w *workerConfig) {
+			w.OnToolCall = func(_ context.Context, call anthropic.DispatchedToolCall) {
+				calls = append(calls, call)
+			}
+		}).withTools(funcTool{"read", func(context.Context, json.RawMessage) (blocks, error) {
+			return textBlocks("hello"), nil
+		}})
+		read := fakeCall{id: "a", name: "read", extra: event{"input": event{"file_path": "note.txt"}}}
+
+		steps := at(0).requiringAction(read)
+		if opts.handleItem != nil {
+			steps = steps.dispatch()
+		}
+		trace := runWorkers(t, steps, opts.until(5))
+		require.Empty(t, trace.errors)
+		require.Len(t, calls, 1)
+		call := calls[0]
+		require.Equal(t, "a", call.ToolUseID)
+		require.Equal(t, "read", call.Name)
+		require.Equal(t, "note.txt", call.ToolUse.Input["file_path"])
+		require.True(t, call.Posted)
+		require.Len(t, call.Result.Content, 1)
+		require.NotNil(t, call.Result.Content[0].OfText)
+		require.Equal(t, "hello", call.Result.Content[0].OfText.Text)
+	})
+}
+
 func TestEnvironmentWorker_SkillsAreAvailableToTheToolsAndRemovedAfterward(t *testing.T) {
 	workdir := t.TempDir()
 	var found []string

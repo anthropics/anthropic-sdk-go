@@ -126,6 +126,12 @@ type EnvironmentWorkerOptions struct {
 	// header take precedence and cannot be clobbered by a caller option.
 	RequestOptions []option.RequestOption
 
+	// OnToolCall, if non-nil, receives each call yielded by the session tool
+	// runner, including its input and any result. The worker calls it inline
+	// before reading the next call, so it should return promptly. Inputs and
+	// results may contain secrets. By default, no callback is invoked.
+	OnToolCall func(context.Context, anthropic.DispatchedToolCall)
+
 	// Logger receives non-fatal warnings. Defaults to slog.Default().
 	Logger *slog.Logger
 }
@@ -500,6 +506,9 @@ func (r *workItemRun) runTools(held context.Context, session *anthropic.BetaMana
 		select {
 		case dispatched <- struct{}{}:
 		default:
+		}
+		if r.worker.opts.OnToolCall != nil {
+			r.worker.opts.OnToolCall(held, runner.Current())
 		}
 	}
 	if err := runner.Err(); !errors.Is(err, anthropic.ErrSessionTerminated) && !errors.Is(err, anthropic.ErrIdleTimeout) {

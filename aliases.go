@@ -295,6 +295,14 @@ const ErrorCodeBetaHumanReviewOnWithExternalStorage = apierror.ErrorCodeBetaHuma
 // details.
 const ErrorCodeImageDimensionsTooLarge = apierror.ErrorCodeImageDimensionsTooLarge
 
+// The request sets no `inference_geo`, and its workspace has no default inference
+// geo that the request can use. Set `inference_geo` on the request, or set the
+// workspace's default.
+//
+// Returned with HTTP status 400 and [shared.InferenceGeoRequiredErrorDetails]
+// details.
+const ErrorCodeInferenceGeoRequired = apierror.ErrorCodeInferenceGeoRequired
+
 // `config.type` differs from the environment's stored type, which cannot change
 // after creation.
 //
@@ -1143,6 +1151,13 @@ const ErrorTypeConflictError = shared.ErrorTypeConflictError
 
 // This is an alias to an internal type.
 type GatewayTimeoutErrorObject = shared.GatewayTimeoutErrorObject
+
+// The request sets no `inference_geo`, and its workspace has no default inference
+// geo that the request can use. Set `inference_geo` on the request, or set the
+// workspace's default.
+//
+// This is an alias to an internal type.
+type InferenceGeoRequiredErrorDetails = shared.InferenceGeoRequiredErrorDetails
 
 // This is an alias to an internal type.
 type InvalidRequestErrorObject = shared.InvalidRequestErrorObject

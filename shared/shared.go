@@ -257,8 +257,8 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [CompactionSignatureInvalidErrorDetails],
 // [CompactionTooManyToolReferencesErrorDetails],
 // [CompactionToolChangesMismatchErrorDetails],
-// [ImageDimensionsTooLargeErrorDetails], [OrganizationOnHoldErrorDetails],
-// [OrganizationURLFetchDisabledErrorDetails],
+// [ImageDimensionsTooLargeErrorDetails], [InferenceGeoRequiredErrorDetails],
+// [OrganizationOnHoldErrorDetails], [OrganizationURLFetchDisabledErrorDetails],
 // [RequestBodyEncodingInvalidErrorDetails],
 // [RequestBodyEncodingUnsupportedErrorDetails],
 // [ThreadAlreadyContinuedErrorDetails], [ThreadContinueInFlightErrorDetails],
@@ -365,7 +365,7 @@ type ErrorDetailsUnion struct {
 	// "compaction_content_mismatch", "compaction_incomplete_turn",
 	// "compaction_nothing_to_summarize", "compaction_signature_invalid",
 	// "compaction_too_many_tool_references", "compaction_tool_changes_mismatch",
-	// "image_dimensions_too_large", "organization_on_hold",
+	// "image_dimensions_too_large", "inference_geo_required", "organization_on_hold",
 	// "organization_url_fetch_disabled", "request_body_encoding_invalid",
 	// "request_body_encoding_unsupported", "thread_already_continued",
 	// "thread_continue_in_flight", "thread_fingerprint_mismatch",
@@ -487,6 +487,7 @@ type anyErrorDetails interface {
 //	case shared.CompactionTooManyToolReferencesErrorDetails:
 //	case shared.CompactionToolChangesMismatchErrorDetails:
 //	case shared.ImageDimensionsTooLargeErrorDetails:
+//	case shared.InferenceGeoRequiredErrorDetails:
 //	case shared.OrganizationOnHoldErrorDetails:
 //	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
@@ -648,6 +649,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsCompactionToolChangesMismatch()
 	case "image_dimensions_too_large":
 		return u.AsImageDimensionsTooLarge()
+	case "inference_geo_required":
+		return u.AsInferenceGeoRequired()
 	case "organization_on_hold":
 		return u.AsOrganizationOnHold()
 	case "organization_url_fetch_disabled":
@@ -974,6 +977,11 @@ func (u ErrorDetailsUnion) AsCompactionToolChangesMismatch() (v CompactionToolCh
 }
 
 func (u ErrorDetailsUnion) AsImageDimensionsTooLarge() (v ImageDimensionsTooLargeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsInferenceGeoRequired() (v InferenceGeoRequiredErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1802,6 +1810,27 @@ func (r *GatewayTimeoutErrorObject) UnmarshalJSON(data []byte) error {
 }
 
 func (GatewayTimeoutErrorObject) ImplErrorObjectUnion() {}
+
+// The request sets no `inference_geo`, and its workspace has no default inference
+// geo that the request can use. Set `inference_geo` on the request, or set the
+// workspace's default.
+type InferenceGeoRequiredErrorDetails struct {
+	ErrorCode constant.InferenceGeoRequiredErrorCode `json:"error_code" default:"inference_geo_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r InferenceGeoRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *InferenceGeoRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (InferenceGeoRequiredErrorDetails) ImplErrorDetailsUnion() {}
 
 type InvalidRequestErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't

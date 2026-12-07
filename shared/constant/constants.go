@@ -321,6 +321,7 @@ type BetaHumanReviewOnWithExternalStorageErrorCode string          // Always "hu
 type Image string                                                  // Always "image"
 type ImageDimensionsTooLargeErrorCode string                       // Always "image_dimensions_too_large"
 type Include string                                                // Always "include"
+type InferenceGeoRequiredErrorCode string                          // Always "inference_geo_required"
 type Inline string                                                 // Always "inline"
 type InputJSONDelta string                                         // Always "input_json_delta"
 type InputTokens string                                            // Always "input_tokens"
@@ -1212,7 +1213,10 @@ func (c Image) Default() Image { return "image" }
 func (c ImageDimensionsTooLargeErrorCode) Default() ImageDimensionsTooLargeErrorCode {
 	return "image_dimensions_too_large"
 }
-func (c Include) Default() Include               { return "include" }
+func (c Include) Default() Include { return "include" }
+func (c InferenceGeoRequiredErrorCode) Default() InferenceGeoRequiredErrorCode {
+	return "inference_geo_required"
+}
 func (c Inline) Default() Inline                 { return "inline" }
 func (c InputJSONDelta) Default() InputJSONDelta { return "input_json_delta" }
 func (c InputTokens) Default() InputTokens       { return "input_tokens" }
@@ -2253,6 +2257,7 @@ func (c BetaHumanReviewOnWithExternalStorageErrorCode) MarshalJSON() ([]byte, er
 func (c Image) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c Inline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c InputJSONDelta) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c InputTokens) MarshalJSON() ([]byte, error)                          { return marshalString(c) }

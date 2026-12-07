@@ -407,6 +407,15 @@ func (s *streamSplicer) foldDelta(index int, data []byte) {
 		if c := delta.Get("citation"); c.Exists() {
 			b.citations = append(b.citations, json.RawMessage(c.Raw))
 		}
+	case "compaction_delta":
+		// One delta carries the block's final values, so it overwrites rather than appends.
+		for _, key := range []string{"content", "encrypted_content"} {
+			if v := delta.Get(key); v.Exists() {
+				if patched, err := sjson.SetRawBytes(b.start, key, []byte(v.Raw)); err == nil {
+					b.start = patched
+				}
+			}
+		}
 	}
 }
 

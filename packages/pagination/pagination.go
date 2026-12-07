@@ -18,6 +18,9 @@ type paramUnion = param.APIUnion
 // aliased to make [param.APIObject] private when embedding
 type paramObj = param.APIObject
 
+// aliased to make [apijson.Redacted] private when embedding
+type redacted = apijson.Redacted
+
 type Page[T any] struct {
 	Data    []T    `json:"data"`
 	HasMore bool   `json:"has_more"`
@@ -25,6 +28,7 @@ type Page[T any] struct {
 	LastID  string `json:"last_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		HasMore     respjson.Field
 		FirstID     respjson.Field
@@ -46,10 +50,6 @@ func (r *Page[T]) UnmarshalJSON(data []byte) error {
 // there is no next page, this function will return a 'nil' for the page value, but
 // will not return an error
 func (r *Page[T]) GetNextPage() (res *Page[T], err error) {
-	if len(r.Data) == 0 {
-		return nil, nil
-	}
-
 	if r.JSON.HasMore.Valid() && r.HasMore == false {
 		return nil, nil
 	}
@@ -109,13 +109,23 @@ func NewPageAutoPager[T any](page *Page[T], err error) *PageAutoPager[T] {
 }
 
 func (r *PageAutoPager[T]) Next() bool {
-	if r.page == nil || len(r.page.Data) == 0 {
+	if r.page == nil {
 		return false
 	}
 	if r.idx >= len(r.page.Data) {
 		r.idx = 0
 		r.page, r.err = r.page.GetNextPage()
-		if r.err != nil || r.page == nil || len(r.page.Data) == 0 {
+		if r.err != nil || r.page == nil {
+			return false
+		}
+	}
+	// if the API returned empty data then keep iterating
+	// until we either get more data or there are no more pages
+	// to fetch
+	for len(r.page.Data) == 0 {
+		r.idx = 0
+		r.page, r.err = r.page.GetNextPage()
+		if r.err != nil || r.page == nil {
 			return false
 		}
 	}
@@ -268,6 +278,7 @@ type PageCursor[T any] struct {
 	NextPage string `json:"next_page" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		ExtraFields map[string]respjson.Field
@@ -386,6 +397,7 @@ type BidirectionalPageCursor[T any] struct {
 	PrevPage string `json:"prev_page" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		PrevPage    respjson.Field

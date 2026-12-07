@@ -36,7 +36,6 @@
 package agenttoolset
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,6 +49,7 @@ import (
 	"syscall"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
 )
 
 // AgentToolContext carries per-session configuration the agent_toolset_20260401
@@ -85,8 +85,19 @@ type AgentToolContext struct {
 	// value disables the size cap entirely. Disabling it reintroduces the OOM
 	// risk on a model-controlled path, so set it negative only when the sandbox
 	// can absorb arbitrarily large files. The non-regular-file (FIFO/device)
-	// guard always applies regardless of this value.
+	// guard always applies regardless of this value. The built-in caps do not
+	// apply to the images and PDFs that read returns. A positive value does.
 	MaxFileBytes int64
+
+	// MaxImageBase64Bytes caps the base64 size of an image returned by read.
+	// Zero uses the 5 MiB default. A negative value disables the cap. A
+	// positive MaxFileBytes still applies.
+	MaxImageBase64Bytes int64
+
+	// MaxPDFBytes caps the raw size of a PDF returned by read. Zero uses the
+	// 20 MiB default. A negative value disables the cap. A positive
+	// MaxFileBytes still applies.
+	MaxPDFBytes int64
 
 	// Env sets the bash subprocess environment. When non-nil it fully replaces
 	// the inherited environment with exactly these entries; when nil the
@@ -172,15 +183,13 @@ type ToolError struct {
 func (e *ToolError) Error() string { return e.Content }
 
 // funcTool adapts a plain function into an anthropic.BetaTool. Used for
-// stateless tools that only need the shared AgentToolContext. Soft tool failures (the
-// (string, true) return) become a *[ToolError] so the surrounding tool
-// runner surfaces them to the model as an error result.
+// stateless tools that only need the shared AgentToolContext.
 type funcTool struct {
 	name        string
 	description string
 	schema      anthropic.BetaToolInputSchemaParam
 	env         *AgentToolContext
-	run         func(ctx context.Context, input json.RawMessage, env *AgentToolContext) (string, bool)
+	run         func(ctx context.Context, input json.RawMessage, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error)
 }
 
 func (t *funcTool) Name() string                                    { return t.name }
@@ -190,7 +199,20 @@ func (t *funcTool) Execute(ctx context.Context, input json.RawMessage) ([]anthro
 	if err := rejectUnrestrictedPaths(t.env); err != nil {
 		return nil, err
 	}
-	content, isErr := t.run(ctx, input, t.env)
+	return t.run(ctx, input, t.env)
+}
+
+// textTool adapts a function that only returns text into a funcTool.run.
+func textTool(run func(ctx context.Context, input json.RawMessage, env *AgentToolContext) (string, bool)) func(context.Context, json.RawMessage, *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+	return func(ctx context.Context, input json.RawMessage, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+		return textOrError(run(ctx, input, env))
+	}
+}
+
+// textOrError turns a soft tool failure (the (string, true) return) into a
+// *[ToolError] so the surrounding tool runner surfaces it to the model as an
+// error result.
+func textOrError(content string, isErr bool) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
 	if isErr {
 		return nil, &ToolError{Content: content}
 	}
@@ -212,6 +234,10 @@ func prop(typ, description string) map[string]any {
 
 func errorf(format string, a ...any) (string, bool) {
 	return fmt.Sprintf(format, a...), true
+}
+
+func toolErrorf(format string, a ...any) error {
+	return &ToolError{Content: fmt.Sprintf(format, a...)}
 }
 
 // fsErrorMessage maps a filesystem error to a consistent, language-independent
@@ -295,7 +321,8 @@ func resolveReadablePath(env *AgentToolContext, p string) (string, error) {
 	if !filepath.IsAbs(p) {
 		abs = filepath.Join(canonicalRoot(env.Workdir), p)
 	}
-	if real, _ := canonicalize(abs); savedOutputDir(env, real) != "" {
+	real, _ := canonicalize(abs)
+	if slices.ContainsFunc(savedOutputDirsOf(env), func(dir string) bool { return within(real, dir) }) {
 		return real, nil
 	}
 	return resolvePath(env, p)
@@ -309,32 +336,25 @@ func resolveWritablePath(env *AgentToolContext, p string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if ro := cmp.Or(readOnlyRootFor(env, real), savedOutputDir(env, real)); ro != "" {
-		return "", fmt.Errorf("%s is inside read-only directory %s", p, ro)
-	}
-	return real, nil
-}
-
-// readOnlyRootFor returns the entry of env.ReadOnlyRoots that target falls
-// under, or "". Roots resolve here on every call, symmetric with AllowedRoots
-// in resolvePath, so a symlinked store path cannot grant access on one side
-// while its write protection misses on the other. target is canonicalized
-// again so the comparison also holds for a caller that did not obtain it from
-// resolvePath, e.g. under a symlinked prefix such as /tmp on macOS.
-func readOnlyRootFor(env *AgentToolContext, target string) string {
-	if len(env.ReadOnlyRoots) == 0 {
-		return ""
-	}
-	tgt := filepath.Clean(target)
-	if real, err := canonicalize(tgt); err == nil {
-		tgt = real
-	}
-	for _, root := range env.ReadOnlyRoots {
-		if within(tgt, canonicalRoot(root)) {
-			return root
+	for i, dir := range slices.Concat(env.ReadOnlyRoots, savedOutputDirsOf(env)) {
+		root, err := dir, error(nil)
+		// A command can replace a saved output with a link, so that is not followed.
+		if i < len(env.ReadOnlyRoots) {
+			root, err = canonicalize(absOrSelf(dir))
+		}
+		isInside := false
+		if err == nil {
+			// Not within: a refusal must not depend on how the path is spelled.
+			isInside, err = filestore.IsInside(real, root)
+		}
+		if err != nil {
+			return "", fmt.Errorf("cannot check whether %s is inside read-only directory %s: %s", p, dir, fsErrorMessage(err))
+		}
+		if isInside {
+			return "", fmt.Errorf("%s is inside read-only directory %s", p, dir)
 		}
 	}
-	return ""
+	return real, nil
 }
 
 // within reports whether path equals root or lies beneath it, comparing whole
@@ -345,8 +365,8 @@ func within(path, root string) bool {
 	return path == root || strings.HasPrefix(path, strings.TrimSuffix(root, sep)+sep)
 }
 
-// canonicalRoot resolves a configured root (Workdir, an AllowedRoots or
-// ReadOnlyRoots entry) the way resolvePath resolves targets, so both sides of
+// canonicalRoot resolves a configured root (Workdir or an AllowedRoots
+// entry) the way resolvePath resolves targets, so both sides of
 // a containment check have had the same symlinks followed. A root whose
 // symlinks cannot be resolved is compared as its absolute path, which no
 // canonicalized target lies under, so it grants nothing.

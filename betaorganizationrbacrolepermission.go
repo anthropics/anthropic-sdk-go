@@ -244,6 +244,11 @@ func (r *BetaRBACRolePermission) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the permission applies to.
+//
+// A tagged union: `type` names the kind of resource and determines which
+// identifier fields are present.
+//
 // BetaRBACRolePermissionResourceUnion contains all possible properties and values
 // from [BetaRBACOrganizationPermissionResource],
 // [BetaRBACConnectorToolPermissionResource],

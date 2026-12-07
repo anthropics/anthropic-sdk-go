@@ -60,6 +60,7 @@ func NewBetaOrganizationPluginInstallationSettingService(opts ...option.RequestO
 // readiness enabled.
 func (r *BetaOrganizationPluginInstallationSettingService) List(ctx context.Context, pluginID string, params BetaOrganizationPluginInstallationSettingListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPluginInstallationSetting], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -145,6 +146,7 @@ func (r *BetaOrganizationPluginInstallationSettingService) ListAutoPaging(ctx co
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationPluginInstallationSettingService) Remove(ctx context.Context, target string, params BetaOrganizationPluginInstallationSettingRemoveParams, opts ...option.RequestOption) (res *BetaDeletedPluginInstallationSetting, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -200,6 +202,7 @@ func (r *BetaOrganizationPluginInstallationSettingService) Remove(ctx context.Co
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationPluginInstallationSettingService) Set(ctx context.Context, target string, params BetaOrganizationPluginInstallationSettingSetParams, opts ...option.RequestOption) (res *BetaPluginInstallationSetting, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -252,6 +255,8 @@ func (r *BetaDeletedPluginInstallationSetting) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whose setting was removed.
+//
 // BetaDeletedPluginInstallationSettingTargetUnion contains all possible properties
 // and values from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
 // [BetaPluginTargetOrganizationMember].
@@ -381,6 +386,10 @@ const (
 	BetaPluginInstallationSettingInstallationPreferenceRequired     BetaPluginInstallationSettingInstallationPreference = "required"
 )
 
+// Whose setting this is: `organization` (the Plugin's own organization-wide
+// setting) or `rbac_group` (one RBAC Group's own setting); `organization_member`
+// does not occur here.
+//
 // BetaPluginInstallationSettingTargetUnion contains all possible properties and
 // values from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
 // [BetaPluginTargetOrganizationMember].

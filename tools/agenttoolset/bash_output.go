@@ -21,14 +21,14 @@ const (
 // savedOutputDirs maps a canonical path to the *AgentToolContext whose read and grep tools may reach it.
 var savedOutputDirs sync.Map
 
-func savedOutputDir(env *AgentToolContext, path string) (found string) {
+func savedOutputDirsOf(env *AgentToolContext) (dirs []string) {
 	savedOutputDirs.Range(func(dir, owner any) bool {
-		if owner == env && within(path, dir.(string)) {
-			found = dir.(string)
+		if owner == env {
+			dirs = append(dirs, dir.(string))
 		}
-		return found == ""
+		return true
 	})
-	return found
+	return dirs
 }
 
 func (s *BashSession) replaceSavedOutput() (*os.File, error) {

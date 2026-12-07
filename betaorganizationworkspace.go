@@ -62,6 +62,7 @@ func NewBetaOrganizationWorkspaceService(opts ...option.RequestOption) (r BetaOr
 //   - [ErrorCodeBetaInvalidStorageARN] (HTTP 400)
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
 //   - [ErrorCodeBetaOrganizationNotEligible] (HTTP 400)
+//   - [ErrorCodeBetaStorageCapacityReached] (HTTP 400)
 //   - [ErrorCodeBetaStorageNotAttachable] (HTTP 400)
 //   - [ErrorCodeStorageProfileMismatch] (HTTP 400)
 //   - [ErrorCodeBetaStorageVerificationFailed] (HTTP 400)
@@ -73,6 +74,7 @@ func NewBetaOrganizationWorkspaceService(opts ...option.RequestOption) (r BetaOr
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 //   - [ErrorCodeWorkspaceCreatedIncomplete] (HTTP 503)
 func (r *BetaOrganizationWorkspaceService) New(ctx context.Context, params BetaOrganizationWorkspaceNewParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -94,6 +96,7 @@ func (r *BetaOrganizationWorkspaceService) New(ctx context.Context, params BetaO
 
 // Get Workspace
 func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID string, query BetaOrganizationWorkspaceGetParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -132,6 +135,7 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
 //   - [ErrorCodeBetaOrganizationNotEligible] (HTTP 400)
 //   - [ErrorCodeBetaStorageAttachLimitReached] (HTTP 400)
+//   - [ErrorCodeBetaStorageCapacityReached] (HTTP 400)
 //   - [ErrorCodeBetaStorageNotAttachable] (HTTP 400)
 //   - [ErrorCodeStorageProfileMismatch] (HTTP 400)
 //   - [ErrorCodeBetaStorageProfileStillRequired] (HTTP 400)
@@ -147,6 +151,7 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 //   - [ErrorCodeChangeOutcomeUnknown] (HTTP 503)
 func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspaceID string, params BetaOrganizationWorkspaceUpdateParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -172,6 +177,7 @@ func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspace
 // List Workspaces
 func (r *BetaOrganizationWorkspaceService) List(ctx context.Context, params BetaOrganizationWorkspaceListParams, opts ...option.RequestOption) (res *pagination.Page[BetaWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -186,7 +192,7 @@ func (r *BetaOrganizationWorkspaceService) List(ctx context.Context, params Beta
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/workspaces"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit", "user_profile_ids"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -212,6 +218,7 @@ func (r *BetaOrganizationWorkspaceService) ListAutoPaging(ctx context.Context, p
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeStorageAttachedDuringArchive] (HTTP 409)
 func (r *BetaOrganizationWorkspaceService) Archive(ctx context.Context, workspaceID string, body BetaOrganizationWorkspaceArchiveParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -317,6 +324,8 @@ func (r *BetaDataResidency) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. 'unrestricted' means all geos are allowed.
+//
 // BetaDataResidencyAllowedInferenceGeosUnion contains all possible properties and
 // values from [[]BetaAllowedInferenceGeo], [constant.Unrestricted].
 //
@@ -397,6 +406,10 @@ func (r *BetaDataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
+// allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
+// specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -461,6 +474,9 @@ func (r *BetaDataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
+// of specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -942,7 +958,7 @@ type BetaOrganizationWorkspaceNewParams struct {
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. The user profile can't be replaced or removed
-	// later; only deleting the user profile clears it.
+	// later, and it can't be deleted until every Workspace that has it is archived.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -999,9 +1015,10 @@ type BetaOrganizationWorkspaceUpdateParams struct {
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. Once set, it can't be replaced or removed
-	// (sending the same ID again changes nothing); only deleting the user profile
-	// clears it. It can't be set on a Workspace whose External Key isn't bound to this
-	// user profile. The default Workspace can't have a user profile.
+	// (sending the same ID again changes nothing), and the user profile can't be
+	// deleted until every Workspace that has it is archived. It can't be set on a
+	// Workspace whose External Key isn't bound to this user profile. The default
+	// Workspace can't have a user profile.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -1048,6 +1065,10 @@ type BetaOrganizationWorkspaceListParams struct {
 	// `include_default` still apply, and IDs of Workspaces the caller can't list are
 	// left out.
 	IDs []string `query:"ids,omitzero" json:"-"`
+	// Only the Workspaces with one of these user profiles (`uprof_...`) attached. At
+	// most 10 IDs. `before_id` isn't accepted with this filter; page forward with
+	// `after_id`.
+	UserProfileIDs []string `query:"user_profile_ids,omitzero" json:"-"`
 	// Optional. Send `efs-2026-10-01` in this header to use this endpoint's beta
 	// features: additional parameters, accepted values and response fields.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`

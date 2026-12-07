@@ -38,6 +38,7 @@ func NewBetaBedrockAgentVersionService(opts ...option.RequestOption) (r BetaBedr
 // List Agent Versions
 func (r *BetaBedrockAgentVersionService) List(ctx context.Context, agentID string, params BetaBedrockAgentVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockAgentListItem], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

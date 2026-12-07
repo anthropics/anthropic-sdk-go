@@ -2,6 +2,7 @@ package anthropic
 
 import (
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apierror"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared"
 )
@@ -11,6 +12,9 @@ type paramUnion = param.APIUnion
 
 // aliased to make [param.APIObject] private when embedding
 type paramObj = param.APIObject
+
+// aliased to make [apijson.Redacted] private when embedding
+type redacted = apijson.Redacted
 
 type Error = apierror.Error
 
@@ -491,6 +495,13 @@ const ErrorCodeBetaSlackChannelSetUpSettingsRefused = apierror.ErrorCodeBetaSlac
 // [shared.BetaStorageAttachLimitReachedErrorDetails] details.
 const ErrorCodeBetaStorageAttachLimitReached = apierror.ErrorCodeBetaStorageAttachLimitReached
 
+// Anthropic has no room for this External Storage at the moment. Contact your
+// Anthropic account team.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaStorageCapacityReachedErrorDetails] details.
+const ErrorCodeBetaStorageCapacityReached = apierror.ErrorCodeBetaStorageCapacityReached
+
 // Anthropic has not approved keeping data in a customer-owned storage bucket for
 // the organization, project or user profile this request applies to, or has paused
 // or withdrawn its approval. If you did not expect this, contact Anthropic.
@@ -612,9 +623,9 @@ const ErrorCodeBetaUnsupportedCharset = apierror.ErrorCodeBetaUnsupportedCharset
 // details.
 const ErrorCodeBetaUnsupportedRegion = apierror.ErrorCodeBetaUnsupportedRegion
 
-// Deleting a user profile removed it from the Workspace, and a user profile can't
-// be attached to that Workspace again. Create a new Workspace for the user
-// profile.
+// An earlier delete of a user profile removed it from the Workspace, and a user
+// profile can't be attached to that Workspace again. Create a new Workspace for
+// the user profile.
 //
 // Returned with HTTP status 400 and [shared.UserProfileClearedErrorDetails]
 // details.
@@ -789,6 +800,19 @@ const ErrorCodeUserProfileBillingNotAuthorized = apierror.ErrorCodeUserProfileBi
 // details.
 const ErrorCodeUserProfileNotBillable = apierror.ErrorCodeUserProfileNotBillable
 
+// The version's file has been retired. List the versions again and download the
+// newest.
+//
+// Returned with HTTP status 404 and
+// [shared.BetaEligibilityListFileRetiredErrorDetails] details.
+const ErrorCodeBetaEligibilityListFileRetired = apierror.ErrorCodeBetaEligibilityListFileRetired
+
+// No version of an eligibility list that the organization can read has this ID.
+//
+// Returned with HTTP status 404 and
+// [shared.BetaEligibilityListNotFoundErrorDetails] details.
+const ErrorCodeBetaEligibilityListNotFound = apierror.ErrorCodeBetaEligibilityListNotFound
+
 // `settings.environment_id` names no Environment within the organization's reach.
 //
 // Returned with HTTP status 404 and [shared.BetaEnvironmentNotFoundErrorDetails]
@@ -956,7 +980,8 @@ const ErrorCodeEnforcedSpendLimitReached = apierror.ErrorCodeEnforcedSpendLimitR
 const ErrorCodeRampLimitExceeded = apierror.ErrorCodeRampLimitExceeded
 
 // One of the organization's approvals from Anthropic could not be read right now,
-// so nothing was done. Retry after the `Retry-After` delay.
+// so nothing was done. Retry, after the `Retry-After` delay if the response gives
+// one.
 //
 // Returned with HTTP status 503 and
 // [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.
@@ -1529,9 +1554,9 @@ type WorkspaceCreatedIncompleteErrorDetails = shared.WorkspaceCreatedIncompleteE
 // This is an alias to an internal type.
 type StorageProfileMismatchErrorDetails = shared.StorageProfileMismatchErrorDetails
 
-// Deleting a user profile removed it from the Workspace, and a user profile can't
-// be attached to that Workspace again. Create a new Workspace for the user
-// profile.
+// An earlier delete of a user profile removed it from the Workspace, and a user
+// profile can't be attached to that Workspace again. Create a new Workspace for
+// the user profile.
 //
 // This is an alias to an internal type.
 type UserProfileClearedErrorDetails = shared.UserProfileClearedErrorDetails
@@ -1619,6 +1644,24 @@ const BetaWorkLeaseStateStateStopped = shared.BetaWorkLeaseStateStateStopped
 // This is an alias to an internal type.
 type BetaInvalidMetadataErrorDetails = shared.BetaInvalidMetadataErrorDetails
 
+// One of the organization's approvals from Anthropic could not be read right now,
+// so nothing was done. Retry, after the `Retry-After` delay if the response gives
+// one.
+//
+// This is an alias to an internal type.
+type BetaAuthorizationCheckUnavailableErrorDetails = shared.BetaAuthorizationCheckUnavailableErrorDetails
+
+// No version of an eligibility list that the organization can read has this ID.
+//
+// This is an alias to an internal type.
+type BetaEligibilityListNotFoundErrorDetails = shared.BetaEligibilityListNotFoundErrorDetails
+
+// The version's file has been retired. List the versions again and download the
+// newest.
+//
+// This is an alias to an internal type.
+type BetaEligibilityListFileRetiredErrorDetails = shared.BetaEligibilityListFileRetiredErrorDetails
+
 // Anthropic has not approved External Storage for the organization, for the
 // Workspace or, for storage bound to a user profile, for that user profile.
 // Contact your Anthropic account team.
@@ -1649,12 +1692,6 @@ type BetaUnsupportedRegionErrorDetails = shared.BetaUnsupportedRegionErrorDetail
 //
 // This is an alias to an internal type.
 type BetaStorageAlreadyRegisteredErrorDetails = shared.BetaStorageAlreadyRegisteredErrorDetails
-
-// One of the organization's approvals from Anthropic could not be read right now,
-// so nothing was done. Retry after the `Retry-After` delay.
-//
-// This is an alias to an internal type.
-type BetaAuthorizationCheckUnavailableErrorDetails = shared.BetaAuthorizationCheckUnavailableErrorDetails
 
 // On Claude Platform on AWS, the External Storage ID in the request is neither a
 // bucket ARN nor an `estrg_` ID, or is the `estrg_` ID of AWS storage. Name AWS
@@ -1950,6 +1987,12 @@ type BetaHumanReviewNotAvailableErrorDetails = shared.BetaHumanReviewNotAvailabl
 //
 // This is an alias to an internal type.
 type BetaHumanReviewOnWithExternalStorageErrorDetails = shared.BetaHumanReviewOnWithExternalStorageErrorDetails
+
+// Anthropic has no room for this External Storage at the moment. Contact your
+// Anthropic account team.
+//
+// This is an alias to an internal type.
+type BetaStorageCapacityReachedErrorDetails = shared.BetaStorageCapacityReachedErrorDetails
 
 // This External Storage can't be attached to the setting named in `field`. The
 // error's `message` says why.

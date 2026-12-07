@@ -43,6 +43,7 @@ func NewBetaUserProfileActionURLService(opts ...option.RequestOption) (r BetaUse
 // [Send an end customer a link to the Verification Portal](https://platform.claude.com/docs/en/manage-claude/user-profiles-verification-portal)
 // for when to create the link and what the end customer sees.
 func (r *BetaUserProfileActionURLService) New(ctx context.Context, userProfileID string, params BetaUserProfileActionURLNewParams, opts ...option.RequestOption) (res *BetaUserProfileActionURL, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -57,7 +58,6 @@ func (r *BetaUserProfileActionURLService) New(ctx context.Context, userProfileID
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "user-profiles-2026-08-18")}, opts...)
 	if userProfileID == "" {
 		err = errors.New("missing required user_profile_id parameter")
 		return nil, err
@@ -69,6 +69,8 @@ func (r *BetaUserProfileActionURLService) New(ctx context.Context, userProfileID
 	return res, err
 }
 
+// The action that the person who opens the URL takes, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -117,6 +119,7 @@ type BetaUserProfileActionURL struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ExpiresAt   respjson.Field
 		Type        respjson.Field
 		URL         respjson.Field

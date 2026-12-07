@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -25,6 +26,8 @@ type credentialsTokenData struct {
 	AccessToken  string `json:"access_token"`
 	ExpiresAt    *int64 `json:"expires_at,omitempty"`
 	RefreshToken string `json:"refresh_token,omitempty"`
+
+	stored config.Credentials
 }
 
 func readCredentialsFile(path string) (*credentialsTokenData, error) {
@@ -39,6 +42,8 @@ func readCredentialsFile(path string) (*credentialsTokenData, error) {
 	if err := json.Unmarshal(data, &cred); err != nil {
 		return nil, err
 	}
+	// Best effort: config.Credentials is stricter than this reader.
+	_ = json.Unmarshal(data, &cred.stored)
 	return &cred, nil
 }
 
@@ -347,13 +352,10 @@ func loadUserOAuthProfile(cfg *config.Config) (*CredentialsResult, error) {
 			return nil, fmt.Errorf("refresh response: unsupported token_type %q (want Bearer)", result.TokenType)
 		}
 
-		updated := config.Credentials{
-			AccessToken:  result.AccessToken,
-			RefreshToken: current.RefreshToken,
-		}
-		if result.RefreshToken != "" {
-			updated.RefreshToken = result.RefreshToken
-		}
+		updated := current.stored
+		updated.AccessToken = result.AccessToken
+		updated.RefreshToken = cmp.Or(result.RefreshToken, current.RefreshToken)
+		updated.ExpiresAt = nil
 		token := &AccessToken{Token: result.AccessToken}
 		if result.ExpiresIn != nil {
 			exp := time.Now().Add(time.Duration(*result.ExpiresIn) * time.Second)

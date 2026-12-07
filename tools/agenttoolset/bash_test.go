@@ -21,6 +21,8 @@ import (
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 	"github.com/stretchr/testify/require"
 )
 
@@ -966,14 +968,16 @@ func TestBashSavedOutputIsOutOfReach(t *testing.T) {
 	tool := BetaBashTool(env)
 	t.Cleanup(func() { CloseAll([]anthropic.BetaTool{tool}) })
 	path := savedOutputPath.FindStringSubmatch(runBash(t, tool, "seq 10000"))[1]
+	testutil.LenientDisk(t, canonicalRoot(tmp))
 
 	for name, call := range map[string]struct {
 		tool  anthropic.BetaTool
 		input map[string]any
 	}{
-		"of write":           {BetaWriteTool(env), map[string]any{"file_path": path, "content": "x"}},
-		"of edit":            {BetaEditTool(env), map[string]any{"file_path": path, "old_string": "10000", "new_string": "x"}},
-		"of another context": {BetaReadTool(&AgentToolContext{Workdir: t.TempDir()}), map[string]any{"file_path": path}},
+		"of write":                     {BetaWriteTool(env), map[string]any{"file_path": path, "content": "x"}},
+		"of write in another spelling": {BetaWriteTool(env), map[string]any{"file_path": strings.Replace(path, "bash-", "BASH-", 1), "content": "x"}},
+		"of edit":                      {BetaEditTool(env), map[string]any{"file_path": path, "old_string": "10000", "new_string": "x"}},
+		"of another context":           {BetaReadTool(&AgentToolContext{Workdir: t.TempDir()}), map[string]any{"file_path": path}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, isErr := runTool(t, call.tool, mustJSON(t, call.input))
@@ -1099,4 +1103,23 @@ func TestBashWatchdogSuccessIsSilentAndReapedOnClose(t *testing.T) {
 	require.NotNil(t, watchdog.ProcessState)
 	requireGone(t, fmt.Sprint(watchdog.Process.Pid))
 	require.Empty(t, logs.String())
+}
+
+func TestBashResultEndsWithTheNoteOnMemoryFiles(t *testing.T) {
+	ctx := worklease.NewContext(context.Background(), worklease.Lease{SaveMemoryFiles: func(context.Context) string { return "note" }})
+	tool := newBashTool(t, t.TempDir())
+
+	out, err := tool.Execute(ctx, mustJSON(t, map[string]any{"command": "echo out"}))
+	require.NoError(t, err)
+	require.Equal(t, textResult("out\nnote"), out)
+
+	_, err = tool.Execute(ctx, mustJSON(t, map[string]any{"command": "false"}))
+	require.EqualError(t, err, "(no output)\nnote")
+
+	_, err = tool.Execute(ctx, mustJSON(t, map[string]any{"command": "exit 1"}))
+	require.EqualError(t, err, "(no output)\n"+bashShellGone+"\nnote")
+
+	out, err = tool.Execute(ctx, mustJSON(t, map[string]any{"restart": true}))
+	require.NoError(t, err)
+	require.Equal(t, textResult("bash session restarted"), out)
 }

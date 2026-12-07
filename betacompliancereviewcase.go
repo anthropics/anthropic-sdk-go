@@ -48,6 +48,7 @@ func NewBetaComplianceReviewCaseService(opts ...option.RequestOption) (r BetaCom
 // An Admin API key with the `read:compliance_review_cases` scope can call this
 // endpoint.
 func (r *BetaComplianceReviewCaseService) Get(ctx context.Context, caseID string, query BetaComplianceReviewCaseGetParams, opts ...option.RequestOption) (res *BetaComplianceReviewCase, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -86,6 +87,7 @@ func (r *BetaComplianceReviewCaseService) Get(ctx context.Context, caseID string
 // endpoint.
 func (r *BetaComplianceReviewCaseService) List(ctx context.Context, params BetaComplianceReviewCaseListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaComplianceReviewCase], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -145,6 +147,7 @@ func (r *BetaComplianceReviewCaseService) ListAutoPaging(ctx context.Context, pa
 // An Admin API key with the `write:compliance_review_cases` scope can call this
 // endpoint.
 func (r *BetaComplianceReviewCaseService) Respond(ctx context.Context, caseID string, params BetaComplianceReviewCaseRespondParams, opts ...option.RequestOption) (res *BetaComplianceReviewCase, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -302,6 +305,8 @@ const (
 	BetaComplianceReviewCaseOrderByUpdatedAt BetaComplianceReviewCaseOrderBy = "updated_at"
 )
 
+// The status of a review case.
+//
 // BetaComplianceReviewCaseStatusUnion contains all possible properties and values
 // from [BetaComplianceReviewCaseOpen], [BetaComplianceReviewCaseClosed].
 //

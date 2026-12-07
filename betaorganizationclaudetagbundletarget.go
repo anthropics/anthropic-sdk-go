@@ -57,6 +57,7 @@ func NewBetaOrganizationClaudeTagBundleTargetService(opts ...option.RequestOptio
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagBundleTargetService) New(ctx context.Context, bundleID string, params BetaOrganizationClaudeTagBundleTargetNewParams, opts ...option.RequestOption) (res *BetaClaudeTagBundleTargetUnion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -91,6 +92,7 @@ func (r *BetaOrganizationClaudeTagBundleTargetService) New(ctx context.Context, 
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagBundleTargetService) Get(ctx context.Context, targetID string, params BetaOrganizationClaudeTagBundleTargetGetParams, opts ...option.RequestOption) (res *BetaClaudeTagBundleTargetUnion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -131,6 +133,7 @@ func (r *BetaOrganizationClaudeTagBundleTargetService) Get(ctx context.Context, 
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagBundleTargetService) List(ctx context.Context, bundleID string, params BetaOrganizationClaudeTagBundleTargetListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaClaudeTagBundleTargetUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -188,6 +191,7 @@ func (r *BetaOrganizationClaudeTagBundleTargetService) ListAutoPaging(ctx contex
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagBundleTargetService) Delete(ctx context.Context, targetID string, params BetaOrganizationClaudeTagBundleTargetDeleteParams, opts ...option.RequestOption) (res *BetaClaudeTagDeletedBundleTarget, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -215,6 +219,9 @@ func (r *BetaOrganizationClaudeTagBundleTargetService) Delete(ctx context.Contex
 	return res, err
 }
 
+// One Bundle attached to one Slack channel or one Slack workspace. More types of
+// target can be added.
+//
 // BetaClaudeTagBundleTargetUnion contains all possible properties and values from
 // [BetaClaudeTagSlackChannelBundleTarget],
 // [BetaClaudeTagSlackWorkspaceBundleTarget].

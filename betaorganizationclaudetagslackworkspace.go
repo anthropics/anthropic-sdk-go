@@ -56,6 +56,7 @@ func NewBetaOrganizationClaudeTagSlackWorkspaceService(opts ...option.RequestOpt
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Get(ctx context.Context, id string, params BetaOrganizationClaudeTagSlackWorkspaceGetParams, opts ...option.RequestOption) (res *BetaClaudeTagSlackWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -94,6 +95,7 @@ func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Get(ctx context.Context
 //   - [ErrorCodeBetaSlackChannelSetUpEnvironmentNotFound] (HTTP 404)
 //   - [ErrorCodeBetaSlackChannelSetUpSettingsConflict] (HTTP 409)
 func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Update(ctx context.Context, id string, params BetaOrganizationClaudeTagSlackWorkspaceUpdateParams, opts ...option.RequestOption) (res *BetaClaudeTagSlackWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -135,6 +137,7 @@ func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Update(ctx context.Cont
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagSlackWorkspaceService) List(ctx context.Context, params BetaOrganizationClaudeTagSlackWorkspaceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaClaudeTagSlackWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

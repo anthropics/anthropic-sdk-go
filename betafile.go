@@ -54,6 +54,7 @@ func NewBetaFileService(opts ...option.RequestOption) (r BetaFileService) {
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaFileService) List(ctx context.Context, params BetaFileListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaFileMetadata], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -107,6 +108,7 @@ func (r *BetaFileService) ListAutoPaging(ctx context.Context, params BetaFileLis
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaFileService) Delete(ctx context.Context, fileID string, body BetaFileDeleteParams, opts ...option.RequestOption) (res *BetaDeletedFile, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -144,6 +146,7 @@ func (r *BetaFileService) Delete(ctx context.Context, fileID string, body BetaFi
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeFileExpired] (HTTP 404)
 func (r *BetaFileService) Download(ctx context.Context, fileID string, query BetaFileDownloadParams, opts ...option.RequestOption) (res *http.Response, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -180,6 +183,7 @@ func (r *BetaFileService) Download(ctx context.Context, fileID string, query Bet
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaFileService) GetMetadata(ctx context.Context, fileID string, query BetaFileGetMetadataParams, opts ...option.RequestOption) (res *BetaFileMetadata, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -216,6 +220,7 @@ func (r *BetaFileService) GetMetadata(ctx context.Context, fileID string, query 
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 func (r *BetaFileService) Upload(ctx context.Context, params BetaFileUploadParams, opts ...option.RequestOption) (res *BetaFileMetadata, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -15,6 +15,9 @@ type paramUnion = param.APIUnion
 // aliased to make [param.APIObject] private when embedding
 type paramObj = param.APIObject
 
+// aliased to make [apijson.Redacted] private when embedding
+type redacted = apijson.Redacted
+
 type APIErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -298,10 +301,12 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaInvalidConfigTypeChangeErrorDetails],
 // [BetaEnvironmentUpdateDisabledErrorDetails],
 // [BetaHeartbeatPreconditionFailedErrorDetails],
-// [BetaInvalidMetadataErrorDetails], [BetaGrantRequiredErrorDetails],
+// [BetaInvalidMetadataErrorDetails],
+// [BetaAuthorizationCheckUnavailableErrorDetails],
+// [BetaEligibilityListNotFoundErrorDetails],
+// [BetaEligibilityListFileRetiredErrorDetails], [BetaGrantRequiredErrorDetails],
 // [BetaOrganizationNotEligibleErrorDetails], [BetaProviderNotAllowedErrorDetails],
 // [BetaUnsupportedRegionErrorDetails], [BetaStorageAlreadyRegisteredErrorDetails],
-// [BetaAuthorizationCheckUnavailableErrorDetails],
 // [BetaInvalidStorageARNErrorDetails], [BetaExternalStorageInUseErrorDetails],
 // [BetaExternalStorageInWorkspacePolicyErrorDetails],
 // [BetaStorageVerificationFailedErrorDetails], [BetaCMEKNotApprovedErrorDetails],
@@ -321,6 +326,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaExternalStorageNotAvailableErrorDetails],
 // [BetaHumanReviewNotAvailableErrorDetails],
 // [BetaHumanReviewOnWithExternalStorageErrorDetails],
+// [BetaStorageCapacityReachedErrorDetails],
 // [BetaStorageNotAttachableErrorDetails],
 // [BetaTranscriptsStorageRequiredErrorDetails],
 // [BetaStorageAttachLimitReachedErrorDetails],
@@ -388,9 +394,10 @@ type ErrorDetailsUnion struct {
 	// "organization_type_not_supported", "parent_organization_required",
 	// "rbac_role_not_found", "environment_create_disabled", "environment_archived",
 	// "invalid_config_type_change", "environment_update_disabled",
-	// "heartbeat_precondition_failed", "invalid_metadata", "grant_required",
-	// "organization_not_eligible", "provider_not_allowed", "unsupported_region",
-	// "storage_already_registered", "authorization_check_unavailable",
+	// "heartbeat_precondition_failed", "invalid_metadata",
+	// "authorization_check_unavailable", "eligibility_list_not_found",
+	// "eligibility_list_file_retired", "grant_required", "organization_not_eligible",
+	// "provider_not_allowed", "unsupported_region", "storage_already_registered",
 	// "invalid_storage_arn", "external_storage_in_use",
 	// "external_storage_in_workspace_policy", "storage_verification_failed",
 	// "cmek_not_approved", "external_key_not_found", "external_key_provider_mismatch",
@@ -401,18 +408,19 @@ type ErrorDetailsUnion struct {
 	// "cannot_sign_out_membership_admin", "cannot_sign_out_owner",
 	// "cannot_sign_out_privileged_member", "approval_required",
 	// "external_storage_not_available", "human_review_not_available",
-	// "human_review_on_with_external_storage", "storage_not_attachable",
-	// "transcripts_storage_required", "storage_attach_limit_reached",
-	// "storage_profile_still_required", "storage_changed_concurrently",
-	// "workspace_changed_concurrently", "report_page_too_large",
-	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
-	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
-	// "registration_pending", "scan_failed", "scan_pending", "request_body_timeout",
-	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
-	// "cmek_feature_unsupported", "rbac_group_managed_settings_not_found",
-	// "rbac_group_order_limit_exceeded", "rbac_group_not_found",
-	// "slack_channel_set_up_settings_refused", "api_key_scope_missing",
-	// "claude_tag_writes_not_enabled", "compliance_configuration_restricted",
+	// "human_review_on_with_external_storage", "storage_capacity_reached",
+	// "storage_not_attachable", "transcripts_storage_required",
+	// "storage_attach_limit_reached", "storage_profile_still_required",
+	// "storage_changed_concurrently", "workspace_changed_concurrently",
+	// "report_page_too_large", "too_many_report_groups",
+	// "spend_limits_admin_api_writes_not_enabled", "unsupported_charset",
+	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
+	// "scan_pending", "request_body_timeout", "settings_document_limit_exceeded",
+	// "settings_history_limit_exceeded", "cmek_feature_unsupported",
+	// "rbac_group_managed_settings_not_found", "rbac_group_order_limit_exceeded",
+	// "rbac_group_not_found", "slack_channel_set_up_settings_refused",
+	// "api_key_scope_missing", "claude_tag_writes_not_enabled",
+	// "compliance_configuration_restricted",
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
 	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
@@ -543,12 +551,14 @@ type anyErrorDetails interface {
 //	case shared.BetaEnvironmentUpdateDisabledErrorDetails:
 //	case shared.BetaHeartbeatPreconditionFailedErrorDetails:
 //	case shared.BetaInvalidMetadataErrorDetails:
+//	case shared.BetaAuthorizationCheckUnavailableErrorDetails:
+//	case shared.BetaEligibilityListNotFoundErrorDetails:
+//	case shared.BetaEligibilityListFileRetiredErrorDetails:
 //	case shared.BetaGrantRequiredErrorDetails:
 //	case shared.BetaOrganizationNotEligibleErrorDetails:
 //	case shared.BetaProviderNotAllowedErrorDetails:
 //	case shared.BetaUnsupportedRegionErrorDetails:
 //	case shared.BetaStorageAlreadyRegisteredErrorDetails:
-//	case shared.BetaAuthorizationCheckUnavailableErrorDetails:
 //	case shared.BetaInvalidStorageARNErrorDetails:
 //	case shared.BetaExternalStorageInUseErrorDetails:
 //	case shared.BetaExternalStorageInWorkspacePolicyErrorDetails:
@@ -572,6 +582,7 @@ type anyErrorDetails interface {
 //	case shared.BetaExternalStorageNotAvailableErrorDetails:
 //	case shared.BetaHumanReviewNotAvailableErrorDetails:
 //	case shared.BetaHumanReviewOnWithExternalStorageErrorDetails:
+//	case shared.BetaStorageCapacityReachedErrorDetails:
 //	case shared.BetaStorageNotAttachableErrorDetails:
 //	case shared.BetaTranscriptsStorageRequiredErrorDetails:
 //	case shared.BetaStorageAttachLimitReachedErrorDetails:
@@ -765,6 +776,12 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsHeartbeatPreconditionFailed()
 	case "invalid_metadata":
 		return u.AsInvalidMetadata()
+	case "authorization_check_unavailable":
+		return u.AsAuthorizationCheckUnavailable()
+	case "eligibility_list_not_found":
+		return u.AsEligibilityListNotFound()
+	case "eligibility_list_file_retired":
+		return u.AsEligibilityListFileRetired()
 	case "grant_required":
 		return u.AsGrantRequired()
 	case "organization_not_eligible":
@@ -775,8 +792,6 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsUnsupportedRegion()
 	case "storage_already_registered":
 		return u.AsStorageAlreadyRegistered()
-	case "authorization_check_unavailable":
-		return u.AsAuthorizationCheckUnavailable()
 	case "invalid_storage_arn":
 		return u.AsInvalidStorageARN()
 	case "external_storage_in_use":
@@ -823,6 +838,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsHumanReviewNotAvailable()
 	case "human_review_on_with_external_storage":
 		return u.AsHumanReviewOnWithExternalStorage()
+	case "storage_capacity_reached":
+		return u.AsStorageCapacityReached()
 	case "storage_not_attachable":
 		return u.AsStorageNotAttachable()
 	case "transcripts_storage_required":
@@ -1281,6 +1298,21 @@ func (u ErrorDetailsUnion) AsInvalidMetadata() (v BetaInvalidMetadataErrorDetail
 	return
 }
 
+func (u ErrorDetailsUnion) AsAuthorizationCheckUnavailable() (v BetaAuthorizationCheckUnavailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsEligibilityListNotFound() (v BetaEligibilityListNotFoundErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsEligibilityListFileRetired() (v BetaEligibilityListFileRetiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsGrantRequired() (v BetaGrantRequiredErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -1302,11 +1334,6 @@ func (u ErrorDetailsUnion) AsUnsupportedRegion() (v BetaUnsupportedRegionErrorDe
 }
 
 func (u ErrorDetailsUnion) AsStorageAlreadyRegistered() (v BetaStorageAlreadyRegisteredErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsAuthorizationCheckUnavailable() (v BetaAuthorizationCheckUnavailableErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1422,6 +1449,11 @@ func (u ErrorDetailsUnion) AsHumanReviewNotAvailable() (v BetaHumanReviewNotAvai
 }
 
 func (u ErrorDetailsUnion) AsHumanReviewOnWithExternalStorage() (v BetaHumanReviewOnWithExternalStorageErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsStorageCapacityReached() (v BetaStorageCapacityReachedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3124,9 +3156,9 @@ func (r *StorageProfileMismatchErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (StorageProfileMismatchErrorDetails) ImplErrorDetailsUnion() {}
 
-// Deleting a user profile removed it from the Workspace, and a user profile can't
-// be attached to that Workspace again. Create a new Workspace for the user
-// profile.
+// An earlier delete of a user profile removed it from the Workspace, and a user
+// profile can't be attached to that Workspace again. Create a new Workspace for
+// the user profile.
 type UserProfileClearedErrorDetails struct {
 	ErrorCode constant.UserProfileClearedErrorCode `json:"error_code" default:"user_profile_cleared"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -3386,6 +3418,66 @@ func (r *BetaInvalidMetadataErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (BetaInvalidMetadataErrorDetails) ImplErrorDetailsUnion() {}
 
+// One of the organization's approvals from Anthropic could not be read right now,
+// so nothing was done. Retry, after the `Retry-After` delay if the response gives
+// one.
+type BetaAuthorizationCheckUnavailableErrorDetails struct {
+	ErrorCode constant.BetaAuthorizationCheckUnavailableErrorCode `json:"error_code" default:"authorization_check_unavailable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAuthorizationCheckUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaAuthorizationCheckUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaAuthorizationCheckUnavailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// No version of an eligibility list that the organization can read has this ID.
+type BetaEligibilityListNotFoundErrorDetails struct {
+	ErrorCode constant.BetaEligibilityListNotFoundErrorCode `json:"error_code" default:"eligibility_list_not_found"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaEligibilityListNotFoundErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaEligibilityListNotFoundErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaEligibilityListNotFoundErrorDetails) ImplErrorDetailsUnion() {}
+
+// The version's file has been retired. List the versions again and download the
+// newest.
+type BetaEligibilityListFileRetiredErrorDetails struct {
+	ErrorCode constant.BetaEligibilityListFileRetiredErrorCode `json:"error_code" default:"eligibility_list_file_retired"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaEligibilityListFileRetiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaEligibilityListFileRetiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaEligibilityListFileRetiredErrorDetails) ImplErrorDetailsUnion() {}
+
 // Anthropic has not approved External Storage for the organization, for the
 // Workspace or, for storage bound to a user profile, for that user profile.
 // Contact your Anthropic account team.
@@ -3486,26 +3578,6 @@ func (r *BetaStorageAlreadyRegisteredErrorDetails) UnmarshalJSON(data []byte) er
 }
 
 func (BetaStorageAlreadyRegisteredErrorDetails) ImplErrorDetailsUnion() {}
-
-// One of the organization's approvals from Anthropic could not be read right now,
-// so nothing was done. Retry after the `Retry-After` delay.
-type BetaAuthorizationCheckUnavailableErrorDetails struct {
-	ErrorCode constant.BetaAuthorizationCheckUnavailableErrorCode `json:"error_code" default:"authorization_check_unavailable"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAuthorizationCheckUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaAuthorizationCheckUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaAuthorizationCheckUnavailableErrorDetails) ImplErrorDetailsUnion() {}
 
 // On Claude Platform on AWS, the External Storage ID in the request is neither a
 // bucket ARN nor an `estrg_` ID, or is the `estrg_` ID of AWS storage. Name AWS
@@ -4090,6 +4162,29 @@ func (r *BetaHumanReviewOnWithExternalStorageErrorDetails) UnmarshalJSON(data []
 }
 
 func (BetaHumanReviewOnWithExternalStorageErrorDetails) ImplErrorDetailsUnion() {}
+
+// Anthropic has no room for this External Storage at the moment. Contact your
+// Anthropic account team.
+type BetaStorageCapacityReachedErrorDetails struct {
+	ErrorCode constant.BetaStorageCapacityReachedErrorCode `json:"error_code" default:"storage_capacity_reached"`
+	// The request field at fault.
+	Field string `json:"field" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Field       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaStorageCapacityReachedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaStorageCapacityReachedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaStorageCapacityReachedErrorDetails) ImplErrorDetailsUnion() {}
 
 // This External Storage can't be attached to the setting named in `field`. The
 // error's `message` says why.

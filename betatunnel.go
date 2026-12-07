@@ -50,6 +50,7 @@ func NewBetaTunnelService(opts ...option.RequestOption) (r BetaTunnelService) {
 // it is not idempotent. The new tunnel rejects MCP traffic until at least one CA
 // certificate is added.
 func (r *BetaTunnelService) New(ctx context.Context, params BetaTunnelNewParams, opts ...option.RequestOption) (res *BetaTunnel, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -79,6 +80,7 @@ func (r *BetaTunnelService) New(ctx context.Context, params BetaTunnelNewParams,
 //
 // Fetches a tunnel by ID.
 func (r *BetaTunnelService) Get(ctx context.Context, tunnelID string, query BetaTunnelGetParams, opts ...option.RequestOption) (res *BetaTunnel, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -114,6 +116,7 @@ func (r *BetaTunnelService) Get(ctx context.Context, tunnelID string, query Beta
 // tunnels are excluded unless include_archived is set.
 func (r *BetaTunnelService) List(ctx context.Context, params BetaTunnelListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaTunnel], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -165,6 +168,7 @@ func (r *BetaTunnelService) ListAutoPaging(ctx context.Context, params BetaTunne
 // re-allocated, and the tunnel token is invalidated. Retrying against an
 // already-archived tunnel returns the existing record unchanged.
 func (r *BetaTunnelService) Archive(ctx context.Context, tunnelID string, body BetaTunnelArchiveParams, opts ...option.RequestOption) (res *BetaTunnel, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -201,6 +205,7 @@ func (r *BetaTunnelService) Archive(ctx context.Context, tunnelID string, body B
 // token is rotated. Exposed as POST so the token does not appear in intermediary
 // access logs.
 func (r *BetaTunnelService) RevealToken(ctx context.Context, tunnelID string, body BetaTunnelRevealTokenParams, opts ...option.RequestOption) (res *BetaTunnelToken, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -236,6 +241,7 @@ func (r *BetaTunnelService) RevealToken(ctx context.Context, tunnelID string, bo
 // new connections and returns a fresh value; established connections are not
 // severed. A connector restarted after rotation must use the new value.
 func (r *BetaTunnelService) RotateToken(ctx context.Context, tunnelID string, params BetaTunnelRotateTokenParams, opts ...option.RequestOption) (res *BetaTunnelToken, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -307,6 +313,7 @@ type BetaTunnelToken struct {
 	Type        constant.TunnelToken `json:"type" default:"tunnel_token"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		TunnelToken respjson.Field
 		Type        respjson.Field

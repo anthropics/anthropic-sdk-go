@@ -43,6 +43,7 @@ func NewBetaSessionResourceService(opts ...option.RequestOption) (r BetaSessionR
 
 // Get Session Resource
 func (r *BetaSessionResourceService) Get(ctx context.Context, resourceID string, params BetaSessionResourceGetParams, opts ...option.RequestOption) (res *BetaSessionResourceGetResponseUnion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -75,6 +76,7 @@ func (r *BetaSessionResourceService) Get(ctx context.Context, resourceID string,
 
 // Update Session Resource
 func (r *BetaSessionResourceService) Update(ctx context.Context, resourceID string, params BetaSessionResourceUpdateParams, opts ...option.RequestOption) (res *BetaSessionResourceUpdateResponseUnion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -108,6 +110,7 @@ func (r *BetaSessionResourceService) Update(ctx context.Context, resourceID stri
 // List Session Resources
 func (r *BetaSessionResourceService) List(ctx context.Context, sessionID string, params BetaSessionResourceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsSessionResourceUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -149,6 +152,7 @@ func (r *BetaSessionResourceService) ListAutoPaging(ctx context.Context, session
 
 // Delete Session Resource
 func (r *BetaSessionResourceService) Delete(ctx context.Context, resourceID string, params BetaSessionResourceDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeleteSessionResource, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -181,6 +185,7 @@ func (r *BetaSessionResourceService) Delete(ctx context.Context, resourceID stri
 
 // Add Session Resource
 func (r *BetaSessionResourceService) Add(ctx context.Context, sessionID string, params BetaSessionResourceAddParams, opts ...option.RequestOption) (res *BetaManagedAgentsFileResource, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -508,6 +513,8 @@ func (r *BetaManagedAgentsSessionResourceUnion) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The requested session resource.
+//
 // BetaSessionResourceGetResponseUnion contains all possible properties and values
 // from [BetaManagedAgentsGitHubRepositoryResource],
 // [BetaManagedAgentsFileResource], [BetaManagedAgentsMemoryStoreResource].
@@ -611,6 +618,8 @@ func (r *BetaSessionResourceGetResponseUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The updated session resource.
+//
 // BetaSessionResourceUpdateResponseUnion contains all possible properties and
 // values from [BetaManagedAgentsGitHubRepositoryResource],
 // [BetaManagedAgentsFileResource], [BetaManagedAgentsMemoryStoreResource].

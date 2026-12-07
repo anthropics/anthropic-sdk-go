@@ -55,6 +55,7 @@ func NewBetaOrganizationWebhookService(opts ...option.RequestOption) (r BetaOrga
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) New(ctx context.Context, params BetaOrganizationWebhookNewParams, opts ...option.RequestOption) (res *BetaNewOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -83,6 +84,7 @@ func (r *BetaOrganizationWebhookService) New(ctx context.Context, params BetaOrg
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) Get(ctx context.Context, webhookEndpointID string, query BetaOrganizationWebhookGetParams, opts ...option.RequestOption) (res *BetaOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -115,6 +117,7 @@ func (r *BetaOrganizationWebhookService) Get(ctx context.Context, webhookEndpoin
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) Update(ctx context.Context, webhookEndpointID string, params BetaOrganizationWebhookUpdateParams, opts ...option.RequestOption) (res *BetaOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -152,6 +155,7 @@ func (r *BetaOrganizationWebhookService) Update(ctx context.Context, webhookEndp
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) List(ctx context.Context, params BetaOrganizationWebhookListParams, opts ...option.RequestOption) (res *pagination.Page[BetaOrganizationWebhookEndpoint], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -209,6 +213,7 @@ func (r *BetaOrganizationWebhookService) ListAutoPaging(ctx context.Context, par
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationWebhookService) Delete(ctx context.Context, webhookEndpointID string, body BetaOrganizationWebhookDeleteParams, opts ...option.RequestOption) (res *BetaDeletedOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -247,6 +252,7 @@ func (r *BetaOrganizationWebhookService) Delete(ctx context.Context, webhookEndp
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationWebhookService) RegenerateSigningSecret(ctx context.Context, webhookEndpointID string, body BetaOrganizationWebhookRegenerateSigningSecretParams, opts ...option.RequestOption) (res *BetaOrganizationWebhookEndpointSigningSecret, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -326,6 +332,7 @@ type BetaNewOrganizationWebhookEndpoint struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		CreatedAt      respjson.Field
 		Description    respjson.Field
@@ -379,6 +386,7 @@ type BetaOrganizationWebhookEndpoint struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		CreatedAt      respjson.Field
 		Description    respjson.Field
@@ -406,6 +414,7 @@ type BetaOrganizationWebhookEndpointSigningSecret struct {
 	SigningSecret string `json:"signing_secret" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		SigningSecret respjson.Field
 		ExtraFields   map[string]respjson.Field
 		raw           string

@@ -42,6 +42,7 @@ func NewUserProfileActionURLService(opts ...option.RequestOption) (r UserProfile
 // [Send an end customer a link to the Verification Portal](https://platform.claude.com/docs/en/manage-claude/user-profiles-verification-portal)
 // for when to create the link and what the end customer sees.
 func (r *UserProfileActionURLService) New(ctx context.Context, userProfileID string, params UserProfileActionURLNewParams, opts ...option.RequestOption) (res *UserProfileActionURL, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -56,6 +57,8 @@ func (r *UserProfileActionURLService) New(ctx context.Context, userProfileID str
 	return res, err
 }
 
+// The action that the person who opens the URL takes, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -104,6 +107,7 @@ type UserProfileActionURL struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ExpiresAt   respjson.Field
 		Type        respjson.Field
 		URL         respjson.Field

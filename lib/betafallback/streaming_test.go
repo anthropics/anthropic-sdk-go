@@ -199,6 +199,21 @@ func TestStreamingRefusalSplicesIntoOneMessage(t *testing.T) {
 	}
 }
 
+func TestStreamingCompactionDeltaIsFoldedIntoReplayedBlock(t *testing.T) {
+	refusal := strings.NewReplacer(
+		`{"type":"text","text":""}`, `{"type":"compaction","content":null,"encrypted_content":null}`,
+		`{"type":"text_delta","text":"partial "}`, `{"type":"compaction_delta","content":"SUMMARY","encrypted_content":"ENC"}`,
+	).Replace(refusalStream("primary-model", tokenWithClaim))
+	transport := &sseTransport{responses: []string{refusal, servedStream("fallback-model")}}
+	client := streamingFallbackClient(t, transport, []anthropic.BetaFallbackParam{{Model: "fallback-model"}})
+
+	collectStream(t, client, context.Background(), fallbackTestParams)
+
+	require.Len(t, transport.bodies, 2)
+	claim := transport.bodies[1]["messages"].([]any)[1].(map[string]any)
+	assert.Equal(t, []any{map[string]any{"type": "compaction", "content": "SUMMARY", "encrypted_content": "ENC"}}, claim["content"])
+}
+
 func TestStreamingClaimFalseRetriesTheExactBody(t *testing.T) {
 	transport := &sseTransport{responses: []string{
 		refusalStream("primary-model", tokenNoClaim), servedStream("fallback-model"),

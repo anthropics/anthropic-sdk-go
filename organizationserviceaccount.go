@@ -48,11 +48,11 @@ func NewOrganizationServiceAccountService(opts ...option.RequestOption) (r Organ
 // Create a service account.
 //
 // A service account is a named workload identity that federation rules target.
-// `organization_role` is `developer` (default) or `admin`; a rule may only be
-// created or retargeted to grant `org:admin` scope when the target's
-// `organization_role` is `admin`. Creating an `admin`-role service account
-// requires an interactive credential (a user OAuth token or a Console session) — a
-// workload may only create `developer`-role service accounts.
+// `organization_role` is `developer` (default) or `admin`. A token with
+// `org:admin` scope can do only what the service account's roles allow. Creating
+// an `admin`-role service account requires an interactive credential (a user OAuth
+// token or a Console session) — a workload may only create `developer`-role
+// service accounts.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -203,10 +203,8 @@ type ServiceAccount struct {
 	Description string `json:"description" api:"required"`
 	// Admin-chosen slug identifier.
 	Name string `json:"name" api:"required"`
-	// Org-level role. A federation rule may only be created or retargeted to grant
-	// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-	// is later demoted to `developer` is rejected at token exchange. Rules granting
-	// `org:admin` are managed in the Console.
+	// Org-level role. A token with `org:admin` scope can do only what the service
+	// account's roles allow. Rules granting `org:admin` are managed in the Console.
 	//
 	// Any of "admin", "developer".
 	OrganizationRole ServiceAccountOrganizationRole `json:"organization_role" api:"required"`
@@ -239,10 +237,8 @@ func (r *ServiceAccount) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Org-level role. A federation rule may only be created or retargeted to grant
-// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-// is later demoted to `developer` is rejected at token exchange. Rules granting
-// `org:admin` are managed in the Console.
+// Org-level role. A token with `org:admin` scope can do only what the service
+// account's roles allow. Rules granting `org:admin` are managed in the Console.
 type ServiceAccountOrganizationRole string
 
 const (

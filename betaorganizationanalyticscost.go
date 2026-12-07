@@ -53,6 +53,7 @@ func NewBetaOrganizationAnalyticsCostService(opts ...option.RequestOption) (r Be
 // a 400 error.
 func (r *BetaOrganizationAnalyticsCostService) List(ctx context.Context, params BetaOrganizationAnalyticsCostListParams, opts ...option.RequestOption) (res *pagination.ReportPageCursor[BetaAnalyticsCostItem], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

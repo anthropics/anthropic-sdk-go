@@ -60,6 +60,7 @@ func NewBetaOrganizationClaudeCodeManagedSettingRBACGroupService(opts ...option.
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeBetaRBACGroupManagedSettingsNotFound] (HTTP 404)
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) Get(ctx context.Context, rbacGroupID string, query BetaOrganizationClaudeCodeManagedSettingRBACGroupGetParams, opts ...option.RequestOption) (res *BetaClaudeCodeRBACGroupManagedSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -101,6 +102,7 @@ func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) Get(ctx conte
 // organizations only.
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) List(ctx context.Context, params BetaOrganizationClaudeCodeManagedSettingRBACGroupListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaClaudeCodeRBACGroupManagedSettingsSummary], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -174,6 +176,7 @@ func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) ListAutoPagin
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaRBACGroupManagedSettingsNotFound] (HTTP 404)
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) Delete(ctx context.Context, rbacGroupID string, body BetaOrganizationClaudeCodeManagedSettingRBACGroupDeleteParams, opts ...option.RequestOption) (res *BetaDeletedClaudeCodeRBACGroupManagedSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -233,6 +236,7 @@ func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) Delete(ctx co
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaRBACGroupNotFound] (HTTP 404)
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupService) Set(ctx context.Context, rbacGroupID string, params BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams, opts ...option.RequestOption) (res *BetaClaudeCodeRBACGroupManagedSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -268,8 +272,8 @@ type BetaClaudeCodeRBACGroupManagedSettings struct {
 	// checked right now. A deleted group's settings stay in `rbac_group_order` but
 	// match no member.
 	RBACGroupStatus BetaClaudeCodeRBACGroupStatusUnion `json:"rbac_group_status" api:"required"`
-	// The group's settings document, or `null` if the stored document is damaged and
-	// can no longer be read. Replacing it fixes this.
+	// The group's settings document, or `null` if it can no longer be read. Replacing
+	// it fixes this.
 	Settings map[string]any `json:"settings" api:"required"`
 	// Always `claude_code_rbac_group_managed_settings`.
 	Type constant.ClaudeCodeRBACGroupManagedSettings `json:"type" default:"claude_code_rbac_group_managed_settings"`
@@ -513,8 +517,8 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupDeleteParams struct {
 
 type BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams struct {
 	// The whole settings document, a JSON object of Claude Code managed settings. It
-	// replaces any stored document. At most 1 MiB as the server stores it, which can
-	// be larger than the request body.
+	// replaces any stored document. At most 1 MiB, measured as compact JSON with
+	// non-ASCII characters written as Unicode escapes.
 	Settings map[string]any `json:"settings,omitzero" api:"required"`
 	// This endpoint is in beta: requests must send
 	// `ce-claude-code-managed-settings-2026-10-06` in this header.

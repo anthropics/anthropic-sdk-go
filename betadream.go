@@ -53,6 +53,7 @@ func NewBetaDreamService(opts ...option.RequestOption) (r BetaDreamService) {
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#create-a-dream)
 // to learn more about creating dreams.
 func (r *BetaDreamService) New(ctx context.Context, params BetaDreamNewParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -83,6 +84,7 @@ func (r *BetaDreamService) New(ctx context.Context, params BetaDreamNewParams, o
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#track-progress)
 // for how to poll a dream and what each status means.
 func (r *BetaDreamService) Get(ctx context.Context, dreamID string, query BetaDreamGetParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -118,6 +120,7 @@ func (r *BetaDreamService) Get(ctx context.Context, dreamID string, query BetaDr
 // for how to page through dreams.
 func (r *BetaDreamService) List(ctx context.Context, params BetaDreamListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaDream], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -170,6 +173,7 @@ func (r *BetaDreamService) ListAutoPaging(ctx context.Context, params BetaDreamL
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#archive-a-dream)
 // to learn more about archiving dreams.
 func (r *BetaDreamService) Archive(ctx context.Context, dreamID string, body BetaDreamArchiveParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -207,6 +211,7 @@ func (r *BetaDreamService) Archive(ctx context.Context, dreamID string, body Bet
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#cancel-a-dream)
 // to learn more about canceling dreams.
 func (r *BetaDreamService) Cancel(ctx context.Context, dreamID string, body BetaDreamCancelParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -362,6 +367,8 @@ func (r *BetaDreamErrorObject) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A source that a dream reads, such as a memory store or a set of sessions.
+//
 // BetaDreamInputUnion contains all possible properties and values from
 // [BetaDreamMemoryStoreInput], [BetaDreamSessionsInput].
 //
@@ -448,6 +455,8 @@ func BetaDreamInputParamOfSessions(sessionIDs []string) BetaDreamInputUnionParam
 	return BetaDreamInputUnionParam{OfSessions: &sessions}
 }
 
+// A source that a dream reads, such as a memory store or a set of sessions.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -790,6 +799,9 @@ func (r *BetaDreamUsage) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Which memory store a dream writes its result to. Defaults to `create_new` when
+// left out of a create request.
+//
 // BetaOutputBehaviorUnion contains all possible properties and values from
 // [BetaOutputBehaviorCreateNew], [BetaOutputBehaviorUpdateExisting].
 //
@@ -868,6 +880,9 @@ func BetaOutputBehaviorParamOfUpdateExisting(memoryStoreID string) BetaOutputBeh
 	return BetaOutputBehaviorUnionParam{OfUpdateExisting: &updateExisting}
 }
 
+// Which memory store a dream writes its result to. Defaults to `create_new` when
+// left out of a create request.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1085,6 +1100,15 @@ func (r *BetaDreamNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The model that runs a dream, given as a model ID or as an object with `id` and
+// `speed`.
+//
+// In the object form, `speed` can only be `standard`.
+//
+// The
+// [Availability section of the Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#feature-availability)
+// lists the supported models.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

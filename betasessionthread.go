@@ -44,6 +44,7 @@ func NewBetaSessionThreadService(opts ...option.RequestOption) (r BetaSessionThr
 
 // Get Session Thread
 func (r *BetaSessionThreadService) Get(ctx context.Context, threadID string, params BetaSessionThreadGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsSessionThread, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -77,6 +78,7 @@ func (r *BetaSessionThreadService) Get(ctx context.Context, threadID string, par
 // List Session Threads
 func (r *BetaSessionThreadService) List(ctx context.Context, sessionID string, params BetaSessionThreadListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsSessionThread], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -118,6 +120,7 @@ func (r *BetaSessionThreadService) ListAutoPaging(ctx context.Context, sessionID
 
 // Archive Session Thread
 func (r *BetaSessionThreadService) Archive(ctx context.Context, threadID string, params BetaSessionThreadArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsSessionThread, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -166,6 +169,7 @@ type BetaManagedAgentsInlineAgent struct {
 	Type   constant.Inline                          `json:"type" default:"inline"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
 		MCPServers        respjson.Field
@@ -186,6 +190,8 @@ func (r *BetaManagedAgentsInlineAgent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved skill as returned in API responses.
+//
 // BetaManagedAgentsInlineAgentSkillUnion contains all possible properties and
 // values from [BetaManagedAgentsAnthropicSkill], [BetaManagedAgentsCustomSkill].
 //
@@ -251,6 +257,8 @@ func (r *BetaManagedAgentsInlineAgentSkillUnion) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses.
+//
 // BetaManagedAgentsInlineAgentToolUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolset20260401],
 // [BetaManagedAgentsMCPToolset], [BetaManagedAgentsCustomTool].
@@ -448,6 +456,7 @@ type BetaManagedAgentsSessionThread struct {
 	WorkflowRunID string `json:"workflow_run_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		Agent          respjson.Field
 		ArchivedAt     respjson.Field
@@ -471,6 +480,9 @@ func (r *BetaManagedAgentsSessionThread) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved agent definition for this thread. Snapshot of the agent at thread
+// creation time.
+//
 // BetaManagedAgentsSessionThreadAgentUnion contains all possible properties and
 // values from [BetaManagedAgentsSessionThreadAgent], [BetaManagedAgentsAdvisor],
 // [BetaManagedAgentsInlineAgent].
@@ -501,6 +513,7 @@ type BetaManagedAgentsSessionThreadAgentUnion struct {
 	// This field is from variant [BetaManagedAgentsSessionThreadAgent].
 	Version int64 `json:"version"`
 	JSON    struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
@@ -743,6 +756,8 @@ func (r *BetaManagedAgentsSessionThreadUsage) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Server-sent event in a single thread's stream.
+//
 // BetaManagedAgentsStreamSessionThreadEventsUnion contains all possible properties
 // and values from [BetaManagedAgentsUserMessageEvent],
 // [BetaManagedAgentsUserInterruptEvent],
@@ -897,6 +912,7 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	// This field is from variant [BetaManagedAgentsWorkflowRunPhaseEndedEvent].
 	PhaseStartedID string `json:"phase_started_id"`
 	JSON           struct {
+		redacted
 		ID                       respjson.Field
 		Content                  respjson.Field
 		Type                     respjson.Field

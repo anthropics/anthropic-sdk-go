@@ -166,6 +166,7 @@ func TestBetaOrganizationWorkspaceListWithOptionalParams(t *testing.T) {
 		IncludeArchived: anthropic.Bool(true),
 		IncludeDefault:  anthropic.Bool(true),
 		Limit:           anthropic.Int(1),
+		UserProfileIDs:  []string{"string"},
 		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {

@@ -13,6 +13,7 @@ package environments
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -26,6 +27,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -35,6 +37,7 @@ import (
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/stretchr/testify/require"
 )
@@ -681,12 +684,26 @@ func TestMemorySync_ReadOnlyStoresAreNeverWritten(t *testing.T) {
 
 func TestMemorySync_PathsThatEscapeTheStoreAreRefused(t *testing.T) {
 	var logBuf bytes.Buffer
+	lstat := filestore.Lstat
+	t.Cleanup(func() { filestore.Lstat = lstat })
+	var mu sync.Mutex
+	var lookedUp []string
+	filestore.Lstat = func(path string) (os.FileInfo, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		lookedUp = append(lookedUp, path)
+		return lstat(path)
+	}
 	local, server, stores := downloadedStores(t,
-		map[string]string{"../evil.md": "boom", "ok.md": "fine"}, "", &logBuf, nil)
+		map[string]string{"../evil.md": "boom", `..\evil.md`: "boom", "ok.md": "fine"}, "", &logBuf, nil)
 
 	runSync(context.Background(), stores)
 
 	require.Equal(t, "fine", readLocal(t, local, "ok.md"))
+	require.Contains(t, lookedUp, filepath.Join(local, "ok.md"))
+	for _, path := range lookedUp {
+		require.True(t, strings.HasPrefix(path, local) && !strings.Contains(path, "evil"), path)
+	}
 	// Nothing named evil.md landed anywhere under the workdir.
 	workdir := filepath.Dir(filepath.Dir(local))
 	require.NoError(t, filepath.Walk(workdir, func(path string, _ os.FileInfo, err error) error {
@@ -1161,6 +1178,157 @@ func TestMemorySync_AFailedUploadKeepsTheLocalEditAndRetries(t *testing.T) {
 	require.Equal(t, []string{push, push}, server.ReceivedSnapshot())
 }
 
+func TestMemorySync_AWriteThatFailsOnDiskSaysThatTheStoreSavedIt(t *testing.T) {
+	for name, savedUnheard := range map[string]bool{"answered": false, "found in a listing": true} {
+		for _, file := range []string{"note.md", "new.md"} {
+			for _, later := range []string{"", "later"} {
+				t.Run(fmt.Sprint(name, " ", file, " ", later), func(t *testing.T) {
+					disk := &faults{}
+					local, server, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, disk)
+					disk.put = always
+					if savedUnheard {
+						server.Write(file, "v2")
+					}
+
+					_, err := stores.writeFile(context.Background(), filepath.Join(stores.stores[0].realRoot, file), "v2", nil)
+					require.EqualError(t, err, "the memory store saved this, but the file could not be written.")
+
+					disk.put = nil
+					if later != "" {
+						writeLocal(t, local, file, later)
+					}
+					stores.Finish(context.Background())
+					require.Equal(t, cmp.Or(later, "v2"), server.Files[file])
+					require.Equal(t, cmp.Or(later, "v2"), readLocal(t, local, file))
+				})
+			}
+		}
+	}
+}
+
+func TestMemorySync_AWriteUsesTheNameThatTheFolderLists(t *testing.T) {
+	for name, want := range map[string]map[string]string{
+		"NOTE.md":                   {"note.md": "v2", "dir/a.md": "v1"},
+		"note.md\u2060":             {"note.md": "v2", "dir/a.md": "v1"},
+		"DIR/A.md":                  {"note.md": "v1", "dir/a.md": "v2"},
+		"DIR/b.md":                  {"note.md": "v1", "dir/a.md": "v1", "dir/b.md": "v2"},
+		strings.ToUpper(MarkerPath): {"note.md": "v1", "dir/a.md": "v1"},
+		MarkerPath + "\u2060":       {"note.md": "v1", "dir/a.md": "v1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			local, server, stores := downloadedStores(t, map[string]string{"note.md": "v1", "dir/a.md": "v1"}, "", nil, nil)
+			if name == "NOTE.md" {
+				// A hard link is the same file, and the folder lists this one first.
+				require.NoError(t, os.Link(filepath.Join(local, "note.md"), filepath.Join(local, "link.md")))
+			}
+			root := stores.stores[0].realRoot
+			testutil.LenientDisk(t, root)
+
+			_, err := stores.writeFile(context.Background(), filepath.Join(root, name), "v2", nil)
+
+			if isMarker(strings.TrimSuffix(name, "\u2060")) {
+				require.EqualError(t, err, "not saved to memory, so the change was not made: this file marks the folder as a memory store.")
+			} else {
+				require.NoError(t, err)
+			}
+			require.Equal(t, want, server.Files)
+		})
+	}
+}
+
+func TestMemorySync_AWriteToAFileThatTheFolderDoesNotListFails(t *testing.T) {
+	_, server, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, nil)
+	unlisted := filepath.Join(stores.stores[0].realRoot, "unlisted.md")
+	elsewhere := t.TempDir()
+	lstat := filestore.Lstat
+	filestore.Lstat = func(path string) (os.FileInfo, error) {
+		if path == unlisted {
+			path = elsewhere
+		}
+		return os.Lstat(path)
+	}
+	t.Cleanup(func() { filestore.Lstat = lstat })
+
+	_, err := stores.writeFile(context.Background(), unlisted, "v2", nil)
+
+	require.EqualError(t, err, "not saved to memory, so the change was not made: the folder does not list this file.")
+	require.Empty(t, server.ReceivedSnapshot())
+}
+
+func TestMemorySync_AWriteToAnotherSpellingOfAMemoryFolderFails(t *testing.T) {
+	for _, access := range []string{"read_write", "read_only"} {
+		for name, removed := range map[string]bool{"NOTES": false, "notes\u2060": false, "NOTES/dir": false, "Notes": true, "notes\u200c": true} {
+			t.Run(name+" "+access, func(t *testing.T) {
+				local, server, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, access, nil, nil)
+				parent := filepath.Dir(stores.stores[0].realRoot)
+				testutil.LenientDisk(t, parent)
+				if removed {
+					require.NoError(t, os.RemoveAll(local))
+				}
+
+				handled, err := stores.writeFile(context.Background(), filepath.Join(parent, name, "note.md"), "v2", nil)
+
+				require.True(t, handled)
+				require.EqualError(t, err, "not saved to memory, so the change was not made: the path of this memory folder is "+stores.Roots()[0]+".")
+				require.Empty(t, server.ReceivedSnapshot())
+			})
+		}
+	}
+}
+
+func TestMemorySync_AWriteFailsWhenAMemoryFolderCannotBeLookedUp(t *testing.T) {
+	_, _, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, nil)
+	root := stores.stores[0].realRoot
+	testutil.FailLookupsOf(t, root)
+
+	handled, err := stores.writeFile(context.Background(), filepath.Join(filepath.Dir(root), "other.md"), "v2", nil)
+
+	require.True(t, handled)
+	require.EqualError(t, err, "not saved to memory, so the change was not made: cannot check whether the path is in the memory folder "+
+		stores.Roots()[0]+".")
+}
+
+func TestMemorySync_AWriteOutsideTheMemoryFoldersIsLeftToTheTool(t *testing.T) {
+	for _, name := range []string{"a folder that differs only in letter case", "a memory folder that became a link to the working directory"} {
+		t.Run(name, func(t *testing.T) {
+			local, _, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, nil)
+			parent := filepath.Dir(stores.stores[0].realRoot)
+			path := filepath.Join(parent, "NOTES", "note.md")
+			if strings.HasSuffix(name, "case") && runtime.GOOS == "darwin" {
+				t.Skip("the disk may not tell the two folders apart")
+			}
+			if strings.Contains(name, "link") {
+				require.NoError(t, os.RemoveAll(local))
+				workdir := filepath.Dir(parent)
+				require.NoError(t, os.Symlink(workdir, local))
+				path = filepath.Join(workdir, "other.md")
+			}
+
+			handled, err := stores.writeFile(context.Background(), path, "v2", nil)
+
+			require.NoError(t, err)
+			require.False(t, handled)
+		})
+	}
+}
+
+func TestMemorySync_AWriteKeepsOnlyTheExecutableBitOfTheFile(t *testing.T) {
+	for before, after := range map[os.FileMode]os.FileMode{0o755: 0o700, 0o644: 0o600} {
+		t.Run(before.String(), func(t *testing.T) {
+			_, _, stores := downloadedStores(t, map[string]string{"run.sh": "v1"}, "", nil, nil)
+			script := filepath.Join(stores.stores[0].realRoot, "run.sh")
+			require.NoError(t, os.Chmod(script, before))
+
+			_, err := stores.writeFile(context.Background(), script, "v2", nil)
+
+			require.NoError(t, err)
+			info, err := os.Stat(script)
+			require.NoError(t, err)
+			require.Equal(t, after, info.Mode())
+		})
+	}
+}
+
 func TestMemorySync_AFailedPullLeavesTheOldFileAndRetries(t *testing.T) {
 	disk := &faults{}
 	local, server, stores := downloadedStores(t, map[string]string{"f.md": "v1"}, "", nil, disk)
@@ -1460,21 +1628,51 @@ func TestFolderTrust_ASingleLocalDeletionWithTheMarkerIntactStillPropagates(t *t
 }
 
 func TestFolderTrust_TheMarkerNeverSyncsInEitherDirection(t *testing.T) {
+	for _, name := range []string{MarkerPath, strings.ToUpper(MarkerPath), `\` + MarkerPath, "./" + MarkerPath, MarkerPath + "\u200c"} {
+		t.Run(name, func(t *testing.T) {
+			var logBuf bytes.Buffer
+			local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", &logBuf, nil)
+			ctx := context.Background()
+			writeLocal(t, local, name, folderTrustMarker)
+
+			// The marker sits in the folder yet is never uploaded or remote-deleted.
+			runSync(ctx, stores)
+			require.Empty(t, server.ReceivedSnapshot())
+
+			// A marker path the server lists is refused: skipped with a warning,
+			// never written over the real marker on disk.
+			server.Write(name, "not a store id")
+			runSync(ctx, stores)
+			require.Empty(t, server.ReceivedSnapshot())
+			require.Equal(t, folderTrustMarker, readLocal(t, local, name))
+			require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
+			require.Contains(t, logBuf.String(), "reserved marker path")
+		})
+	}
+}
+
+func TestFolderTrust_AMemoryThatTheDiskWouldWriteOverTheMarkerIsNotWritten(t *testing.T) {
 	var logBuf bytes.Buffer
 	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", &logBuf, nil)
-	ctx := context.Background()
+	testutil.LenientDisk(t, local)
 
-	// The marker sits in the folder yet is never uploaded or remote-deleted.
-	runSync(ctx, stores)
-	require.Empty(t, server.ReceivedSnapshot())
+	server.Write(MarkerPath+"\u2060", "not a store id")
+	runSync(context.Background(), stores)
 
-	// A marker path the server lists is refused: skipped with a warning,
-	// never written over the real marker on disk.
-	server.Write(MarkerPath, "not a store id")
-	runSync(ctx, stores)
+	require.NoFileExists(t, filepath.Join(local, MarkerPath+"\u2060"))
+	require.Contains(t, logBuf.String(), "is the file that marks the folder as a memory store")
 	require.Empty(t, server.ReceivedSnapshot())
-	require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
-	require.Contains(t, logBuf.String(), "reserved marker path")
+}
+
+func TestFolderTrust_AMemoryIsNotWrittenWhenTheMarkerCannotBeLookedUp(t *testing.T) {
+	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", nil, nil)
+	testutil.FailLookupsOf(t, filepath.Join(local, MarkerPath))
+
+	server.Write("b.md", "v1")
+	runSync(context.Background(), stores)
+
+	require.NoFileExists(t, filepath.Join(local, "b.md"))
+	require.Empty(t, server.ReceivedSnapshot())
 }
 
 func TestFolderTrust_DisposeToleratesAnAlreadyDeletedFolder(t *testing.T) {

@@ -49,17 +49,18 @@ func NewBetaOrganizationServiceAccountService(opts ...option.RequestOption) (r B
 // Create a service account.
 //
 // A service account is a named workload identity that federation rules target.
-// `organization_role` is `developer` (default) or `admin`; a rule may only be
-// created or retargeted to grant `org:admin` scope when the target's
-// `organization_role` is `admin`. Creating an `admin`-role service account
-// requires an interactive credential (a user OAuth token or a Console session) — a
-// workload may only create `developer`-role service accounts.
+// `organization_role` is `developer` (default) or `admin`. A token with
+// `org:admin` scope can do only what the service account's roles allow. Creating
+// an `admin`-role service account requires an interactive credential (a user OAuth
+// token or a Console session) — a workload may only create `developer`-role
+// service accounts.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) New(ctx context.Context, params BetaOrganizationServiceAccountNewParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -86,6 +87,7 @@ func (r *BetaOrganizationServiceAccountService) New(ctx context.Context, params 
 //
 // Retrieve a service account by its ID (`svac_...`).
 func (r *BetaOrganizationServiceAccountService) Get(ctx context.Context, serviceAccountID string, query BetaOrganizationServiceAccountGetParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -125,6 +127,7 @@ func (r *BetaOrganizationServiceAccountService) Get(ctx context.Context, service
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) Update(ctx context.Context, serviceAccountID string, params BetaOrganizationServiceAccountUpdateParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -159,6 +162,7 @@ func (r *BetaOrganizationServiceAccountService) Update(ctx context.Context, serv
 // service accounts.
 func (r *BetaOrganizationServiceAccountService) List(ctx context.Context, params BetaOrganizationServiceAccountListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaServiceAccount], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -218,6 +222,7 @@ func (r *BetaOrganizationServiceAccountService) ListAutoPaging(ctx context.Conte
 //   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) Archive(ctx context.Context, serviceAccountID string, body BetaOrganizationServiceAccountArchiveParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -259,10 +264,8 @@ type BetaServiceAccount struct {
 	Description string `json:"description" api:"required"`
 	// Admin-chosen slug identifier.
 	Name string `json:"name" api:"required"`
-	// Org-level role. A federation rule may only be created or retargeted to grant
-	// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-	// is later demoted to `developer` is rejected at token exchange. Rules granting
-	// `org:admin` are managed in the Console.
+	// Org-level role. A token with `org:admin` scope can do only what the service
+	// account's roles allow. Rules granting `org:admin` are managed in the Console.
 	//
 	// Any of "admin", "developer".
 	OrganizationRole BetaServiceAccountOrganizationRole `json:"organization_role" api:"required"`
@@ -295,10 +298,8 @@ func (r *BetaServiceAccount) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Org-level role. A federation rule may only be created or retargeted to grant
-// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-// is later demoted to `developer` is rejected at token exchange. Rules granting
-// `org:admin` are managed in the Console.
+// Org-level role. A token with `org:admin` scope can do only what the service
+// account's roles allow. Rules granting `org:admin` are managed in the Console.
 type BetaServiceAccountOrganizationRole string
 
 const (

@@ -61,7 +61,9 @@ type EnvironmentWorkerOptions struct {
 	// [agenttoolset.AgentToolContext], capping the size of files the read and
 	// edit tools load into memory. Zero uses the built-in defaults; a
 	// positive value sets a custom cap; a negative value disables the cap (use
-	// only when the sandbox can absorb arbitrarily large files).
+	// only when the sandbox can absorb arbitrarily large files). The images and
+	// PDFs that read returns keep their own caps, which only a lower positive
+	// value tightens.
 	MaxFileBytes int64
 
 	// Tools, if non-nil, is exposed to every claimed session as-is. Ignored
@@ -92,7 +94,10 @@ type EnvironmentWorkerOptions struct {
 	// MemorySyncInterval is how often the session's attached memory stores
 	// are synced back while it runs — checked after each dispatched tool
 	// call, plus one final sync when the session ends cleanly. The worker
-	// also uploads when the session goes idle. A session
+	// also uploads when the session goes idle.
+	// A write or edit of a memory file fails unless the store saves it.
+	// A bash call uploads the memory files that changed, and its result names
+	// those that are not saved. A session
 	// that ends on an error or cancel instead gets a push-only
 	// [SessionMemoryStores.FlushWrites], bounded by [MemoryFlushTimeout] like
 	// the final sync, with a warning logged when either bound cuts work off;
@@ -487,7 +492,14 @@ func (r *workItemRun) runTools(held context.Context, session *anthropic.BetaMana
 	defer syncing.Wait()
 	defer stopSyncing()
 
-	ctx := worklease.NewContext(held, worklease.Lease{TTL: r.lease.ttl, UntilLost: r.lease.untilLost, Idle: idle, ToolStopped: memory.keepMissing})
+	ctx := worklease.NewContext(held, worklease.Lease{
+		TTL:             r.lease.ttl,
+		UntilLost:       r.lease.untilLost,
+		Idle:            idle,
+		ToolStopped:     memory.keepMissing,
+		WriteMemoryFile: memory.writeFile,
+		SaveMemoryFiles: memory.saveChangedFiles,
+	})
 	runner := r.worker.client.Beta.Sessions.Events.NewToolRunner(ctx, r.work.Data.ID, anthropic.SessionToolRunnerOptions{
 		Tools:              tools,
 		MaxIdle:            r.worker.opts.MaxIdle,

@@ -108,6 +108,8 @@ func (r *BetaOrganizationRateLimit) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The rate-limit group this entry's limits apply to.
+//
 // BetaOrganizationRateLimitGroupUnion contains all possible properties and values
 // from [BetaOrganizationRateLimitModelGroup],
 // [BetaOrganizationRateLimitBatchGroup],

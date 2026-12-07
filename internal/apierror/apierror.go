@@ -680,6 +680,13 @@ const (
 	// [shared.BetaStorageAttachLimitReachedErrorDetails] details.
 	ErrorCodeBetaStorageAttachLimitReached ErrorCode = "storage_attach_limit_reached"
 
+	// Anthropic has no room for this External Storage at the moment. Contact your
+	// Anthropic account team.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaStorageCapacityReachedErrorDetails] details.
+	ErrorCodeBetaStorageCapacityReached ErrorCode = "storage_capacity_reached"
+
 	// Anthropic has not approved keeping data in a customer-owned storage bucket for
 	// the organization, project or user profile this request applies to, or has paused
 	// or withdrawn its approval. If you did not expect this, contact Anthropic.
@@ -801,9 +808,9 @@ const (
 	// details.
 	ErrorCodeBetaUnsupportedRegion ErrorCode = "unsupported_region"
 
-	// Deleting a user profile removed it from the Workspace, and a user profile can't
-	// be attached to that Workspace again. Create a new Workspace for the user
-	// profile.
+	// An earlier delete of a user profile removed it from the Workspace, and a user
+	// profile can't be attached to that Workspace again. Create a new Workspace for
+	// the user profile.
 	//
 	// Returned with HTTP status 400 and [shared.UserProfileClearedErrorDetails]
 	// details.
@@ -978,6 +985,19 @@ const (
 	// details.
 	ErrorCodeUserProfileNotBillable ErrorCode = "user_profile_not_billable"
 
+	// The version's file has been retired. List the versions again and download the
+	// newest.
+	//
+	// Returned with HTTP status 404 and
+	// [shared.BetaEligibilityListFileRetiredErrorDetails] details.
+	ErrorCodeBetaEligibilityListFileRetired ErrorCode = "eligibility_list_file_retired"
+
+	// No version of an eligibility list that the organization can read has this ID.
+	//
+	// Returned with HTTP status 404 and
+	// [shared.BetaEligibilityListNotFoundErrorDetails] details.
+	ErrorCodeBetaEligibilityListNotFound ErrorCode = "eligibility_list_not_found"
+
 	// `settings.environment_id` names no Environment within the organization's reach.
 	//
 	// Returned with HTTP status 404 and [shared.BetaEnvironmentNotFoundErrorDetails]
@@ -1145,7 +1165,8 @@ const (
 	ErrorCodeRampLimitExceeded ErrorCode = "ramp_limit_exceeded"
 
 	// One of the organization's approvals from Anthropic could not be read right now,
-	// so nothing was done. Retry after the `Retry-After` delay.
+	// so nothing was done. Retry, after the `Retry-After` delay if the response gives
+	// one.
 	//
 	// Returned with HTTP status 503 and
 	// [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.

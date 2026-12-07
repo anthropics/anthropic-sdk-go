@@ -393,8 +393,8 @@ const (
 
 // An action that Anthropic took on the flagged traffic.
 type BetaComplianceReviewEnforcementAction struct {
-	// The kind of action. New values can appear, so accept a value that you don't
-	// know.
+	// The kind of action. `request_blocked` means that the API refused a message that
+	// the case lists. New values can appear, so accept a value that you don't know.
 	Type string `json:"type" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {

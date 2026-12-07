@@ -27,7 +27,6 @@ func TestBetaUserProfileNewWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Beta.UserProfiles.New(context.TODO(), anthropic.BetaUserProfileNewParams{
 		AccessType: anthropic.BetaUserProfileNewParamsAccessTypeApplication,
-		ExternalID: anthropic.String("x"),
 		ExternalUserDetails: anthropic.BetaUserProfileExternalUserDetailsParams{
 			AccountStatus: anthropic.BetaUserProfileExternalUserDetailsParamsAccountStatusActive,
 			Country:       anthropic.String("US"),
@@ -37,11 +36,17 @@ func TestBetaUserProfileNewWithOptionalParams(t *testing.T) {
 			OnboardedAt:   anthropic.Time(time.Now()),
 			ReferenceID:   anthropic.String("user_12345"),
 		},
-		ExternalUserOnboardedAt: anthropic.Time(time.Now()),
-		Metadata:                map[string]string{},
-		Name:                    anthropic.String("Example User"),
-		Betas:                   []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
-		WorkspaceID:             anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
+		Metadata: map[string]string{},
+		Name:     anthropic.String("Example User"),
+		PolicyAttestations: map[string]anthropic.BetaUserProfilePolicyAttestationParamsUnion{
+			"foo": {
+				OfList: &anthropic.BetaUserProfilePolicyAttestationListMatchParam{
+					EligibilityListID: "eligibility_list_id",
+				},
+			},
+		},
+		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
+		WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})
 	if err != nil {
 		var apierr *anthropic.Error
@@ -100,7 +105,6 @@ func TestBetaUserProfileUpdateWithOptionalParams(t *testing.T) {
 		"uprof_011CZkZCu8hGbp5mYRQgUmz9",
 		anthropic.BetaUserProfileUpdateParams{
 			AccessType: anthropic.BetaUserProfileUpdateParamsAccessTypeApplication,
-			ExternalID: anthropic.String("x"),
 			ExternalUserDetails: anthropic.BetaUserProfileExternalUserDetailsParams{
 				AccountStatus: anthropic.BetaUserProfileExternalUserDetailsParamsAccountStatusSuspended,
 				Country:       anthropic.String("SE"),
@@ -110,11 +114,17 @@ func TestBetaUserProfileUpdateWithOptionalParams(t *testing.T) {
 				OnboardedAt:   anthropic.Time(time.Now()),
 				ReferenceID:   anthropic.String("x"),
 			},
-			ExternalUserOnboardedAt: anthropic.Time(time.Now()),
 			Metadata: map[string]string{
 				"foo": "string",
 			},
-			Name:        anthropic.String("x"),
+			Name: anthropic.String("x"),
+			PolicyAttestations: map[string]anthropic.BetaUserProfilePolicyAttestationParamsUnion{
+				"foo": {
+					OfList: &anthropic.BetaUserProfilePolicyAttestationListMatchParam{
+						EligibilityListID: "eligibility_list_id",
+					},
+				},
+			},
 			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
@@ -142,12 +152,13 @@ func TestBetaUserProfileListWithOptionalParams(t *testing.T) {
 		option.WithQuery("beta", "true"),
 	)
 	_, err := client.Beta.UserProfiles.List(context.TODO(), anthropic.BetaUserProfileListParams{
-		Limit:       anthropic.Int(0),
-		Order:       anthropic.BetaUserProfileListParamsOrderAsc,
-		OrderBy:     anthropic.BetaUserProfileListParamsOrderByCreatedAt,
-		Page:        anthropic.String("page"),
-		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
-		WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
+		EnforcementStatus: []anthropic.BetaUserProfileEnforcementStatus{anthropic.BetaUserProfileEnforcementStatusUnrestricted},
+		Limit:             anthropic.Int(0),
+		Order:             anthropic.BetaUserProfileListParamsOrderAsc,
+		OrderBy:           anthropic.BetaUserProfileListParamsOrderByCreatedAt,
+		Page:              anthropic.String("page"),
+		Betas:             []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
+		WorkspaceID:       anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})
 	if err != nil {
 		var apierr *anthropic.Error

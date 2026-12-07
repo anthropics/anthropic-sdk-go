@@ -58,7 +58,6 @@ func (r *BetaUserProfileActionURLService) New(ctx context.Context, userProfileID
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "user-profiles-2026-08-18")}, opts...)
 	if userProfileID == "" {
 		err = errors.New("missing required user_profile_id parameter")
 		return nil, err

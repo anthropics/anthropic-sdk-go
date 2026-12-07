@@ -889,8 +889,8 @@ const ErrorCodeBetaPluginNameTaken = apierror.ErrorCodeBetaPluginNameTaken
 // Returned with HTTP status 409 and [shared.BetaScanPendingErrorDetails] details.
 const ErrorCodeBetaScanPending = apierror.ErrorCodeBetaScanPending
 
-// One of the Plugin's skills has the name of an organization skill. `skill_name`
-// is that name.
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
 //
 // Returned with HTTP status 409 and [shared.BetaSkillNameTakenErrorDetails]
 // details.
@@ -2075,8 +2075,8 @@ type BetaUnsupportedCharsetErrorDetails = shared.BetaUnsupportedCharsetErrorDeta
 // This is an alias to an internal type.
 type BetaPluginNameTakenErrorDetails = shared.BetaPluginNameTakenErrorDetails
 
-// One of the Plugin's skills has the name of an organization skill. `skill_name`
-// is that name.
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
 //
 // This is an alias to an internal type.
 type BetaSkillNameTakenErrorDetails = shared.BetaSkillNameTakenErrorDetails

@@ -1074,8 +1074,8 @@ const (
 	// Returned with HTTP status 409 and [shared.BetaScanPendingErrorDetails] details.
 	ErrorCodeBetaScanPending ErrorCode = "scan_pending"
 
-	// One of the Plugin's skills has the name of an organization skill. `skill_name`
-	// is that name.
+	// One of the Plugin's skills has the name of an organization skill that this API
+	// does not list. `skill_name` is that name.
 	//
 	// Returned with HTTP status 409 and [shared.BetaSkillNameTakenErrorDetails]
 	// details.

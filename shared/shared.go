@@ -4435,8 +4435,8 @@ func (r *BetaPluginNameTakenErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (BetaPluginNameTakenErrorDetails) ImplErrorDetailsUnion() {}
 
-// One of the Plugin's skills has the name of an organization skill. `skill_name`
-// is that name.
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
 type BetaSkillNameTakenErrorDetails struct {
 	ErrorCode constant.BetaSkillNameTakenErrorCode `json:"error_code" default:"skill_name_taken"`
 	SkillName string                               `json:"skill_name" api:"required"`

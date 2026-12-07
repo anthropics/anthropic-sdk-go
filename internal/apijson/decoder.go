@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 	"unsafe"
@@ -247,14 +248,48 @@ func (d *decoderBuilder) newDefaultTypeDecoder(t reflect.Type) decoderFunc {
 			if !value.IsValid() {
 				return fmt.Errorf("apijson: unexpected invalid value %+#v", value)
 			}
-			if node.Value() != nil && value.CanSet() {
-				value.Set(reflect.ValueOf(node.Value()))
+			v, err := anyValue(node)
+			if err != nil {
+				return err
+			}
+			if v != nil && value.CanSet() {
+				value.Set(reflect.ValueOf(v))
 			}
 			return nil
 		}
 	default:
 		return d.newPrimitiveTypeDecoder(t)
 	}
+}
+
+// anyValue reads a nested value in one pass. gjson's Value scans the rest of it
+// again at each level.
+func anyValue(node gjson.Result) (v any, err error) {
+	if node.Type != gjson.JSON {
+		return node.Value(), nil
+	}
+	decoder := json.NewDecoder(strings.NewReader(node.Raw))
+	decoder.UseNumber()
+	err = decoder.Decode(&v)
+	return floatNumbers(v), err
+}
+
+// floatNumbers turns each number into a float64, or an infinity if it's too large.
+func floatNumbers(v any) any {
+	switch v := v.(type) {
+	case json.Number:
+		f, _ := v.Float64()
+		return f
+	case []any:
+		for i, item := range v {
+			v[i] = floatNumbers(item)
+		}
+	case map[string]any:
+		for key, item := range v {
+			v[key] = floatNumbers(item)
+		}
+	}
+	return v
 }
 
 func (d *decoderBuilder) newMapDecoder(t reflect.Type) decoderFunc {

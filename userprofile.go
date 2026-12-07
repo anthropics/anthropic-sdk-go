@@ -52,6 +52,7 @@ func NewUserProfileService(opts ...option.RequestOption) (r UserProfileService) 
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#create-a-profile-for-each-end-customer)
 // for what to send.
 func (r *UserProfileService) New(ctx context.Context, params UserProfileNewParams, opts ...option.RequestOption) (res *UserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -68,6 +69,7 @@ func (r *UserProfileService) New(ctx context.Context, params UserProfileNewParam
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles)
 // for how to set up and manage profiles.
 func (r *UserProfileService) Get(ctx context.Context, userProfileID string, query UserProfileGetParams, opts ...option.RequestOption) (res *UserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
@@ -89,6 +91,7 @@ func (r *UserProfileService) Get(ctx context.Context, userProfileID string, quer
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#update-a-profile)
 // for how each field is updated.
 func (r *UserProfileService) Update(ctx context.Context, userProfileID string, params UserProfileUpdateParams, opts ...option.RequestOption) (res *UserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -110,6 +113,7 @@ func (r *UserProfileService) Update(ctx context.Context, userProfileID string, p
 // for how to set up and manage profiles.
 func (r *UserProfileService) List(ctx context.Context, params UserProfileListParams, opts ...option.RequestOption) (res *pagination.PageCursor[UserProfile], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -144,6 +148,7 @@ func (r *UserProfileService) ListAutoPaging(ctx context.Context, params UserProf
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#delete-a-profile)
 // for what happens after a delete.
 func (r *UserProfileService) Delete(ctx context.Context, userProfileID string, body UserProfileDeleteParams, opts ...option.RequestOption) (res *DeletedUserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(body.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
@@ -442,6 +447,10 @@ func (r *UserProfileEfsProgram) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A limit Anthropic has placed on the entity this profile represents and not yet
+// resolved, discriminated by `type`: `restriction` or `ban`. More types may be
+// added; read a `type` you do not recognize as `restriction`.
+//
 // UserProfileEnforcementActionUnion contains all possible properties and values
 // from [UserProfileEnforcementActionRestriction],
 // [UserProfileEnforcementActionBan].

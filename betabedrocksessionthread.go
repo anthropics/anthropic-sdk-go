@@ -44,6 +44,7 @@ func NewBetaBedrockSessionThreadService(opts ...option.RequestOption) (r BetaBed
 
 // Get Session Thread
 func (r *BetaBedrockSessionThreadService) Get(ctx context.Context, threadID string, params BetaBedrockSessionThreadGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSessionThread, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -74,6 +75,7 @@ func (r *BetaBedrockSessionThreadService) Get(ctx context.Context, threadID stri
 // List Session Threads
 func (r *BetaBedrockSessionThreadService) List(ctx context.Context, sessionID string, params BetaBedrockSessionThreadListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockSessionThread], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -112,6 +114,7 @@ func (r *BetaBedrockSessionThreadService) ListAutoPaging(ctx context.Context, se
 
 // Archive Session Thread
 func (r *BetaBedrockSessionThreadService) Archive(ctx context.Context, threadID string, params BetaBedrockSessionThreadArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSessionThread, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -190,6 +193,8 @@ func (r *BetaManagedAgentsBedrockSessionThread) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The resolved agent a `session_thread` runs.
+//
 // BetaManagedAgentsBedrockSessionThreadAgentEntryUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockSessionThreadAgent].
 //
@@ -271,6 +276,8 @@ func (r *BetaManagedAgentsBedrockSessionThreadAgentEntryUnion) UnmarshalJSON(dat
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Server-sent event in a single thread's stream.
+//
 // BetaManagedAgentsStreamBedrockSessionThreadEventsUnion contains all possible
 // properties and values from [BetaManagedAgentsBedrockUserMessageEvent],
 // [BetaManagedAgentsBedrockUserInterruptEvent],

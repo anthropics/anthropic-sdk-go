@@ -43,6 +43,7 @@ func NewBetaOrganizationComplianceSettingService(opts ...option.RequestOption) (
 // whether the Compliance API is enabled. An organization with a parent
 // organization reads the state inherited from the parent's configuration.
 func (r *BetaOrganizationComplianceSettingService) Get(ctx context.Context, query BetaOrganizationComplianceSettingGetParams, opts ...option.RequestOption) (res *BetaComplianceSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -83,6 +84,7 @@ func (r *BetaOrganizationComplianceSettingService) Get(ctx context.Context, quer
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationComplianceSettingService) Update(ctx context.Context, params BetaOrganizationComplianceSettingUpdateParams, opts ...option.RequestOption) (res *BetaComplianceSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

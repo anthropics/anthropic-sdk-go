@@ -44,6 +44,7 @@ func NewBetaOrganizationProviderGoogleProjectDataControlService(opts ...option.R
 //
 // Your organization must have proved that it owns the project.
 func (r *BetaOrganizationProviderGoogleProjectDataControlService) Get(ctx context.Context, projectNumber string, query BetaOrganizationProviderGoogleProjectDataControlGetParams, opts ...option.RequestOption) (res *BetaGoogleManagedProjectDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -95,6 +96,7 @@ func (r *BetaOrganizationProviderGoogleProjectDataControlService) Get(ctx contex
 //   - [ErrorCodeBetaStorageInUse] (HTTP 409)
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaOrganizationProviderGoogleProjectDataControlService) Update(ctx context.Context, projectNumber string, params BetaOrganizationProviderGoogleProjectDataControlUpdateParams, opts ...option.RequestOption) (res *BetaGoogleManagedProjectDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -137,6 +139,10 @@ func (r *BetaGoogleManagedProjectBucketReferenceParam) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-managed encryption key control: the key in your Google Cloud KMS
+// that is set for each region. It covers the project's requests that name no user
+// profile, or a user profile that has no key of its own for the project.
+//
 // BetaGoogleManagedProjectCMEKControlUnion contains all possible properties and
 // values from [BetaGoogleManagedProjectCMEKDisabled],
 // [BetaGoogleManagedProjectCMEKEnabled].
@@ -207,6 +213,9 @@ func (r *BetaGoogleManagedProjectCMEKControlUnion) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-managed encryption key control. Leave it out to keep the control as
+// it is. Send `cmek`, `storage`, or both.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -739,6 +748,10 @@ func (r *BetaGoogleManagedProjectStorageBucket) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-owned storage control: your Cloud Storage bucket that is set for
+// each region. It covers the project's requests that name no user profile, or a
+// user profile that has no bucket of its own for the project.
+//
 // BetaGoogleManagedProjectStorageControlUnion contains all possible properties and
 // values from [BetaGoogleManagedProjectStorageDisabled],
 // [BetaGoogleManagedProjectStorageEnabled].
@@ -809,6 +822,9 @@ func (r *BetaGoogleManagedProjectStorageControlUnion) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-owned storage control. Leave it out to keep the control as it is.
+// Send `cmek`, `storage`, or both.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

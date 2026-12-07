@@ -19,6 +19,7 @@ import (
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 )
 
 const (
@@ -514,13 +515,19 @@ func (t *bashTool) run(ctx context.Context, raw json.RawMessage) (string, bool) 
 	out, code, err := sess.exec(ctx, in.Command, timeout, in.Restart)
 	switch {
 	case err == ErrTimedOut || err == ErrBashTerminated:
-		return cmp.Or(out, "(no output)") + "\n" + bashShellGone, code != 0
+		out = cmp.Or(out, "(no output)") + "\n" + bashShellGone
 	case err == errBashCommandNotRun:
 		return err.Error(), true
 	case err != nil:
 		return errorf("bash: %v", err)
 	case code != 0:
-		return cmp.Or(out, "(no output)"), true
+		out = cmp.Or(out, "(no output)")
 	}
-	return out, false
+
+	if lease, ok := worklease.FromContext(ctx); ok && in.Command != "" {
+		if note := lease.SaveMemoryFiles(ctx); note != "" {
+			out = cmp.Or(out, "(no output)") + "\n" + note
+		}
+	}
+	return out, code != 0
 }

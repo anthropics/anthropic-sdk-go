@@ -47,6 +47,7 @@ func NewBetaBedrockMemoryStoreService(opts ...option.RequestOption) (r BetaBedro
 
 // Create a Memory Store
 func (r *BetaBedrockMemoryStoreService) New(ctx context.Context, params BetaBedrockMemoryStoreNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -69,6 +70,7 @@ func (r *BetaBedrockMemoryStoreService) New(ctx context.Context, params BetaBedr
 
 // Retrieve a Memory Store
 func (r *BetaBedrockMemoryStoreService) Get(ctx context.Context, memoryStoreID string, query BetaBedrockMemoryStoreGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -94,6 +96,7 @@ func (r *BetaBedrockMemoryStoreService) Get(ctx context.Context, memoryStoreID s
 
 // Update a Memory Store
 func (r *BetaBedrockMemoryStoreService) Update(ctx context.Context, memoryStoreID string, params BetaBedrockMemoryStoreUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -120,6 +123,7 @@ func (r *BetaBedrockMemoryStoreService) Update(ctx context.Context, memoryStoreI
 // List Memory Stores
 func (r *BetaBedrockMemoryStoreService) List(ctx context.Context, params BetaBedrockMemoryStoreListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockMemoryStoreListItem], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -154,6 +158,7 @@ func (r *BetaBedrockMemoryStoreService) ListAutoPaging(ctx context.Context, para
 
 // Delete a Memory Store
 func (r *BetaBedrockMemoryStoreService) Delete(ctx context.Context, memoryStoreID string, body BetaBedrockMemoryStoreDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -179,6 +184,7 @@ func (r *BetaBedrockMemoryStoreService) Delete(ctx context.Context, memoryStoreI
 
 // Archive a Memory Store
 func (r *BetaBedrockMemoryStoreService) Archive(ctx context.Context, memoryStoreID string, body BetaBedrockMemoryStoreArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -349,6 +355,8 @@ func (r *BetaManagedAgentsManagedMemoryStoreBackendParam) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Where a memory store's memories are kept. Set on create and never changed.
+//
 // BetaManagedAgentsMemoryStoreBackendUnion contains all possible properties and
 // values from [BetaManagedAgentsManagedMemoryStoreBackend].
 //
@@ -411,6 +419,8 @@ func (r BetaManagedAgentsMemoryStoreBackendUnion) ToParam() BetaManagedAgentsMem
 	return param.Override[BetaManagedAgentsMemoryStoreBackendUnionParam](json.RawMessage(r.RawJSON()))
 }
 
+// Where a memory store's memories are kept. Set on create and never changed.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

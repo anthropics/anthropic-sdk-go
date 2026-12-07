@@ -55,6 +55,7 @@ func NewSkillService(opts ...option.RequestOption) (r SkillService) {
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *SkillService) New(ctx context.Context, params SkillNewParams, opts ...option.RequestOption) (res *Skill, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -74,6 +75,7 @@ func (r *SkillService) New(ctx context.Context, params SkillNewParams, opts ...o
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *SkillService) Get(ctx context.Context, skillID string, query SkillGetParams, opts ...option.RequestOption) (res *Skill, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
@@ -97,6 +99,7 @@ func (r *SkillService) Get(ctx context.Context, skillID string, query SkillGetPa
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *SkillService) List(ctx context.Context, params SkillListParams, opts ...option.RequestOption) (res *pagination.PageCursor[Skill], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -135,6 +138,7 @@ func (r *SkillService) ListAutoPaging(ctx context.Context, params SkillListParam
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *SkillService) Delete(ctx context.Context, skillID string, body SkillDeleteParams, opts ...option.RequestOption) (res *DeletedSkill, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(body.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}

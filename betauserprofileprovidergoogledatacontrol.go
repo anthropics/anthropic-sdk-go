@@ -42,6 +42,7 @@ func NewBetaUserProfileProviderGoogleDataControlService(opts ...option.RequestOp
 // Get the profile's encryption keys and storage buckets for Claude on Google
 // Cloud's Agent Platform, with each region's status.
 func (r *BetaUserProfileProviderGoogleDataControlService) Get(ctx context.Context, userProfileID string, query BetaUserProfileProviderGoogleDataControlGetParams, opts ...option.RequestOption) (res *BetaGoogleManagedDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -71,6 +72,7 @@ func (r *BetaUserProfileProviderGoogleDataControlService) Get(ctx context.Contex
 // Turn a control on or off, or change the key or bucket set for a region. Controls
 // and regions that you leave out stay as they are.
 func (r *BetaUserProfileProviderGoogleDataControlService) Update(ctx context.Context, userProfileID string, params BetaUserProfileProviderGoogleDataControlUpdateParams, opts ...option.RequestOption) (res *BetaGoogleManagedDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -147,6 +149,8 @@ func (r *BetaGoogleManagedBucketReferenceParam) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-managed encryption key control, discriminated by `type`.
+//
 // BetaGoogleManagedCMEKControlUnion contains all possible properties and values
 // from [BetaGoogleManagedCMEKDisabled], [BetaGoogleManagedCMEKEnabled].
 //
@@ -216,6 +220,8 @@ func (r *BetaGoogleManagedCMEKControlUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to set the `cmek` control, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -467,6 +473,8 @@ func (r *BetaGoogleManagedCMEKRegionPending) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One region's status for the `cmek` control, discriminated by `type`.
+//
 // BetaGoogleManagedCMEKRegionStatusUnion contains all possible properties and
 // values from [BetaGoogleManagedCMEKRegionNotConfigured],
 // [BetaGoogleManagedCMEKRegionPending], [BetaGoogleManagedCMEKRegionActive],
@@ -722,6 +730,8 @@ func (r *BetaGoogleManagedStorageBucket) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The customer-owned storage control, discriminated by `type`.
+//
 // BetaGoogleManagedStorageControlUnion contains all possible properties and values
 // from [BetaGoogleManagedStorageDisabled], [BetaGoogleManagedStorageEnabled].
 //
@@ -791,6 +801,8 @@ func (r *BetaGoogleManagedStorageControlUnion) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to set the `storage` control, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1102,6 +1114,8 @@ func (r *BetaGoogleManagedStorageRegionPending) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One region's status for the `storage` control, discriminated by `type`.
+//
 // BetaGoogleManagedStorageRegionStatusUnion contains all possible properties and
 // values from [BetaGoogleManagedStorageRegionNotConfigured],
 // [BetaGoogleManagedStorageRegionPending], [BetaGoogleManagedStorageRegionActive],

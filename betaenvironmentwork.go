@@ -54,6 +54,7 @@ func NewBetaEnvironmentWorkService(opts ...option.RequestOption) (r BetaEnvironm
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Get(ctx context.Context, workID string, params BetaEnvironmentWorkGetParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -100,6 +101,7 @@ func (r *BetaEnvironmentWorkService) Get(ctx context.Context, workID string, par
 //   - [ErrorCodeBetaInvalidMetadata] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Update(ctx context.Context, workID string, params BetaEnvironmentWorkUpdateParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -140,6 +142,7 @@ func (r *BetaEnvironmentWorkService) Update(ctx context.Context, workID string, 
 // use that platform's credentials instead.
 func (r *BetaEnvironmentWorkService) List(ctx context.Context, environmentID string, params BetaEnvironmentWorkListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaSelfHostedWork], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -191,6 +194,7 @@ func (r *BetaEnvironmentWorkService) ListAutoPaging(ctx context.Context, environ
 // Acknowledge receipt of a work item, transitioning it from 'queued' to 'starting'
 // and removing it from the queue.
 func (r *BetaEnvironmentWorkService) Ack(ctx context.Context, workID string, params BetaEnvironmentWorkAckParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -230,6 +234,7 @@ func (r *BetaEnvironmentWorkService) Ack(ctx context.Context, workID string, par
 //
 //   - [ErrorCodeBetaHeartbeatPreconditionFailed] (HTTP 412)
 func (r *BetaEnvironmentWorkService) Heartbeat(ctx context.Context, workID string, params BetaEnvironmentWorkHeartbeatParams, opts ...option.RequestOption) (res *BetaSelfHostedWorkHeartbeatResponse, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -264,6 +269,7 @@ func (r *BetaEnvironmentWorkService) Heartbeat(ctx context.Context, workID strin
 //
 // Long poll for work items in the queue.
 func (r *BetaEnvironmentWorkService) Poll(ctx context.Context, environmentID string, params BetaEnvironmentWorkPollParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -298,6 +304,7 @@ func (r *BetaEnvironmentWorkService) Poll(ctx context.Context, environmentID str
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Stats(ctx context.Context, environmentID string, query BetaEnvironmentWorkStatsParams, opts ...option.RequestOption) (res *BetaSelfHostedWorkQueueStats, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -332,6 +339,7 @@ func (r *BetaEnvironmentWorkService) Stats(ctx context.Context, environmentID st
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Stop(ctx context.Context, workID string, params BetaEnvironmentWorkStopParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -433,6 +441,7 @@ type BetaSelfHostedWork struct {
 	Type constant.Work `json:"type" default:"work"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		AcknowledgedAt    respjson.Field
 		CreatedAt         respjson.Field
@@ -520,6 +529,7 @@ type BetaSelfHostedWorkListResponse struct {
 	NextPage string `json:"next_page" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		ExtraFields map[string]respjson.Field

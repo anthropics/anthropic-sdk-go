@@ -157,6 +157,7 @@ func (r *BetaOrganizationUserService) Remove(ctx context.Context, userID string,
 //   - [ErrorCodeBetaCannotSignOutPrivilegedMember] (HTTP 403)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationUserService) SignOut(ctx context.Context, userID string, body BetaOrganizationUserSignOutParams, opts ...option.RequestOption) (res *BetaOrganizationUser, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

@@ -42,6 +42,7 @@ func NewBetaMemoryStoreMemoryVersionService(opts ...option.RequestOption) (r Bet
 
 // Retrieve a Memory Version
 func (r *BetaMemoryStoreMemoryVersionService) Get(ctx context.Context, memoryVersionID string, params BetaMemoryStoreMemoryVersionGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -75,6 +76,7 @@ func (r *BetaMemoryStoreMemoryVersionService) Get(ctx context.Context, memoryVer
 // List Memory Versions
 func (r *BetaMemoryStoreMemoryVersionService) List(ctx context.Context, memoryStoreID string, params BetaMemoryStoreMemoryVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsMemoryVersion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -116,6 +118,7 @@ func (r *BetaMemoryStoreMemoryVersionService) ListAutoPaging(ctx context.Context
 
 // Redact a Memory Version
 func (r *BetaMemoryStoreMemoryVersionService) Redact(ctx context.Context, memoryVersionID string, params BetaMemoryStoreMemoryVersionRedactParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -146,6 +149,10 @@ func (r *BetaMemoryStoreMemoryVersionService) Redact(ctx context.Context, memory
 	return res, err
 }
 
+// Identifies who performed an operation. Recorded when the operation happens and
+// not updated afterwards, so the ID may refer to a user, service account, API key,
+// or session that has since been deleted.
+//
 // BetaManagedAgentsActorUnion contains all possible properties and values from
 // [BetaManagedAgentsSessionActor], [BetaManagedAgentsAPIActor],
 // [BetaManagedAgentsUserActor], [BetaManagedAgentsServiceAccountActor].

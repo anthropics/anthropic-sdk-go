@@ -67,6 +67,7 @@ func NewBetaOrganizationFederationRuleService(opts ...option.RequestOption) (r B
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationRuleService) New(ctx context.Context, params BetaOrganizationFederationRuleNewParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -93,6 +94,7 @@ func (r *BetaOrganizationFederationRuleService) New(ctx context.Context, params 
 //
 // Retrieve a federation rule by its ID (`fdrl_...`).
 func (r *BetaOrganizationFederationRuleService) Get(ctx context.Context, federationRuleID string, query BetaOrganizationFederationRuleGetParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -142,6 +144,7 @@ func (r *BetaOrganizationFederationRuleService) Get(ctx context.Context, federat
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationRuleService) Update(ctx context.Context, federationRuleID string, params BetaOrganizationFederationRuleUpdateParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -175,6 +178,7 @@ func (r *BetaOrganizationFederationRuleService) Update(ctx context.Context, fede
 // `include_archived=true`.
 func (r *BetaOrganizationFederationRuleService) List(ctx context.Context, params BetaOrganizationFederationRuleListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaFederationRule], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -234,6 +238,7 @@ func (r *BetaOrganizationFederationRuleService) ListAutoPaging(ctx context.Conte
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationRuleService) Archive(ctx context.Context, federationRuleID string, body BetaOrganizationFederationRuleArchiveParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

@@ -79,6 +79,7 @@ func (r *BetaOrganizationSpendLimitService) Get(ctx context.Context, spendLimitI
 //   - [ErrorCodeOrganizationTypeNotSupported] (HTTP 400)
 func (r *BetaOrganizationSpendLimitService) List(ctx context.Context, params BetaOrganizationSpendLimitListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaSpendLimit], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -165,6 +166,7 @@ func (r *BetaOrganizationSpendLimitService) Delete(ctx context.Context, spendLim
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaSpendLimitsAdminAPIWritesNotEnabled] (HTTP 403)
 func (r *BetaOrganizationSpendLimitService) Set(ctx context.Context, params BetaOrganizationSpendLimitSetParams, opts ...option.RequestOption) (res *BetaSpendLimit, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -233,6 +235,9 @@ func (r *BetaSpendLimit) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the limit applies to. A tagged union on `type`; each variant carries the
+// identifier for its scope.
+//
 // BetaSpendLimitScopeUnion contains all possible properties and values from
 // [BetaSpendLimitUserScope], [BetaSpendLimitSeatTierScope],
 // [BetaSpendLimitRBACGroupScope], [BetaSpendLimitOrganizationServiceScope],
@@ -1086,6 +1091,12 @@ func (r *BetaOrganizationSpendLimitSetParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the limit applies to. Claude Enterprise organizations set `user` limits.
+// Claude Console organizations set `organization` and `workspace` limits. Any
+// other combination returns 400. Setting `organization` and `workspace` limits
+// through the API is in an early access preview. To request access, contact your
+// Anthropic account team.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

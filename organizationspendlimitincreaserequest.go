@@ -166,6 +166,8 @@ func (r *SpendLimitIncreaseRequest) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who submitted the increase request.
+//
 // SpendLimitIncreaseRequestActorUnion contains all possible properties and values
 // from [SpendLimitUserActor], [SpendLimitScopedAPIKeyActor].
 //
@@ -242,6 +244,8 @@ func (r *SpendLimitIncreaseRequestActorUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who approved or denied the increase request.
+//
 // SpendLimitIncreaseRequestResolvedByUnion contains all possible properties and
 // values from [SpendLimitUserActor], [SpendLimitScopedAPIKeyActor].
 //

@@ -51,6 +51,7 @@ func NewBetaOrganizationClaudeCodeManagedSettingConfigurationService(opts ...opt
 // Code Managed Settings API is in beta and is available to Claude Enterprise
 // organizations only.
 func (r *BetaOrganizationClaudeCodeManagedSettingConfigurationService) Get(ctx context.Context, query BetaOrganizationClaudeCodeManagedSettingConfigurationGetParams, opts ...option.RequestOption) (res *BetaClaudeCodeManagedSettingsConfiguration, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -110,6 +111,7 @@ func (r *BetaOrganizationClaudeCodeManagedSettingConfigurationService) Get(ctx c
 //   - [ErrorCodeBetaSettingsHistoryLimitExceeded] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationClaudeCodeManagedSettingConfigurationService) Update(ctx context.Context, params BetaOrganizationClaudeCodeManagedSettingConfigurationUpdateParams, opts ...option.RequestOption) (res *BetaClaudeCodeManagedSettingsConfiguration, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

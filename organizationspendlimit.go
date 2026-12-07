@@ -83,6 +83,9 @@ func (r *SpendLimit) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// What the limit applies to. A tagged union on `type`; each variant carries the
+// identifier for its scope.
+//
 // SpendLimitScopeUnion contains all possible properties and values from
 // [SpendLimitUserScope], [SpendLimitSeatTierScope], [SpendLimitRBACGroupScope],
 // [SpendLimitOrganizationServiceScope], [SpendLimitOrganizationScope],

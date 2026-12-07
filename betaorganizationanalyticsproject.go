@@ -39,9 +39,8 @@ func NewBetaOrganizationAnalyticsProjectService(opts ...option.RequestOption) (r
 // by project ID. Classic projects are reported by `/apps/chat/projects` instead.
 // Use `group_by[]` to break projects out per member or per RBAC group, and
 // `filter[]` to scope results; the parameter descriptions list the supported
-// dimensions. Available to organizations on a Claude Enterprise plan that have
-// these projects turned on; other organizations get a 404. Requires an API key
-// with the `read:analytics` scope.
+// dimensions. Available to organizations on a Claude Enterprise plan. Requires an
+// API key with the `read:analytics` scope.
 func (r *BetaOrganizationAnalyticsProjectService) List(ctx context.Context, query BetaOrganizationAnalyticsProjectListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaAnalyticsSessionProjectActivity], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -67,9 +66,8 @@ func (r *BetaOrganizationAnalyticsProjectService) List(ctx context.Context, quer
 // by project ID. Classic projects are reported by `/apps/chat/projects` instead.
 // Use `group_by[]` to break projects out per member or per RBAC group, and
 // `filter[]` to scope results; the parameter descriptions list the supported
-// dimensions. Available to organizations on a Claude Enterprise plan that have
-// these projects turned on; other organizations get a 404. Requires an API key
-// with the `read:analytics` scope.
+// dimensions. Available to organizations on a Claude Enterprise plan. Requires an
+// API key with the `read:analytics` scope.
 func (r *BetaOrganizationAnalyticsProjectService) ListAutoPaging(ctx context.Context, query BetaOrganizationAnalyticsProjectListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaAnalyticsSessionProjectActivity] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, query, opts...))
 }

@@ -94,6 +94,7 @@ func NewMessageService(opts ...option.RequestOption) (r MessageService) {
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
 func (r *MessageService) New(ctx context.Context, params MessageNewParams, opts ...option.RequestOption) (res *Message, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}
@@ -175,6 +176,7 @@ func (r *MessageService) NewStreaming(ctx context.Context, params MessageNewPara
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}
@@ -220,6 +222,7 @@ func (r *MessageService) NewStreaming(ctx context.Context, params MessageNewPara
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 func (r *MessageService) CountTokens(ctx context.Context, params MessageCountTokensParams, opts ...option.RequestOption) (res *MessageTokensCount, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}
@@ -612,6 +615,8 @@ func (r *BashCodeExecutionToolResultErrorParam) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Where to act: either a viewport coordinate or an element reference.
+//
 // BrowserClickTargetUnion contains all possible properties and values from
 // [BrowserCoordinateTarget], [BrowserRefTarget].
 //
@@ -10609,6 +10614,8 @@ func (u MessageCountTokensToolUnionParam) GetURLSources() *WebFetchURLSourcesPar
 	return nil
 }
 
+// Container identifier for reuse across requests.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -13287,6 +13294,17 @@ func ThinkingConfigParamOfEnabled(budgetTokens int64) ThinkingConfigParamUnion {
 	return ThinkingConfigParamUnion{OfEnabled: &enabled}
 }
 
+// Configuration for Claude's thinking.
+//
+// With `{"type": "adaptive"}`, Claude decides when and how much to think. With
+// `{"type": "enabled"}` (manual extended thinking), you set a `budget_tokens` of
+// at least 1,024. Thinking tokens count toward your `max_tokens` limit.
+//
+// Which `type` values are accepted, and what happens when you omit `thinking`,
+// depend on the model. See
+// [thinking](https://platform.claude.com/docs/en/build-with-claude/thinking#configuring-thinking)
+// for each model's behavior.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -13496,6 +13514,9 @@ func ToolChoiceParamOfTool(name string) ToolChoiceUnionParam {
 	return ToolChoiceUnionParam{OfTool: &tool}
 }
 
+// How the model should use the provided tools. The model can use a specific tool,
+// any available tool, decide by itself, or not use tools at all.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -16133,6 +16154,9 @@ func init() {
 	)
 }
 
+// Which party invoked the tool call: the model directly, or a server tool on its
+// behalf.
+//
 // ToolUseCallerUnion contains all possible properties and values from
 // [DirectCaller], [ServerToolCaller], [ServerToolCaller20260120].
 //
@@ -17290,6 +17314,9 @@ func (r *WebFetchURLSourcesParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Which client tools' results contribute fetchable URLs: "all", "none", or an only
+// or except list of client tool names from tools[].
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -17355,6 +17382,10 @@ func init() {
 	)
 }
 
+// Which server tools' results contribute fetchable URLs: "all", "none", or an only
+// or except list of server tool names from tools[]; only web_search and web_fetch
+// results ever contribute.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -17420,6 +17451,8 @@ func init() {
 	)
 }
 
+// Whether URLs in user messages are fetchable: "all" or "none".
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -18482,6 +18515,12 @@ const (
 	MessageCountTokensParamsSpeedFast     MessageCountTokensParamsSpeed = "fast"
 )
 
+// System prompt.
+//
+// A system prompt is a way of providing context and instructions to Claude, such
+// as specifying a particular goal or role. See our
+// [guide to system prompts](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#give-claude-a-role).
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

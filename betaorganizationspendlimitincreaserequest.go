@@ -170,6 +170,8 @@ func (r *BetaSpendLimitIncreaseRequest) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who submitted the increase request.
+//
 // BetaSpendLimitIncreaseRequestActorUnion contains all possible properties and
 // values from [BetaSpendLimitUserActor], [BetaSpendLimitScopedAPIKeyActor].
 //
@@ -246,6 +248,8 @@ func (r *BetaSpendLimitIncreaseRequestActorUnion) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Who approved or denied the increase request.
+//
 // BetaSpendLimitIncreaseRequestResolvedByUnion contains all possible properties
 // and values from [BetaSpendLimitUserActor], [BetaSpendLimitScopedAPIKeyActor].
 //

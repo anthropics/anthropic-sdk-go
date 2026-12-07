@@ -113,7 +113,7 @@ func (r *OrganizationWorkspaceService) List(ctx context.Context, query Organizat
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/workspaces"
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit", "user_profile_ids"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -184,6 +184,8 @@ func (r *DataResidency) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. 'unrestricted' means all geos are allowed.
+//
 // DataResidencyAllowedInferenceGeosUnion contains all possible properties and
 // values from [[]AllowedInferenceGeo], [constant.Unrestricted].
 //
@@ -264,6 +266,10 @@ func (r *DataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
+// allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
+// specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -328,6 +334,9 @@ func (r *DataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
+// of specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -508,7 +517,7 @@ type OrganizationWorkspaceNewParams struct {
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. The user profile can't be replaced or removed
-	// later; only deleting the user profile clears it.
+	// later, and it can't be deleted until every Workspace that has it is archived.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -549,9 +558,10 @@ type OrganizationWorkspaceUpdateParams struct {
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. Once set, it can't be replaced or removed
-	// (sending the same ID again changes nothing); only deleting the user profile
-	// clears it. It can't be set on a Workspace whose External Key isn't bound to this
-	// user profile. The default Workspace can't have a user profile.
+	// (sending the same ID again changes nothing), and the user profile can't be
+	// deleted until every Workspace that has it is archived. It can't be set on a
+	// Workspace whose External Key isn't bound to this user profile. The default
+	// Workspace can't have a user profile.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -588,6 +598,10 @@ type OrganizationWorkspaceListParams struct {
 	// `include_default` still apply, and IDs of Workspaces the caller can't list are
 	// left out.
 	IDs []string `query:"ids,omitzero" json:"-"`
+	// Only the Workspaces with one of these user profiles (`uprof_...`) attached. At
+	// most 10 IDs. `before_id` isn't accepted with this filter; page forward with
+	// `after_id`.
+	UserProfileIDs []string `query:"user_profile_ids,omitzero" json:"-"`
 	paramObj
 }
 

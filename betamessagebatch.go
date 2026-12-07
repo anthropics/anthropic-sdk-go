@@ -59,6 +59,7 @@ func NewBetaMessageBatchService(opts ...option.RequestOption) (r BetaMessageBatc
 //   - [ErrorCodeWorkspaceHumanReviewDisabled] (HTTP 400)
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBatchNewParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -97,6 +98,7 @@ func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBat
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string, query BetaMessageBatchGetParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -135,6 +137,7 @@ func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) List(ctx context.Context, params BetaMessageBatchListParams, opts ...option.RequestOption) (res *pagination.Page[BetaMessageBatch], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -194,6 +197,7 @@ func (r *BetaMessageBatchService) ListAutoPaging(ctx context.Context, params Bet
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID string, body BetaMessageBatchDeleteParams, opts ...option.RequestOption) (res *BetaDeletedMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -238,6 +242,7 @@ func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID str
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Cancel(ctx context.Context, messageBatchID string, body BetaMessageBatchCancelParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -283,6 +288,7 @@ func (r *BetaMessageBatchService) ResultsStreaming(ctx context.Context, messageB
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -522,6 +528,12 @@ func (r *BetaMessageBatchRequestCounts) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Processing result for this request.
+//
+// Contains a Message output if processing was successful, an error response if
+// processing failed, or the reason why processing was not attempted, such as
+// cancellation or expiration.
+//
 // BetaMessageBatchResultUnion contains all possible properties and values from
 // [BetaMessageBatchSucceededResult], [BetaMessageBatchErroredResult],
 // [BetaMessageBatchCanceledResult], [BetaMessageBatchExpiredResult].
@@ -1021,6 +1033,8 @@ func init() {
 	)
 }
 
+// Container identifier for reuse across requests.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1046,6 +1060,26 @@ func (u *BetaMessageBatchNewParamsRequestParamsContainerUnion) asAny() any {
 	return nil
 }
 
+// The `fallback_credit_token` from a prior refusal's `stop_details`.
+//
+// When a preceding request was refused and returned a `fallback_credit_token`,
+// pass that code here on the retry to have the retry's cache-creation tokens for
+// the prefix that was warm on the refused model billed at the cache-read rate.
+// Must be redeemed by the same organization and workspace, with the same request
+// body (optionally extended by one appended `assistant` message whose content is
+// the partial text — with any trailing whitespace stripped from the final text
+// block — and paired server-tool blocks streamed before the refusal; the
+// appended-assistant form is not available for requests with `output_format` set
+// or forced `tool_choice`), on an eligible fallback model, on the same platform,
+// and within 5 minutes of the refusal; a mismatch is a 400. A token minted
+// mid-server-tool-loop whose partial content was continuable may only be redeemed
+// with the appended-assistant form — if an exact-body retry is rejected with a 400
+// saying the token must be redeemed by continuing the partial response, retry with
+// the appended-assistant form instead.
+//
+// When the appended-assistant form is used on a model that otherwise disallows
+// assistant-turn prefill, this token also authorizes that one prefill.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

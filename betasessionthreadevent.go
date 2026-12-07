@@ -39,6 +39,7 @@ func NewBetaSessionThreadEventService(opts ...option.RequestOption) (r BetaSessi
 // List Session Thread Events
 func (r *BetaSessionThreadEventService) List(ctx context.Context, threadID string, params BetaSessionThreadEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsSessionEventUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -88,6 +89,7 @@ func (r *BetaSessionThreadEventService) StreamEvents(ctx context.Context, thread
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

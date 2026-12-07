@@ -42,6 +42,7 @@ func NewBetaMemoryStoreMemoryService(opts ...option.RequestOption) (r BetaMemory
 
 // Create a Memory
 func (r *BetaMemoryStoreMemoryService) New(ctx context.Context, memoryStoreID string, params BetaMemoryStoreMemoryNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -71,6 +72,7 @@ func (r *BetaMemoryStoreMemoryService) New(ctx context.Context, memoryStoreID st
 
 // Retrieve a Memory
 func (r *BetaMemoryStoreMemoryService) Get(ctx context.Context, memoryID string, params BetaMemoryStoreMemoryGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -103,6 +105,7 @@ func (r *BetaMemoryStoreMemoryService) Get(ctx context.Context, memoryID string,
 
 // Update a Memory
 func (r *BetaMemoryStoreMemoryService) Update(ctx context.Context, memoryID string, params BetaMemoryStoreMemoryUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -136,6 +139,7 @@ func (r *BetaMemoryStoreMemoryService) Update(ctx context.Context, memoryID stri
 // List Memories
 func (r *BetaMemoryStoreMemoryService) List(ctx context.Context, memoryStoreID string, params BetaMemoryStoreMemoryListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsMemoryListItemUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -178,6 +182,7 @@ func (r *BetaMemoryStoreMemoryService) ListAutoPaging(ctx context.Context, memor
 
 // Delete a Memory
 func (r *BetaMemoryStoreMemoryService) Delete(ctx context.Context, memoryID string, params BetaMemoryStoreMemoryDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -315,6 +320,10 @@ func (r *BetaManagedAgentsMemory) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// One item in a
+// [List Memories](https://platform.claude.com/docs/en/api/beta/memory_stores/memories/list)
+// response: a `memory`, or a `memory_prefix` marker when `depth` is `1`.
+//
 // BetaManagedAgentsMemoryListItemUnion contains all possible properties and values
 // from [BetaManagedAgentsMemory], [BetaManagedAgentsMemoryPrefix].
 //

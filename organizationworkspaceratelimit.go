@@ -152,6 +152,8 @@ func (r *WorkspaceRateLimit) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The rate-limit group this entry's limits apply to.
+//
 // WorkspaceRateLimitGroupUnion contains all possible properties and values from
 // [OrganizationRateLimitModelGroup], [OrganizationRateLimitBatchGroup],
 // [OrganizationRateLimitTokenCountGroup], [OrganizationRateLimitFilesGroup],
@@ -353,6 +355,9 @@ func (r *WorkspaceRateLimitValue) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Where `value` comes from. `organization` values are listed only when
+// `include_inherited` is `true`, and then `value` equals `org_limit`.
+//
 // WorkspaceRateLimitValueSourceUnion contains all possible properties and values
 // from [WorkspaceRateLimitWorkspaceSource],
 // [WorkspaceRateLimitOrganizationSource].

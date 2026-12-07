@@ -39,6 +39,7 @@ func NewBetaBedrockSessionThreadEventService(opts ...option.RequestOption) (r Be
 // List Session Thread Events
 func (r *BetaBedrockSessionThreadEventService) List(ctx context.Context, threadID string, params BetaBedrockSessionThreadEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockSessionEventUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -85,6 +86,7 @@ func (r *BetaBedrockSessionThreadEventService) StreamEvents(ctx context.Context,
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -43,6 +43,7 @@ func NewBetaVaultCredentialService(opts ...option.RequestOption) (r BetaVaultCre
 
 // Create a Credential
 func (r *BetaVaultCredentialService) New(ctx context.Context, vaultID string, params BetaVaultCredentialNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsCredential, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -72,6 +73,7 @@ func (r *BetaVaultCredentialService) New(ctx context.Context, vaultID string, pa
 
 // Retrieve a Credential
 func (r *BetaVaultCredentialService) Get(ctx context.Context, credentialID string, params BetaVaultCredentialGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsCredential, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -104,6 +106,7 @@ func (r *BetaVaultCredentialService) Get(ctx context.Context, credentialID strin
 
 // Update a Credential
 func (r *BetaVaultCredentialService) Update(ctx context.Context, credentialID string, params BetaVaultCredentialUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsCredential, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -137,6 +140,7 @@ func (r *BetaVaultCredentialService) Update(ctx context.Context, credentialID st
 // List Credentials
 func (r *BetaVaultCredentialService) List(ctx context.Context, vaultID string, params BetaVaultCredentialListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsCredential], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -178,6 +182,7 @@ func (r *BetaVaultCredentialService) ListAutoPaging(ctx context.Context, vaultID
 
 // Delete a Credential
 func (r *BetaVaultCredentialService) Delete(ctx context.Context, credentialID string, params BetaVaultCredentialDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedCredential, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -210,6 +215,7 @@ func (r *BetaVaultCredentialService) Delete(ctx context.Context, credentialID st
 
 // Archive a Credential
 func (r *BetaVaultCredentialService) Archive(ctx context.Context, credentialID string, params BetaVaultCredentialArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsCredential, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -242,6 +248,7 @@ func (r *BetaVaultCredentialService) Archive(ctx context.Context, credentialID s
 
 // Validate an MCP OAuth Credential
 func (r *BetaVaultCredentialService) MCPOAuthValidate(ctx context.Context, credentialID string, params BetaVaultCredentialMCPOAuthValidateParams, opts ...option.RequestOption) (res *BetaManagedAgentsCredentialValidation, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -294,6 +301,7 @@ type BetaManagedAgentsCredential struct {
 	DisplayName string `json:"display_name" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		ArchivedAt  respjson.Field
 		Auth        respjson.Field
@@ -314,6 +322,8 @@ func (r *BetaManagedAgentsCredential) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Authentication configuration for this credential.
+//
 // BetaManagedAgentsCredentialAuthUnion contains all possible properties and values
 // from [BetaManagedAgentsMCPOAuthAuthResponse],
 // [BetaManagedAgentsStaticBearerAuthResponse],
@@ -338,6 +348,7 @@ type BetaManagedAgentsCredentialAuthUnion struct {
 	// This field is from variant [BetaManagedAgentsEnvironmentVariableAuthResponse].
 	SecretName string `json:"secret_name"`
 	JSON       struct {
+		redacted
 		MCPServerURL      respjson.Field
 		Type              respjson.Field
 		ExpiresAt         respjson.Field
@@ -564,6 +575,8 @@ func (r *BetaManagedAgentsEnvironmentVariableAuthResponse) UnmarshalJSON(data []
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Outbound hosts the secret value is substituted on.
+//
 // BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion contains all
 // possible properties and values from
 // [BetaManagedAgentsUnrestrictedCredentialNetworkingResponse],
@@ -811,6 +824,7 @@ type BetaManagedAgentsMCPOAuthAuthResponse struct {
 	Refresh BetaManagedAgentsMCPOAuthRefreshResponse `json:"refresh" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		MCPServerURL respjson.Field
 		Type         respjson.Field
 		ExpiresAt    respjson.Field
@@ -954,6 +968,7 @@ type BetaManagedAgentsMCPOAuthRefreshResponse struct {
 	Scope string `json:"scope" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ClientID          respjson.Field
 		TokenEndpoint     respjson.Field
 		TokenEndpointAuth respjson.Field
@@ -1246,6 +1261,7 @@ type BetaManagedAgentsStaticBearerAuthResponse struct {
 	Type         constant.StaticBearer `json:"type" default:"static_bearer"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		MCPServerURL respjson.Field
 		Type         respjson.Field
 		ExtraFields  map[string]respjson.Field
@@ -1538,6 +1554,8 @@ func (r *BetaVaultCredentialNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Authentication configuration for the credential.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1709,6 +1727,9 @@ func (r *BetaVaultCredentialUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// New authentication settings for the credential. The `type` must match the
+// credential's current type, which can't be changed.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

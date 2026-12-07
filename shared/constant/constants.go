@@ -232,6 +232,9 @@ type DownloadStarted string                                        // Always "do
 type Draining string                                               // Always "draining"
 type Dream string                                                  // Always "dream"
 type Edit string                                                   // Always "edit"
+type EligibilityList string                                        // Always "eligibility_list"
+type BetaEligibilityListFileRetiredErrorCode string                // Always "eligibility_list_file_retired"
+type BetaEligibilityListNotFoundErrorCode string                   // Always "eligibility_list_not_found"
 type EmailDomainNotAllowedErrorCode string                         // Always "email_domain_not_allowed"
 type Enabled string                                                // Always "enabled"
 type EncryptedCodeExecutionResult string                           // Always "encrypted_code_execution_result"
@@ -343,6 +346,7 @@ type Limit string                                                  // Always "li
 type Limited string                                                // Always "limited"
 type LinkedOrganizationBillingUnavailableErrorCode string          // Always "linked_organization_billing_unavailable"
 type LinkedOrganizationSpendLimitReachedErrorCode string           // Always "linked_organization_spend_limit_reached"
+type List string                                                   // Always "list"
 type ListTabs string                                               // Always "list_tabs"
 type Low string                                                    // Always "low"
 type Managed string                                                // Always "managed"
@@ -432,6 +436,7 @@ type PluginMarketplaceValidationReport string                      // Always "pl
 type BetaPluginNameTakenErrorCode string                           // Always "plugin_name_taken"
 type PluginShare string                                            // Always "plugin_share"
 type PluginVersion string                                          // Always "plugin_version"
+type Policy string                                                 // Always "policy"
 type PreviousMessageNotFound string                                // Always "previous_message_not_found"
 type ProgramError string                                           // Always "program_error"
 type BetaProviderNotAllowedErrorCode string                        // Always "provider_not_allowed"
@@ -576,6 +581,7 @@ type Stopped string                                                // Always "st
 type BetaStorageAlreadyRegisteredErrorCode string                  // Always "storage_already_registered"
 type BetaStorageAttachLimitReachedErrorCode string                 // Always "storage_attach_limit_reached"
 type StorageAttachedDuringArchiveErrorCode string                  // Always "storage_attached_during_archive"
+type BetaStorageCapacityReachedErrorCode string                    // Always "storage_capacity_reached"
 type BetaStorageChangedConcurrentlyErrorCode string                // Always "storage_changed_concurrently"
 type BetaStorageInUseErrorCode string                              // Always "storage_in_use"
 type BetaStorageNotApprovedErrorCode string                        // Always "storage_not_approved"
@@ -661,6 +667,7 @@ type Unavailable string                                            // Always "un
 type Unknown string                                                // Always "unknown"
 type UnknownError string                                           // Always "unknown_error"
 type Unrestricted string                                           // Always "unrestricted"
+type Unspecified string                                            // Always "unspecified"
 type BetaUnsupportedCharsetErrorCode string                        // Always "unsupported_charset"
 type BetaUnsupportedRegionErrorCode string                         // Always "unsupported_region"
 type UpdateExisting string                                         // Always "update_existing"
@@ -1051,6 +1058,13 @@ func (c DownloadStarted) Default() DownloadStarted               { return "downl
 func (c Draining) Default() Draining                             { return "draining" }
 func (c Dream) Default() Dream                                   { return "dream" }
 func (c Edit) Default() Edit                                     { return "edit" }
+func (c EligibilityList) Default() EligibilityList               { return "eligibility_list" }
+func (c BetaEligibilityListFileRetiredErrorCode) Default() BetaEligibilityListFileRetiredErrorCode {
+	return "eligibility_list_file_retired"
+}
+func (c BetaEligibilityListNotFoundErrorCode) Default() BetaEligibilityListNotFoundErrorCode {
+	return "eligibility_list_not_found"
+}
 func (c EmailDomainNotAllowedErrorCode) Default() EmailDomainNotAllowedErrorCode {
 	return "email_domain_not_allowed"
 }
@@ -1238,6 +1252,7 @@ func (c LinkedOrganizationBillingUnavailableErrorCode) Default() LinkedOrganizat
 func (c LinkedOrganizationSpendLimitReachedErrorCode) Default() LinkedOrganizationSpendLimitReachedErrorCode {
 	return "linked_organization_spend_limit_reached"
 }
+func (c List) Default() List                                 { return "list" }
 func (c ListTabs) Default() ListTabs                         { return "list_tabs" }
 func (c Low) Default() Low                                   { return "low" }
 func (c Managed) Default() Managed                           { return "managed" }
@@ -1369,6 +1384,7 @@ func (c BetaPluginNameTakenErrorCode) Default() BetaPluginNameTakenErrorCode {
 }
 func (c PluginShare) Default() PluginShare     { return "plugin_share" }
 func (c PluginVersion) Default() PluginVersion { return "plugin_version" }
+func (c Policy) Default() Policy               { return "policy" }
 func (c PreviousMessageNotFound) Default() PreviousMessageNotFound {
 	return "previous_message_not_found"
 }
@@ -1611,6 +1627,9 @@ func (c BetaStorageAttachLimitReachedErrorCode) Default() BetaStorageAttachLimit
 func (c StorageAttachedDuringArchiveErrorCode) Default() StorageAttachedDuringArchiveErrorCode {
 	return "storage_attached_during_archive"
 }
+func (c BetaStorageCapacityReachedErrorCode) Default() BetaStorageCapacityReachedErrorCode {
+	return "storage_capacity_reached"
+}
 func (c BetaStorageChangedConcurrentlyErrorCode) Default() BetaStorageChangedConcurrentlyErrorCode {
 	return "storage_changed_concurrently"
 }
@@ -1752,6 +1771,7 @@ func (c Unavailable) Default() Unavailable             { return "unavailable" }
 func (c Unknown) Default() Unknown                     { return "unknown" }
 func (c UnknownError) Default() UnknownError           { return "unknown_error" }
 func (c Unrestricted) Default() Unrestricted           { return "unrestricted" }
+func (c Unspecified) Default() Unspecified             { return "unspecified" }
 func (c BetaUnsupportedCharsetErrorCode) Default() BetaUnsupportedCharsetErrorCode {
 	return "unsupported_charset"
 }
@@ -2124,16 +2144,21 @@ func (c DownloadStarted) MarshalJSON() ([]byte, error)                     { ret
 func (c Draining) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Dream) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Edit) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c EmailDomainNotAllowedErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c Enabled) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c EncryptedCodeExecutionResult) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c EndTurn) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c EnforcedSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c EnrollEndUser) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c EnrollmentURL) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Environment) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c BetaEnvironmentArchivedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c EnvironmentArchivedError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
+func (c EligibilityList) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c BetaEligibilityListFileRetiredErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaEligibilityListNotFoundErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c EmailDomainNotAllowedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c Enabled) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c EncryptedCodeExecutionResult) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c EndTurn) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c EnforcedSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c EnrollEndUser) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c EnrollmentURL) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c Environment) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c BetaEnvironmentArchivedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c EnvironmentArchivedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c BetaEnvironmentCreateDisabledErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2257,6 +2282,7 @@ func (c LinkedOrganizationBillingUnavailableErrorCode) MarshalJSON() ([]byte, er
 func (c LinkedOrganizationSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
+func (c List) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c ListTabs) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c Low) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Managed) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
@@ -2350,6 +2376,7 @@ func (c PluginMarketplaceValidationReport) MarshalJSON() ([]byte, error)     { r
 func (c BetaPluginNameTakenErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c PluginShare) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c PluginVersion) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Policy) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c PreviousMessageNotFound) MarshalJSON() ([]byte, error)               { return marshalString(c) }
 func (c ProgramError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c BetaProviderNotAllowedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
@@ -2520,6 +2547,7 @@ func (c BetaStorageAttachLimitReachedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
 func (c StorageAttachedDuringArchiveErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaStorageCapacityReachedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c BetaStorageChangedConcurrentlyErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2617,6 +2645,7 @@ func (c Unavailable) MarshalJSON() ([]byte, error)                     { return 
 func (c Unknown) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c UnknownError) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Unrestricted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Unspecified) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c BetaUnsupportedCharsetErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BetaUnsupportedRegionErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
 func (c UpdateExisting) MarshalJSON() ([]byte, error)                  { return marshalString(c) }

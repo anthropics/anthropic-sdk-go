@@ -327,6 +327,11 @@ func (r *ExternalKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether any workspace uses this config to encrypt its data — counting live and
+// archived workspaces (an archived workspace's data remains encrypted under the
+// config), excluding deleted ones. Only an attached config is used by the
+// encryption path; an `unattached` config is inert and can be deleted.
+//
 // ExternalKeyAttachmentUnion contains all possible properties and values from
 // [ExternalKeyAttachedAttachment], [ExternalKeyUnattachedAttachment].
 //
@@ -387,6 +392,8 @@ func (r *ExternalKeyAttachmentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// KMS provider identity and auth coordinates.
+//
 // ExternalKeyProviderConfigUnion contains all possible properties and values from
 // [AWSExternalKeyConfig], [GCPExternalKeyConfig], [AzureExternalKeyConfig].
 //
@@ -635,6 +642,8 @@ func (r *OrganizationExternalKeyNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// KMS provider identity and auth coordinates.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -768,6 +777,8 @@ const (
 	OrganizationExternalKeyUpdateParamsGeoUs OrganizationExternalKeyUpdateParamsGeo = "us"
 )
 
+// KMS provider identity and auth coordinates.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

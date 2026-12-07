@@ -63,6 +63,7 @@ func NewBetaOrganizationFederationIssuerService(opts ...option.RequestOption) (r
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationIssuerService) New(ctx context.Context, params BetaOrganizationFederationIssuerNewParams, opts ...option.RequestOption) (res *BetaFederationIssuer, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -89,6 +90,7 @@ func (r *BetaOrganizationFederationIssuerService) New(ctx context.Context, param
 //
 // Retrieve a federation issuer by its ID (`fdis_...`).
 func (r *BetaOrganizationFederationIssuerService) Get(ctx context.Context, federationIssuerID string, query BetaOrganizationFederationIssuerGetParams, opts ...option.RequestOption) (res *BetaFederationIssuer, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -129,6 +131,7 @@ func (r *BetaOrganizationFederationIssuerService) Get(ctx context.Context, feder
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationIssuerService) Update(ctx context.Context, federationIssuerID string, params BetaOrganizationFederationIssuerUpdateParams, opts ...option.RequestOption) (res *BetaFederationIssuer, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -161,6 +164,7 @@ func (r *BetaOrganizationFederationIssuerService) Update(ctx context.Context, fe
 // Archived issuers are excluded unless `include_archived=true`.
 func (r *BetaOrganizationFederationIssuerService) List(ctx context.Context, params BetaOrganizationFederationIssuerListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaFederationIssuer], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -217,6 +221,7 @@ func (r *BetaOrganizationFederationIssuerService) ListAutoPaging(ctx context.Con
 //
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationIssuerService) Archive(ctx context.Context, federationIssuerID string, body BetaOrganizationFederationIssuerArchiveParams, opts ...option.RequestOption) (res *BetaFederationIssuer, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -312,6 +317,8 @@ func (r *BetaFederationIssuer) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How signing keys are obtained for signature verification.
+//
 // BetaFederationIssuerJWKSUnion contains all possible properties and values from
 // [BetaJWKSDiscovery], [BetaJWKSExplicitURL], [BetaJWKSInline].
 //
@@ -603,6 +610,8 @@ func (r *BetaOrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How signing keys are obtained. Defaults to OIDC discovery.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -728,6 +737,8 @@ func (r *BetaOrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Replaces the entire JWKS configuration.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

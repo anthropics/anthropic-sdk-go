@@ -18,7 +18,7 @@ import (
 	"strings"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"golang.org/x/text/unicode/norm"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
 )
 
 const (
@@ -41,7 +41,7 @@ func BetaGlobTool(env *AgentToolContext) anthropic.BetaTool {
 			"path":    prop("string", "Directory to search in. Defaults to the workdir."),
 		}, "pattern"),
 		env: env,
-		run: execGlob,
+		run: textTool(execGlob),
 	}
 }
 
@@ -59,7 +59,7 @@ func BetaGrepTool(env *AgentToolContext) anthropic.BetaTool {
 			"path":    prop("string", "Directory to search in. Defaults to the workdir."),
 		}, "pattern"),
 		env: env,
-		run: execGrep,
+		run: textTool(execGrep),
 	}
 }
 
@@ -246,7 +246,7 @@ func execGrep(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 	return runWalkGrep(in.Pattern, searchPath)
 }
 
-// Letter case and Unicode form are ignored, because refusing too much is safer than refusing too little.
+// Names are folded, because refusing too much is safer than refusing too little.
 func outsidePermittedRoots(env *AgentToolContext, file string) (string, bool) {
 	real, err := canonicalize(file)
 	if err != nil {
@@ -254,7 +254,7 @@ func outsidePermittedRoots(env *AgentToolContext, file string) (string, bool) {
 	}
 	holds := func(r string) bool {
 		root, err := canonicalize(absOrSelf(r))
-		return err != nil || within(fold(real), fold(root))
+		return err != nil || within(real, root) || within(filestore.Fold(real), filestore.Fold(root))
 	}
 	if holds(env.Workdir) {
 		return "", false
@@ -265,10 +265,6 @@ func outsidePermittedRoots(env *AgentToolContext, file string) (string, bool) {
 		}
 	}
 	return real, true
-}
-
-func fold(path string) string {
-	return norm.NFC.String(strings.ToLower(path))
 }
 
 func runRipgrep(ctx context.Context, rg, pattern, path string) (string, bool) {

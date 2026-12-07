@@ -43,6 +43,7 @@ func NewBetaBedrockMemoryStoreMemoryVersionService(opts ...option.RequestOption)
 
 // Retrieve a Memory Version
 func (r *BetaBedrockMemoryStoreMemoryVersionService) Get(ctx context.Context, memoryVersionID string, params BetaBedrockMemoryStoreMemoryVersionGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockMemoryVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -73,6 +74,7 @@ func (r *BetaBedrockMemoryStoreMemoryVersionService) Get(ctx context.Context, me
 // List Memory Versions
 func (r *BetaBedrockMemoryStoreMemoryVersionService) List(ctx context.Context, memoryStoreID string, params BetaBedrockMemoryStoreMemoryVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockMemoryVersion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -111,6 +113,7 @@ func (r *BetaBedrockMemoryStoreMemoryVersionService) ListAutoPaging(ctx context.
 
 // Redact a Memory Version
 func (r *BetaBedrockMemoryStoreMemoryVersionService) Redact(ctx context.Context, memoryVersionID string, params BetaBedrockMemoryStoreMemoryVersionRedactParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockMemoryVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -138,6 +141,10 @@ func (r *BetaBedrockMemoryStoreMemoryVersionService) Redact(ctx context.Context,
 	return res, err
 }
 
+// Who wrote a memory version. A write through a memory tool is a `session_actor`.
+// A write through the API is the caller, with the fields `created_by` has on a
+// memory store. Treat a `type` you don't know as an unknown writer.
+//
 // BetaManagedAgentsBedrockMemoryActorUnion contains all possible properties and
 // values from [BetaManagedAgentsBedrockSessionActor],
 // [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor].

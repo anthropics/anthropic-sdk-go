@@ -1,6 +1,8 @@
 package apijson
 
 import (
+	"encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -336,6 +338,7 @@ var tests = map[string]struct {
 	"float_1.89":         {"1.89", float64(1.89)},
 	"string":             {`"str"`, "str"},
 	"string_int_coerce":  {`12`, "12"},
+	"float_huge_coerce":  {`{"a":[1e400]}`, map[string]any{"a": []any{math.Inf(1)}}},
 	"array_string":       {`["foo","bar"]`, []string{"foo", "bar"}},
 	"array_int":          {`[1,2]`, []int{1, 2}},
 	"array_int_coerce":   {`["1",2]`, []int{1, 2}},
@@ -636,6 +639,29 @@ func TestEncode(t *testing.T) {
 				t.Fatalf("expected %+#v to serialize to %s but got %s", test.val, test.buf, string(raw))
 			}
 		})
+	}
+}
+
+func TestDecodeReadsNestedValuesOnce(t *testing.T) {
+	nested := strings.Repeat("[", 9000) + `"` + strings.Repeat("x", 1<<20) + `"` + strings.Repeat("]", 9000)
+
+	var want any
+	start := time.Now()
+	if err := json.Unmarshal([]byte(nested), &want); err != nil {
+		t.Fatal(err)
+	}
+	limit := 100 * time.Since(start)
+
+	var got any
+	start = time.Now()
+	if err := Unmarshal([]byte(nested), &got); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed > limit {
+		t.Fatalf("decoding took %s, more than 100 times as long as encoding/json", elapsed)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatal("decoded value differs from encoding/json's")
 	}
 }
 

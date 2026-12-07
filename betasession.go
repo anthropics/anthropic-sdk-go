@@ -49,6 +49,7 @@ func NewBetaSessionService(opts ...option.RequestOption) (r BetaSessionService) 
 
 // Create Session
 func (r *BetaSessionService) New(ctx context.Context, params BetaSessionNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsSession, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -74,6 +75,7 @@ func (r *BetaSessionService) New(ctx context.Context, params BetaSessionNewParam
 
 // Get Session
 func (r *BetaSessionService) Get(ctx context.Context, sessionID string, query BetaSessionGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsSession, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -102,6 +104,7 @@ func (r *BetaSessionService) Get(ctx context.Context, sessionID string, query Be
 
 // Update Session
 func (r *BetaSessionService) Update(ctx context.Context, sessionID string, params BetaSessionUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsSession, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -131,6 +134,7 @@ func (r *BetaSessionService) Update(ctx context.Context, sessionID string, param
 // List Sessions
 func (r *BetaSessionService) List(ctx context.Context, params BetaSessionListParams, opts ...option.RequestOption) (res *pagination.BidirectionalPageCursor[BetaManagedAgentsSession], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -168,6 +172,7 @@ func (r *BetaSessionService) ListAutoPaging(ctx context.Context, params BetaSess
 
 // Delete Session
 func (r *BetaSessionService) Delete(ctx context.Context, sessionID string, body BetaSessionDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedSession, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -196,6 +201,7 @@ func (r *BetaSessionService) Delete(ctx context.Context, sessionID string, body 
 
 // Archive Session
 func (r *BetaSessionService) Archive(ctx context.Context, sessionID string, body BetaSessionArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsSession, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -346,6 +352,8 @@ func (r *BetaManagedAgentsAgentWithOverridesParams) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations in the tools array.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -827,6 +835,8 @@ func (r *BetaManagedAgentsGitHubRepositoryResourceParams) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Branch or commit to check out. Defaults to the repository's default branch.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -923,6 +933,8 @@ const (
 	BetaManagedAgentsMemoryStoreResourceParamAccessReadOnly  BetaManagedAgentsMemoryStoreResourceParamAccess = "read_only"
 )
 
+// Resolved multiagent orchestration configuration as returned in API responses.
+//
 // BetaManagedAgentsMultiagentUnion contains all possible properties and values
 // from [BetaManagedAgentsMultiagentCoordinator],
 // [BetaManagedAgentsMultiagent20261001].
@@ -1003,6 +1015,8 @@ func BetaManagedAgentsMultiagentParamsOfCoordinator(agents []BetaManagedAgentsMu
 	return BetaManagedAgentsMultiagentParamsUnion{OfCoordinator: &coordinator}
 }
 
+// Multiagent orchestration configuration.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1090,6 +1104,9 @@ func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAdvisor(mode
 	return BetaManagedAgentsMultiagentRosterEntryParamsUnion{OfBetaManagedAgentsAdvisor: &variant}
 }
 
+// An entry in a multiagent roster: an agent ID string, a versioned agent
+// reference, or `self`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1254,6 +1271,7 @@ type BetaManagedAgentsSession struct {
 	DeploymentID string `json:"deployment_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                 respjson.Field
 		Agent              respjson.Field
 		ArchivedAt         respjson.Field
@@ -1319,6 +1337,7 @@ type BetaManagedAgentsSessionAgent struct {
 	Version    int64                                     `json:"version" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
@@ -1342,6 +1361,8 @@ func (r *BetaManagedAgentsSessionAgent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Resolved skill as returned in API responses.
+//
 // BetaManagedAgentsSessionAgentSkillUnion contains all possible properties and
 // values from [BetaManagedAgentsAnthropicSkill], [BetaManagedAgentsCustomSkill].
 //
@@ -1407,6 +1428,8 @@ func (r *BetaManagedAgentsSessionAgentSkillUnion) UnmarshalJSON(data []byte) err
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations returned in API responses.
+//
 // BetaManagedAgentsSessionAgentToolUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolset20260401],
 // [BetaManagedAgentsMCPToolset], [BetaManagedAgentsCustomTool].
@@ -1591,6 +1614,8 @@ func (r *BetaManagedAgentsSessionAgentUpdateParam) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Union type for tool configurations in the tools array.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1776,6 +1801,8 @@ func init() {
 	)
 }
 
+// Resolved multiagent orchestration configuration as returned on a `session`.
+//
 // BetaManagedAgentsSessionMultiagentUnion contains all possible properties and
 // values from [BetaManagedAgentsSessionMultiagentCoordinator],
 // [BetaManagedAgentsSessionMultiagent20261001].
@@ -1796,6 +1823,7 @@ type BetaManagedAgentsSessionMultiagentUnion struct {
 	// This field is from variant [BetaManagedAgentsSessionMultiagent20261001].
 	Workflows BetaManagedAgentsSessionMultiagentWorkflowsUnion `json:"workflows"`
 	JSON      struct {
+		redacted
 		Agents    respjson.Field
 		Type      respjson.Field
 		Advisor   respjson.Field
@@ -1858,6 +1886,7 @@ type BetaManagedAgentsSessionMultiagentCoordinator struct {
 	Type   constant.Coordinator                                      `json:"type" default:"coordinator"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Agents      respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
@@ -1871,6 +1900,8 @@ func (r *BetaManagedAgentsSessionMultiagentCoordinator) UnmarshalJSON(data []byt
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A session-resolved multiagent roster entry.
+//
 // BetaManagedAgentsSessionMultiagentCoordinatorAgentUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionThreadAgent],
 // [BetaManagedAgentsAdvisor].
@@ -1903,6 +1934,7 @@ type BetaManagedAgentsSessionMultiagentCoordinatorAgentUnion struct {
 	// This field is from variant [BetaManagedAgentsSessionThreadAgent].
 	Version int64 `json:"version"`
 	JSON    struct {
+		redacted
 		ID                respjson.Field
 		Description       respjson.Field
 		ExecutionIdentity respjson.Field
@@ -2000,6 +2032,8 @@ func (r *BetaManagedAgentsSessionMultiagentCoordinatorAgentUnionModel) Unmarshal
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can spawn session threads.
+//
 // BetaManagedAgentsSessionMultiagentSubagentsUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionMultiagentSubagentsEnabled],
 // [BetaManagedAgentsMultiagentSubagentsDisabled].
@@ -2016,6 +2050,7 @@ type BetaManagedAgentsSessionMultiagentSubagentsUnion struct {
 	// Any of "enabled", "disabled".
 	Type string `json:"type"`
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2081,6 +2116,7 @@ type BetaManagedAgentsSessionMultiagentSubagentsEnabled struct {
 	Type             constant.Enabled                      `json:"type" default:"enabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2095,6 +2131,8 @@ func (r *BetaManagedAgentsSessionMultiagentSubagentsEnabled) UnmarshalJSON(data 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Whether the agent can start workflow runs.
+//
 // BetaManagedAgentsSessionMultiagentWorkflowsUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionMultiagentWorkflowsEnabled],
 // [BetaManagedAgentsMultiagentWorkflowsDisabled].
@@ -2111,6 +2149,7 @@ type BetaManagedAgentsSessionMultiagentWorkflowsUnion struct {
 	// Any of "enabled", "disabled".
 	Type string `json:"type"`
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2175,6 +2214,7 @@ type BetaManagedAgentsSessionMultiagentWorkflowsEnabled struct {
 	Type             constant.Enabled                      `json:"type" default:"enabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		InlineAgents     respjson.Field
 		PredefinedAgents respjson.Field
 		Type             respjson.Field
@@ -2201,6 +2241,7 @@ type BetaManagedAgentsSessionMultiagent20261001 struct {
 	Workflows BetaManagedAgentsSessionMultiagentWorkflowsUnion `json:"workflows" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Advisor     respjson.Field
 		Subagents   respjson.Field
 		Type        respjson.Field
@@ -2263,6 +2304,7 @@ type BetaManagedAgentsSessionUpdatedEvent struct {
 	Title string `json:"title" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		ProcessedAt respjson.Field
 		Type        respjson.Field
@@ -2561,6 +2603,9 @@ func (r *BetaManagedAgentsUserToolResultEvent) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsUserToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -2737,6 +2782,9 @@ func (r *BetaSessionNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent identifier. Accepts the `agent` ID string, which pins the latest version
+// for the session, or an `agent` object with both id and version specified.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2835,6 +2883,9 @@ func (u BetaSessionNewParamsAgentUnion) GetVersion() *int64 {
 	return nil
 }
 
+// An event sent to the `session` immediately after it is created. Supports
+// `user.message` and `user.define_outcome`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2910,6 +2961,8 @@ func init() {
 	)
 }
 
+// Union of resources that can be mounted into a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

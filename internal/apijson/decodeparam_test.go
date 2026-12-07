@@ -113,6 +113,37 @@ func TestBasicObject(t *testing.T) {
 	}
 }
 
+type HeaderObject struct {
+	Name   string            `json:"name" api:"required"`
+	First  param.Opt[string] `header:"x-first,omitzero" json:"-"`
+	Second param.Opt[string] `header:"x-second,omitzero" json:"-"`
+	paramObject
+}
+
+func (o *HeaderObject) UnmarshalJSON(data []byte) error { return apijson.UnmarshalRoot(data, o) }
+
+func TestDashKeyIsIgnored(t *testing.T) {
+	tests := map[string]string{
+		"string": `{"name":"a","-":"from-json"}`,
+		"null":   `{"name":"a","-":null}`,
+	}
+
+	for name, raw := range tests {
+		t.Run(name, func(t *testing.T) {
+			dst := HeaderObject{First: param.NewOpt("first"), Second: param.NewOpt("second")}
+			target := HeaderObject{Name: "a", First: param.NewOpt("first"), Second: param.NewOpt("second")}
+
+			if err := json.Unmarshal([]byte(raw), &dst); err != nil {
+				t.Fatalf("failed unmarshal: %v", err)
+			}
+
+			if !reflect.DeepEqual(dst, target) {
+				t.Fatalf("failed equality check %#v", dst)
+			}
+		})
+	}
+}
+
 type ComplexObject struct {
 	Basic BasicObject `json:"basic" api:"required"`
 	Enum  string      `json:"enum"`

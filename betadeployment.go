@@ -43,6 +43,7 @@ func NewBetaDeploymentService(opts ...option.RequestOption) (r BetaDeploymentSer
 
 // Create Deployment
 func (r *BetaDeploymentService) New(ctx context.Context, params BetaDeploymentNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeployment, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -68,6 +69,7 @@ func (r *BetaDeploymentService) New(ctx context.Context, params BetaDeploymentNe
 
 // Get Deployment
 func (r *BetaDeploymentService) Get(ctx context.Context, deploymentID string, query BetaDeploymentGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeployment, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -96,6 +98,7 @@ func (r *BetaDeploymentService) Get(ctx context.Context, deploymentID string, qu
 
 // Update Deployment
 func (r *BetaDeploymentService) Update(ctx context.Context, deploymentID string, params BetaDeploymentUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeployment, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -125,6 +128,7 @@ func (r *BetaDeploymentService) Update(ctx context.Context, deploymentID string,
 // List Deployments
 func (r *BetaDeploymentService) List(ctx context.Context, params BetaDeploymentListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsDeployment], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -162,6 +166,7 @@ func (r *BetaDeploymentService) ListAutoPaging(ctx context.Context, params BetaD
 
 // Archive Deployment
 func (r *BetaDeploymentService) Archive(ctx context.Context, deploymentID string, body BetaDeploymentArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeployment, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -190,6 +195,7 @@ func (r *BetaDeploymentService) Archive(ctx context.Context, deploymentID string
 
 // Pause Deployment
 func (r *BetaDeploymentService) Pause(ctx context.Context, deploymentID string, body BetaDeploymentPauseParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeployment, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -218,6 +224,7 @@ func (r *BetaDeploymentService) Pause(ctx context.Context, deploymentID string, 
 
 // Run Deployment Now
 func (r *BetaDeploymentService) Run(ctx context.Context, deploymentID string, body BetaDeploymentRunParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeploymentRun, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -246,6 +253,7 @@ func (r *BetaDeploymentService) Run(ctx context.Context, deploymentID string, bo
 
 // Unpause Deployment
 func (r *BetaDeploymentService) Unpause(ctx context.Context, deploymentID string, body BetaDeploymentUnpauseParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeployment, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -367,6 +375,9 @@ func (r *BetaManagedAgentsDeployment) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// An event sent to a session immediately after it is created. Supports
+// `user.message`, `user.define_outcome`, and `system.message`.
+//
 // BetaManagedAgentsDeploymentInitialEventUnion contains all possible properties
 // and values from [BetaManagedAgentsDeploymentUserMessageEvent],
 // [BetaManagedAgentsDeploymentUserDefineOutcomeEvent],
@@ -512,6 +523,9 @@ func BetaManagedAgentsDeploymentInitialEventParamsOfSystemMessage(content []Beta
 	return BetaManagedAgentsDeploymentInitialEventParamsUnion{OfSystemMessage: &systemMessage}
 }
 
+// An event sent to a session immediately after it is created. Supports
+// `user.message`, `user.define_outcome`, and `system.message`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -612,6 +626,8 @@ func init() {
 	)
 }
 
+// Why a deployment is paused. Non-null exactly when `status` is `paused`.
+//
 // BetaManagedAgentsDeploymentPausedReasonUnion contains all possible properties
 // and values from [BetaManagedAgentsManualDeploymentPausedReason],
 // [BetaManagedAgentsErrorDeploymentPausedReason].
@@ -679,6 +695,8 @@ func (r *BetaManagedAgentsDeploymentPausedReasonUnion) UnmarshalJSON(data []byte
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The error that triggered an auto-pause. Matches the failed run's `error.type`.
+//
 // BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion contains all possible
 // properties and values from
 // [BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject],
@@ -942,6 +960,8 @@ func (r *BetaManagedAgentsDeploymentUserDefineOutcomeEvent) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// How to grade the outcome. Text or file reference.
+//
 // BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion contains all
 // possible properties and values from [BetaManagedAgentsFileRubric],
 // [BetaManagedAgentsTextRubric].
@@ -1035,6 +1055,8 @@ func (r *BetaManagedAgentsDeploymentUserMessageEvent) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsDeploymentUserMessageEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -1284,6 +1306,8 @@ func (r *BetaManagedAgentsGitHubRepositoryResourceConfig) UnmarshalJSON(data []b
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Branch or commit to check out. Defaults to the repository's default branch.
+//
 // BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion contains all
 // possible properties and values from [BetaManagedAgentsBranchCheckout],
 // [BetaManagedAgentsCommitCheckout].
@@ -1557,6 +1581,8 @@ func (r *BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonEr
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// A configured session resource. Echoes the input minus write-only credentials.
+//
 // BetaManagedAgentsSessionResourceConfigUnion contains all possible properties and
 // values from [BetaManagedAgentsGitHubRepositoryResourceConfig],
 // [BetaManagedAgentsFileResourceConfig],
@@ -1888,6 +1914,10 @@ func (r *BetaDeploymentNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent to deploy. Accepts the `agent` ID string, which pins the latest version,
+// or an `agent` object with both id and version specified. The agent must exist
+// and not be archived.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1913,6 +1943,8 @@ func (u *BetaDeploymentNewParamsAgentUnion) asAny() any {
 	return nil
 }
 
+// Union of resources that can be mounted into a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2096,6 +2128,10 @@ func (r *BetaDeploymentUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Agent to deploy. Accepts the `agent` ID string, which re-pins to the latest
+// version, or an `agent` object with both id and version specified. Omit to
+// preserve. Cannot be cleared.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -2121,6 +2157,8 @@ func (u *BetaDeploymentUpdateParamsAgentUnion) asAny() any {
 	return nil
 }
 
+// Union of resources that can be mounted into a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.

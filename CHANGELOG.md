@@ -1,5 +1,87 @@
 # Changelog
 
+## [2.19.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.18.0...v2.19.0) (2026-12-07)
+
+### Features
+
+* **api:** add plugin_id to organization skills analytics
+* **api:** add policy attestations and eligibility lists to beta user profiles
+
+  The beta user profiles resource no longer sends a beta value by default and has the same fields as the generally available resource, plus policy_attestations. It keeps the enrollment URL method.
+
+  Added: policy_attestations, eligibility list methods (list, retrieve, download), programs, enforcement_status, enforcement_actions and a filter on enforcement status when listing.
+
+  Removed: trust_grants and its type, external_id and external_user_onboarded_at. Use programs, external_user_details.reference_id and external_user_details.onboarded_at.
+
+  To read or write policy_attestations, pass the beta value platform-efs-attestation-2026-11-05. Each value is an object, or null to withdraw it. The eligibility list methods send that beta value themselves. Passing user-profiles-2026-08-18 or user-profiles-2026-09-04 returns that older format, which these types do not describe.
+
+* **api:** add storage_capacity_reached error code on workspaces
+* **api:** add typed errors for the eligibility list methods
+* **api:** add user_profile_ids filter to list workspaces
+
+
+### Bug Fixes
+
+* **auth:** keep the login's scope and account details on token refresh
+* **betafallback:** fold compaction_delta into the replayed compaction block
+* **client:** hide sensitive values when a struct is printed
+
+  A field that the API marks as sensitive now prints as `REDACTED` with `fmt` and with `slog`'s text handler. Read the field to get its value.
+
+* **client:** ignore a "-" key when decoding params
+* **client:** keep header params out of other calls that reuse options
+
+  When calls shared an options slice with spare capacity, a header param of one call, such as `UserProfileID`, could be sent with another.
+
+* **environments:** check memory files whose path is spelled another way
+
+  Some disks find a file under several spellings of its name. The macOS default ignores letter case, for example. In the environment worker, a `write` to `NOTE.md` on such a disk now updates the memory `note.md`, and a `write` or `edit` that spells the path of a memory folder in another way fails. On any disk, a `write` or `edit` outside the memory folders fails while one of these folders cannot be looked up.
+
+* **environments:** fail a `write` or `edit` that the memory store does not save
+
+  In the environment worker, a `write` or `edit` of a memory file now uploads the content first. If the store refuses it, another session changed the memory, or the store does not confirm the upload within 30 seconds, the call returns an error with the reason. The content is then not written to the file. After a conflict, the worker downloads the other session's version. If the store saved an upload that it did not confirm, the next sync downloads it.
+
+  The call also fails for the store's `.anthropic-memory-store` file, a path with a backslash, a folder that lost that file, and an `edit` of a file that is not valid UTF-8. A memory whose name is another spelling of `.anthropic-memory-store` no longer syncs.
+
+  After the first download, each try of a background sync request now times out after 30 seconds, whatever the client's request timeout is.
+
+* **environments:** report memory files that are not saved after `bash`
+
+  After a `bash` command, the environment worker uploads the memory files that changed and waits at most 5 seconds for that. The result of the call then ends with a list of the memory files that are not saved, with the reason for each. A file is listed again only if it or its reason changes.
+
+* **pagination:** auto-paging continues past an empty page while last_id is set
+* **tools:** protect read-only directories from paths with another spelling
+
+  On a disk that finds a file under several spellings of its name, as the macOS default does with letter case, `write` and `edit` could change a file in one of the `ReadOnlyRoots` through another spelling of its path. They now return an error. They also return an error when they cannot check whether a path is in one of these directories, for example because the directory cannot be looked up.
+
+* **tools:** return images and PDFs from the agent toolset read tool as content blocks
+
+  The `read` tool used to return them as garbled text. `MaxImageBase64Bytes` (5 MiB by default) and `MaxPDFBytes` (20 MiB by default) are new options on `AgentToolContext` that cap their size. `read` takes the media type from the file's first bytes, so a text file named `.png` is still read as text.
+
+  `read` now refuses a file that isn't valid UTF-8 text. With `view_range` it still returns the valid lines of such a file.
+
+
+### Performance Improvements
+
+* **client:** decode deeply nested JSON values faster
+
+
+### Chores
+
+* **docs:** clarify that a service account's roles limit its org:admin token
+* **docs:** clarify when a user profile can be deleted
+* **docs:** correct the availability note on the project usage endpoint
+* **docs:** reword Claude Code managed settings descriptions
+* **docs:** update telemetry destination descriptions
+* **internal:** use Debian 13 in the dev container
+* **tests:** use the API examples' values for maps of any values in generated tests
+
+
+### Documentation
+
+* **api:** say which user a compliance review item's actor names
+* include the descriptions of union types
+
 ## [2.18.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.17.0...v2.18.0) (2026-12-03)
 
 ### Features

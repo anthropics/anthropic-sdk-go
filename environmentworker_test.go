@@ -1,10 +1,13 @@
 package anthropic_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,6 +16,7 @@ import (
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 	"github.com/anthropics/anthropic-sdk-go/v2/lib/environments"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/tools/agenttoolset"
@@ -1082,6 +1086,200 @@ func TestEnvironmentWorker_WriteIsSavedBeforeItsResultAndWithoutAListing(t *test
 		require.Equal(t, "v3", trace.api.memories[name])
 		require.Equal(t, [][]string{{"wrote 2 bytes to " + note}, {"wrote 2 bytes to " + note}}, trace.textsSent())
 	})
+}
+
+// bashIn answers with the note on memory files, or with "no note". The shell of the real tool would stop the fake clock.
+func bashIn(notes string) anthropic.BetaTool {
+	return funcTool{"bash", func(ctx context.Context, raw json.RawMessage) (blocks, error) {
+		var input struct{ Command string }
+		_ = json.Unmarshal(raw, &input)
+		command := exec.Command("bash", "-c", input.Command)
+		command.Dir = notes
+		if err := command.Run(); err != nil {
+			return nil, err
+		}
+		lease, _ := worklease.FromContext(ctx)
+		return textBlocks(cmp.Or(lease.SaveMemoryFiles(ctx), "no note")), nil
+	}}
+}
+
+func noteAbout(lines ...string) string {
+	return "[These memory files are not saved, so each one is the only copy of its current content, including anything " +
+		"you merged into it from files you deleted. That content is lost if the session ends first. Each line says why. " +
+		"Fix what you can, for example by splitting a file that is too large. " +
+		"A file is listed again only if it or its reason changes.\n" +
+		strings.Join(lines, "\n") + "]"
+}
+
+const (
+	notYet                  = "not uploaded yet, and the upload will be tried again"
+	changedByAnotherSession = "another session changed this memory, so the next sync replaces this file with that version. " +
+		"Then read the file and make your change again"
+)
+
+func TestEnvironmentWorker_FileThatBashChangedIsSavedBeforeTheResultAndWithoutAListing(t *testing.T) {
+	eachOf(t, []string{"note.md", "new.md"}, func(t *testing.T, name string) {
+		notes := notesIn(t)
+
+		trace := runWorkers(t, attached(notes).at(2).requiringAction(bashCall("a", "printf v2 >"+name, primary)), until(5).withTools(bashIn(notes)))
+
+		whileRunning := filter(trace.of("memory_read", "memory_write", "send"), func(r *workRequest) bool { return 1 < r.at && r.at < 5 })
+		require.Equal(t, []string{"memory_write", "send"}, workRequests(whileRunning).kinds())
+		require.Equal(t, "v2", trace.api.memories[name])
+		require.Equal(t, [][]string{{"no note"}}, trace.textsSent())
+	})
+}
+
+func TestEnvironmentWorker_BashResultsNameARefusedFileOnceForEachContent(t *testing.T) {
+	notes := notesIn(t)
+	var calls []fakeCall
+	for n, command := range []string{"printf 123456789 >note.md", "true", "printf 0 >>note.md", "printf 12345678 >note.md"} {
+		calls = append(calls, bashCall(fmt.Sprint(n), command, primary))
+	}
+
+	trace := runWorkers(t, attached(notes).acceptMemoryBytes(8).at(2).requiringAction(calls...), until(5).withTools(bashIn(notes)))
+
+	note := noteAbout(notes + "/note.md: refused")
+	require.Equal(t, [][]string{{note}, {"no note"}, {note}, {"no note"}}, trace.textsSent())
+	require.Len(t, trace.of("memory_write"), 3)
+}
+
+func TestEnvironmentWorker_BashResultNamesAFileAgainWhenASyncFindsTheReason(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).acceptMemoryBytes(8).at(1).failFor("a", "memory_write", 503, 2).
+		at(20).requiringAction(bashCall("a", "printf 123456789 >note.md", primary)).at(21).processInput(primary).endTurn(primary).
+		at(22).requiringAction(bashCall("b", "true", primary))
+
+	trace := runWorkers(t, steps, until(25).withoutClientRetries().withTools(bashIn(notes)))
+
+	require.Equal(t, [][]string{{noteAbout(notes + "/note.md: " + notYet)}, {noteAbout(notes + "/note.md: refused")}}, trace.textsSent())
+}
+
+func TestEnvironmentWorker_BashResultSaysWhyAFileIsNotSaved(t *testing.T) {
+	type test struct {
+		access, command, line string
+		steps                 schedule
+	}
+	each(t, map[string]test{
+		"binary":    {"read_write", `printf '\xff' >new.md`, "new.md: the file is not valid utf-8", at(1)},
+		"backslash": {"read_write", `echo >'a\b'`, `a\b: a path with a backslash cannot sync`, at(1)},
+		"read-only": {"read_only", "echo >new.md", "new.md: the memory store is read-only", at(1)},
+		"no marker": {"read_write", "rm .anthropic-memory-store; echo >new.md", "new.md: the folder cannot sync without its original .anthropic-memory-store file", at(1)},
+		"403":       {"read_write", "echo >new.md", "new.md: injected", at(1).failFor("a", "memory_write", 403, 2)},
+		"429":       {"read_write", "echo >new.md", "new.md: " + notYet, at(1).failFor("a", "memory_write", 429, 2)},
+		"503":       {"read_write", "echo >new.md", "new.md: " + notYet, at(1).failFor("a", "memory_write", 503, 2)},
+	}, func(t *testing.T, c test) {
+		notes := notesIn(t)
+		steps := at(0).attachMemory(map[string]string{"note.md": "v1"}, notes, c.access).and(c.steps).at(2).requiringAction(bashCall("a", c.command, primary))
+
+		trace := runWorkers(t, steps, until(5).withoutClientRetries().withTools(bashIn(notes)))
+
+		require.Equal(t, [][]string{{noteAbout(notes + "/" + c.line)}}, trace.textsSent())
+	})
+}
+
+func TestEnvironmentWorker_BashUploadDoesNotOverwriteAnotherSession(t *testing.T) {
+	eachOf(t, []string{"note.md", "new.md"}, func(t *testing.T, name string) {
+		notes := notesIn(t)
+		steps := attached(notes).at(1).writeMemory(name, "theirs").at(2).requiringAction(bashCall("a", "echo mine >"+name, primary))
+
+		trace := runWorkers(t, steps, until(5).withTools(bashIn(notes)))
+
+		require.Equal(t, "theirs", trace.api.memories[name])
+		require.Equal(t, [][]string{{noteAbout(notes + "/" + name + ": " + changedByAnotherSession)}}, trace.textsSent())
+	})
+}
+
+func TestEnvironmentWorker_BashResultSaysThatTheFolderCannotBeRead(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).at(2).requiringAction(bashCall("a", "cd ..; rm -r notes; touch notes", primary))
+
+	trace := runWorkers(t, steps, until(5).withTools(bashIn(notes)))
+
+	require.Equal(t, [][]string{{noteAbout(notes + ": the folder or a file in it cannot be read, so it cannot sync")}}, trace.textsSent())
+}
+
+func TestEnvironmentWorker_BashUploadWaitsForASync(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).at(19).failFor("a", "memory_read", hang, 1).
+		at(20).requiringAction(bashCall("a", "true", primary)).at(21).processInput(primary).endTurn(primary).
+		at(22).requiringAction(bashCall("b", "echo >note.md", primary))
+
+	trace := runWorkers(t, steps, until(30).withTools(bashIn(notes)))
+
+	require.InDeltaSlice(t, []float64{20, 27}, trace.of("send").times(), 0.1)
+	require.InDeltaSlice(t, []float64{30}, trace.of("memory_write").times(), 0.1)
+}
+
+func TestEnvironmentWorker_BashResultDoesNotNameAFileThatWasSavedWithoutAResponse(t *testing.T) {
+	eachOf(t, []string{"note.md", "new.md"}, func(t *testing.T, name string) {
+		notes := notesIn(t)
+		steps := attached(notes).at(1).failForApplied("a", "memory_write", reset, 1, true).at(2).requiringAction(bashCall("a", "echo >"+name, primary))
+
+		trace := runWorkers(t, steps, until(5).withoutClientRetries().withTools(bashIn(notes)))
+
+		require.Equal(t, [][]string{{"no note"}}, trace.textsSent())
+	})
+}
+
+func TestEnvironmentWorker_BashResultNamesTenFilesAtATimeByTheirMountPath(t *testing.T) {
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(t.TempDir(), link))
+	notes := filepath.Join(link, "notes")
+	steps := attached(notes).acceptMemoryBytes(8).at(2).requiringAction(bashCall("a", "for n in {10..21}; do printf 123456789 >$n; done", primary), bashCall("b", "true", primary))
+
+	trace := runWorkers(t, steps, until(5).withTools(bashIn(notes)))
+
+	var lines []string
+	for n := 10; n < 22; n++ {
+		lines = append(lines, fmt.Sprintf("%s/%d: refused", notes, n))
+	}
+	require.Equal(t, [][]string{
+		{noteAbout(append(lines[:10:10], "and 2 more files, which the next bash results list")...)},
+		{noteAbout(lines[10:]...)},
+	}, trace.textsSent())
+}
+
+func TestEnvironmentWorker_BashResultWaitsFiveSecondsForAnUploadOnce(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).at(1).failFor("a", "memory_write", hang, 99).
+		at(2).requiringAction(bashCall("a", "touch {10..21}", primary), bashCall("b", "true", primary))
+
+	trace := runWorkers(t, steps, until(10).withTools(bashIn(notes)))
+
+	require.InDeltaSlice(t, []float64{7, 7}, trace.of("send").times(), 0.1)
+	var lines []string
+	for n := 10; n < 22; n++ {
+		lines = append(lines, fmt.Sprintf("%s/%d: %s", notes, n, notYet))
+	}
+	require.Equal(t, [][]string{
+		{noteAbout(append(lines[:10:10], "and 2 more files, which the next bash results list")...)},
+		{noteAbout(lines[10:]...)},
+	}, trace.textsSent())
+}
+
+func TestEnvironmentWorker_BashCallThatHasNothingToUploadDoesNotWaitForASync(t *testing.T) {
+	eachOf(t, []string{"true", "printf 123456789 >note.md"}, func(t *testing.T, first string) {
+		notes := notesIn(t)
+		steps := attached(notes).acceptMemoryBytes(8).at(19).failFor("a", "memory_read", hang, 1).
+			at(20).requiringAction(bashCall("a", first, primary), bashCall("b", "true", primary))
+
+		trace := runWorkers(t, steps, until(25).withTools(bashIn(notes)))
+
+		require.InDeltaSlice(t, []float64{20, 20}, trace.of("send").times(), 0.1)
+	})
+}
+
+func TestEnvironmentWorker_BashChangeIsSavedWhenItIsMadeAgainAfterAConflict(t *testing.T) {
+	notes := notesIn(t)
+	steps := attached(notes).at(1).writeMemory("note.md", "theirs").
+		at(2).requiringAction(bashCall("a", "printf mine >note.md", primary)).at(3).processInput(primary).endTurn(primary).
+		at(4).requiringAction(bashCall("b", "printf mine >note.md", primary))
+
+	trace := runWorkers(t, steps, until(25).withTools(bashIn(notes)))
+
+	require.Equal(t, []string{"no note"}, trace.textsSent()[1])
+	require.Equal(t, map[string]string{"note.md": "mine"}, trace.api.memories)
 }
 
 func TestEnvironmentWorker_WriteToAFolderBelowASymlinkIsSavedBeforeItsResult(t *testing.T) {

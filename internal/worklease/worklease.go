@@ -21,6 +21,8 @@ type Lease struct {
 	// If replacing is not nil, the file must still have that text. It returns false and does nothing
 	// if no writable store's folder holds path.
 	WriteMemoryFile func(ctx context.Context, path, content string, replacing *string) (bool, error)
+	// SaveMemoryFiles uploads the changed memory files, and returns a note for the agent that lists those that are still not saved.
+	SaveMemoryFiles func(ctx context.Context) string
 }
 
 type ctxKey struct{}

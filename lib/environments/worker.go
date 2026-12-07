@@ -95,7 +95,9 @@ type EnvironmentWorkerOptions struct {
 	// are synced back while it runs — checked after each dispatched tool
 	// call, plus one final sync when the session ends cleanly. The worker
 	// also uploads when the session goes idle.
-	// A write or edit of a memory file fails unless the store saves it. A session
+	// A write or edit of a memory file fails unless the store saves it.
+	// A bash call uploads the memory files that changed, and its result names
+	// those that are not saved. A session
 	// that ends on an error or cancel instead gets a push-only
 	// [SessionMemoryStores.FlushWrites], bounded by [MemoryFlushTimeout] like
 	// the final sync, with a warning logged when either bound cuts work off;
@@ -496,6 +498,7 @@ func (r *workItemRun) runTools(held context.Context, session *anthropic.BetaMana
 		Idle:            idle,
 		ToolStopped:     memory.keepMissing,
 		WriteMemoryFile: memory.writeFile,
+		SaveMemoryFiles: memory.saveChangedFiles,
 	})
 	runner := r.worker.client.Beta.Sessions.Events.NewToolRunner(ctx, r.work.Data.ID, anthropic.SessionToolRunnerOptions{
 		Tools:              tools,

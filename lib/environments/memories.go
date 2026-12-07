@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -121,6 +122,14 @@ const uploadConcurrency = 32
 
 // memoryRequestTimeout bounds each list, get and delete request of a sync, because a write to a memory file waits for a running sync.
 const memoryRequestTimeout = 30 * time.Second
+
+// uploadAfterCommandTimeout is how long the result of a bash call waits for the upload of the files that the command changed.
+const uploadAfterCommandTimeout = 5 * time.Second
+
+const maxFilesInNote = 10
+
+const changedByAnotherSession = "another session changed this memory, so the next sync replaces this file with that version. " +
+	"Then read the file and make your change again"
 
 // pendingPull is a memory the sha pass decided to write to disk; the
 // content pass fetches and writes it.
@@ -230,7 +239,7 @@ type attachedStore struct {
 	readOnly      bool
 	// realRoot is the folder with its symlinks resolved, as in the paths that the file tools write.
 	realRoot string
-	// mu guards baseline, refusedSHAs, sentSHAs, shasBeforeWrite, ids and toRestore while a pass fans out its
+	// mu guards baseline, refusedSHAs, uploadErrors, sentSHAs, shasBeforeWrite, ids and toRestore while a pass fans out its
 	// fetches or uploads; the merge decisions before the fan-out run serially
 	// and take no lock.
 	mu sync.Mutex
@@ -240,6 +249,8 @@ type attachedStore struct {
 	// refusedSHAs is {rel path → sha} the server refused; retried only after
 	// the file changes.
 	refusedSHAs map[string]string
+	// uploadErrors says why the store did not take a file's content, in words for the agent.
+	uploadErrors map[fileContent]string
 	// ids is {rel path → memory id} as of the last listing or upload.
 	ids map[string]string
 	// When each path was first seen missing locally.
@@ -254,6 +265,34 @@ type attachedStore struct {
 	onDiskAtStops []map[string]string
 	// toRestore has the paths to pull, not delete, until they are on disk again.
 	toRestore map[string]bool
+	// afterLastTurn is the state at the end of the last sync, flush or write. It can be read while another one runs.
+	afterLastTurn atomic.Pointer[savedState]
+}
+
+type fileContent struct{ rel, sha string }
+
+type savedState struct {
+	baseline     map[string]string
+	uploadErrors map[fileContent]string
+}
+
+func (s *SessionMemoryStores) publishSavedState() {
+	for _, store := range s.stores {
+		store.afterLastTurn.Store(&savedState{maps.Clone(store.baseline), maps.Clone(store.uploadErrors)})
+	}
+}
+
+func (store *attachedStore) noteUploadError(rel, sha, why string) {
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	store.uploadErrors[fileContent{rel, sha}] = why
+}
+
+func (store *attachedStore) lastSynced(rel string) *anthropic.BetaManagedAgentsMemory {
+	if sha, synced := store.baseline[rel]; synced && store.ids[rel] != "" {
+		return &anthropic.BetaManagedAgentsMemory{ID: store.ids[rel], ContentSha256: sha}
+	}
+	return nil
 }
 
 // SessionMemoryStoresOptions configures a [SessionMemoryStores].
@@ -331,7 +370,7 @@ type SessionMemoryStoresOptions struct {
 //
 // The syncs never fail: one bad store or file is logged and the rest
 // continue. Instances are not safe for concurrent use, except that the worker's
-// writes to memory files take turns with the syncs. Lifecycle:
+// uploads for tool calls take turns with the syncs. Lifecycle:
 // Download, SyncIfDue per tool call, Cleanup at the end.
 type SessionMemoryStores struct {
 	client        anthropic.Client
@@ -344,8 +383,12 @@ type SessionMemoryStores struct {
 	lastSync      time.Time
 	finished      bool
 	stores        []*attachedStore
-	// turn is held by each sync, flush and writeFile, so that they run one at a time.
+	// turn is held by each sync, flush and writeFile, so that they run one at a time. endTurn releases it.
 	turn *semaphore.Weighted
+	// syncSoon makes the next SyncIfDue run a sync whatever the interval.
+	syncSoon atomic.Bool
+	// unsaved has the files that were not saved after the last command, and whether a note has listed them.
+	unsaved atomic.Pointer[map[unsavedFile]bool]
 
 	// now is the time source SyncIfDue measures the gap with; setClock
 	// swaps it (the worker's test hook and this package's tests).
@@ -498,6 +541,7 @@ func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthro
 		readOnly:        resource.Access == anthropic.BetaManagedAgentsMemoryStoreResourceAccessReadOnly,
 		baseline:        map[string]string{},
 		refusedSHAs:     map[string]string{},
+		uploadErrors:    map[fileContent]string{},
 		ids:             map[string]string{},
 		pendingDeletes:  map[string]time.Time{},
 		toRestore:       map[string]bool{},
@@ -515,7 +559,13 @@ func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthro
 		slog.String("memory_store_id", store.memoryStoreID),
 		slog.String("dir", store.files.Root().Path))
 	s.stores = append(s.stores, store)
+	s.publishSavedState()
 	return nil
+}
+
+func (s *SessionMemoryStores) endTurn() {
+	s.publishSavedState()
+	s.turn.Release(1)
 }
 
 func (s *SessionMemoryStores) scanMarker(store *attachedStore) (markerScan, error) {
@@ -685,7 +735,7 @@ func (s *SessionMemoryStores) syncAll(ctx context.Context, final bool) {
 	if s.turn.Acquire(ctx, 1) != nil {
 		return
 	}
-	defer s.turn.Release(1)
+	defer s.endTurn()
 	var wg sync.WaitGroup
 	for _, store := range s.stores {
 		wg.Go(func() { s.syncStoreOrWarn(ctx, store, final) })
@@ -705,7 +755,7 @@ func (s *SessionMemoryStores) syncStoreOrWarn(ctx context.Context, store *attach
 // Never returns an error — a store that fails is logged and the rest
 // continue.
 func (s *SessionMemoryStores) SyncIfDue(ctx context.Context) {
-	if s.now().Sub(s.lastSync) < s.syncInterval {
+	if !s.syncSoon.Swap(false) && s.now().Sub(s.lastSync) < s.syncInterval {
 		return
 	}
 	s.syncAll(ctx, false)
@@ -765,7 +815,7 @@ func (s *SessionMemoryStores) writeFile(ctx context.Context, path, content strin
 	defer cancel()
 	err := s.turn.Acquire(ctx, 1)
 	if err == nil {
-		defer s.turn.Release(1)
+		defer s.endTurn()
 		err = s.save(ctx, store, rel, content, replacing)
 	}
 
@@ -869,10 +919,7 @@ func (s *SessionMemoryStores) save(ctx context.Context, store *attachedStore, re
 	}
 	store.noteMissingAtStops()
 
-	var existing *anthropic.BetaManagedAgentsMemory
-	if sha, synced := store.baseline[rel]; synced && store.ids[rel] != "" {
-		existing = &anthropic.BetaManagedAgentsMemory{ID: store.ids[rel], ContentSha256: sha}
-	}
+	existing := store.lastSynced(rel)
 	store.shasBeforeWrite[rel] = onDisk
 	sha, err := s.send(ctx, store, rel, content, existing)
 	if existing != nil && isStatus(err, 404) {
@@ -914,6 +961,91 @@ func apiMessage(err error) string {
 	return cmp.Or(apiErr.Message, fmt.Sprintf("status %d", apiErr.StatusCode))
 }
 
+// saveChangedFiles uploads the changed files, waiting at most uploadAfterCommandTimeout, and returns a note
+// for the agent that lists the files that are still not saved, once for each content and reason.
+func (s *SessionMemoryStores) saveChangedFiles(ctx context.Context) string {
+	var before map[unsavedFile]bool
+	if last := s.unsaved.Load(); last != nil {
+		before = *last
+	}
+	unsaved := s.findUnsaved()
+	// A file that was tried before and has not changed is left to the syncs.
+	isNew := func(file unsavedFile) bool { _, tried := before[file]; return !tried }
+	if slices.ContainsFunc(unsaved, isNew) {
+		uploadCtx, cancel := context.WithTimeout(ctx, uploadAfterCommandTimeout)
+		defer cancel()
+		if s.turn.Acquire(uploadCtx, 1) == nil {
+			s.flush(uploadCtx, false)
+			// Before the turn ends, because a running sync can make a saved file look unsaved.
+			s.publishSavedState()
+			unsaved = s.findUnsaved()
+			s.turn.Release(1)
+		}
+	}
+
+	var lines []string
+	after, later := map[unsavedFile]bool{}, 0
+	for _, file := range unsaved {
+		after[file] = true
+		switch {
+		case before[file]:
+		case len(lines) == maxFilesInNote:
+			after[file] = false
+			later++
+		default:
+			lines = append(lines, file.path+": "+cmp.Or(file.why, "not uploaded yet, and the upload will be tried again"))
+		}
+	}
+	// The result of a call that was stopped can be dropped, so the next one lists the files again.
+	if ctx.Err() == nil {
+		s.unsaved.Store(&after)
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+
+	if later > 0 {
+		lines = append(lines, fmt.Sprintf("and %d more files, which the next bash results list", later))
+	}
+	return "[These memory files are not saved, so each one is the only copy of its current content, including anything " +
+		"you merged into it from files you deleted. That content is lost if the session ends first. Each line says why. " +
+		"Fix what you can, for example by splitting a file that is too large. " +
+		"A file is listed again only if it or its reason changes.\n" +
+		strings.Join(lines, "\n") + "]"
+}
+
+// unsavedFile has no why if an upload can still save it.
+type unsavedFile struct{ path, sha, why string }
+
+func (s *SessionMemoryStores) findUnsaved() []unsavedFile {
+	var unsaved []unsavedFile
+	for _, store := range s.stores {
+		saved := store.afterLastTurn.Load()
+		files, err := store.files.HashTree("/")
+		if err != nil {
+			unsaved = append(unsaved, unsavedFile{store.files.Root().Path, "", "the folder or a file in it cannot be read, so it cannot sync"})
+			continue
+		}
+
+		for _, rel := range slices.Sorted(maps.Keys(files)) {
+			if files[rel] == saved.baseline[rel] || isMarker(rel) {
+				continue
+			}
+			why := saved.uploadErrors[fileContent{rel, files[rel]}]
+			switch {
+			case store.readOnly:
+				why = "the memory store is read-only"
+			case files[MarkerPath] != markerSHA(store.memoryStoreID):
+				why = "the folder cannot sync without its original " + MarkerPath + " file"
+			case strings.Contains(rel, "\\"):
+				why = "a path with a backslash cannot sync"
+			}
+			unsaved = append(unsaved, unsavedFile{filepath.Join(store.files.Root().Path, rel), files[rel], why})
+		}
+	}
+	return unsaved
+}
+
 // FlushWrites uploads new and changed files and does nothing else — no
 // server deletes, no local removals, no pulls.
 //
@@ -928,13 +1060,17 @@ func (s *SessionMemoryStores) FlushWrites(ctx context.Context) {
 	if s.turn.Acquire(ctx, 1) != nil {
 		return
 	}
-	defer s.turn.Release(1)
+	defer s.endTurn()
+	s.flush(ctx, true)
+}
+
+func (s *SessionMemoryStores) flush(ctx context.Context, alwaysList bool) {
 	var wg sync.WaitGroup
 	for _, store := range s.stores {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := s.flushStore(ctx, store); err != nil {
+			if err := s.flushStore(ctx, store, alwaysList); err != nil {
 				s.log.Warn("memory flush failed",
 					slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
 			}
@@ -943,7 +1079,7 @@ func (s *SessionMemoryStores) FlushWrites(ctx context.Context) {
 	wg.Wait()
 }
 
-func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedStore) error {
+func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedStore, alwaysList bool) error {
 	if store.readOnly {
 		return nil
 	}
@@ -977,12 +1113,24 @@ func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedSto
 				slog.String("memory_store_id", store.memoryStoreID))
 		}
 	}()
-	remote, err := s.listAndSettle(ctx, store)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil // reported by the cut-off line, not as a failure
+	// Only a listing can tell whether an upload that failed was saved, or lost to another session.
+	hasFailedUpload := func() bool {
+		for rel := range dirty {
+			if store.sentSHAs[rel] != nil {
+				return true
+			}
 		}
-		return err
+		return false
+	}
+	mustList := alwaysList || hasFailedUpload()
+	var remote map[string]anthropic.BetaManagedAgentsMemory
+	if mustList {
+		if remote, err = s.listAndSettle(ctx, store); err != nil {
+			if ctx.Err() != nil {
+				return nil // reported by the cut-off line, not as a failure
+			}
+			return err
+		}
 	}
 	store.noteMissingAtStops()
 	var uploads []pendingUpload
@@ -992,6 +1140,8 @@ func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedSto
 		var existing *anthropic.BetaManagedAgentsMemory
 		if item, ok := remote[rel]; ok {
 			existing = &item
+		} else if !mustList {
+			existing = store.lastSynced(rel)
 		}
 		if hasBase && localSHA == baseSHA {
 			// Listed only for its unsettled send: the file has not changed since the last sync.
@@ -1004,11 +1154,17 @@ func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedSto
 		if existing != nil && (!hasBase || existing.ContentSha256 != baseSHA) {
 			s.log.Warn("memory changed both locally and remotely; the flush leaves the remote version",
 				slog.String("path", rel), slog.String("memory_store_id", store.memoryStoreID))
+			store.noteUploadError(rel, localSHA, changedByAnotherSession)
+			// The agent is told to wait for the next sync.
+			s.syncSoon.Store(true)
 			continue
 		}
 		uploads = append(uploads, pendingUpload{rel: rel, localSHA: localSHA, existing: existing})
 	}
 	unfinished = s.uploadAll(ctx, store, uploads)
+	if !mustList && hasFailedUpload() && ctx.Err() == nil {
+		return s.flushStore(ctx, store, true)
+	}
 	return nil
 }
 
@@ -1075,6 +1231,8 @@ func (s *SessionMemoryStores) syncStore(ctx context.Context, store *attachedStor
 		waiveWindow: final,
 	}
 	var pulls []pendingPull
+	// This sync uploads again what the store did not refuse.
+	maps.DeleteFunc(store.uploadErrors, func(file fileContent, _ string) bool { return store.refusedSHAs[file.rel] != file.sha })
 	for _, rel := range sortedKeyUnion(remote, local, store.baseline) {
 		if ctx.Err() != nil {
 			break
@@ -1367,6 +1525,7 @@ func (s *SessionMemoryStores) upload(ctx context.Context, store *attachedStore, 
 		var fse *filestore.FileStoreError
 		if errors.As(err, &fse) && localSHA != "" {
 			// The utf-8 gate: the same bytes would be refused again.
+			store.noteUploadError(rel, localSHA, "the file "+fse.Reason)
 			store.mu.Lock()
 			store.refusedSHAs[rel] = localSHA
 			store.mu.Unlock()
@@ -1388,6 +1547,10 @@ func (s *SessionMemoryStores) upload(ctx context.Context, store *attachedStore, 
 	store.mu.Unlock()
 	sha, err := s.send(ctx, store, rel, string(data), existing)
 	if err != nil {
+		var apiErr *anthropic.Error
+		if errors.As(err, &apiErr) && apiErr.StatusCode < 500 && !isStatus(err, 408) && !isStatus(err, 429) {
+			store.noteUploadError(rel, localSHA, apiMessage(err))
+		}
 		switch {
 		case ctx.Err() != nil:
 			// The pass was cancelled or hit its bound — not this file's

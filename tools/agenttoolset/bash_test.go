@@ -19,6 +19,7 @@ import (
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 	"github.com/stretchr/testify/require"
 )
 
@@ -1040,4 +1041,23 @@ func TestBashSessionTerminatedIsMatchable(t *testing.T) {
 	_ = sess.Close()
 	_, _, err = sess.Exec(context.Background(), "echo after", 5*time.Second)
 	require.ErrorIs(t, err, errBashClosed, "Exec on a closed session is reported as closed")
+}
+
+func TestBashResultEndsWithTheNoteOnMemoryFiles(t *testing.T) {
+	ctx := worklease.NewContext(context.Background(), worklease.Lease{SaveMemoryFiles: func(context.Context) string { return "note" }})
+	tool := newBashTool(t, t.TempDir())
+
+	out, err := tool.Execute(ctx, mustJSON(t, map[string]any{"command": "echo out"}))
+	require.NoError(t, err)
+	require.Equal(t, textResult("out\nnote"), out)
+
+	_, err = tool.Execute(ctx, mustJSON(t, map[string]any{"command": "false"}))
+	require.EqualError(t, err, "(no output)\nnote")
+
+	_, err = tool.Execute(ctx, mustJSON(t, map[string]any{"command": "exit 1"}))
+	require.EqualError(t, err, "(no output)\n"+bashShellGone+"\nnote")
+
+	out, err = tool.Execute(ctx, mustJSON(t, map[string]any{"restart": true}))
+	require.NoError(t, err)
+	require.Equal(t, textResult("bash session restarted"), out)
 }

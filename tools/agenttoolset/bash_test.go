@@ -3,9 +3,12 @@
 package agenttoolset
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1037,4 +1040,63 @@ func TestBashSessionTerminatedIsMatchable(t *testing.T) {
 	_ = sess.Close()
 	_, _, err = sess.Exec(context.Background(), "echo after", 5*time.Second)
 	require.ErrorIs(t, err, errBashClosed, "Exec on a closed session is reported as closed")
+}
+
+func TestBashWatchdogFailureWarnsAndKeepsSessionUsable(t *testing.T) {
+	for _, operation := range []string{"stdin", "start"} {
+		t.Run(operation, func(t *testing.T) {
+			var logs bytes.Buffer
+			previous := slog.Default()
+			slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(previous) })
+			session := &BashSession{turn: make(chan struct{}, 1)}
+			require.NoError(t, session.startShellWithWatchdog(t.TempDir(), nil, func(group int, pipes ...*os.File) *exec.Cmd {
+				cmd := exec.Command(filepath.Join(t.TempDir(), "missing-watchdog"))
+				if operation == "stdin" {
+					cmd.Stdin = strings.NewReader("")
+				}
+				return startWatchdogCommand(cmd, pipes...)
+			}))
+			t.Cleanup(func() { _ = session.Close() })
+			require.Nil(t, session.shell.watchdog)
+			output, code, err := session.Exec(t.Context(), "sleep 60 & echo $!", 5*time.Second)
+			require.NoError(t, err)
+			require.Zero(t, code)
+			require.NoError(t, session.Close())
+			requireGone(t, strings.TrimSpace(output))
+			require.NotEmpty(t, logs.String(), "watchdog startup failure must be observable")
+			records := strings.Split(strings.TrimSpace(logs.String()), "\n")
+			require.Len(t, records, 1)
+			var record map[string]any
+			require.NoError(t, json.Unmarshal([]byte(records[0]), &record))
+			require.Equal(t, "WARN", record["level"])
+			require.Equal(t, "Could not start bash watchdog; cleanup on parent-process exit is unavailable", record["msg"])
+			require.NotEmpty(t, record["error"])
+			if operation == "stdin" {
+				require.Contains(t, record["error"], "Stdin already set")
+			} else {
+				require.Contains(t, record["error"], "missing-watchdog")
+			}
+		})
+	}
+}
+
+func TestBashWatchdogSuccessIsSilentAndReapedOnClose(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	session, err := NewBashSession(t.TempDir(), nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close() })
+	require.NotNil(t, session.shell.watchdog)
+	watchdog := session.shell.watchdog
+	output, code, err := session.Exec(t.Context(), "printf ready", 5*time.Second)
+	require.NoError(t, err)
+	require.Zero(t, code)
+	require.Equal(t, "ready", output)
+	require.NoError(t, session.Close())
+	require.NotNil(t, watchdog.ProcessState)
+	requireGone(t, fmt.Sprint(watchdog.Process.Pid))
+	require.Empty(t, logs.String())
 }

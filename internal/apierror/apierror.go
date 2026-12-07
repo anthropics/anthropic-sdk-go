@@ -362,6 +362,14 @@ const (
 	// [shared.CompactionToolChangesMismatchErrorDetails] details.
 	ErrorCodeCompactionToolChangesMismatch ErrorCode = "compaction_tool_changes_mismatch"
 
+	// The Compliance API can't be disabled because the organization has a feature that
+	// requires it. The error message says which feature. For help, contact Anthropic
+	// support.
+	//
+	// Returned with HTTP status 400 and [shared.ComplianceAPIInUseErrorDetails]
+	// details.
+	ErrorCodeComplianceAPIInUse ErrorCode = "compliance_api_in_use"
+
 	// The organization restricts invites to an allowed list of email domains, and the
 	// list is empty or does not include the email address's domain.
 	//

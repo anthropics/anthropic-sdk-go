@@ -293,7 +293,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [WorkspaceCreatedIncompleteErrorDetails], [StorageProfileMismatchErrorDetails],
 // [UserProfileClearedErrorDetails], [ChangeOutcomeUnknownErrorDetails],
 // [StorageAttachedDuringArchiveErrorDetails],
-// [WorkspaceMemberLimitExceededErrorDetails],
+// [WorkspaceMemberLimitExceededErrorDetails], [ComplianceAPIInUseErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
 // [BetaEnvironmentCreateDisabledErrorDetails],
@@ -391,8 +391,9 @@ type ErrorDetailsUnion struct {
 	// "workspace_created_incomplete", "storage_profile_mismatch",
 	// "user_profile_cleared", "change_outcome_unknown",
 	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
-	// "organization_type_not_supported", "parent_organization_required",
-	// "rbac_role_not_found", "environment_create_disabled", "environment_archived",
+	// "compliance_api_in_use", "organization_type_not_supported",
+	// "parent_organization_required", "rbac_role_not_found",
+	// "environment_create_disabled", "environment_archived",
 	// "invalid_config_type_change", "environment_update_disabled",
 	// "heartbeat_precondition_failed", "invalid_metadata",
 	// "authorization_check_unavailable", "eligibility_list_not_found",
@@ -543,6 +544,7 @@ type anyErrorDetails interface {
 //	case shared.ChangeOutcomeUnknownErrorDetails:
 //	case shared.StorageAttachedDuringArchiveErrorDetails:
 //	case shared.WorkspaceMemberLimitExceededErrorDetails:
+//	case shared.ComplianceAPIInUseErrorDetails:
 //	case shared.OrganizationTypeNotSupportedErrorDetails:
 //	case shared.ParentOrganizationRequiredErrorDetails:
 //	case shared.RBACRoleNotFoundErrorDetails:
@@ -761,6 +763,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageAttachedDuringArchive()
 	case "workspace_member_limit_exceeded":
 		return u.AsWorkspaceMemberLimitExceeded()
+	case "compliance_api_in_use":
+		return u.AsComplianceAPIInUse()
 	case "organization_type_not_supported":
 		return u.AsOrganizationTypeNotSupported()
 	case "parent_organization_required":
@@ -1257,6 +1261,11 @@ func (u ErrorDetailsUnion) AsStorageAttachedDuringArchive() (v StorageAttachedDu
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceMemberLimitExceeded() (v WorkspaceMemberLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsComplianceAPIInUse() (v ComplianceAPIInUseErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3265,6 +3274,27 @@ func (r *WorkspaceMemberLimitExceededErrorDetails) UnmarshalJSON(data []byte) er
 }
 
 func (WorkspaceMemberLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Compliance API can't be disabled because the organization has a feature that
+// requires it. The error message says which feature. For help, contact Anthropic
+// support.
+type ComplianceAPIInUseErrorDetails struct {
+	ErrorCode constant.ComplianceAPIInUseErrorCode `json:"error_code" default:"compliance_api_in_use"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ComplianceAPIInUseErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *ComplianceAPIInUseErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (ComplianceAPIInUseErrorDetails) ImplErrorDetailsUnion() {}
 
 // No RBAC Role with this ID was found.
 type RBACRoleNotFoundErrorDetails struct {

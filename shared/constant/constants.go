@@ -171,6 +171,7 @@ type CompactionTooManyToolReferencesErrorCode string               // Always "co
 type CompactionToolChangesMismatchErrorCode string                 // Always "compaction_tool_changes_mismatch"
 type CompactionUnavailableErrorCode string                         // Always "compaction_unavailable"
 type Completed string                                              // Always "completed"
+type ComplianceAPIInUseErrorCode string                            // Always "compliance_api_in_use"
 type BetaComplianceConfigurationRestrictedErrorCode string         // Always "compliance_configuration_restricted"
 type ComplianceReviewCase string                                   // Always "compliance_review_case"
 type ComplianceReviewItem string                                   // Always "compliance_review_item"
@@ -988,6 +989,9 @@ func (c CompactionUnavailableErrorCode) Default() CompactionUnavailableErrorCode
 	return "compaction_unavailable"
 }
 func (c Completed) Default() Completed { return "completed" }
+func (c ComplianceAPIInUseErrorCode) Default() ComplianceAPIInUseErrorCode {
+	return "compliance_api_in_use"
+}
 func (c BetaComplianceConfigurationRestrictedErrorCode) Default() BetaComplianceConfigurationRestrictedErrorCode {
 	return "compliance_configuration_restricted"
 }
@@ -2085,6 +2089,7 @@ func (c CompactionToolChangesMismatchErrorCode) MarshalJSON() ([]byte, error) {
 }
 func (c CompactionUnavailableErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c Completed) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c ComplianceAPIInUseErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
 func (c BetaComplianceConfigurationRestrictedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

@@ -177,6 +177,14 @@ const ErrorCodeCompactionTooManyToolReferences = apierror.ErrorCodeCompactionToo
 // [shared.CompactionToolChangesMismatchErrorDetails] details.
 const ErrorCodeCompactionToolChangesMismatch = apierror.ErrorCodeCompactionToolChangesMismatch
 
+// The Compliance API can't be disabled because the organization has a feature that
+// requires it. The error message says which feature. For help, contact Anthropic
+// support.
+//
+// Returned with HTTP status 400 and [shared.ComplianceAPIInUseErrorDetails]
+// details.
+const ErrorCodeComplianceAPIInUse = apierror.ErrorCodeComplianceAPIInUse
+
 // The organization restricts invites to an allowed list of email domains, and the
 // list is empty or does not include the email address's domain.
 //
@@ -1593,6 +1601,13 @@ type StorageAttachedDuringArchiveErrorDetails = shared.StorageAttachedDuringArch
 //
 // This is an alias to an internal type.
 type WorkspaceMemberLimitExceededErrorDetails = shared.WorkspaceMemberLimitExceededErrorDetails
+
+// The Compliance API can't be disabled because the organization has a feature that
+// requires it. The error message says which feature. For help, contact Anthropic
+// support.
+//
+// This is an alias to an internal type.
+type ComplianceAPIInUseErrorDetails = shared.ComplianceAPIInUseErrorDetails
 
 // No RBAC Role with this ID was found.
 //

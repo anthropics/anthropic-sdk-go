@@ -50,7 +50,7 @@ func NewBetaOrganizationTelemetryDestinationService(opts ...option.RequestOption
 // destinations, including disabled ones.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#add-a-destination)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination)
 // to learn more about adding a destination.
 func (r *BetaOrganizationTelemetryDestinationService) New(ctx context.Context, params BetaOrganizationTelemetryDestinationNewParams, opts ...option.RequestOption) (res *BetaTelemetryDestination, err error) {
 	opts = slices.Clip(opts)
@@ -77,7 +77,7 @@ func (r *BetaOrganizationTelemetryDestinationService) New(ctx context.Context, p
 // Read a destination's configuration, state, and most recent delivery results.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn how the API delivers spans and when it disables a destination.
 func (r *BetaOrganizationTelemetryDestinationService) Get(ctx context.Context, destinationID string, query BetaOrganizationTelemetryDestinationGetParams, opts ...option.RequestOption) (res *BetaTelemetryDestination, err error) {
 	opts = slices.Clip(opts)
@@ -117,7 +117,7 @@ func (r *BetaOrganizationTelemetryDestinationService) Get(ctx context.Context, d
 // update.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn more about changing a destination.
 func (r *BetaOrganizationTelemetryDestinationService) Update(ctx context.Context, destinationID string, params BetaOrganizationTelemetryDestinationUpdateParams, opts ...option.RequestOption) (res *BetaTelemetryDestination, err error) {
 	opts = slices.Clip(opts)
@@ -148,7 +148,7 @@ func (r *BetaOrganizationTelemetryDestinationService) Update(ctx context.Context
 // cover given workspaces.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#set-up-api-tracing)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
 // to learn more about destinations.
 func (r *BetaOrganizationTelemetryDestinationService) List(ctx context.Context, params BetaOrganizationTelemetryDestinationListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaTelemetryDestination], err error) {
 	var raw *http.Response
@@ -184,7 +184,7 @@ func (r *BetaOrganizationTelemetryDestinationService) List(ctx context.Context, 
 // cover given workspaces.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#set-up-api-tracing)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
 // to learn more about destinations.
 func (r *BetaOrganizationTelemetryDestinationService) ListAutoPaging(ctx context.Context, params BetaOrganizationTelemetryDestinationListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaTelemetryDestination] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, params, opts...))
@@ -197,7 +197,7 @@ func (r *BetaOrganizationTelemetryDestinationService) ListAutoPaging(ctx context
 // destination can't be read, listed, or restored.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn more about managing a destination.
 func (r *BetaOrganizationTelemetryDestinationService) Delete(ctx context.Context, destinationID string, body BetaOrganizationTelemetryDestinationDeleteParams, opts ...option.RequestOption) (res *BetaDeletedTelemetryDestination, err error) {
 	opts = slices.Clip(opts)
@@ -365,7 +365,7 @@ const (
 // latest deliveries.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn how the API delivers spans and when it disables a destination.
 type BetaTelemetryDestinationDeliveryHealth struct {
 	// A message that describes the most recent failed delivery to the destination, or
@@ -383,7 +383,7 @@ type BetaTelemetryDestinationDeliveryHealth struct {
 	// a delivery has succeeded since this failure.
 	//
 	// See the
-	// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors)
+	// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors)
 	// to learn the likely cause of each error.
 	LastError string `json:"last_error" api:"required"`
 	// Time of the failure that `last_error` describes. Changes together with
@@ -589,7 +589,7 @@ func (r *BetaTelemetryDestinationDisabledReasonSustainedFailure) UnmarshalJSON(d
 // or the API disabled the destination and, when the API did, why.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn when the API disables a destination.
 //
 // BetaTelemetryDestinationStateUnion contains all possible properties and values
@@ -936,8 +936,8 @@ type BetaTelemetryDestinationTraces struct {
 	// The full URL that the API posts traces to, exactly as registered, or `null` if
 	// the destination doesn't have one.
 	//
-	// When it is `null`, the API posts traces to `endpoint_url` with `/v1/traces`
-	// appended.
+	// When it is `null`, the API posts traces to the destination's `endpoint_url` with
+	// `/v1/traces` appended.
 	EndpointURL string `json:"endpoint_url" api:"required"`
 	// The most bytes of content that one exported span can contain, or `null` if only
 	// the API's maximum applies.
@@ -972,13 +972,13 @@ type BetaTelemetryDestinationTracesParams struct {
 	// traces on a path other than `/v1/traces`. The API posts traces to it exactly as
 	// given and appends nothing.
 	//
-	// The same rules as for `endpoint_url` apply, except that any path is allowed. It
-	// must have the same scheme, host, and port as `endpoint_url`. At most 2,048
-	// characters.
+	// The same rules as for the destination's `endpoint_url` apply, except that any
+	// path is allowed. It must have the same scheme, host, and port as the
+	// destination's `endpoint_url`. At most 2,048 characters.
 	//
 	// On create, `null` is the same as leaving it out. On update, `null` removes it.
-	// The API then posts traces to `endpoint_url` with `/v1/traces` appended. A change
-	// of this URL alone keeps the registered headers.
+	// The API then posts traces to the destination's `endpoint_url` with `/v1/traces`
+	// appended. A change of this URL alone keeps the registered headers.
 	EndpointURL param.Opt[string] `json:"endpoint_url,omitzero"`
 	// The most bytes of content that one exported span can contain, from 1 up to the
 	// API's maximum. `null` sets no bound, so only the API's maximum applies.

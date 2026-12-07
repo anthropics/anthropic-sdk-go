@@ -54,6 +54,7 @@ func NewBetaComplianceReviewItemService(opts ...option.RequestOption) (r BetaCom
 // `read:compliance_user_data` or `read:org_audit` scope. A key of an organization
 // with no parent organization must have `read:compliance_review_items`.
 func (r *BetaComplianceReviewItemService) Get(ctx context.Context, itemID string, query BetaComplianceReviewItemGetParams, opts ...option.RequestOption) (res *BetaComplianceReviewItem, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {

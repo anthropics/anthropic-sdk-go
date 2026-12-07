@@ -93,6 +93,7 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
 func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParams, opts ...option.RequestOption) (res *BetaMessage, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -193,6 +194,7 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -249,6 +251,7 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 func (r *BetaMessageService) CountTokens(ctx context.Context, params BetaMessageCountTokensParams, opts ...option.RequestOption) (res *BetaMessageTokensCount, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

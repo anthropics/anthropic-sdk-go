@@ -74,6 +74,7 @@ func NewBetaOrganizationWorkspaceService(opts ...option.RequestOption) (r BetaOr
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 //   - [ErrorCodeWorkspaceCreatedIncomplete] (HTTP 503)
 func (r *BetaOrganizationWorkspaceService) New(ctx context.Context, params BetaOrganizationWorkspaceNewParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -95,6 +96,7 @@ func (r *BetaOrganizationWorkspaceService) New(ctx context.Context, params BetaO
 
 // Get Workspace
 func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID string, query BetaOrganizationWorkspaceGetParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -149,6 +151,7 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 //   - [ErrorCodeChangeOutcomeUnknown] (HTTP 503)
 func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspaceID string, params BetaOrganizationWorkspaceUpdateParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -174,6 +177,7 @@ func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspace
 // List Workspaces
 func (r *BetaOrganizationWorkspaceService) List(ctx context.Context, params BetaOrganizationWorkspaceListParams, opts ...option.RequestOption) (res *pagination.Page[BetaWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -214,6 +218,7 @@ func (r *BetaOrganizationWorkspaceService) ListAutoPaging(ctx context.Context, p
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeStorageAttachedDuringArchive] (HTTP 409)
 func (r *BetaOrganizationWorkspaceService) Archive(ctx context.Context, workspaceID string, body BetaOrganizationWorkspaceArchiveParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

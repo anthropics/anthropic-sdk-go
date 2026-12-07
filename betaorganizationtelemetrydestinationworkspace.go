@@ -50,6 +50,7 @@ func NewBetaOrganizationTelemetryDestinationWorkspaceService(opts ...option.Requ
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) List(ctx context.Context, destinationID string, params BetaOrganizationTelemetryDestinationWorkspaceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaTelemetryDestinationWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -108,6 +109,7 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) ListAutoPaging(ct
 // [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.Context, workspaceID string, params BetaOrganizationTelemetryDestinationWorkspaceAddParams, opts ...option.RequestOption) (res *BetaTelemetryDestinationWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -147,6 +149,7 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.C
 // [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Remove(ctx context.Context, workspaceID string, params BetaOrganizationTelemetryDestinationWorkspaceRemoveParams, opts ...option.RequestOption) (res *BetaDeletedTelemetryDestinationWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

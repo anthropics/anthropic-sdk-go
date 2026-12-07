@@ -42,6 +42,7 @@ func NewBetaDeploymentRunService(opts ...option.RequestOption) (r BetaDeployment
 
 // Get Deployment Run
 func (r *BetaDeploymentRunService) Get(ctx context.Context, deploymentRunID string, query BetaDeploymentRunGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeploymentRun, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -71,6 +72,7 @@ func (r *BetaDeploymentRunService) Get(ctx context.Context, deploymentRunID stri
 // List Deployment Runs
 func (r *BetaDeploymentRunService) List(ctx context.Context, params BetaDeploymentRunListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsDeploymentRun], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

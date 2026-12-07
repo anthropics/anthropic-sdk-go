@@ -94,6 +94,7 @@ func NewMessageService(opts ...option.RequestOption) (r MessageService) {
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
 func (r *MessageService) New(ctx context.Context, params MessageNewParams, opts ...option.RequestOption) (res *Message, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}
@@ -175,6 +176,7 @@ func (r *MessageService) NewStreaming(ctx context.Context, params MessageNewPara
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}
@@ -220,6 +222,7 @@ func (r *MessageService) NewStreaming(ctx context.Context, params MessageNewPara
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
 func (r *MessageService) CountTokens(ctx context.Context, params MessageCountTokensParams, opts ...option.RequestOption) (res *MessageTokensCount, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}

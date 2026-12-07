@@ -59,6 +59,7 @@ func NewBetaMessageBatchService(opts ...option.RequestOption) (r BetaMessageBatc
 //   - [ErrorCodeWorkspaceHumanReviewDisabled] (HTTP 400)
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBatchNewParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -97,6 +98,7 @@ func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBat
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string, query BetaMessageBatchGetParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -135,6 +137,7 @@ func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) List(ctx context.Context, params BetaMessageBatchListParams, opts ...option.RequestOption) (res *pagination.Page[BetaMessageBatch], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -194,6 +197,7 @@ func (r *BetaMessageBatchService) ListAutoPaging(ctx context.Context, params Bet
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID string, body BetaMessageBatchDeleteParams, opts ...option.RequestOption) (res *BetaDeletedMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -238,6 +242,7 @@ func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID str
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Cancel(ctx context.Context, messageBatchID string, body BetaMessageBatchCancelParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -283,6 +288,7 @@ func (r *BetaMessageBatchService) ResultsStreaming(ctx context.Context, messageB
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {

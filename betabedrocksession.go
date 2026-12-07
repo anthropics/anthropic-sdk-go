@@ -55,6 +55,7 @@ func NewBetaBedrockSessionService(opts ...option.RequestOption) (r BetaBedrockSe
 // request with `initial_events` can wait for the sandbox and fail if it does not
 // start.
 func (r *BetaBedrockSessionService) New(ctx context.Context, params BetaBedrockSessionNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSession, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -77,6 +78,7 @@ func (r *BetaBedrockSessionService) New(ctx context.Context, params BetaBedrockS
 
 // Get Session
 func (r *BetaBedrockSessionService) Get(ctx context.Context, sessionID string, query BetaBedrockSessionGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSession, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -102,6 +104,7 @@ func (r *BetaBedrockSessionService) Get(ctx context.Context, sessionID string, q
 
 // Update Session
 func (r *BetaBedrockSessionService) Update(ctx context.Context, sessionID string, params BetaBedrockSessionUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSession, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -128,6 +131,7 @@ func (r *BetaBedrockSessionService) Update(ctx context.Context, sessionID string
 // List Sessions
 func (r *BetaBedrockSessionService) List(ctx context.Context, params BetaBedrockSessionListParams, opts ...option.RequestOption) (res *pagination.BidirectionalPageCursor[BetaManagedAgentsBedrockSessionListItem], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -162,6 +166,7 @@ func (r *BetaBedrockSessionService) ListAutoPaging(ctx context.Context, params B
 
 // Delete Session
 func (r *BetaBedrockSessionService) Delete(ctx context.Context, sessionID string, body BetaBedrockSessionDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedSession, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -187,6 +192,7 @@ func (r *BetaBedrockSessionService) Delete(ctx context.Context, sessionID string
 
 // Archive Session
 func (r *BetaBedrockSessionService) Archive(ctx context.Context, sessionID string, body BetaBedrockSessionArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSession, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

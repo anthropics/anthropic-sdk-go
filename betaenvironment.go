@@ -51,6 +51,7 @@ func NewBetaEnvironmentService(opts ...option.RequestOption) (r BetaEnvironmentS
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeBetaEnvironmentCreateDisabled] (HTTP 403)
 func (r *BetaEnvironmentService) New(ctx context.Context, params BetaEnvironmentNewParams, opts ...option.RequestOption) (res *BetaEnvironment, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -82,6 +83,7 @@ func (r *BetaEnvironmentService) New(ctx context.Context, params BetaEnvironment
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentService) Get(ctx context.Context, environmentID string, query BetaEnvironmentGetParams, opts ...option.RequestOption) (res *BetaEnvironment, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -119,6 +121,7 @@ func (r *BetaEnvironmentService) Get(ctx context.Context, environmentID string, 
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeBetaEnvironmentUpdateDisabled] (HTTP 403)
 func (r *BetaEnvironmentService) Update(ctx context.Context, environmentID string, params BetaEnvironmentUpdateParams, opts ...option.RequestOption) (res *BetaEnvironment, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -154,6 +157,7 @@ func (r *BetaEnvironmentService) Update(ctx context.Context, environmentID strin
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentService) List(ctx context.Context, params BetaEnvironmentListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaEnvironment], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -203,6 +207,7 @@ func (r *BetaEnvironmentService) ListAutoPaging(ctx context.Context, params Beta
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentService) Delete(ctx context.Context, environmentID string, body BetaEnvironmentDeleteParams, opts ...option.RequestOption) (res *BetaEnvironmentDeleteResponse, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -238,6 +243,7 @@ func (r *BetaEnvironmentService) Delete(ctx context.Context, environmentID strin
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentService) Archive(ctx context.Context, environmentID string, body BetaEnvironmentArchiveParams, opts ...option.RequestOption) (res *BetaEnvironment, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

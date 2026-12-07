@@ -79,6 +79,7 @@ func (r *BetaOrganizationSpendLimitService) Get(ctx context.Context, spendLimitI
 //   - [ErrorCodeOrganizationTypeNotSupported] (HTTP 400)
 func (r *BetaOrganizationSpendLimitService) List(ctx context.Context, params BetaOrganizationSpendLimitListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaSpendLimit], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -165,6 +166,7 @@ func (r *BetaOrganizationSpendLimitService) Delete(ctx context.Context, spendLim
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaSpendLimitsAdminAPIWritesNotEnabled] (HTTP 403)
 func (r *BetaOrganizationSpendLimitService) Set(ctx context.Context, params BetaOrganizationSpendLimitSetParams, opts ...option.RequestOption) (res *BetaSpendLimit, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -50,6 +50,7 @@ func NewBetaComplianceReviewNoticeService(opts ...option.RequestOption) (r BetaC
 // endpoint.
 func (r *BetaComplianceReviewNoticeService) List(ctx context.Context, params BetaComplianceReviewNoticeListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaComplianceReviewNotice], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

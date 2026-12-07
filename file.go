@@ -53,6 +53,7 @@ func NewFileService(opts ...option.RequestOption) (r FileService) {
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *FileService) List(ctx context.Context, params FileListParams, opts ...option.RequestOption) (res *pagination.PageCursor[FileMetadata], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -95,6 +96,7 @@ func (r *FileService) ListAutoPaging(ctx context.Context, params FileListParams,
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *FileService) Delete(ctx context.Context, fileID string, body FileDeleteParams, opts ...option.RequestOption) (res *DeletedFile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(body.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
@@ -121,6 +123,7 @@ func (r *FileService) Delete(ctx context.Context, fileID string, body FileDelete
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeFileExpired] (HTTP 404)
 func (r *FileService) Download(ctx context.Context, fileID string, query FileDownloadParams, opts ...option.RequestOption) (res *http.Response, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
@@ -146,6 +149,7 @@ func (r *FileService) Download(ctx context.Context, fileID string, query FileDow
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *FileService) GetMetadata(ctx context.Context, fileID string, query FileGetMetadataParams, opts ...option.RequestOption) (res *FileMetadata, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
@@ -171,6 +175,7 @@ func (r *FileService) GetMetadata(ctx context.Context, fileID string, query File
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 func (r *FileService) Upload(ctx context.Context, params FileUploadParams, opts ...option.RequestOption) (res *FileMetadata, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}

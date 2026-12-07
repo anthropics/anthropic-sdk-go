@@ -42,6 +42,7 @@ func NewBetaUserProfileProviderGoogleDataControlService(opts ...option.RequestOp
 // Get the profile's encryption keys and storage buckets for Claude on Google
 // Cloud's Agent Platform, with each region's status.
 func (r *BetaUserProfileProviderGoogleDataControlService) Get(ctx context.Context, userProfileID string, query BetaUserProfileProviderGoogleDataControlGetParams, opts ...option.RequestOption) (res *BetaGoogleManagedDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -71,6 +72,7 @@ func (r *BetaUserProfileProviderGoogleDataControlService) Get(ctx context.Contex
 // Turn a control on or off, or change the key or bucket set for a region. Controls
 // and regions that you leave out stay as they are.
 func (r *BetaUserProfileProviderGoogleDataControlService) Update(ctx context.Context, userProfileID string, params BetaUserProfileProviderGoogleDataControlUpdateParams, opts ...option.RequestOption) (res *BetaGoogleManagedDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -44,6 +44,7 @@ func NewBetaOrganizationProviderGoogleProjectDataControlService(opts ...option.R
 //
 // Your organization must have proved that it owns the project.
 func (r *BetaOrganizationProviderGoogleProjectDataControlService) Get(ctx context.Context, projectNumber string, query BetaOrganizationProviderGoogleProjectDataControlGetParams, opts ...option.RequestOption) (res *BetaGoogleManagedProjectDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -95,6 +96,7 @@ func (r *BetaOrganizationProviderGoogleProjectDataControlService) Get(ctx contex
 //   - [ErrorCodeBetaStorageInUse] (HTTP 409)
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaOrganizationProviderGoogleProjectDataControlService) Update(ctx context.Context, projectNumber string, params BetaOrganizationProviderGoogleProjectDataControlUpdateParams, opts ...option.RequestOption) (res *BetaGoogleManagedProjectDataControls, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -53,6 +53,7 @@ func NewBetaDreamService(opts ...option.RequestOption) (r BetaDreamService) {
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#create-a-dream)
 // to learn more about creating dreams.
 func (r *BetaDreamService) New(ctx context.Context, params BetaDreamNewParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -83,6 +84,7 @@ func (r *BetaDreamService) New(ctx context.Context, params BetaDreamNewParams, o
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#track-progress)
 // for how to poll a dream and what each status means.
 func (r *BetaDreamService) Get(ctx context.Context, dreamID string, query BetaDreamGetParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -118,6 +120,7 @@ func (r *BetaDreamService) Get(ctx context.Context, dreamID string, query BetaDr
 // for how to page through dreams.
 func (r *BetaDreamService) List(ctx context.Context, params BetaDreamListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaDream], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -170,6 +173,7 @@ func (r *BetaDreamService) ListAutoPaging(ctx context.Context, params BetaDreamL
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#archive-a-dream)
 // to learn more about archiving dreams.
 func (r *BetaDreamService) Archive(ctx context.Context, dreamID string, body BetaDreamArchiveParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -207,6 +211,7 @@ func (r *BetaDreamService) Archive(ctx context.Context, dreamID string, body Bet
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#cancel-a-dream)
 // to learn more about canceling dreams.
 func (r *BetaDreamService) Cancel(ctx context.Context, dreamID string, body BetaDreamCancelParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

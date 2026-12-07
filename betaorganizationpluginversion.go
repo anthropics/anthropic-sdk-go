@@ -84,6 +84,7 @@ func NewBetaOrganizationPluginVersionService(opts ...option.RequestOption) (r Be
 //   - [ErrorCodeBetaSkillNameTaken] (HTTP 409)
 //   - [ErrorCodeBetaRegistrationPending] (HTTP 503)
 func (r *BetaOrganizationPluginVersionService) New(ctx context.Context, pluginID string, params BetaOrganizationPluginVersionNewParams, opts ...option.RequestOption) (res *BetaPluginVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -120,6 +121,7 @@ func (r *BetaOrganizationPluginVersionService) New(ctx context.Context, pluginID
 // Platform (Claude Console) organizations, or to organizations with HIPAA
 // readiness enabled.
 func (r *BetaOrganizationPluginVersionService) Get(ctx context.Context, version string, params BetaOrganizationPluginVersionGetParams, opts ...option.RequestOption) (res *BetaPluginVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -164,6 +166,7 @@ func (r *BetaOrganizationPluginVersionService) Get(ctx context.Context, version 
 // readiness enabled.
 func (r *BetaOrganizationPluginVersionService) List(ctx context.Context, pluginID string, params BetaOrganizationPluginVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPluginVersion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -253,6 +256,7 @@ func (r *BetaOrganizationPluginVersionService) ListAutoPaging(ctx context.Contex
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationPluginVersionService) Download(ctx context.Context, version string, params BetaOrganizationPluginVersionDownloadParams, opts ...option.RequestOption) (res *http.Response, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -54,6 +54,7 @@ func NewBetaUserProfileService(opts ...option.RequestOption) (r BetaUserProfileS
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#create-a-profile-for-each-end-customer)
 // for what to send.
 func (r *BetaUserProfileService) New(ctx context.Context, params BetaUserProfileNewParams, opts ...option.RequestOption) (res *BetaUserProfile, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -82,6 +83,7 @@ func (r *BetaUserProfileService) New(ctx context.Context, params BetaUserProfile
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles)
 // for how to set up and manage profiles.
 func (r *BetaUserProfileService) Get(ctx context.Context, userProfileID string, query BetaUserProfileGetParams, opts ...option.RequestOption) (res *BetaUserProfile, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -115,6 +117,7 @@ func (r *BetaUserProfileService) Get(ctx context.Context, userProfileID string, 
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#update-a-profile)
 // for how each field is updated.
 func (r *BetaUserProfileService) Update(ctx context.Context, userProfileID string, params BetaUserProfileUpdateParams, opts ...option.RequestOption) (res *BetaUserProfile, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -148,6 +151,7 @@ func (r *BetaUserProfileService) Update(ctx context.Context, userProfileID strin
 // for how to set up and manage profiles.
 func (r *BetaUserProfileService) List(ctx context.Context, params BetaUserProfileListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaUserProfile], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -193,6 +197,7 @@ func (r *BetaUserProfileService) ListAutoPaging(ctx context.Context, params Beta
 // [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#delete-a-profile)
 // for what happens after a delete.
 func (r *BetaUserProfileService) Delete(ctx context.Context, userProfileID string, body BetaUserProfileDeleteParams, opts ...option.RequestOption) (res *BetaDeletedUserProfile, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -226,6 +231,7 @@ func (r *BetaUserProfileService) Delete(ctx context.Context, userProfileID strin
 // [Send an end customer a link to the Verification Portal](https://platform.claude.com/docs/en/manage-claude/user-profiles-verification-portal)
 // for when to create the link and what the end customer sees.
 func (r *BetaUserProfileService) NewEnrollmentURL(ctx context.Context, userProfileID string, body BetaUserProfileNewEnrollmentURLParams, opts ...option.RequestOption) (res *BetaUserProfileEnrollmentURL, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

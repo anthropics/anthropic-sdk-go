@@ -56,6 +56,7 @@ func NewBetaOrganizationExternalStorageService(opts ...option.RequestOption) (r 
 //   - [ErrorCodeBetaStorageAlreadyRegistered] (HTTP 409)
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaOrganizationExternalStorageService) New(ctx context.Context, params BetaOrganizationExternalStorageNewParams, opts ...option.RequestOption) (res *BetaExternalStorage, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -82,6 +83,7 @@ func (r *BetaOrganizationExternalStorageService) New(ctx context.Context, params
 //
 //   - [ErrorCodeBetaInvalidStorageARN] (HTTP 400)
 func (r *BetaOrganizationExternalStorageService) Get(ctx context.Context, externalStorageID string, query BetaOrganizationExternalStorageGetParams, opts ...option.RequestOption) (res *BetaExternalStorage, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -113,6 +115,7 @@ func (r *BetaOrganizationExternalStorageService) Get(ctx context.Context, extern
 //   - [ErrorCodeBetaInvalidStorageARN] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationExternalStorageService) Update(ctx context.Context, externalStorageID string, params BetaOrganizationExternalStorageUpdateParams, opts ...option.RequestOption) (res *BetaExternalStorage, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -139,6 +142,7 @@ func (r *BetaOrganizationExternalStorageService) Update(ctx context.Context, ext
 // List the organization's External Storage, newest first.
 func (r *BetaOrganizationExternalStorageService) List(ctx context.Context, params BetaOrganizationExternalStorageListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaExternalStorage], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -186,6 +190,7 @@ func (r *BetaOrganizationExternalStorageService) ListAutoPaging(ctx context.Cont
 //   - [ErrorCodeBetaInvalidStorageARN] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationExternalStorageService) Delete(ctx context.Context, externalStorageID string, body BetaOrganizationExternalStorageDeleteParams, opts ...option.RequestOption) (res *BetaDeletedExternalStorage, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -224,6 +229,7 @@ func (r *BetaOrganizationExternalStorageService) Delete(ctx context.Context, ext
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaOrganizationExternalStorageService) Activate(ctx context.Context, externalStorageID string, body BetaOrganizationExternalStorageActivateParams, opts ...option.RequestOption) (res *BetaExternalStorage, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

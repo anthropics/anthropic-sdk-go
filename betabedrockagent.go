@@ -45,6 +45,7 @@ func NewBetaBedrockAgentService(opts ...option.RequestOption) (r BetaBedrockAgen
 
 // Create Agent
 func (r *BetaBedrockAgentService) New(ctx context.Context, params BetaBedrockAgentNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockAgent, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -67,6 +68,7 @@ func (r *BetaBedrockAgentService) New(ctx context.Context, params BetaBedrockAge
 
 // Get Agent
 func (r *BetaBedrockAgentService) Get(ctx context.Context, agentID string, params BetaBedrockAgentGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockAgent, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -92,6 +94,7 @@ func (r *BetaBedrockAgentService) Get(ctx context.Context, agentID string, param
 
 // Update Agent
 func (r *BetaBedrockAgentService) Update(ctx context.Context, agentID string, params BetaBedrockAgentUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockAgent, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -118,6 +121,7 @@ func (r *BetaBedrockAgentService) Update(ctx context.Context, agentID string, pa
 // List Agents
 func (r *BetaBedrockAgentService) List(ctx context.Context, params BetaBedrockAgentListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockAgentListItem], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -152,6 +156,7 @@ func (r *BetaBedrockAgentService) ListAutoPaging(ctx context.Context, params Bet
 
 // Archive Agent
 func (r *BetaBedrockAgentService) Archive(ctx context.Context, agentID string, body BetaBedrockAgentArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockAgent, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {

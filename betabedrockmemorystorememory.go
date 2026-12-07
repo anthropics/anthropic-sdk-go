@@ -38,6 +38,7 @@ func NewBetaBedrockMemoryStoreMemoryService(opts ...option.RequestOption) (r Bet
 
 // Create a Memory
 func (r *BetaBedrockMemoryStoreMemoryService) New(ctx context.Context, memoryStoreID string, params BetaBedrockMemoryStoreMemoryNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -64,6 +65,7 @@ func (r *BetaBedrockMemoryStoreMemoryService) New(ctx context.Context, memorySto
 
 // Retrieve a Memory
 func (r *BetaBedrockMemoryStoreMemoryService) Get(ctx context.Context, memoryID string, params BetaBedrockMemoryStoreMemoryGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -93,6 +95,7 @@ func (r *BetaBedrockMemoryStoreMemoryService) Get(ctx context.Context, memoryID 
 
 // Update a Memory
 func (r *BetaBedrockMemoryStoreMemoryService) Update(ctx context.Context, memoryID string, params BetaBedrockMemoryStoreMemoryUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -123,6 +126,7 @@ func (r *BetaBedrockMemoryStoreMemoryService) Update(ctx context.Context, memory
 // List Memories
 func (r *BetaBedrockMemoryStoreMemoryService) List(ctx context.Context, memoryStoreID string, params BetaBedrockMemoryStoreMemoryListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsMemoryListItemUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -162,6 +166,7 @@ func (r *BetaBedrockMemoryStoreMemoryService) ListAutoPaging(ctx context.Context
 
 // Delete a Memory
 func (r *BetaBedrockMemoryStoreMemoryService) Delete(ctx context.Context, memoryID string, params BetaBedrockMemoryStoreMemoryDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedMemory, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

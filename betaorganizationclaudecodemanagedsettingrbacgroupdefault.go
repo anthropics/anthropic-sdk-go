@@ -55,6 +55,7 @@ func NewBetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultService(opts ...
 //   - [ErrorCodeBetaCMEKFeatureUnsupported] (HTTP 400)
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultService) Get(ctx context.Context, query BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultGetParams, opts ...option.RequestOption) (res *BetaClaudeCodeRBACGroupDefaultManagedSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -98,6 +99,7 @@ func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultService) Get(ct
 //   - [ErrorCodeBetaSettingsHistoryLimitExceeded] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultService) Update(ctx context.Context, params BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams, opts ...option.RequestOption) (res *BetaClaudeCodeRBACGroupDefaultManagedSettings, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

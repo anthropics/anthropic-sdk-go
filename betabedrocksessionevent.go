@@ -45,6 +45,7 @@ func NewBetaBedrockSessionEventService(opts ...option.RequestOption) (r BetaBedr
 // List Events
 func (r *BetaBedrockSessionEventService) List(ctx context.Context, sessionID string, params BetaBedrockSessionEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockSessionEventUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -91,6 +92,7 @@ func (r *BetaBedrockSessionEventService) ListAutoPaging(ctx context.Context, ses
 // send them again. In a session with no S3 resource and no S3 skills folder, the
 // request can wait for the sandbox and fail if it does not start.
 func (r *BetaBedrockSessionEventService) Send(ctx context.Context, sessionID string, params BetaBedrockSessionEventSendParams, opts ...option.RequestOption) (res *BetaManagedAgentsSendBedrockSessionEvents, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -120,6 +122,7 @@ func (r *BetaBedrockSessionEventService) StreamEvents(ctx context.Context, sessi
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {

@@ -1972,3 +1972,40 @@ func TestBaseURLParseErrorLeavesOutPasswords(t *testing.T) {
 		})
 	}
 }
+
+func TestHeaderParamsStayOutOfTheCallersOptions(t *testing.T) {
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(&http.Client{
+			Transport: &closureTransport{
+				fn: func(req *http.Request) (*http.Response, error) {
+					return &http.Response{StatusCode: http.StatusOK}, nil
+				},
+			},
+		}),
+	)
+	opts := make([]option.RequestOption, 0, 1)
+
+	_, _ = client.Messages.New(
+		context.Background(),
+		anthropic.MessageNewParams{
+			MaxTokens: 1024,
+			Messages: []anthropic.MessageParam{{
+				OfUser: &anthropic.UserMessageParam{
+					Content: []anthropic.ContentBlockParamUnion{{
+						OfText: &anthropic.TextBlockParam{
+							Text: "x",
+						},
+					}},
+				},
+			}},
+			Model:         anthropic.ModelClaudeOpus5_5,
+			UserProfileID: anthropic.String("anthropic-user-profile-id"),
+		},
+		opts...,
+	)
+
+	if opts[:1][0] != nil {
+		t.Error("the call wrote to the spare capacity of the caller's options")
+	}
+}

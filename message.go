@@ -10840,13 +10840,6 @@ const (
 	ModelClaudeOpus4_8 Model = "claude-opus-4-8"
 	// Powerful intelligence for long-running agents and coding
 	ModelClaudeOpus4_7 Model = "claude-opus-4-7"
-	// New class of intelligence, strongest in coding and cybersecurity
-	//
-	// Deprecated: Will reach end-of-life on June 30, 2026. Please migrate to
-	// claude-mythos-5. Visit
-	// https://docs.anthropic.com/en/docs/resources/model-deprecations for more
-	// information.
-	ModelClaudeMythosPreview Model = "claude-mythos-preview"
 	// Powerful intelligence for long-running agents and coding
 	ModelClaudeOpus4_6 Model = "claude-opus-4-6"
 	// Best combination of speed and intelligence

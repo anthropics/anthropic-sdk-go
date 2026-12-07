@@ -985,6 +985,19 @@ const (
 	// details.
 	ErrorCodeUserProfileNotBillable ErrorCode = "user_profile_not_billable"
 
+	// The version's file has been retired. List the versions again and download the
+	// newest.
+	//
+	// Returned with HTTP status 404 and
+	// [shared.BetaEligibilityListFileRetiredErrorDetails] details.
+	ErrorCodeBetaEligibilityListFileRetired ErrorCode = "eligibility_list_file_retired"
+
+	// No version of an eligibility list that the organization can read has this ID.
+	//
+	// Returned with HTTP status 404 and
+	// [shared.BetaEligibilityListNotFoundErrorDetails] details.
+	ErrorCodeBetaEligibilityListNotFound ErrorCode = "eligibility_list_not_found"
+
 	// `settings.environment_id` names no Environment within the organization's reach.
 	//
 	// Returned with HTTP status 404 and [shared.BetaEnvironmentNotFoundErrorDetails]
@@ -1152,7 +1165,8 @@ const (
 	ErrorCodeRampLimitExceeded ErrorCode = "ramp_limit_exceeded"
 
 	// One of the organization's approvals from Anthropic could not be read right now,
-	// so nothing was done. Retry after the `Retry-After` delay.
+	// so nothing was done. Retry, after the `Retry-After` delay if the response gives
+	// one.
 	//
 	// Returned with HTTP status 503 and
 	// [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.

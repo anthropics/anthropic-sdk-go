@@ -233,6 +233,8 @@ type Draining string                                               // Always "dr
 type Dream string                                                  // Always "dream"
 type Edit string                                                   // Always "edit"
 type EligibilityList string                                        // Always "eligibility_list"
+type BetaEligibilityListFileRetiredErrorCode string                // Always "eligibility_list_file_retired"
+type BetaEligibilityListNotFoundErrorCode string                   // Always "eligibility_list_not_found"
 type EmailDomainNotAllowedErrorCode string                         // Always "email_domain_not_allowed"
 type Enabled string                                                // Always "enabled"
 type EncryptedCodeExecutionResult string                           // Always "encrypted_code_execution_result"
@@ -1057,6 +1059,12 @@ func (c Draining) Default() Draining                             { return "drain
 func (c Dream) Default() Dream                                   { return "dream" }
 func (c Edit) Default() Edit                                     { return "edit" }
 func (c EligibilityList) Default() EligibilityList               { return "eligibility_list" }
+func (c BetaEligibilityListFileRetiredErrorCode) Default() BetaEligibilityListFileRetiredErrorCode {
+	return "eligibility_list_file_retired"
+}
+func (c BetaEligibilityListNotFoundErrorCode) Default() BetaEligibilityListNotFoundErrorCode {
+	return "eligibility_list_not_found"
+}
 func (c EmailDomainNotAllowedErrorCode) Default() EmailDomainNotAllowedErrorCode {
 	return "email_domain_not_allowed"
 }
@@ -2137,16 +2145,20 @@ func (c Draining) MarshalJSON() ([]byte, error)                            { ret
 func (c Dream) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Edit) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c EligibilityList) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c EmailDomainNotAllowedErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c Enabled) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c EncryptedCodeExecutionResult) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c EndTurn) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c EnforcedSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c EnrollEndUser) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c EnrollmentURL) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Environment) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c BetaEnvironmentArchivedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c EnvironmentArchivedError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
+func (c BetaEligibilityListFileRetiredErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaEligibilityListNotFoundErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c EmailDomainNotAllowedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c Enabled) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c EncryptedCodeExecutionResult) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c EndTurn) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c EnforcedSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c EnrollEndUser) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c EnrollmentURL) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c Environment) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c BetaEnvironmentArchivedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c EnvironmentArchivedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c BetaEnvironmentCreateDisabledErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

@@ -41,6 +41,12 @@ func NewBetaUserProfileEligibilityListService(opts ...option.RequestOption) (r B
 
 // Read one version of an eligibility list. Only platforms that Anthropic has
 // approved for this can call it.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeBetaEligibilityListNotFound] (HTTP 404)
+//   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaUserProfileEligibilityListService) Get(ctx context.Context, eligibilityListID string, query BetaUserProfileEligibilityListGetParams, opts ...option.RequestOption) (res *BetaEligibilityList, err error) {
 	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
@@ -73,6 +79,11 @@ func (r *BetaUserProfileEligibilityListService) Get(ctx context.Context, eligibi
 // learn whether the newest version has changed from the one you hold, send
 // `limit=1` and compare the `id`. Only platforms that Anthropic has approved for
 // this can call it.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaUserProfileEligibilityListService) List(ctx context.Context, params BetaUserProfileEligibilityListListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaEligibilityList], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -110,6 +121,11 @@ func (r *BetaUserProfileEligibilityListService) List(ctx context.Context, params
 // learn whether the newest version has changed from the one you hold, send
 // `limit=1` and compare the `id`. Only platforms that Anthropic has approved for
 // this can call it.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaUserProfileEligibilityListService) ListAutoPaging(ctx context.Context, params BetaUserProfileEligibilityListListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaEligibilityList] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, params, opts...))
 }
@@ -118,6 +134,13 @@ func (r *BetaUserProfileEligibilityListService) ListAutoPaging(ctx context.Conte
 // length and SHA-256 with the version's `file.size_bytes` and `file.sha256`, and
 // download again if either differs. Only platforms that Anthropic has approved for
 // this can call it.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeBetaEligibilityListFileRetired] (HTTP 404)
+//   - [ErrorCodeBetaEligibilityListNotFound] (HTTP 404)
+//   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
 func (r *BetaUserProfileEligibilityListService) Download(ctx context.Context, eligibilityListID string, query BetaUserProfileEligibilityListDownloadParams, opts ...option.RequestOption) (res *http.Response, err error) {
 	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {

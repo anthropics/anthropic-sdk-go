@@ -322,6 +322,7 @@ type BetaHumanReviewNotAvailableErrorCode string                   // Always "hu
 type BetaHumanReviewOnWithExternalStorageErrorCode string          // Always "human_review_on_with_external_storage"
 type Image string                                                  // Always "image"
 type ImageDimensionsTooLargeErrorCode string                       // Always "image_dimensions_too_large"
+type ImageDimensionsTooLargeError string                           // Always "image_dimensions_too_large_error"
 type Include string                                                // Always "include"
 type InferenceGeoRequiredErrorCode string                          // Always "inference_geo_required"
 type Inline string                                                 // Always "inline"
@@ -367,7 +368,10 @@ type MCPToolUse string                                             // Always "mc
 type MCPToolset string                                             // Always "mcp_toolset"
 type MCPToolsetReference string                                    // Always "mcp_toolset_reference"
 type MediaDownloadFailedErrorCode string                           // Always "media_download_failed"
+type MediaDownloadFailedError string                               // Always "media_download_failed_error"
 type MediaProcessingFailedErrorCode string                         // Always "media_processing_failed"
+type MediaProcessingFailedError string                             // Always "media_processing_failed_error"
+type MediaRejectedError string                                     // Always "media_rejected_error"
 type Medium string                                                 // Always "medium"
 type Memory string                                                 // Always "memory"
 type Memory20250818 string                                         // Always "memory_20250818"
@@ -1223,6 +1227,9 @@ func (c Image) Default() Image { return "image" }
 func (c ImageDimensionsTooLargeErrorCode) Default() ImageDimensionsTooLargeErrorCode {
 	return "image_dimensions_too_large"
 }
+func (c ImageDimensionsTooLargeError) Default() ImageDimensionsTooLargeError {
+	return "image_dimensions_too_large_error"
+}
 func (c Include) Default() Include { return "include" }
 func (c InferenceGeoRequiredErrorCode) Default() InferenceGeoRequiredErrorCode {
 	return "inference_geo_required"
@@ -1290,13 +1297,20 @@ func (c MCPToolsetReference) Default() MCPToolsetReference     { return "mcp_too
 func (c MediaDownloadFailedErrorCode) Default() MediaDownloadFailedErrorCode {
 	return "media_download_failed"
 }
+func (c MediaDownloadFailedError) Default() MediaDownloadFailedError {
+	return "media_download_failed_error"
+}
 func (c MediaProcessingFailedErrorCode) Default() MediaProcessingFailedErrorCode {
 	return "media_processing_failed"
 }
-func (c Medium) Default() Medium                 { return "medium" }
-func (c Memory) Default() Memory                 { return "memory" }
-func (c Memory20250818) Default() Memory20250818 { return "memory_20250818" }
-func (c MemoryDeleted) Default() MemoryDeleted   { return "memory_deleted" }
+func (c MediaProcessingFailedError) Default() MediaProcessingFailedError {
+	return "media_processing_failed_error"
+}
+func (c MediaRejectedError) Default() MediaRejectedError { return "media_rejected_error" }
+func (c Medium) Default() Medium                         { return "medium" }
+func (c Memory) Default() Memory                         { return "memory" }
+func (c Memory20250818) Default() Memory20250818         { return "memory_20250818" }
+func (c MemoryDeleted) Default() MemoryDeleted           { return "memory_deleted" }
 func (c MemoryPathConflictError) Default() MemoryPathConflictError {
 	return "memory_path_conflict_error"
 }
@@ -2274,6 +2288,7 @@ func (c BetaHumanReviewOnWithExternalStorageErrorCode) MarshalJSON() ([]byte, er
 }
 func (c Image) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c Inline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
@@ -2323,7 +2338,10 @@ func (c MCPToolUse) MarshalJSON() ([]byte, error)                      { return 
 func (c MCPToolset) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c MCPToolsetReference) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c MediaDownloadFailedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c MediaDownloadFailedError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c MediaProcessingFailedErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c MediaProcessingFailedError) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c MediaRejectedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c Medium) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Memory) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Memory20250818) MarshalJSON() ([]byte, error)                  { return marshalString(c) }

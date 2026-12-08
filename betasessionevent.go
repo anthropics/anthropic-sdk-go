@@ -2391,6 +2391,117 @@ func (r *BetaManagedAgentsFileImageSourceParam) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The agent went on without an image or document, because its File no longer
+// exists or the session cannot access it.
+type BetaManagedAgentsFileNotFoundErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.FileNotFoundError                               `json:"type" default:"file_not_found_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsFileNotFoundErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsFileNotFoundErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsFileNotFoundErrorObjectRetryStatus is implemented by each
+// variant of [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion] to add
+// type safety for the return type of
+// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsFileNotFoundErrorObjectRetryStatus interface {
+	implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsFileNotFoundErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Rubric referenced by a file uploaded via the Files API.
 type BetaManagedAgentsFileRubric struct {
 	// ID of the rubric file.
@@ -2647,6 +2758,121 @@ func init() {
 	)
 }
 
+// The agent went on without an image, because its width or height is over the
+// limit. The limit is lower on a model request with many images.
+type BetaManagedAgentsImageDimensionsTooLargeErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ImageDimensionsTooLargeError                               `json:"type" default:"image_dimensions_too_large_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsImageDimensionsTooLargeErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsImageDimensionsTooLargeErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatus is implemented
+// by each variant of
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion] to add
+// type safety for the return type of
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatus interface {
+	implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // No run was created, because the session was at its limit of open workflow runs,
 // which are runs that have not ended. Only `workflow_run.error` carries this type.
 type BetaManagedAgentsMaxWorkflowRunsWorkflowRunErrorObject struct {
@@ -2879,6 +3105,349 @@ func (u BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion) RawJSON
 }
 
 func (r *BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent went on without an image or document, because its URL could not be
+// downloaded.
+type BetaManagedAgentsMediaDownloadFailedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaDownloadFailedError                               `json:"type" default:"media_download_failed_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsMediaDownloadFailedErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsMediaDownloadFailedErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatus is implemented by
+// each variant of
+// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion] to add type
+// safety for the return type of
+// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatus interface {
+	implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent went on without an image or document, because its content could not be
+// read.
+type BetaManagedAgentsMediaProcessingFailedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaProcessingFailedError                               `json:"type" default:"media_processing_failed_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsMediaProcessingFailedErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsMediaProcessingFailedErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatus is implemented
+// by each variant of
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion] to add type
+// safety for the return type of
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatus interface {
+	implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent went on without an image or document, because a model request was
+// rejected for a cause that has no type of its own. The image or document may be
+// fine.
+type BetaManagedAgentsMediaRejectedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaRejectedError                               `json:"type" default:"media_rejected_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsMediaRejectedErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsMediaRejectedErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsMediaRejectedErrorObjectRetryStatus is implemented by each
+// variant of [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion] to add
+// type safety for the return type of
+// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsMediaRejectedErrorObjectRetryStatus interface {
+	implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMediaRejectedErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -4383,7 +4952,12 @@ func (r *BetaManagedAgentsSessionErrorEvent) UnmarshalJSON(data []byte) error {
 // [BetaManagedAgentsRepositoryForbiddenErrorObject],
 // [BetaManagedAgentsRepositoryNotFoundErrorObject],
 // [BetaManagedAgentsRepositoryCheckoutErrorObject],
-// [BetaManagedAgentsRepositoryCloneErrorObject].
+// [BetaManagedAgentsRepositoryCloneErrorObject],
+// [BetaManagedAgentsMediaDownloadFailedErrorObject],
+// [BetaManagedAgentsMediaProcessingFailedErrorObject],
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObject],
+// [BetaManagedAgentsFileNotFoundErrorObject],
+// [BetaManagedAgentsMediaRejectedErrorObject].
 //
 // Use the [BetaManagedAgentsSessionErrorEventErrorUnion.AsAny] method to switch on
 // the variant.
@@ -4405,7 +4979,12 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus `json:"retry_status"`
 	// Any of "unknown_error", "model_overloaded_error", "model_rate_limited_error",
 	// "model_request_failed_error", "mcp_connection_failed_error",
@@ -4413,7 +4992,10 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// "credential_host_unreachable_error", "tool_use_limit_reached_error",
 	// "compaction_limit_reached_error", "repository_authentication_error",
 	// "repository_forbidden_error", "repository_not_found_error",
-	// "repository_checkout_error", "repository_clone_error".
+	// "repository_checkout_error", "repository_clone_error",
+	// "media_download_failed_error", "media_processing_failed_error",
+	// "image_dimensions_too_large_error", "file_not_found_error",
+	// "media_rejected_error".
 	Type          string `json:"type"`
 	MCPServerName string `json:"mcp_server_name"`
 	// This field is from variant
@@ -4423,6 +5005,8 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// [BetaManagedAgentsCredentialHostUnreachableErrorObject].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -4431,6 +5015,8 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }
@@ -4470,6 +5056,14 @@ func (BetaManagedAgentsRepositoryCheckoutErrorObject) implBetaManagedAgentsSessi
 }
 func (BetaManagedAgentsRepositoryCloneErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
 }
+func (BetaManagedAgentsMediaDownloadFailedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
+}
+func (BetaManagedAgentsMediaProcessingFailedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
+}
+func (BetaManagedAgentsImageDimensionsTooLargeErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
+}
+func (BetaManagedAgentsFileNotFoundErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion()  {}
+func (BetaManagedAgentsMediaRejectedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
 
 // Use the following switch statement to find the correct variant
 //
@@ -4489,6 +5083,11 @@ func (BetaManagedAgentsRepositoryCloneErrorObject) implBetaManagedAgentsSessionE
 //	case anthropic.BetaManagedAgentsRepositoryNotFoundErrorObject:
 //	case anthropic.BetaManagedAgentsRepositoryCheckoutErrorObject:
 //	case anthropic.BetaManagedAgentsRepositoryCloneErrorObject:
+//	case anthropic.BetaManagedAgentsMediaDownloadFailedErrorObject:
+//	case anthropic.BetaManagedAgentsMediaProcessingFailedErrorObject:
+//	case anthropic.BetaManagedAgentsImageDimensionsTooLargeErrorObject:
+//	case anthropic.BetaManagedAgentsFileNotFoundErrorObject:
+//	case anthropic.BetaManagedAgentsMediaRejectedErrorObject:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -4524,6 +5123,16 @@ func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsAny() anyBetaManagedAgen
 		return u.AsRepositoryCheckoutError()
 	case "repository_clone_error":
 		return u.AsRepositoryCloneError()
+	case "media_download_failed_error":
+		return u.AsMediaDownloadFailedError()
+	case "media_processing_failed_error":
+		return u.AsMediaProcessingFailedError()
+	case "image_dimensions_too_large_error":
+		return u.AsImageDimensionsTooLargeError()
+	case "file_not_found_error":
+		return u.AsFileNotFoundError()
+	case "media_rejected_error":
+		return u.AsMediaRejectedError()
 	}
 	return nil
 }
@@ -4599,6 +5208,31 @@ func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryCheckoutError(
 }
 
 func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryCloneError() (v BetaManagedAgentsRepositoryCloneErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaDownloadFailedError() (v BetaManagedAgentsMediaDownloadFailedErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaProcessingFailedError() (v BetaManagedAgentsMediaProcessingFailedErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsImageDimensionsTooLargeError() (v BetaManagedAgentsImageDimensionsTooLargeErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsFileNotFoundError() (v BetaManagedAgentsFileNotFoundErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaRejectedError() (v BetaManagedAgentsMediaRejectedErrorObject) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -5347,7 +5981,12 @@ type BetaManagedAgentsSessionEventUnionError struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsSessionEventUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                             `json:"type"`
 	MCPServerName string                                             `json:"mcp_server_name"`
@@ -5356,6 +5995,8 @@ type BetaManagedAgentsSessionEventUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -5364,6 +6005,8 @@ type BetaManagedAgentsSessionEventUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }
@@ -7077,7 +7720,12 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsStreamSessionEventsUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                                    `json:"type"`
 	MCPServerName string                                                    `json:"mcp_server_name"`
@@ -7086,6 +7734,8 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -7094,6 +7744,8 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }

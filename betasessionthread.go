@@ -1534,7 +1534,12 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsStreamSessionThreadEventsUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                                          `json:"type"`
 	MCPServerName string                                                          `json:"mcp_server_name"`
@@ -1543,6 +1548,8 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -1551,6 +1558,8 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }

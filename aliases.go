@@ -1032,8 +1032,9 @@ const ErrorCodeCMEKKeyUnreachable = apierror.ErrorCodeCMEKKeyUnreachable
 // details.
 const ErrorCodeBetaRegistrationPending = apierror.ErrorCodeBetaRegistrationPending
 
-// This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a minute.
+// This workspace's storage isn't ready. Try again in a minute. If it still isn't
+// ready after 10 minutes, check its status under Storage destinations in the
+// Claude Console, then contact your Anthropic account team.
 //
 // Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 const ErrorCodeStorageNotReady = apierror.ErrorCodeStorageNotReady
@@ -1249,8 +1250,9 @@ type RequestBodyTooLargeAfterDecodingErrorDetails = shared.RequestBodyTooLargeAf
 // This is an alias to an internal type.
 type SandboxEgressRestrictedErrorDetails = shared.SandboxEgressRestrictedErrorDetails
 
-// This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a minute.
+// This workspace's storage isn't ready. Try again in a minute. If it still isn't
+// ready after 10 minutes, check its status under Storage destinations in the
+// Claude Console, then contact your Anthropic account team.
 //
 // This is an alias to an internal type.
 type StorageNotReadyErrorDetails = shared.StorageNotReadyErrorDetails

@@ -291,9 +291,9 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [ExternalKeyValidationFailedErrorDetails],
 // [ExternalKeyValidationTimedOutErrorDetails], [KeyProfileMismatchErrorDetails],
 // [WorkspacePolicyViolationErrorDetails], [ExternalKeyChangedErrorDetails],
-// [WorkspaceCreatedIncompleteErrorDetails], [StorageProfileMismatchErrorDetails],
-// [UserProfileClearedErrorDetails], [ChangeOutcomeUnknownErrorDetails],
-// [StorageAttachedDuringArchiveErrorDetails],
+// [WorkspaceCreatedIncompleteErrorDetails], [BAAConfirmationRequiredErrorDetails],
+// [StorageProfileMismatchErrorDetails], [UserProfileClearedErrorDetails],
+// [ChangeOutcomeUnknownErrorDetails], [StorageAttachedDuringArchiveErrorDetails],
 // [WorkspaceMemberLimitExceededErrorDetails], [ComplianceAPIInUseErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
@@ -390,8 +390,8 @@ type ErrorDetailsUnion struct {
 	// "cannot_remove_last_member", "concurrent_membership_change",
 	// "external_key_validation_failed", "external_key_validation_timed_out",
 	// "key_profile_mismatch", "workspace_policy_violation", "external_key_changed",
-	// "workspace_created_incomplete", "storage_profile_mismatch",
-	// "user_profile_cleared", "change_outcome_unknown",
+	// "workspace_created_incomplete", "baa_confirmation_required",
+	// "storage_profile_mismatch", "user_profile_cleared", "change_outcome_unknown",
 	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
 	// "compliance_api_in_use", "organization_type_not_supported",
 	// "parent_organization_required", "rbac_role_not_found",
@@ -542,6 +542,7 @@ type anyErrorDetails interface {
 //	case shared.WorkspacePolicyViolationErrorDetails:
 //	case shared.ExternalKeyChangedErrorDetails:
 //	case shared.WorkspaceCreatedIncompleteErrorDetails:
+//	case shared.BAAConfirmationRequiredErrorDetails:
 //	case shared.StorageProfileMismatchErrorDetails:
 //	case shared.UserProfileClearedErrorDetails:
 //	case shared.ChangeOutcomeUnknownErrorDetails:
@@ -760,6 +761,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsExternalKeyChanged()
 	case "workspace_created_incomplete":
 		return u.AsWorkspaceCreatedIncomplete()
+	case "baa_confirmation_required":
+		return u.AsBAAConfirmationRequired()
 	case "storage_profile_mismatch":
 		return u.AsStorageProfileMismatch()
 	case "user_profile_cleared":
@@ -1253,6 +1256,11 @@ func (u ErrorDetailsUnion) AsExternalKeyChanged() (v ExternalKeyChangedErrorDeta
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceCreatedIncomplete() (v WorkspaceCreatedIncompleteErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBAAConfirmationRequired() (v BAAConfirmationRequiredErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3243,6 +3251,28 @@ func (r *WorkspaceCreatedIncompleteErrorDetails) UnmarshalJSON(data []byte) erro
 }
 
 func (WorkspaceCreatedIncompleteErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization has a Business Associate Agreement (BAA), which does not cover
+// Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+// in the Claude Console and confirm that no protected health information (PHI)
+// will be sent to the Workspace.
+type BAAConfirmationRequiredErrorDetails struct {
+	ErrorCode constant.BAAConfirmationRequiredErrorCode `json:"error_code" default:"baa_confirmation_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BAAConfirmationRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BAAConfirmationRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BAAConfirmationRequiredErrorDetails) ImplErrorDetailsUnion() {}
 
 // The Workspace's storage and its user profile don't match: the Workspace and its
 // storage must have the same user profile, or both have none.

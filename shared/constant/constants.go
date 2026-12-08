@@ -88,6 +88,7 @@ type AWS string                                                    // Always "aw
 type AWSAgentcoreGateway string                                    // Always "aws_agentcore_gateway"
 type AWSRole string                                                // Always "aws_role"
 type Azure string                                                  // Always "azure"
+type BAAConfirmationRequiredErrorCode string                       // Always "baa_confirmation_required"
 type Ban string                                                    // Always "ban"
 type Base64 string                                                 // Always "base64"
 type Bash string                                                   // Always "bash"
@@ -830,11 +831,14 @@ func (c AWS) Default() AWS                                 { return "aws" }
 func (c AWSAgentcoreGateway) Default() AWSAgentcoreGateway { return "aws_agentcore_gateway" }
 func (c AWSRole) Default() AWSRole                         { return "aws_role" }
 func (c Azure) Default() Azure                             { return "azure" }
-func (c Ban) Default() Ban                                 { return "ban" }
-func (c Base64) Default() Base64                           { return "base64" }
-func (c Bash) Default() Bash                               { return "bash" }
-func (c Bash20241022) Default() Bash20241022               { return "bash_20241022" }
-func (c Bash20250124) Default() Bash20250124               { return "bash_20250124" }
+func (c BAAConfirmationRequiredErrorCode) Default() BAAConfirmationRequiredErrorCode {
+	return "baa_confirmation_required"
+}
+func (c Ban) Default() Ban                   { return "ban" }
+func (c Base64) Default() Base64             { return "base64" }
+func (c Bash) Default() Bash                 { return "bash" }
+func (c Bash20241022) Default() Bash20241022 { return "bash_20241022" }
+func (c Bash20250124) Default() Bash20250124 { return "bash_20250124" }
 func (c BashCodeExecutionOutput) Default() BashCodeExecutionOutput {
 	return "bash_code_execution_output"
 }
@@ -1986,6 +1990,7 @@ func (c AWS) MarshalJSON() ([]byte, error)                                  { re
 func (c AWSAgentcoreGateway) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AWSRole) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Azure) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c BAAConfirmationRequiredErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c Ban) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c Base64) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Bash) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }

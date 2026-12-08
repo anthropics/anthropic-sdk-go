@@ -26625,11 +26625,9 @@ type BetaMessageNewParams struct {
 	Metadata BetaMetadataParam `json:"metadata,omitzero"`
 	// Configuration options for the model's output, such as the output format.
 	OutputConfig BetaOutputConfigParam `json:"output_config,omitzero"`
-	// Deprecated: Use `output_config.format` instead. See
+	// A schema to specify Claude's output format in responses. `output_config.format`
+	// replaces this parameter. See
 	// [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
-	//
-	// A schema to specify Claude's output format in responses. This parameter will be
-	// removed in a future release.
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
 	// Determines whether to use priority capacity (if available) or standard capacity
 	// for this request.
@@ -26983,11 +26981,9 @@ type BetaMessageCountTokensParams struct {
 	MCPServers []BetaRequestMCPServerURLDefinitionParam `json:"mcp_servers,omitzero"`
 	// Configuration options for the model's output, such as the output format.
 	OutputConfig BetaOutputConfigParam `json:"output_config,omitzero"`
-	// Deprecated: Use `output_config.format` instead. See
+	// A schema to specify Claude's output format in responses. `output_config.format`
+	// replaces this parameter. See
 	// [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
-	//
-	// A schema to specify Claude's output format in responses. This parameter will be
-	// removed in a future release.
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
 	// System prompt.
 	//

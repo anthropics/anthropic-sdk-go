@@ -50,15 +50,14 @@ const ErrorCodeAvailableToolsLimitExceeded = apierror.ErrorCodeAvailableToolsLim
 // details.
 const ErrorCodeBAAConfirmationRequired = apierror.ErrorCodeBAAConfirmationRequired
 
-// The Bundle has an attachment this API does not support editing, so its
-// instructions can be changed only in claude.ai.
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
 //
 // Returned with HTTP status 400 and
 // [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 const ErrorCodeBetaBundleAttachmentNotSupported = apierror.ErrorCodeBetaBundleAttachmentNotSupported
 
-// This Bundle's instructions are managed in claude.ai and can't be changed through
-// the API.
+// This Bundle is managed in claude.ai and can't be changed through the API.
 //
 // Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
 const ErrorCodeBetaBundleOnCall = apierror.ErrorCodeBetaBundleOnCall
@@ -132,6 +131,20 @@ const ErrorCodeCMEKKeyNetworkBlocked = apierror.ErrorCodeCMEKKeyNetworkBlocked
 // Returned with HTTP status 400 and [shared.BetaCMEKNotApprovedErrorDetails]
 // details.
 const ErrorCodeBetaCMEKNotApproved = apierror.ErrorCodeBetaCMEKNotApproved
+
+// The request is not supported for an organization that may use customer-managed
+// encryption keys.
+//
+// Returned with HTTP status 400 and [shared.BetaCMEKNotRuledOutErrorDetails]
+// details.
+const ErrorCodeBetaCMEKNotRuledOut = apierror.ErrorCodeBetaCMEKNotRuledOut
+
+// The request is not supported for an organization that uses customer-managed
+// encryption keys.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCMEKOperationUnsupportedErrorDetails] details.
+const ErrorCodeBetaCMEKOperationUnsupported = apierror.ErrorCodeBetaCMEKOperationUnsupported
 
 // `messages` holds more than one `compaction` block with content. Send only the
 // block the conversation returned last.
@@ -481,6 +494,19 @@ const ErrorCodeOrganizationURLFetchDisabled = apierror.ErrorCodeOrganizationURLF
 // [shared.ParentOrganizationRequiredErrorDetails] details.
 const ErrorCodeParentOrganizationRequired = apierror.ErrorCodeParentOrganizationRequired
 
+// The update adds an entry, and the list would hold more distinct entries than the
+// limit.
+//
+// Returned with HTTP status 400 and [shared.BetaPluginLimitExceededErrorDetails]
+// details.
+const ErrorCodeBetaPluginLimitExceeded = apierror.ErrorCodeBetaPluginLimitExceeded
+
+// The update adds a Plugin that is not available to the organization.
+//
+// Returned with HTTP status 400 and [shared.BetaPluginNotAvailableErrorDetails]
+// details.
+const ErrorCodeBetaPluginNotAvailable = apierror.ErrorCodeBetaPluginNotAvailable
+
 // The request can't use External Storage on this cloud provider. The error's
 // message says why.
 //
@@ -525,6 +551,33 @@ const ErrorCodeBetaRegionNotSupported = apierror.ErrorCodeBetaRegionNotSupported
 // Returned with HTTP status 400 and [shared.BetaReportPageTooLargeErrorDetails]
 // details.
 const ErrorCodeBetaReportPageTooLarge = apierror.ErrorCodeBetaReportPageTooLarge
+
+// The update adds an entry, and the request or the Bundle would hold more than the
+// limit.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaRepositoryLimitExceededErrorDetails] details.
+const ErrorCodeBetaRepositoryLimitExceeded = apierror.ErrorCodeBetaRepositoryLimitExceeded
+
+// An added entry names nothing available to the organization.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaRepositoryNotAvailableErrorDetails] details.
+const ErrorCodeBetaRepositoryNotAvailable = apierror.ErrorCodeBetaRepositoryNotAvailable
+
+// An added entry would raise read-only access that the Bundle grants. Read-only
+// access is changed in claude.ai.
+//
+// Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
+// details.
+const ErrorCodeBetaRepositoryReadOnly = apierror.ErrorCodeBetaRepositoryReadOnly
+
+// An added entry is a former name of a repository that is available to the
+// organization.
+//
+// Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
+// details.
+const ErrorCodeBetaRepositoryRenamed = apierror.ErrorCodeBetaRepositoryRenamed
 
 // The request body is not valid for its `Content-Encoding`.
 //
@@ -875,6 +928,12 @@ const ErrorCodeBetaEnvironmentUpdateDisabled = apierror.ErrorCodeBetaEnvironment
 // Returned with HTTP status 403 and
 // [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 const ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired = apierror.ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired
+
+// Remote sessions are not enabled for the organization.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaRemoteSessionsNotEnabledErrorDetails] details.
+const ErrorCodeBetaRemoteSessionsNotEnabled = apierror.ErrorCodeBetaRemoteSessionsNotEnabled
 
 // The request came from a Claude sandbox with restricted network access, which is
 // not allowed to make this request. Send it from outside the sandbox, or from a
@@ -2450,17 +2509,67 @@ type BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails = shared.BetaSlackChan
 // This is an alias to an internal type.
 type BetaSlackChannelSetUpSettingsConflictErrorDetails = shared.BetaSlackChannelSetUpSettingsConflictErrorDetails
 
-// The Bundle has an attachment this API does not support editing, so its
-// instructions can be changed only in claude.ai.
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
 //
 // This is an alias to an internal type.
 type BetaBundleAttachmentNotSupportedErrorDetails = shared.BetaBundleAttachmentNotSupportedErrorDetails
 
-// This Bundle's instructions are managed in claude.ai and can't be changed through
-// the API.
+// This Bundle is managed in claude.ai and can't be changed through the API.
 //
 // This is an alias to an internal type.
 type BetaBundleOnCallErrorDetails = shared.BetaBundleOnCallErrorDetails
+
+// The request is not supported for an organization that may use customer-managed
+// encryption keys.
+//
+// This is an alias to an internal type.
+type BetaCMEKNotRuledOutErrorDetails = shared.BetaCMEKNotRuledOutErrorDetails
+
+// The request is not supported for an organization that uses customer-managed
+// encryption keys.
+//
+// This is an alias to an internal type.
+type BetaCMEKOperationUnsupportedErrorDetails = shared.BetaCMEKOperationUnsupportedErrorDetails
+
+// The update adds an entry, and the list would hold more distinct entries than the
+// limit.
+//
+// This is an alias to an internal type.
+type BetaPluginLimitExceededErrorDetails = shared.BetaPluginLimitExceededErrorDetails
+
+// The update adds a Plugin that is not available to the organization.
+//
+// This is an alias to an internal type.
+type BetaPluginNotAvailableErrorDetails = shared.BetaPluginNotAvailableErrorDetails
+
+// Remote sessions are not enabled for the organization.
+//
+// This is an alias to an internal type.
+type BetaRemoteSessionsNotEnabledErrorDetails = shared.BetaRemoteSessionsNotEnabledErrorDetails
+
+// The update adds an entry, and the request or the Bundle would hold more than the
+// limit.
+//
+// This is an alias to an internal type.
+type BetaRepositoryLimitExceededErrorDetails = shared.BetaRepositoryLimitExceededErrorDetails
+
+// An added entry names nothing available to the organization.
+//
+// This is an alias to an internal type.
+type BetaRepositoryNotAvailableErrorDetails = shared.BetaRepositoryNotAvailableErrorDetails
+
+// An added entry would raise read-only access that the Bundle grants. Read-only
+// access is changed in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaRepositoryReadOnlyErrorDetails = shared.BetaRepositoryReadOnlyErrorDetails
+
+// An added entry is a former name of a repository that is available to the
+// organization.
+//
+// This is an alias to an internal type.
+type BetaRepositoryRenamedErrorDetails = shared.BetaRepositoryRenamedErrorDetails
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 //

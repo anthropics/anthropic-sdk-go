@@ -235,15 +235,14 @@ const (
 	// details.
 	ErrorCodeBAAConfirmationRequired ErrorCode = "baa_confirmation_required"
 
-	// The Bundle has an attachment this API does not support editing, so its
-	// instructions can be changed only in claude.ai.
+	// The Bundle has an attachment this API does not support editing, so the Bundle
+	// can be changed only in claude.ai.
 	//
 	// Returned with HTTP status 400 and
 	// [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 	ErrorCodeBetaBundleAttachmentNotSupported ErrorCode = "bundle_attachment_not_supported"
 
-	// This Bundle's instructions are managed in claude.ai and can't be changed through
-	// the API.
+	// This Bundle is managed in claude.ai and can't be changed through the API.
 	//
 	// Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
 	ErrorCodeBetaBundleOnCall ErrorCode = "bundle_on_call"
@@ -317,6 +316,20 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaCMEKNotApprovedErrorDetails]
 	// details.
 	ErrorCodeBetaCMEKNotApproved ErrorCode = "cmek_not_approved"
+
+	// The request is not supported for an organization that may use customer-managed
+	// encryption keys.
+	//
+	// Returned with HTTP status 400 and [shared.BetaCMEKNotRuledOutErrorDetails]
+	// details.
+	ErrorCodeBetaCMEKNotRuledOut ErrorCode = "cmek_not_ruled_out"
+
+	// The request is not supported for an organization that uses customer-managed
+	// encryption keys.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaCMEKOperationUnsupportedErrorDetails] details.
+	ErrorCodeBetaCMEKOperationUnsupported ErrorCode = "cmek_operation_unsupported"
 
 	// `messages` holds more than one `compaction` block with content. Send only the
 	// block the conversation returned last.
@@ -666,6 +679,19 @@ const (
 	// [shared.ParentOrganizationRequiredErrorDetails] details.
 	ErrorCodeParentOrganizationRequired ErrorCode = "parent_organization_required"
 
+	// The update adds an entry, and the list would hold more distinct entries than the
+	// limit.
+	//
+	// Returned with HTTP status 400 and [shared.BetaPluginLimitExceededErrorDetails]
+	// details.
+	ErrorCodeBetaPluginLimitExceeded ErrorCode = "plugin_limit_exceeded"
+
+	// The update adds a Plugin that is not available to the organization.
+	//
+	// Returned with HTTP status 400 and [shared.BetaPluginNotAvailableErrorDetails]
+	// details.
+	ErrorCodeBetaPluginNotAvailable ErrorCode = "plugin_not_available"
+
 	// The request can't use External Storage on this cloud provider. The error's
 	// message says why.
 	//
@@ -710,6 +736,33 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaReportPageTooLargeErrorDetails]
 	// details.
 	ErrorCodeBetaReportPageTooLarge ErrorCode = "report_page_too_large"
+
+	// The update adds an entry, and the request or the Bundle would hold more than the
+	// limit.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaRepositoryLimitExceededErrorDetails] details.
+	ErrorCodeBetaRepositoryLimitExceeded ErrorCode = "repository_limit_exceeded"
+
+	// An added entry names nothing available to the organization.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaRepositoryNotAvailableErrorDetails] details.
+	ErrorCodeBetaRepositoryNotAvailable ErrorCode = "repository_not_available"
+
+	// An added entry would raise read-only access that the Bundle grants. Read-only
+	// access is changed in claude.ai.
+	//
+	// Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
+	// details.
+	ErrorCodeBetaRepositoryReadOnly ErrorCode = "repository_read_only"
+
+	// An added entry is a former name of a repository that is available to the
+	// organization.
+	//
+	// Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
+	// details.
+	ErrorCodeBetaRepositoryRenamed ErrorCode = "repository_renamed"
 
 	// The request body is not valid for its `Content-Encoding`.
 	//
@@ -1060,6 +1113,12 @@ const (
 	// Returned with HTTP status 403 and
 	// [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 	ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired ErrorCode = "organization_level_scoped_api_key_required"
+
+	// Remote sessions are not enabled for the organization.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaRemoteSessionsNotEnabledErrorDetails] details.
+	ErrorCodeBetaRemoteSessionsNotEnabled ErrorCode = "remote_sessions_not_enabled"
 
 	// The request came from a Claude sandbox with restricted network access, which is
 	// not allowed to make this request. Send it from outside the sandbox, or from a

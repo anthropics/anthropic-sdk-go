@@ -113,6 +113,8 @@ type BuiltIn string                                                // Always "bu
 type Bundle string                                                 // Always "bundle"
 type BetaBundleAttachmentNotSupportedErrorCode string              // Always "bundle_attachment_not_supported"
 type BetaBundleOnCallErrorCode string                              // Always "bundle_on_call"
+type BundlePlugins string                                          // Always "bundle_plugins"
+type BundleRepositories string                                     // Always "bundle_repositories"
 type BundleTargetDeleted string                                    // Always "bundle_target_deleted"
 type Caller string                                                 // Always "caller"
 type Cancel string                                                 // Always "cancel"
@@ -150,6 +152,8 @@ type CMEKKeyDisabledErrorCode string                               // Always "cm
 type CMEKKeyNetworkBlockedErrorCode string                         // Always "cmek_key_network_blocked"
 type CMEKKeyUnreachableErrorCode string                            // Always "cmek_key_unreachable"
 type BetaCMEKNotApprovedErrorCode string                           // Always "cmek_not_approved"
+type BetaCMEKNotRuledOutErrorCode string                           // Always "cmek_not_ruled_out"
+type BetaCMEKOperationUnsupportedErrorCode string                  // Always "cmek_operation_unsupported"
 type CodeExecution string                                          // Always "code_execution"
 type CodeExecution20250522 string                                  // Always "code_execution_20250522"
 type CodeExecution20250825 string                                  // Always "code_execution_20250825"
@@ -454,9 +458,11 @@ type Plugin string                                                 // Always "pl
 type PluginDeleted string                                          // Always "plugin_deleted"
 type PluginInstallationSetting string                              // Always "plugin_installation_setting"
 type PluginInstallationSettingDeleted string                       // Always "plugin_installation_setting_deleted"
+type BetaPluginLimitExceededErrorCode string                       // Always "plugin_limit_exceeded"
 type PluginMarketplace string                                      // Always "plugin_marketplace"
 type PluginMarketplaceValidationReport string                      // Always "plugin_marketplace_validation_report"
 type BetaPluginNameTakenErrorCode string                           // Always "plugin_name_taken"
+type BetaPluginNotAvailableErrorCode string                        // Always "plugin_not_available"
 type PluginShare string                                            // Always "plugin_share"
 type PluginVersion string                                          // Always "plugin_version"
 type Policy string                                                 // Always "policy"
@@ -491,13 +497,18 @@ type Ref string                                                    // Always "re
 type Refusal string                                                // Always "refusal"
 type BetaRegionNotSupportedErrorCode string                        // Always "region_not_supported"
 type BetaRegistrationPendingErrorCode string                       // Always "registration_pending"
+type BetaRemoteSessionsNotEnabledErrorCode string                  // Always "remote_sessions_not_enabled"
 type Rename string                                                 // Always "rename"
 type BetaReportPageTooLargeErrorCode string                        // Always "report_page_too_large"
 type RepositoryAuthenticationError string                          // Always "repository_authentication_error"
 type RepositoryCheckoutError string                                // Always "repository_checkout_error"
 type RepositoryCloneError string                                   // Always "repository_clone_error"
 type RepositoryForbiddenError string                               // Always "repository_forbidden_error"
+type BetaRepositoryLimitExceededErrorCode string                   // Always "repository_limit_exceeded"
+type BetaRepositoryNotAvailableErrorCode string                    // Always "repository_not_available"
 type RepositoryNotFoundError string                                // Always "repository_not_found_error"
+type BetaRepositoryReadOnlyErrorCode string                        // Always "repository_read_only"
+type BetaRepositoryRenamedErrorCode string                         // Always "repository_renamed"
 type RequestBodyEncodingInvalidErrorCode string                    // Always "request_body_encoding_invalid"
 type RequestBodyEncodingUnsupportedErrorCode string                // Always "request_body_encoding_unsupported"
 type BetaRequestBodyTimeoutErrorCode string                        // Always "request_body_timeout"
@@ -893,6 +904,8 @@ func (c BetaBundleAttachmentNotSupportedErrorCode) Default() BetaBundleAttachmen
 	return "bundle_attachment_not_supported"
 }
 func (c BetaBundleOnCallErrorCode) Default() BetaBundleOnCallErrorCode { return "bundle_on_call" }
+func (c BundlePlugins) Default() BundlePlugins                         { return "bundle_plugins" }
+func (c BundleRepositories) Default() BundleRepositories               { return "bundle_repositories" }
 func (c BundleTargetDeleted) Default() BundleTargetDeleted             { return "bundle_target_deleted" }
 func (c Caller) Default() Caller                                       { return "caller" }
 func (c Cancel) Default() Cancel                                       { return "cancel" }
@@ -973,6 +986,12 @@ func (c CMEKKeyUnreachableErrorCode) Default() CMEKKeyUnreachableErrorCode {
 }
 func (c BetaCMEKNotApprovedErrorCode) Default() BetaCMEKNotApprovedErrorCode {
 	return "cmek_not_approved"
+}
+func (c BetaCMEKNotRuledOutErrorCode) Default() BetaCMEKNotRuledOutErrorCode {
+	return "cmek_not_ruled_out"
+}
+func (c BetaCMEKOperationUnsupportedErrorCode) Default() BetaCMEKOperationUnsupportedErrorCode {
+	return "cmek_operation_unsupported"
 }
 func (c CodeExecution) Default() CodeExecution                 { return "code_execution" }
 func (c CodeExecution20250522) Default() CodeExecution20250522 { return "code_execution_20250522" }
@@ -1460,12 +1479,18 @@ func (c PluginInstallationSetting) Default() PluginInstallationSetting {
 func (c PluginInstallationSettingDeleted) Default() PluginInstallationSettingDeleted {
 	return "plugin_installation_setting_deleted"
 }
+func (c BetaPluginLimitExceededErrorCode) Default() BetaPluginLimitExceededErrorCode {
+	return "plugin_limit_exceeded"
+}
 func (c PluginMarketplace) Default() PluginMarketplace { return "plugin_marketplace" }
 func (c PluginMarketplaceValidationReport) Default() PluginMarketplaceValidationReport {
 	return "plugin_marketplace_validation_report"
 }
 func (c BetaPluginNameTakenErrorCode) Default() BetaPluginNameTakenErrorCode {
 	return "plugin_name_taken"
+}
+func (c BetaPluginNotAvailableErrorCode) Default() BetaPluginNotAvailableErrorCode {
+	return "plugin_not_available"
 }
 func (c PluginShare) Default() PluginShare     { return "plugin_share" }
 func (c PluginVersion) Default() PluginVersion { return "plugin_version" }
@@ -1521,6 +1546,9 @@ func (c BetaRegionNotSupportedErrorCode) Default() BetaRegionNotSupportedErrorCo
 func (c BetaRegistrationPendingErrorCode) Default() BetaRegistrationPendingErrorCode {
 	return "registration_pending"
 }
+func (c BetaRemoteSessionsNotEnabledErrorCode) Default() BetaRemoteSessionsNotEnabledErrorCode {
+	return "remote_sessions_not_enabled"
+}
 func (c Rename) Default() Rename { return "rename" }
 func (c BetaReportPageTooLargeErrorCode) Default() BetaReportPageTooLargeErrorCode {
 	return "report_page_too_large"
@@ -1535,8 +1563,20 @@ func (c RepositoryCloneError) Default() RepositoryCloneError { return "repositor
 func (c RepositoryForbiddenError) Default() RepositoryForbiddenError {
 	return "repository_forbidden_error"
 }
+func (c BetaRepositoryLimitExceededErrorCode) Default() BetaRepositoryLimitExceededErrorCode {
+	return "repository_limit_exceeded"
+}
+func (c BetaRepositoryNotAvailableErrorCode) Default() BetaRepositoryNotAvailableErrorCode {
+	return "repository_not_available"
+}
 func (c RepositoryNotFoundError) Default() RepositoryNotFoundError {
 	return "repository_not_found_error"
+}
+func (c BetaRepositoryReadOnlyErrorCode) Default() BetaRepositoryReadOnlyErrorCode {
+	return "repository_read_only"
+}
+func (c BetaRepositoryRenamedErrorCode) Default() BetaRepositoryRenamedErrorCode {
+	return "repository_renamed"
 }
 func (c RequestBodyEncodingInvalidErrorCode) Default() RequestBodyEncodingInvalidErrorCode {
 	return "request_body_encoding_invalid"
@@ -2089,6 +2129,8 @@ func (c BetaBundleAttachmentNotSupportedErrorCode) MarshalJSON() ([]byte, error)
 	return marshalString(c)
 }
 func (c BetaBundleOnCallErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BundlePlugins) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c BundleRepositories) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c BundleTargetDeleted) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c Caller) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Cancel) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
@@ -2148,6 +2190,8 @@ func (c CMEKKeyDisabledErrorCode) MarshalJSON() ([]byte, error)              { r
 func (c CMEKKeyNetworkBlockedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c CMEKKeyUnreachableErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c BetaCMEKNotApprovedErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c BetaCMEKNotRuledOutErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c BetaCMEKOperationUnsupportedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c CodeExecution) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c CodeExecution20250522) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c CodeExecution20250825) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
@@ -2488,9 +2532,11 @@ func (c Plugin) MarshalJSON() ([]byte, error)                                { r
 func (c PluginDeleted) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c PluginInstallationSetting) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c PluginInstallationSettingDeleted) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c BetaPluginLimitExceededErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
 func (c PluginMarketplace) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c PluginMarketplaceValidationReport) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c BetaPluginNameTakenErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c BetaPluginNotAvailableErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c PluginShare) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c PluginVersion) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Policy) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
@@ -2515,30 +2561,35 @@ func (c BetaRBACGroupOrderLimitExceededErrorCode) MarshalJSON() ([]byte, error) 
 func (c RBACGroupOwnerAccessUnconfirmedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c RBACGroups) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c RBACRole) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c RBACRoleNotFoundErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c RBACRolePermission) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c Read) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c ReadConsole) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c ReadNetwork) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c ReadPage) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Redacted) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c RedactedThinking) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c Redeemed) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Redirect) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Ref) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
-func (c Refusal) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c BetaRegionNotSupportedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
-func (c BetaRegistrationPendingErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c Rename) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c BetaReportPageTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
-func (c RepositoryAuthenticationError) MarshalJSON() ([]byte, error)       { return marshalString(c) }
-func (c RepositoryCheckoutError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c RepositoryCloneError) MarshalJSON() ([]byte, error)                { return marshalString(c) }
-func (c RepositoryForbiddenError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c RepositoryNotFoundError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c RequestBodyEncodingInvalidErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c RBACGroups) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c RBACRole) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c RBACRoleNotFoundErrorCode) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c RBACRolePermission) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Read) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c ReadConsole) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c ReadNetwork) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c ReadPage) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Redacted) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c RedactedThinking) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c Redeemed) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Redirect) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Ref) MarshalJSON() ([]byte, error)                                   { return marshalString(c) }
+func (c Refusal) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c BetaRegionNotSupportedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c BetaRegistrationPendingErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c BetaRemoteSessionsNotEnabledErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c Rename) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c BetaReportPageTooLargeErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c RepositoryAuthenticationError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c RepositoryCheckoutError) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c RepositoryCloneError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c RepositoryForbiddenError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c BetaRepositoryLimitExceededErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c BetaRepositoryNotAvailableErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c RepositoryNotFoundError) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c BetaRepositoryReadOnlyErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c BetaRepositoryRenamedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c RequestBodyEncodingInvalidErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c RequestBodyEncodingUnsupportedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

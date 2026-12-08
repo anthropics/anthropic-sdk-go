@@ -361,7 +361,13 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaEnvironmentNotFoundErrorDetails],
 // [BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails],
 // [BetaSlackChannelSetUpSettingsConflictErrorDetails],
-// [BetaBundleAttachmentNotSupportedErrorDetails], [BetaBundleOnCallErrorDetails].
+// [BetaBundleAttachmentNotSupportedErrorDetails], [BetaBundleOnCallErrorDetails],
+// [BetaCMEKNotRuledOutErrorDetails], [BetaCMEKOperationUnsupportedErrorDetails],
+// [BetaPluginLimitExceededErrorDetails], [BetaPluginNotAvailableErrorDetails],
+// [BetaRemoteSessionsNotEnabledErrorDetails],
+// [BetaRepositoryLimitExceededErrorDetails],
+// [BetaRepositoryNotAvailableErrorDetails], [BetaRepositoryReadOnlyErrorDetails],
+// [BetaRepositoryRenamedErrorDetails].
 //
 // Use the [ErrorDetailsUnion.AsAny] method to switch on the variant.
 //
@@ -438,7 +444,10 @@ type ErrorDetailsUnion struct {
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
 	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
-	// "bundle_on_call".
+	// "bundle_on_call", "cmek_not_ruled_out", "cmek_operation_unsupported",
+	// "plugin_limit_exceeded", "plugin_not_available", "remote_sessions_not_enabled",
+	// "repository_limit_exceeded", "repository_not_available", "repository_read_only",
+	// "repository_renamed".
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
 	MaxSideLengthPixels int64    `json:"max_side_length_pixels"`
@@ -461,7 +470,12 @@ type ErrorDetailsUnion struct {
 	// This field is from variant [BetaConnectorRequiresSetupErrorDetails].
 	Setup          BetaConnectorRequiresSetupErrorDetailsSetup `json:"setup"`
 	SlackChannelID string                                      `json:"slack_channel_id"`
-	JSON           struct {
+	// This field is from variant [BetaPluginNotAvailableErrorDetails].
+	PluginIDs    []string `json:"plugin_ids"`
+	Repositories []string `json:"repositories"`
+	// This field is from variant [BetaRepositoryRenamedErrorDetails].
+	CurrentNames map[string]string `json:"current_names"`
+	JSON         struct {
 		ErrorCode           respjson.Field
 		MaxSideLengthPixels respjson.Field
 		Paths               respjson.Field
@@ -476,6 +490,9 @@ type ErrorDetailsUnion struct {
 		PluginVersionID     respjson.Field
 		Setup               respjson.Field
 		SlackChannelID      respjson.Field
+		PluginIDs           respjson.Field
+		Repositories        respjson.Field
+		CurrentNames        respjson.Field
 		raw                 string
 	} `json:"-"`
 }
@@ -646,6 +663,15 @@ type anyErrorDetails interface {
 //	case shared.BetaSlackChannelSetUpSettingsConflictErrorDetails:
 //	case shared.BetaBundleAttachmentNotSupportedErrorDetails:
 //	case shared.BetaBundleOnCallErrorDetails:
+//	case shared.BetaCMEKNotRuledOutErrorDetails:
+//	case shared.BetaCMEKOperationUnsupportedErrorDetails:
+//	case shared.BetaPluginLimitExceededErrorDetails:
+//	case shared.BetaPluginNotAvailableErrorDetails:
+//	case shared.BetaRemoteSessionsNotEnabledErrorDetails:
+//	case shared.BetaRepositoryLimitExceededErrorDetails:
+//	case shared.BetaRepositoryNotAvailableErrorDetails:
+//	case shared.BetaRepositoryReadOnlyErrorDetails:
+//	case shared.BetaRepositoryRenamedErrorDetails:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -965,6 +991,24 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsBundleAttachmentNotSupported()
 	case "bundle_on_call":
 		return u.AsBundleOnCall()
+	case "cmek_not_ruled_out":
+		return u.AsCMEKNotRuledOut()
+	case "cmek_operation_unsupported":
+		return u.AsCMEKOperationUnsupported()
+	case "plugin_limit_exceeded":
+		return u.AsPluginLimitExceeded()
+	case "plugin_not_available":
+		return u.AsPluginNotAvailable()
+	case "remote_sessions_not_enabled":
+		return u.AsRemoteSessionsNotEnabled()
+	case "repository_limit_exceeded":
+		return u.AsRepositoryLimitExceeded()
+	case "repository_not_available":
+		return u.AsRepositoryNotAvailable()
+	case "repository_read_only":
+		return u.AsRepositoryReadOnly()
+	case "repository_renamed":
+		return u.AsRepositoryRenamed()
 	}
 	return nil
 }
@@ -1750,6 +1794,51 @@ func (u ErrorDetailsUnion) AsBundleAttachmentNotSupported() (v BetaBundleAttachm
 }
 
 func (u ErrorDetailsUnion) AsBundleOnCall() (v BetaBundleOnCallErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCMEKNotRuledOut() (v BetaCMEKNotRuledOutErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCMEKOperationUnsupported() (v BetaCMEKOperationUnsupportedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsPluginLimitExceeded() (v BetaPluginLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsPluginNotAvailable() (v BetaPluginNotAvailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRemoteSessionsNotEnabled() (v BetaRemoteSessionsNotEnabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryLimitExceeded() (v BetaRepositoryLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryNotAvailable() (v BetaRepositoryNotAvailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryReadOnly() (v BetaRepositoryReadOnlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryRenamed() (v BetaRepositoryRenamedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -5334,8 +5423,8 @@ func (r *BetaSlackChannelSetUpSettingsConflictErrorDetails) UnmarshalJSON(data [
 
 func (BetaSlackChannelSetUpSettingsConflictErrorDetails) ImplErrorDetailsUnion() {}
 
-// The Bundle has an attachment this API does not support editing, so its
-// instructions can be changed only in claude.ai.
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
 type BetaBundleAttachmentNotSupportedErrorDetails struct {
 	ErrorCode constant.BetaBundleAttachmentNotSupportedErrorCode `json:"error_code" default:"bundle_attachment_not_supported"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -5354,8 +5443,7 @@ func (r *BetaBundleAttachmentNotSupportedErrorDetails) UnmarshalJSON(data []byte
 
 func (BetaBundleAttachmentNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
 
-// This Bundle's instructions are managed in claude.ai and can't be changed through
-// the API.
+// This Bundle is managed in claude.ai and can't be changed through the API.
 type BetaBundleOnCallErrorDetails struct {
 	ErrorCode constant.BetaBundleOnCallErrorCode `json:"error_code" default:"bundle_on_call"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -5373,6 +5461,196 @@ func (r *BetaBundleOnCallErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaBundleOnCallErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request is not supported for an organization that may use customer-managed
+// encryption keys.
+type BetaCMEKNotRuledOutErrorDetails struct {
+	ErrorCode constant.BetaCMEKNotRuledOutErrorCode `json:"error_code" default:"cmek_not_ruled_out"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCMEKNotRuledOutErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCMEKNotRuledOutErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCMEKNotRuledOutErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request is not supported for an organization that uses customer-managed
+// encryption keys.
+type BetaCMEKOperationUnsupportedErrorDetails struct {
+	ErrorCode constant.BetaCMEKOperationUnsupportedErrorCode `json:"error_code" default:"cmek_operation_unsupported"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCMEKOperationUnsupportedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCMEKOperationUnsupportedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCMEKOperationUnsupportedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The update adds an entry, and the list would hold more distinct entries than the
+// limit.
+type BetaPluginLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaPluginLimitExceededErrorCode `json:"error_code" default:"plugin_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaPluginLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// The update adds a Plugin that is not available to the organization.
+type BetaPluginNotAvailableErrorDetails struct {
+	ErrorCode constant.BetaPluginNotAvailableErrorCode `json:"error_code" default:"plugin_not_available"`
+	// Each identifier of the request that names no Plugin available to the
+	// organization, in the order sent.
+	PluginIDs []string `json:"plugin_ids" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		PluginIDs   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginNotAvailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginNotAvailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaPluginNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Remote sessions are not enabled for the organization.
+type BetaRemoteSessionsNotEnabledErrorDetails struct {
+	ErrorCode constant.BetaRemoteSessionsNotEnabledErrorCode `json:"error_code" default:"remote_sessions_not_enabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRemoteSessionsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRemoteSessionsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRemoteSessionsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// The update adds an entry, and the request or the Bundle would hold more than the
+// limit.
+type BetaRepositoryLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaRepositoryLimitExceededErrorCode `json:"error_code" default:"repository_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry names nothing available to the organization.
+type BetaRepositoryNotAvailableErrorDetails struct {
+	ErrorCode constant.BetaRepositoryNotAvailableErrorCode `json:"error_code" default:"repository_not_available"`
+	// Each such entry as sent, in the order sent.
+	Repositories []string `json:"repositories" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode    respjson.Field
+		Repositories respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryNotAvailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryNotAvailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry would raise read-only access that the Bundle grants. Read-only
+// access is changed in claude.ai.
+type BetaRepositoryReadOnlyErrorDetails struct {
+	ErrorCode constant.BetaRepositoryReadOnlyErrorCode `json:"error_code" default:"repository_read_only"`
+	// Each such entry as sent, in the order sent.
+	Repositories []string `json:"repositories" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode    respjson.Field
+		Repositories respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryReadOnlyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryReadOnlyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryReadOnlyErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry is a former name of a repository that is available to the
+// organization.
+type BetaRepositoryRenamedErrorDetails struct {
+	// Each such entry as sent, mapped to the repository's current entry.
+	CurrentNames map[string]string                       `json:"current_names" api:"required"`
+	ErrorCode    constant.BetaRepositoryRenamedErrorCode `json:"error_code" default:"repository_renamed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CurrentNames respjson.Field
+		ErrorCode    respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryRenamedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryRenamedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryRenamedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 type AuthenticationError = AuthenticationErrorObject

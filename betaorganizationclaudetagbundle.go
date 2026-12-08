@@ -27,8 +27,10 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewBetaOrganizationClaudeTagBundleService] method instead.
 type BetaOrganizationClaudeTagBundleService struct {
-	Options []option.RequestOption
-	Targets BetaOrganizationClaudeTagBundleTargetService
+	Options      []option.RequestOption
+	Plugins      BetaOrganizationClaudeTagBundlePluginService
+	Repositories BetaOrganizationClaudeTagBundleRepositoryService
+	Targets      BetaOrganizationClaudeTagBundleTargetService
 }
 
 // NewBetaOrganizationClaudeTagBundleService generates a new service that applies
@@ -37,12 +39,14 @@ type BetaOrganizationClaudeTagBundleService struct {
 func NewBetaOrganizationClaudeTagBundleService(opts ...option.RequestOption) (r BetaOrganizationClaudeTagBundleService) {
 	r = BetaOrganizationClaudeTagBundleService{}
 	r.Options = opts
+	r.Plugins = NewBetaOrganizationClaudeTagBundlePluginService(opts...)
+	r.Repositories = NewBetaOrganizationClaudeTagBundleRepositoryService(opts...)
 	r.Targets = NewBetaOrganizationClaudeTagBundleTargetService(opts...)
 	return
 }
 
-// Get one Bundle. What the Bundle grants (connectors, repositories and
-// credentials) is never returned.
+// Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and
+// Get Bundle Repositories return its Plugins and repositories.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -172,8 +176,8 @@ func (r *BetaOrganizationClaudeTagBundleService) ListAutoPaging(ctx context.Cont
 }
 
 // A named set of access that Claude can use in a Slack channel or a Slack
-// workspace: connectors, repositories and credentials. Created and edited in
-// claude.ai; Update Bundle also changes its instructions.
+// workspace: connectors, Plugins, repositories and credentials. Created and edited
+// in claude.ai; this API also changes its instructions, Plugins and repositories.
 type BetaClaudeTagBundle struct {
 	// The Bundle's identifier. Starts with `capp_`.
 	ID string `json:"id" api:"required"`

@@ -262,6 +262,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [OrganizationOnHoldErrorDetails], [OrganizationURLFetchDisabledErrorDetails],
 // [RequestBodyEncodingInvalidErrorDetails],
 // [RequestBodyEncodingUnsupportedErrorDetails],
+// [RequestJSONValuesLimitExceededErrorDetails],
 // [ThreadAlreadyContinuedErrorDetails], [ThreadContinueInFlightErrorDetails],
 // [ThreadFingerprintMismatchErrorDetails], [ThreadUnsupportedRequestErrorDetails],
 // [ToolNameConflictErrorDetails], [ToolReferenceUnresolvedErrorDetails],
@@ -275,10 +276,10 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [ContractSpendLimitReachedErrorDetails],
 // [EnforcedSpendLimitReachedErrorDetails], [RampLimitExceededErrorDetails],
 // [CMEKKeyUnreachableErrorDetails], [StorageNotReadyErrorDetails],
-// [CompactionUnavailableErrorDetails], [WorkspaceHumanReviewDisabledErrorDetails],
-// [StorageQuotaExceededErrorDetails], [FileNotDownloadableErrorDetails],
-// [FileExpiredErrorDetails], [CMEKContextUnavailableErrorDetails],
-// [OrgAPIKeyLimitExceededErrorDetails],
+// [CompactionUnavailableErrorDetails], [DocumentTextLimitExceededErrorDetails],
+// [WorkspaceHumanReviewDisabledErrorDetails], [StorageQuotaExceededErrorDetails],
+// [FileNotDownloadableErrorDetails], [FileExpiredErrorDetails],
+// [CMEKContextUnavailableErrorDetails], [OrgAPIKeyLimitExceededErrorDetails],
 // [WorkspaceAPIKeyLimitExceededErrorDetails],
 // [APIKeyRequesterUnconfirmedErrorDetails], [SandboxEgressRestrictedErrorDetails],
 // [UserProfileNotFoundErrorDetails], [ExternalKeyInWorkspacePolicyErrorDetails],
@@ -382,16 +383,17 @@ type ErrorDetailsUnion struct {
 	// "image_dimensions_too_large", "inference_geo_required", "media_download_failed",
 	// "media_processing_failed", "organization_on_hold",
 	// "organization_url_fetch_disabled", "request_body_encoding_invalid",
-	// "request_body_encoding_unsupported", "thread_already_continued",
-	// "thread_continue_in_flight", "thread_fingerprint_mismatch",
-	// "thread_unsupported_request", "tool_name_conflict", "tool_reference_unresolved",
-	// "user_profile_required", "linked_organization_billing_unavailable",
+	// "request_body_encoding_unsupported", "request_json_values_limit_exceeded",
+	// "thread_already_continued", "thread_continue_in_flight",
+	// "thread_fingerprint_mismatch", "thread_unsupported_request",
+	// "tool_name_conflict", "tool_reference_unresolved", "user_profile_required",
+	// "linked_organization_billing_unavailable",
 	// "linked_organization_spend_limit_reached",
 	// "user_profile_billing_not_authorized", "user_profile_not_billable",
 	// "thread_not_found", "skill_read_blocked_undecryptable",
 	// "request_body_too_large_after_decoding", "contract_spend_limit_reached",
 	// "enforced_spend_limit_reached", "ramp_limit_exceeded", "cmek_key_unreachable",
-	// "storage_not_ready", "compaction_unavailable",
+	// "storage_not_ready", "compaction_unavailable", "document_text_limit_exceeded",
 	// "workspace_human_review_disabled", "storage_quota_exceeded",
 	// "file_not_downloadable", "file_expired", "cmek_context_unavailable",
 	// "org_api_key_limit_exceeded", "workspace_api_key_limit_exceeded",
@@ -527,6 +529,7 @@ type anyErrorDetails interface {
 //	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
 //	case shared.RequestBodyEncodingUnsupportedErrorDetails:
+//	case shared.RequestJSONValuesLimitExceededErrorDetails:
 //	case shared.ThreadAlreadyContinuedErrorDetails:
 //	case shared.ThreadContinueInFlightErrorDetails:
 //	case shared.ThreadFingerprintMismatchErrorDetails:
@@ -547,6 +550,7 @@ type anyErrorDetails interface {
 //	case shared.CMEKKeyUnreachableErrorDetails:
 //	case shared.StorageNotReadyErrorDetails:
 //	case shared.CompactionUnavailableErrorDetails:
+//	case shared.DocumentTextLimitExceededErrorDetails:
 //	case shared.WorkspaceHumanReviewDisabledErrorDetails:
 //	case shared.StorageQuotaExceededErrorDetails:
 //	case shared.FileNotDownloadableErrorDetails:
@@ -719,6 +723,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsRequestBodyEncodingInvalid()
 	case "request_body_encoding_unsupported":
 		return u.AsRequestBodyEncodingUnsupported()
+	case "request_json_values_limit_exceeded":
+		return u.AsRequestJSONValuesLimitExceeded()
 	case "thread_already_continued":
 		return u.AsThreadAlreadyContinued()
 	case "thread_continue_in_flight":
@@ -759,6 +765,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageNotReady()
 	case "compaction_unavailable":
 		return u.AsCompactionUnavailable()
+	case "document_text_limit_exceeded":
+		return u.AsDocumentTextLimitExceeded()
 	case "workspace_human_review_disabled":
 		return u.AsWorkspaceHumanReviewDisabled()
 	case "storage_quota_exceeded":
@@ -1118,6 +1126,11 @@ func (u ErrorDetailsUnion) AsRequestBodyEncodingUnsupported() (v RequestBodyEnco
 	return
 }
 
+func (u ErrorDetailsUnion) AsRequestJSONValuesLimitExceeded() (v RequestJSONValuesLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsThreadAlreadyContinued() (v ThreadAlreadyContinuedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -1214,6 +1227,11 @@ func (u ErrorDetailsUnion) AsStorageNotReady() (v StorageNotReadyErrorDetails) {
 }
 
 func (u ErrorDetailsUnion) AsCompactionUnavailable() (v CompactionUnavailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDocumentTextLimitExceeded() (v DocumentTextLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2366,6 +2384,27 @@ func (r *RequestBodyTooLargeAfterDecodingErrorDetails) UnmarshalJSON(data []byte
 
 func (RequestBodyTooLargeAfterDecodingErrorDetails) ImplErrorDetailsUnion() {}
 
+// The request body holds more JSON values than the limit. Each string, number,
+// boolean, null, array and object counts, at any depth; object keys do not. Send a
+// request with fewer values.
+type RequestJSONValuesLimitExceededErrorDetails struct {
+	ErrorCode constant.RequestJSONValuesLimitExceededErrorCode `json:"error_code" default:"request_json_values_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r RequestJSONValuesLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *RequestJSONValuesLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (RequestJSONValuesLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
 // The request came from a Claude sandbox with restricted network access, which is
 // not allowed to make this request. Send it from outside the sandbox, or from a
 // sandbox with unrestricted network access.
@@ -2951,6 +2990,26 @@ func (r *CompactionUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (CompactionUnavailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request's PDFs hold too much text, or its cited documents and web search
+// results could be split into too many sentences. Send less text.
+type DocumentTextLimitExceededErrorDetails struct {
+	ErrorCode constant.DocumentTextLimitExceededErrorCode `json:"error_code" default:"document_text_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r DocumentTextLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *DocumentTextLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (DocumentTextLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
 
 // The organization's file storage quota is exhausted. Delete files to free up
 // space, then retry the upload.

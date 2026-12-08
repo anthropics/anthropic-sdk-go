@@ -244,6 +244,7 @@ type DirectoryConnector string                                     // Always "di
 type Disabled string                                               // Always "disabled"
 type Discovery string                                              // Always "discovery"
 type Document string                                               // Always "document"
+type DocumentTextLimitExceededErrorCode string                     // Always "document_text_limit_exceeded"
 type DoubleClick string                                            // Always "double_click"
 type DownloadCompleted string                                      // Always "download_completed"
 type DownloadFailed string                                         // Always "download_failed"
@@ -513,6 +514,7 @@ type RequestBodyEncodingInvalidErrorCode string                    // Always "re
 type RequestBodyEncodingUnsupportedErrorCode string                // Always "request_body_encoding_unsupported"
 type BetaRequestBodyTimeoutErrorCode string                        // Always "request_body_timeout"
 type RequestBodyTooLargeAfterDecodingErrorCode string              // Always "request_body_too_large_after_decoding"
+type RequestJSONValuesLimitExceededErrorCode string                // Always "request_json_values_limit_exceeded"
 type RequiresAction string                                         // Always "requires_action"
 type Restrict string                                               // Always "restrict"
 type Restriction string                                            // Always "restriction"
@@ -1133,14 +1135,17 @@ func (c DirectoryConnector) Default() DirectoryConnector         { return "direc
 func (c Disabled) Default() Disabled                             { return "disabled" }
 func (c Discovery) Default() Discovery                           { return "discovery" }
 func (c Document) Default() Document                             { return "document" }
-func (c DoubleClick) Default() DoubleClick                       { return "double_click" }
-func (c DownloadCompleted) Default() DownloadCompleted           { return "download_completed" }
-func (c DownloadFailed) Default() DownloadFailed                 { return "download_failed" }
-func (c DownloadStarted) Default() DownloadStarted               { return "download_started" }
-func (c Draining) Default() Draining                             { return "draining" }
-func (c Dream) Default() Dream                                   { return "dream" }
-func (c Edit) Default() Edit                                     { return "edit" }
-func (c EligibilityList) Default() EligibilityList               { return "eligibility_list" }
+func (c DocumentTextLimitExceededErrorCode) Default() DocumentTextLimitExceededErrorCode {
+	return "document_text_limit_exceeded"
+}
+func (c DoubleClick) Default() DoubleClick             { return "double_click" }
+func (c DownloadCompleted) Default() DownloadCompleted { return "download_completed" }
+func (c DownloadFailed) Default() DownloadFailed       { return "download_failed" }
+func (c DownloadStarted) Default() DownloadStarted     { return "download_started" }
+func (c Draining) Default() Draining                   { return "draining" }
+func (c Dream) Default() Dream                         { return "dream" }
+func (c Edit) Default() Edit                           { return "edit" }
+func (c EligibilityList) Default() EligibilityList     { return "eligibility_list" }
 func (c BetaEligibilityListFileRetiredErrorCode) Default() BetaEligibilityListFileRetiredErrorCode {
 	return "eligibility_list_file_retired"
 }
@@ -1589,6 +1594,9 @@ func (c BetaRequestBodyTimeoutErrorCode) Default() BetaRequestBodyTimeoutErrorCo
 }
 func (c RequestBodyTooLargeAfterDecodingErrorCode) Default() RequestBodyTooLargeAfterDecodingErrorCode {
 	return "request_body_too_large_after_decoding"
+}
+func (c RequestJSONValuesLimitExceededErrorCode) Default() RequestJSONValuesLimitExceededErrorCode {
+	return "request_json_values_limit_exceeded"
 }
 func (c RequiresAction) Default() RequiresAction           { return "requires_action" }
 func (c Restrict) Default() Restrict                       { return "restrict" }
@@ -2290,6 +2298,7 @@ func (c DirectoryConnector) MarshalJSON() ([]byte, error)                    { r
 func (c Disabled) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Discovery) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Document) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c DocumentTextLimitExceededErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
 func (c DoubleClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c DownloadCompleted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c DownloadFailed) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2595,6 +2604,9 @@ func (c RequestBodyEncodingUnsupportedErrorCode) MarshalJSON() ([]byte, error) {
 }
 func (c BetaRequestBodyTimeoutErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c RequestBodyTooLargeAfterDecodingErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c RequestJSONValuesLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
 func (c RequiresAction) MarshalJSON() ([]byte, error)                       { return marshalString(c) }

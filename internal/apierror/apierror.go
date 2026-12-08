@@ -433,6 +433,13 @@ const (
 	// details.
 	ErrorCodeBetaConnectorUnavailable ErrorCode = "connector_unavailable"
 
+	// The request's PDFs hold too much text, or its cited documents and web search
+	// results could be split into too many sentences. Send less text.
+	//
+	// Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
+	// details.
+	ErrorCodeDocumentTextLimitExceeded ErrorCode = "document_text_limit_exceeded"
+
 	// The organization restricts invites to an allowed list of email domains, and the
 	// list is empty or does not include the email address's domain.
 	//
@@ -782,6 +789,14 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaRequestBodyTimeoutErrorDetails]
 	// details.
 	ErrorCodeBetaRequestBodyTimeout ErrorCode = "request_body_timeout"
+
+	// The request body holds more JSON values than the limit. Each string, number,
+	// boolean, null, array and object counts, at any depth; object keys do not. Send a
+	// request with fewer values.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.RequestJSONValuesLimitExceededErrorDetails] details.
+	ErrorCodeRequestJSONValuesLimitExceeded ErrorCode = "request_json_values_limit_exceeded"
 
 	// The version in `plugin_version_id` did not pass its content scan, so it cannot
 	// be served.

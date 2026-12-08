@@ -248,6 +248,13 @@ const ErrorCodeBetaConnectorRequiresSetup = apierror.ErrorCodeBetaConnectorRequi
 // details.
 const ErrorCodeBetaConnectorUnavailable = apierror.ErrorCodeBetaConnectorUnavailable
 
+// The request's PDFs hold too much text, or its cited documents and web search
+// results could be split into too many sentences. Send less text.
+//
+// Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
+// details.
+const ErrorCodeDocumentTextLimitExceeded = apierror.ErrorCodeDocumentTextLimitExceeded
+
 // The organization restricts invites to an allowed list of email domains, and the
 // list is empty or does not include the email address's domain.
 //
@@ -597,6 +604,14 @@ const ErrorCodeRequestBodyEncodingUnsupported = apierror.ErrorCodeRequestBodyEnc
 // Returned with HTTP status 400 and [shared.BetaRequestBodyTimeoutErrorDetails]
 // details.
 const ErrorCodeBetaRequestBodyTimeout = apierror.ErrorCodeBetaRequestBodyTimeout
+
+// The request body holds more JSON values than the limit. Each string, number,
+// boolean, null, array and object counts, at any depth; object keys do not. Send a
+// request with fewer values.
+//
+// Returned with HTTP status 400 and
+// [shared.RequestJSONValuesLimitExceededErrorDetails] details.
+const ErrorCodeRequestJSONValuesLimitExceeded = apierror.ErrorCodeRequestJSONValuesLimitExceeded
 
 // The version in `plugin_version_id` did not pass its content scan, so it cannot
 // be served.
@@ -1407,6 +1422,13 @@ type RequestBodyEncodingUnsupportedErrorDetails = shared.RequestBodyEncodingUnsu
 // This is an alias to an internal type.
 type RequestBodyTooLargeAfterDecodingErrorDetails = shared.RequestBodyTooLargeAfterDecodingErrorDetails
 
+// The request body holds more JSON values than the limit. Each string, number,
+// boolean, null, array and object counts, at any depth; object keys do not. Send a
+// request with fewer values.
+//
+// This is an alias to an internal type.
+type RequestJSONValuesLimitExceededErrorDetails = shared.RequestJSONValuesLimitExceededErrorDetails
+
 // The request came from a Claude sandbox with restricted network access, which is
 // not allowed to make this request. Send it from outside the sandbox, or from a
 // sandbox with unrestricted network access.
@@ -1598,6 +1620,12 @@ type SkillReadBlockedUndecryptableErrorDetails = shared.SkillReadBlockedUndecryp
 //
 // This is an alias to an internal type.
 type CompactionUnavailableErrorDetails = shared.CompactionUnavailableErrorDetails
+
+// The request's PDFs hold too much text, or its cited documents and web search
+// results could be split into too many sentences. Send less text.
+//
+// This is an alias to an internal type.
+type DocumentTextLimitExceededErrorDetails = shared.DocumentTextLimitExceededErrorDetails
 
 // The organization's file storage quota is exhausted. Delete files to free up
 // space, then retry the upload.

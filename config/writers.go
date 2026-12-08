@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -42,6 +44,9 @@ type Credentials struct {
 	// AccountEmail is the email of the account that minted the token, taken
 	// from the /v1/oauth/token response's account.email_address.
 	AccountEmail string
+	// AccountUUID is the ID of that account, from the same response's
+	// account.uuid.
+	AccountUUID string
 	// WorkspaceID and WorkspaceName record the workspace the token was
 	// bound to at mint time (when the authorization carried one). Stored
 	// as the tagged `wrkspc_...` form — the same format the CLI flag,
@@ -50,6 +55,10 @@ type Credentials struct {
 	// that aren't workspace-scoped.
 	WorkspaceID   string
 	WorkspaceName string
+
+	// unknownFields is a JSON object of what other programs saved in the file.
+	// It is a string because a map would stop callers comparing with ==.
+	unknownFields string
 }
 
 type credentialsWireShape struct {
@@ -62,6 +71,7 @@ type credentialsWireShape struct {
 	OrganizationUUID string `json:"organization_uuid,omitempty"`
 	OrganizationName string `json:"organization_name,omitempty"`
 	AccountEmail     string `json:"account_email,omitempty"`
+	AccountUUID      string `json:"account_uuid,omitempty"`
 	WorkspaceID      string `json:"workspace_id,omitempty"`
 	WorkspaceName    string `json:"workspace_name,omitempty"`
 }
@@ -76,6 +86,7 @@ func (c Credentials) MarshalJSON() ([]byte, error) {
 		OrganizationUUID: c.OrganizationUUID,
 		OrganizationName: c.OrganizationName,
 		AccountEmail:     c.AccountEmail,
+		AccountUUID:      c.AccountUUID,
 		WorkspaceID:      c.WorkspaceID,
 		WorkspaceName:    c.WorkspaceName,
 	}
@@ -83,11 +94,15 @@ func (c Credentials) MarshalJSON() ([]byte, error) {
 		exp := c.ExpiresAt.Unix()
 		w.ExpiresAt = &exp
 	}
-	return json.Marshal(w)
+	known, err := json.Marshal(w)
+	if err != nil || c.unknownFields == "" {
+		return known, err
+	}
+	return []byte(strings.TrimSuffix(string(known), "}") + "," + strings.TrimPrefix(c.unknownFields, "{")), nil
 }
 
 // UnmarshalJSON decodes a credentials/<profile>.json file. Unknown fields
-// are silently tolerated per the credentials-file-format spec. A missing
+// are kept, and [Credentials.MarshalJSON] writes them back. A missing
 // "type" is treated as equivalent to "oauth_token" — this is a concession
 // to interop with external tooling (credential daemons, sidecars) that
 // may write plain bearer-token blobs without the discriminator. Every
@@ -102,12 +117,18 @@ func (c *Credentials) UnmarshalJSON(data []byte) error {
 	if w.Type != "" && w.Type != credentialsTypeOAuthToken {
 		return fmt.Errorf("credentials: unknown type %q", w.Type)
 	}
+	unknownFields, err := unknownCredentialsFields(data)
+	if err != nil {
+		return err
+	}
+	c.unknownFields = unknownFields
 	c.AccessToken = w.AccessToken
 	c.RefreshToken = w.RefreshToken
 	c.Scope = w.Scope
 	c.OrganizationUUID = w.OrganizationUUID
 	c.OrganizationName = w.OrganizationName
 	c.AccountEmail = w.AccountEmail
+	c.AccountUUID = w.AccountUUID
 	c.WorkspaceID = w.WorkspaceID
 	c.WorkspaceName = w.WorkspaceName
 	c.ExpiresAt = nil
@@ -116,6 +137,23 @@ func (c *Credentials) UnmarshalJSON(data []byte) error {
 		c.ExpiresAt = &exp
 	}
 	return nil
+}
+
+func unknownCredentialsFields(data []byte) (string, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return "", err
+	}
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[credentialsWireShape]()) {
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		// encoding/json ignores case, so a kept "Access_Token" would override the new token.
+		maps.DeleteFunc(fields, func(key string, _ json.RawMessage) bool { return strings.EqualFold(key, name) })
+	}
+	if len(fields) == 0 {
+		return "", nil
+	}
+	unknown, err := json.Marshal(fields)
+	return string(unknown), err
 }
 
 // DefaultDir returns the SDK's default configuration directory (the same

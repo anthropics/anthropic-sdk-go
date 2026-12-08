@@ -475,6 +475,24 @@ func TestWriteCredentials_RoundTripsTokenTimeFields(t *testing.T) {
 	}
 }
 
+func TestCredentials_KeepsUnknownFields(t *testing.T) {
+	body := `{"Access_Token":"old","refresh_token":"old","account_uuid":"old","created_by":"other-tool","extra":{"id":9007199254740993}}`
+	var creds config.Credentials
+	if err := json.Unmarshal([]byte(body), &creds); err != nil {
+		t.Fatal(err)
+	}
+	creds.AccessToken, creds.RefreshToken, creds.AccountUUID = "new", "", "new"
+
+	got, err := json.Marshal(creds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"version":"1.0","type":"oauth_token","access_token":"new","account_uuid":"new","created_by":"other-tool","extra":{"id":9007199254740993}}`
+	if string(got) != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
 // TestLoadProfile_MissingVersionDecodesAsZero pins the read-side compatibility
 // contract: a config file written by an older SDK (before the version field
 // existed) loads cleanly with cfg.Version == "". Future SDKs that bump

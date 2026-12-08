@@ -537,6 +537,21 @@ var tests = map[string]struct {
 		},
 	},
 
+	"repeated_key_coerce": {
+		`{"union":{"type":"typeA","a":"first","a":"last","type":"typeB"}}`,
+		UnionStruct{
+			Union: UnionStructB{
+				Type: "typeB",
+				A:    "last",
+			},
+		},
+	},
+
+	"repeated_key_in_any_coerce": {
+		`{"a":{"b":"first","b":"last"}}`,
+		map[string]any{"a": map[string]any{"b": "last"}},
+	},
+
 	"union_struct_time": {
 		`{"union":"2010-05-23"}`,
 		UnionStruct{

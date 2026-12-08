@@ -206,7 +206,7 @@ func (d *decoderBuilder) newStructUnionDecoder(t reflect.Type) decoderFunc {
 
 	return func(n gjson.Result, v reflect.Value, state *decoderState) error {
 		if discriminated && n.Type == gjson.JSON && len(unionEntry.discriminatorKey) != 0 {
-			discriminator, _ := anyValue(n.Get(EscapeSJSONKey(unionEntry.discriminatorKey)))
+			discriminator, _ := anyValue(objectField(n, unionEntry.discriminatorKey))
 			for _, decoder := range discriminatedDecoders {
 				if discriminator == decoder.discriminator {
 					inner := v.FieldByIndex(decoder.field.Index)
@@ -218,7 +218,7 @@ func (d *decoderBuilder) newStructUnionDecoder(t reflect.Type) decoderFunc {
 
 		scanned := discrimKey != "" && n.Type == gjson.JSON
 		if scanned {
-			if i, ok := discrimIndex[n.Get(EscapeSJSONKey(discrimKey)).String()]; ok {
+			if i, ok := discrimIndex[objectField(n, discrimKey).String()]; ok {
 				sub := decoderState{strict: state.strict}
 				inner := v.FieldByIndex(decoders[i].field.Index)
 				err := decoders[i].decoder(n, inner, &sub)
@@ -296,6 +296,7 @@ func (d *decoderBuilder) newUnionDecoder(t reflect.Type) decoderFunc {
 	}
 	return func(n gjson.Result, v reflect.Value, state *decoderState) error {
 		// If there is a discriminator match, circumvent the exactness logic entirely
+		discriminatorValue, _ := anyValue(objectField(n, unionEntry.discriminatorKey))
 		for idx, variant := range unionEntry.variants {
 			decoder := decoders[idx]
 			if variant.TypeFilter != n.Type {
@@ -303,7 +304,6 @@ func (d *decoderBuilder) newUnionDecoder(t reflect.Type) decoderFunc {
 			}
 
 			if len(unionEntry.discriminatorKey) != 0 {
-				discriminatorValue, _ := anyValue(n.Get(EscapeSJSONKey(unionEntry.discriminatorKey)))
 				if discriminatorValue == variant.DiscriminatorValue {
 					inner := reflect.New(variant.Type).Elem()
 					err := decoder(n, inner, state)

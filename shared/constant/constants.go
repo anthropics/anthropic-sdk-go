@@ -365,6 +365,8 @@ type MCPToolResult string                                          // Always "mc
 type MCPToolUse string                                             // Always "mcp_tool_use"
 type MCPToolset string                                             // Always "mcp_toolset"
 type MCPToolsetReference string                                    // Always "mcp_toolset_reference"
+type MediaDownloadFailedErrorCode string                           // Always "media_download_failed"
+type MediaProcessingFailedErrorCode string                         // Always "media_processing_failed"
 type Medium string                                                 // Always "medium"
 type Memory string                                                 // Always "memory"
 type Memory20250818 string                                         // Always "memory_20250818"
@@ -1281,10 +1283,16 @@ func (c MCPToolResult) Default() MCPToolResult                 { return "mcp_too
 func (c MCPToolUse) Default() MCPToolUse                       { return "mcp_tool_use" }
 func (c MCPToolset) Default() MCPToolset                       { return "mcp_toolset" }
 func (c MCPToolsetReference) Default() MCPToolsetReference     { return "mcp_toolset_reference" }
-func (c Medium) Default() Medium                               { return "medium" }
-func (c Memory) Default() Memory                               { return "memory" }
-func (c Memory20250818) Default() Memory20250818               { return "memory_20250818" }
-func (c MemoryDeleted) Default() MemoryDeleted                 { return "memory_deleted" }
+func (c MediaDownloadFailedErrorCode) Default() MediaDownloadFailedErrorCode {
+	return "media_download_failed"
+}
+func (c MediaProcessingFailedErrorCode) Default() MediaProcessingFailedErrorCode {
+	return "media_processing_failed"
+}
+func (c Medium) Default() Medium                 { return "medium" }
+func (c Memory) Default() Memory                 { return "memory" }
+func (c Memory20250818) Default() Memory20250818 { return "memory_20250818" }
+func (c MemoryDeleted) Default() MemoryDeleted   { return "memory_deleted" }
 func (c MemoryPathConflictError) Default() MemoryPathConflictError {
 	return "memory_path_conflict_error"
 }
@@ -2309,6 +2317,8 @@ func (c MCPToolResult) MarshalJSON() ([]byte, error)                   { return 
 func (c MCPToolUse) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c MCPToolset) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c MCPToolsetReference) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c MediaDownloadFailedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c MediaProcessingFailedErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
 func (c Medium) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Memory) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Memory20250818) MarshalJSON() ([]byte, error)                  { return marshalString(c) }

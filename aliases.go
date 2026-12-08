@@ -349,6 +349,23 @@ const ErrorCodeInviteAlreadyExists = apierror.ErrorCodeInviteAlreadyExists
 // details.
 const ErrorCodeKeyProfileMismatch = apierror.ErrorCodeKeyProfileMismatch
 
+// One or more images or documents in the request could not be downloaded from
+// their URLs, and trying again is not expected to help. Fix the URL of each block
+// in `paths`, send its content another way, or remove it, then retry.
+//
+// Returned with HTTP status 400 and [shared.MediaDownloadFailedErrorDetails]
+// details.
+const ErrorCodeMediaDownloadFailed = apierror.ErrorCodeMediaDownloadFailed
+
+// The content of one or more images or documents in the request is corrupt, is not
+// the kind of file that the block takes, or cannot be rendered. Replace or remove
+// each block in `paths`, then retry. Token counting stops at the first PDF that
+// fails, and then lists only that block.
+//
+// Returned with HTTP status 400 and [shared.MediaProcessingFailedErrorDetails]
+// details.
+const ErrorCodeMediaProcessingFailed = apierror.ErrorCodeMediaProcessingFailed
+
 // The organization has reached its limit of active API keys.
 //
 // Returned with HTTP status 400 and [shared.OrgAPIKeyLimitExceededErrorDetails]
@@ -1320,6 +1337,21 @@ type CompactionToolChangesMismatchErrorDetails = shared.CompactionToolChangesMis
 //
 // This is an alias to an internal type.
 type ImageDimensionsTooLargeErrorDetails = shared.ImageDimensionsTooLargeErrorDetails
+
+// One or more images or documents in the request could not be downloaded from
+// their URLs, and trying again is not expected to help. Fix the URL of each block
+// in `paths`, send its content another way, or remove it, then retry.
+//
+// This is an alias to an internal type.
+type MediaDownloadFailedErrorDetails = shared.MediaDownloadFailedErrorDetails
+
+// The content of one or more images or documents in the request is corrupt, is not
+// the kind of file that the block takes, or cannot be rendered. Replace or remove
+// each block in `paths`, then retry. Token counting stops at the first PDF that
+// fails, and then lists only that block.
+//
+// This is an alias to an internal type.
+type MediaProcessingFailedErrorDetails = shared.MediaProcessingFailedErrorDetails
 
 // The response that `previous_message_id` names has already been continued, and
 // each response can be continued only once. Continue from the Thread's most recent

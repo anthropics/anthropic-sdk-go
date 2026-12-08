@@ -534,6 +534,23 @@ const (
 	// details.
 	ErrorCodeKeyProfileMismatch ErrorCode = "key_profile_mismatch"
 
+	// One or more images or documents in the request could not be downloaded from
+	// their URLs, and trying again is not expected to help. Fix the URL of each block
+	// in `paths`, send its content another way, or remove it, then retry.
+	//
+	// Returned with HTTP status 400 and [shared.MediaDownloadFailedErrorDetails]
+	// details.
+	ErrorCodeMediaDownloadFailed ErrorCode = "media_download_failed"
+
+	// The content of one or more images or documents in the request is corrupt, is not
+	// the kind of file that the block takes, or cannot be rendered. Replace or remove
+	// each block in `paths`, then retry. Token counting stops at the first PDF that
+	// fails, and then lists only that block.
+	//
+	// Returned with HTTP status 400 and [shared.MediaProcessingFailedErrorDetails]
+	// details.
+	ErrorCodeMediaProcessingFailed ErrorCode = "media_processing_failed"
+
 	// The organization has reached its limit of active API keys.
 	//
 	// Returned with HTTP status 400 and [shared.OrgAPIKeyLimitExceededErrorDetails]

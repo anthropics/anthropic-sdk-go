@@ -258,6 +258,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [CompactionTooManyToolReferencesErrorDetails],
 // [CompactionToolChangesMismatchErrorDetails],
 // [ImageDimensionsTooLargeErrorDetails], [InferenceGeoRequiredErrorDetails],
+// [MediaDownloadFailedErrorDetails], [MediaProcessingFailedErrorDetails],
 // [OrganizationOnHoldErrorDetails], [OrganizationURLFetchDisabledErrorDetails],
 // [RequestBodyEncodingInvalidErrorDetails],
 // [RequestBodyEncodingUnsupportedErrorDetails],
@@ -365,7 +366,8 @@ type ErrorDetailsUnion struct {
 	// "compaction_content_mismatch", "compaction_incomplete_turn",
 	// "compaction_nothing_to_summarize", "compaction_signature_invalid",
 	// "compaction_too_many_tool_references", "compaction_tool_changes_mismatch",
-	// "image_dimensions_too_large", "inference_geo_required", "organization_on_hold",
+	// "image_dimensions_too_large", "inference_geo_required", "media_download_failed",
+	// "media_processing_failed", "organization_on_hold",
 	// "organization_url_fetch_disabled", "request_body_encoding_invalid",
 	// "request_body_encoding_unsupported", "thread_already_continued",
 	// "thread_continue_in_flight", "thread_fingerprint_mismatch",
@@ -428,9 +430,8 @@ type ErrorDetailsUnion struct {
 	// "bundle_on_call".
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
-	MaxSideLengthPixels int64 `json:"max_side_length_pixels"`
-	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
-	Paths []string `json:"paths"`
+	MaxSideLengthPixels int64    `json:"max_side_length_pixels"`
+	Paths               []string `json:"paths"`
 	// This field is from variant [OrganizationOnHoldErrorDetails].
 	AppealURL string `json:"appeal_url"`
 	// This field is from variant [ThreadUnsupportedRequestErrorDetails].
@@ -489,6 +490,8 @@ type anyErrorDetails interface {
 //	case shared.CompactionToolChangesMismatchErrorDetails:
 //	case shared.ImageDimensionsTooLargeErrorDetails:
 //	case shared.InferenceGeoRequiredErrorDetails:
+//	case shared.MediaDownloadFailedErrorDetails:
+//	case shared.MediaProcessingFailedErrorDetails:
 //	case shared.OrganizationOnHoldErrorDetails:
 //	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
@@ -653,6 +656,10 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsImageDimensionsTooLarge()
 	case "inference_geo_required":
 		return u.AsInferenceGeoRequired()
+	case "media_download_failed":
+		return u.AsMediaDownloadFailed()
+	case "media_processing_failed":
+		return u.AsMediaProcessingFailed()
 	case "organization_on_hold":
 		return u.AsOrganizationOnHold()
 	case "organization_url_fetch_disabled":
@@ -986,6 +993,16 @@ func (u ErrorDetailsUnion) AsImageDimensionsTooLarge() (v ImageDimensionsTooLarg
 }
 
 func (u ErrorDetailsUnion) AsInferenceGeoRequired() (v InferenceGeoRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsMediaDownloadFailed() (v MediaDownloadFailedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsMediaProcessingFailed() (v MediaProcessingFailedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2426,6 +2443,61 @@ func (r *ImageDimensionsTooLargeErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (ImageDimensionsTooLargeErrorDetails) ImplErrorDetailsUnion() {}
+
+// One or more images or documents in the request could not be downloaded from
+// their URLs, and trying again is not expected to help. Fix the URL of each block
+// in `paths`, send its content another way, or remove it, then retry.
+type MediaDownloadFailedErrorDetails struct {
+	ErrorCode constant.MediaDownloadFailedErrorCode `json:"error_code" default:"media_download_failed"`
+	// The position of every image or document block you sent that failed with this
+	// code, in the order you sent them, nested blocks included, such as
+	// `messages.0.content.1`, or `messages.0.content.1.content.0` for a block in a
+	// `tool_result` block.
+	Paths []string `json:"paths" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Paths       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r MediaDownloadFailedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *MediaDownloadFailedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (MediaDownloadFailedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The content of one or more images or documents in the request is corrupt, is not
+// the kind of file that the block takes, or cannot be rendered. Replace or remove
+// each block in `paths`, then retry. Token counting stops at the first PDF that
+// fails, and then lists only that block.
+type MediaProcessingFailedErrorDetails struct {
+	ErrorCode constant.MediaProcessingFailedErrorCode `json:"error_code" default:"media_processing_failed"`
+	// The position of every image or document block you sent that failed with this
+	// code, in the order you sent them, nested blocks included, such as
+	// `messages.0.content.1`, or `messages.0.content.1.content.0` for a block in a
+	// `tool_result` block.
+	Paths []string `json:"paths" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Paths       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r MediaProcessingFailedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *MediaProcessingFailedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (MediaProcessingFailedErrorDetails) ImplErrorDetailsUnion() {}
 
 // The response that `previous_message_id` names has already been continued, and
 // each response can be continued only once. Continue from the Thread's most recent

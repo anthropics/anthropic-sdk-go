@@ -194,6 +194,47 @@ const ErrorCodeCompactionToolChangesMismatch = apierror.ErrorCodeCompactionToolC
 // details.
 const ErrorCodeComplianceAPIInUse = apierror.ErrorCodeComplianceAPIInUse
 
+// The organization enabled this connector earlier and has since removed it, and
+// only an owner in claude.ai can enable it again, which approves the Connector
+// Request.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorPreviouslyRemovedErrorDetails] details.
+const ErrorCodeBetaConnectorPreviouslyRemoved = apierror.ErrorCodeBetaConnectorPreviouslyRemoved
+
+// The Connector Request is already approved and no member is waiting on it, so it
+// cannot be denied. Set a Connector Request Block if members should not be able to
+// ask for the connector again.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorRequestApprovedErrorDetails] details.
+const ErrorCodeBetaConnectorRequestApproved = apierror.ErrorCodeBetaConnectorRequestApproved
+
+// The Connector Request was denied and no member is waiting on it, so it cannot be
+// approved. Enable the connector in claude.ai's settings, or remove any Connector
+// Request Block and approve after a member asks again.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorRequestDeniedErrorDetails] details.
+const ErrorCodeBetaConnectorRequestDenied = apierror.ErrorCodeBetaConnectorRequestDenied
+
+// Enabling the connector needs input that only claude.ai's settings can take, so
+// it cannot be enabled through this API. An owner who enables it in claude.ai
+// approves the Connector Request.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorRequiresSetupErrorDetails] details.
+const ErrorCodeBetaConnectorRequiresSetup = apierror.ErrorCodeBetaConnectorRequiresSetup
+
+// The connector cannot be enabled for the organization, through this API or in
+// claude.ai: for example, the connector directory no longer lists it or does not
+// offer it to the organization. Deny the Connector Request so that the members
+// waiting on it are answered.
+//
+// Returned with HTTP status 400 and [shared.BetaConnectorUnavailableErrorDetails]
+// details.
+const ErrorCodeBetaConnectorUnavailable = apierror.ErrorCodeBetaConnectorUnavailable
+
 // The organization restricts invites to an allowed list of email domains, and the
 // list is empty or does not include the email address's domain.
 //
@@ -357,6 +398,14 @@ const ErrorCodeInviteAlreadyExists = apierror.ErrorCodeInviteAlreadyExists
 // Returned with HTTP status 400 and [shared.KeyProfileMismatchErrorDetails]
 // details.
 const ErrorCodeKeyProfileMismatch = apierror.ErrorCodeKeyProfileMismatch
+
+// The organization must accept legal terms each time it enables a connector, which
+// only a signed-in owner can do, so the connector cannot be enabled through this
+// API. An owner who enables it in claude.ai approves the Connector Request.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaLegalAttestationRequiredErrorDetails] details.
+const ErrorCodeBetaLegalAttestationRequired = apierror.ErrorCodeBetaLegalAttestationRequired
 
 // One or more images or documents in the request could not be downloaded from
 // their URLs, and trying again is not expected to help. Fix the URL of each block
@@ -621,6 +670,21 @@ const ErrorCodeThreadFingerprintMismatch = apierror.ErrorCodeThreadFingerprintMi
 // Returned with HTTP status 400 and [shared.ThreadUnsupportedRequestErrorDetails]
 // details.
 const ErrorCodeThreadUnsupportedRequest = apierror.ErrorCodeThreadUnsupportedRequest
+
+// There are more connector requests than this endpoint can read in one call, and
+// retrying will not help. The message says which filter, if any, narrows the call.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaTooManyConnectorRequestsErrorDetails] details.
+const ErrorCodeBetaTooManyConnectorRequests = apierror.ErrorCodeBetaTooManyConnectorRequests
+
+// The organization has more connectors than this endpoint can list or, with the
+// `enabled` filter, more connector tool restrictions than it can filter by, and
+// retrying will not help. The message says whether listing without `enabled` will.
+//
+// Returned with HTTP status 400 and [shared.BetaTooManyConnectorsErrorDetails]
+// details.
+const ErrorCodeBetaTooManyConnectors = apierror.ErrorCodeBetaTooManyConnectors
 
 // A day in the report has usage in more groups than the report can return. The
 // error message names the endpoint to use instead.
@@ -1028,6 +1092,21 @@ const ErrorCodeRampLimitExceeded = apierror.ErrorCodeRampLimitExceeded
 // Returned with HTTP status 503 and
 // [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.
 const ErrorCodeBetaAuthorizationCheckUnavailable = apierror.ErrorCodeBetaAuthorizationCheckUnavailable
+
+// The members waiting on the connector were denied, but the Connector Request
+// Block could not be recorded. Repeat the request to finish.
+//
+// Returned with HTTP status 503 and [shared.BetaBlockNotRecordedErrorDetails]
+// details.
+const ErrorCodeBetaBlockNotRecorded = apierror.ErrorCodeBetaBlockNotRecorded
+
+// The connector was enabled and the Connector Request approved, but its Connector
+// Request Block could not be removed. Repeat the request, or delete the block, to
+// finish.
+//
+// Returned with HTTP status 503 and [shared.BetaBlockNotRemovedErrorDetails]
+// details.
+const ErrorCodeBetaBlockNotRemoved = apierror.ErrorCodeBetaBlockNotRemoved
 
 // Some of the request's changes may have been saved and others not. Send the same
 // request again to finish it; changes already saved aren't repeated.
@@ -2179,6 +2258,104 @@ type BetaScanFailedErrorDetails = shared.BetaScanFailedErrorDetails
 //
 // This is an alias to an internal type.
 type BetaScanPendingErrorDetails = shared.BetaScanPendingErrorDetails
+
+// The organization has more connectors than this endpoint can list or, with the
+// `enabled` filter, more connector tool restrictions than it can filter by, and
+// retrying will not help. The message says whether listing without `enabled` will.
+//
+// This is an alias to an internal type.
+type BetaTooManyConnectorsErrorDetails = shared.BetaTooManyConnectorsErrorDetails
+
+// There are more connector requests than this endpoint can read in one call, and
+// retrying will not help. The message says which filter, if any, narrows the call.
+//
+// This is an alias to an internal type.
+type BetaTooManyConnectorRequestsErrorDetails = shared.BetaTooManyConnectorRequestsErrorDetails
+
+// The organization enabled this connector earlier and has since removed it, and
+// only an owner in claude.ai can enable it again, which approves the Connector
+// Request.
+//
+// This is an alias to an internal type.
+type BetaConnectorPreviouslyRemovedErrorDetails = shared.BetaConnectorPreviouslyRemovedErrorDetails
+
+// The Connector Request was denied and no member is waiting on it, so it cannot be
+// approved. Enable the connector in claude.ai's settings, or remove any Connector
+// Request Block and approve after a member asks again.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequestDeniedErrorDetails = shared.BetaConnectorRequestDeniedErrorDetails
+
+// Enabling the connector needs input that only claude.ai's settings can take, so
+// it cannot be enabled through this API. An owner who enables it in claude.ai
+// approves the Connector Request.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequiresSetupErrorDetails = shared.BetaConnectorRequiresSetupErrorDetails
+
+// The input the connector needs: `url_choice`, a choice of URL;
+// `organization_url`, an organization-specific URL; `oauth_client`, the
+// organization's own OAuth client; `install_settings`, a choice of sign-in method
+// or other install settings; `publisher_confirmation`, an owner's confirmation of
+// its unverified publisher; `owner_account`, a signed-in owner's account. Values
+// may be added, and any value means that an owner must enable the connector in
+// claude.ai.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequiresSetupErrorDetailsSetup = shared.BetaConnectorRequiresSetupErrorDetailsSetup
+
+// Equals "install_settings"
+const BetaConnectorRequiresSetupErrorDetailsSetupInstallSettings = shared.BetaConnectorRequiresSetupErrorDetailsSetupInstallSettings
+
+// Equals "oauth_client"
+const BetaConnectorRequiresSetupErrorDetailsSetupOAuthClient = shared.BetaConnectorRequiresSetupErrorDetailsSetupOAuthClient
+
+// Equals "organization_url"
+const BetaConnectorRequiresSetupErrorDetailsSetupOrganizationURL = shared.BetaConnectorRequiresSetupErrorDetailsSetupOrganizationURL
+
+// Equals "owner_account"
+const BetaConnectorRequiresSetupErrorDetailsSetupOwnerAccount = shared.BetaConnectorRequiresSetupErrorDetailsSetupOwnerAccount
+
+// Equals "publisher_confirmation"
+const BetaConnectorRequiresSetupErrorDetailsSetupPublisherConfirmation = shared.BetaConnectorRequiresSetupErrorDetailsSetupPublisherConfirmation
+
+// Equals "url_choice"
+const BetaConnectorRequiresSetupErrorDetailsSetupURLChoice = shared.BetaConnectorRequiresSetupErrorDetailsSetupURLChoice
+
+// The connector cannot be enabled for the organization, through this API or in
+// claude.ai: for example, the connector directory no longer lists it or does not
+// offer it to the organization. Deny the Connector Request so that the members
+// waiting on it are answered.
+//
+// This is an alias to an internal type.
+type BetaConnectorUnavailableErrorDetails = shared.BetaConnectorUnavailableErrorDetails
+
+// The organization must accept legal terms each time it enables a connector, which
+// only a signed-in owner can do, so the connector cannot be enabled through this
+// API. An owner who enables it in claude.ai approves the Connector Request.
+//
+// This is an alias to an internal type.
+type BetaLegalAttestationRequiredErrorDetails = shared.BetaLegalAttestationRequiredErrorDetails
+
+// The connector was enabled and the Connector Request approved, but its Connector
+// Request Block could not be removed. Repeat the request, or delete the block, to
+// finish.
+//
+// This is an alias to an internal type.
+type BetaBlockNotRemovedErrorDetails = shared.BetaBlockNotRemovedErrorDetails
+
+// The Connector Request is already approved and no member is waiting on it, so it
+// cannot be denied. Set a Connector Request Block if members should not be able to
+// ask for the connector again.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequestApprovedErrorDetails = shared.BetaConnectorRequestApprovedErrorDetails
+
+// The members waiting on the connector were denied, but the Connector Request
+// Block could not be recorded. Repeat the request to finish.
+//
+// This is an alias to an internal type.
+type BetaBlockNotRecordedErrorDetails = shared.BetaBlockNotRecordedErrorDetails
 
 // The request body did not finish arriving in time, so nothing was done. Send a
 // smaller body, or send it over a faster connection.

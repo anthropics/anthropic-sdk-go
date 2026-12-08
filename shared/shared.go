@@ -339,6 +339,13 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaUnsupportedCharsetErrorDetails], [BetaPluginNameTakenErrorDetails],
 // [BetaSkillNameTakenErrorDetails], [BetaRegistrationPendingErrorDetails],
 // [BetaScanFailedErrorDetails], [BetaScanPendingErrorDetails],
+// [BetaTooManyConnectorsErrorDetails], [BetaTooManyConnectorRequestsErrorDetails],
+// [BetaConnectorPreviouslyRemovedErrorDetails],
+// [BetaConnectorRequestDeniedErrorDetails],
+// [BetaConnectorRequiresSetupErrorDetails],
+// [BetaConnectorUnavailableErrorDetails],
+// [BetaLegalAttestationRequiredErrorDetails], [BetaBlockNotRemovedErrorDetails],
+// [BetaConnectorRequestApprovedErrorDetails], [BetaBlockNotRecordedErrorDetails],
 // [BetaRequestBodyTimeoutErrorDetails],
 // [BetaSettingsDocumentLimitExceededErrorDetails],
 // [BetaSettingsHistoryLimitExceededErrorDetails],
@@ -418,12 +425,16 @@ type ErrorDetailsUnion struct {
 	// "report_page_too_large", "too_many_report_groups",
 	// "spend_limits_admin_api_writes_not_enabled", "unsupported_charset",
 	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
-	// "scan_pending", "request_body_timeout", "settings_document_limit_exceeded",
-	// "settings_history_limit_exceeded", "cmek_feature_unsupported",
-	// "rbac_group_managed_settings_not_found", "rbac_group_order_limit_exceeded",
-	// "rbac_group_not_found", "slack_channel_set_up_settings_refused",
-	// "api_key_scope_missing", "claude_tag_writes_not_enabled",
-	// "compliance_configuration_restricted",
+	// "scan_pending", "too_many_connectors", "too_many_connector_requests",
+	// "connector_previously_removed", "connector_request_denied",
+	// "connector_requires_setup", "connector_unavailable",
+	// "legal_attestation_required", "block_not_removed", "connector_request_approved",
+	// "block_not_recorded", "request_body_timeout",
+	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
+	// "cmek_feature_unsupported", "rbac_group_managed_settings_not_found",
+	// "rbac_group_order_limit_exceeded", "rbac_group_not_found",
+	// "slack_channel_set_up_settings_refused", "api_key_scope_missing",
+	// "claude_tag_writes_not_enabled", "compliance_configuration_restricted",
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
 	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
@@ -447,8 +458,10 @@ type ErrorDetailsUnion struct {
 	// This field is from variant [BetaSkillNameTakenErrorDetails].
 	SkillName       string `json:"skill_name"`
 	PluginVersionID string `json:"plugin_version_id"`
-	SlackChannelID  string `json:"slack_channel_id"`
-	JSON            struct {
+	// This field is from variant [BetaConnectorRequiresSetupErrorDetails].
+	Setup          BetaConnectorRequiresSetupErrorDetailsSetup `json:"setup"`
+	SlackChannelID string                                      `json:"slack_channel_id"`
+	JSON           struct {
 		ErrorCode           respjson.Field
 		MaxSideLengthPixels respjson.Field
 		Paths               respjson.Field
@@ -461,6 +474,7 @@ type ErrorDetailsUnion struct {
 		PluginID            respjson.Field
 		SkillName           respjson.Field
 		PluginVersionID     respjson.Field
+		Setup               respjson.Field
 		SlackChannelID      respjson.Field
 		raw                 string
 	} `json:"-"`
@@ -605,6 +619,16 @@ type anyErrorDetails interface {
 //	case shared.BetaRegistrationPendingErrorDetails:
 //	case shared.BetaScanFailedErrorDetails:
 //	case shared.BetaScanPendingErrorDetails:
+//	case shared.BetaTooManyConnectorsErrorDetails:
+//	case shared.BetaTooManyConnectorRequestsErrorDetails:
+//	case shared.BetaConnectorPreviouslyRemovedErrorDetails:
+//	case shared.BetaConnectorRequestDeniedErrorDetails:
+//	case shared.BetaConnectorRequiresSetupErrorDetails:
+//	case shared.BetaConnectorUnavailableErrorDetails:
+//	case shared.BetaLegalAttestationRequiredErrorDetails:
+//	case shared.BetaBlockNotRemovedErrorDetails:
+//	case shared.BetaConnectorRequestApprovedErrorDetails:
+//	case shared.BetaBlockNotRecordedErrorDetails:
 //	case shared.BetaRequestBodyTimeoutErrorDetails:
 //	case shared.BetaSettingsDocumentLimitExceededErrorDetails:
 //	case shared.BetaSettingsHistoryLimitExceededErrorDetails:
@@ -887,6 +911,26 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsScanFailed()
 	case "scan_pending":
 		return u.AsScanPending()
+	case "too_many_connectors":
+		return u.AsTooManyConnectors()
+	case "too_many_connector_requests":
+		return u.AsTooManyConnectorRequests()
+	case "connector_previously_removed":
+		return u.AsConnectorPreviouslyRemoved()
+	case "connector_request_denied":
+		return u.AsConnectorRequestDenied()
+	case "connector_requires_setup":
+		return u.AsConnectorRequiresSetup()
+	case "connector_unavailable":
+		return u.AsConnectorUnavailable()
+	case "legal_attestation_required":
+		return u.AsLegalAttestationRequired()
+	case "block_not_removed":
+		return u.AsBlockNotRemoved()
+	case "connector_request_approved":
+		return u.AsConnectorRequestApproved()
+	case "block_not_recorded":
+		return u.AsBlockNotRecorded()
 	case "request_body_timeout":
 		return u.AsRequestBodyTimeout()
 	case "settings_document_limit_exceeded":
@@ -1571,6 +1615,56 @@ func (u ErrorDetailsUnion) AsScanFailed() (v BetaScanFailedErrorDetails) {
 }
 
 func (u ErrorDetailsUnion) AsScanPending() (v BetaScanPendingErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyConnectors() (v BetaTooManyConnectorsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyConnectorRequests() (v BetaTooManyConnectorRequestsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorPreviouslyRemoved() (v BetaConnectorPreviouslyRemovedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorRequestDenied() (v BetaConnectorRequestDeniedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorRequiresSetup() (v BetaConnectorRequiresSetupErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorUnavailable() (v BetaConnectorUnavailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsLegalAttestationRequired() (v BetaLegalAttestationRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBlockNotRemoved() (v BetaBlockNotRemovedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorRequestApproved() (v BetaConnectorRequestApprovedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBlockNotRecorded() (v BetaBlockNotRecordedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -4686,6 +4780,245 @@ func (r *BetaScanPendingErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaScanPendingErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization has more connectors than this endpoint can list or, with the
+// `enabled` filter, more connector tool restrictions than it can filter by, and
+// retrying will not help. The message says whether listing without `enabled` will.
+type BetaTooManyConnectorsErrorDetails struct {
+	ErrorCode constant.BetaTooManyConnectorsErrorCode `json:"error_code" default:"too_many_connectors"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyConnectorsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyConnectorsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyConnectorsErrorDetails) ImplErrorDetailsUnion() {}
+
+// There are more connector requests than this endpoint can read in one call, and
+// retrying will not help. The message says which filter, if any, narrows the call.
+type BetaTooManyConnectorRequestsErrorDetails struct {
+	ErrorCode constant.BetaTooManyConnectorRequestsErrorCode `json:"error_code" default:"too_many_connector_requests"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyConnectorRequestsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyConnectorRequestsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyConnectorRequestsErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization enabled this connector earlier and has since removed it, and
+// only an owner in claude.ai can enable it again, which approves the Connector
+// Request.
+type BetaConnectorPreviouslyRemovedErrorDetails struct {
+	ErrorCode constant.BetaConnectorPreviouslyRemovedErrorCode `json:"error_code" default:"connector_previously_removed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorPreviouslyRemovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorPreviouslyRemovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorPreviouslyRemovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Connector Request was denied and no member is waiting on it, so it cannot be
+// approved. Enable the connector in claude.ai's settings, or remove any Connector
+// Request Block and approve after a member asks again.
+type BetaConnectorRequestDeniedErrorDetails struct {
+	ErrorCode constant.BetaConnectorRequestDeniedErrorCode `json:"error_code" default:"connector_request_denied"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorRequestDeniedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorRequestDeniedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorRequestDeniedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Enabling the connector needs input that only claude.ai's settings can take, so
+// it cannot be enabled through this API. An owner who enables it in claude.ai
+// approves the Connector Request.
+type BetaConnectorRequiresSetupErrorDetails struct {
+	ErrorCode constant.BetaConnectorRequiresSetupErrorCode `json:"error_code" default:"connector_requires_setup"`
+	// The input the connector needs: `url_choice`, a choice of URL;
+	// `organization_url`, an organization-specific URL; `oauth_client`, the
+	// organization's own OAuth client; `install_settings`, a choice of sign-in method
+	// or other install settings; `publisher_confirmation`, an owner's confirmation of
+	// its unverified publisher; `owner_account`, a signed-in owner's account. Values
+	// may be added, and any value means that an owner must enable the connector in
+	// claude.ai.
+	//
+	// Any of "install_settings", "oauth_client", "organization_url", "owner_account",
+	// "publisher_confirmation", "url_choice".
+	Setup BetaConnectorRequiresSetupErrorDetailsSetup `json:"setup" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Setup       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorRequiresSetupErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorRequiresSetupErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorRequiresSetupErrorDetails) ImplErrorDetailsUnion() {}
+
+// The input the connector needs: `url_choice`, a choice of URL;
+// `organization_url`, an organization-specific URL; `oauth_client`, the
+// organization's own OAuth client; `install_settings`, a choice of sign-in method
+// or other install settings; `publisher_confirmation`, an owner's confirmation of
+// its unverified publisher; `owner_account`, a signed-in owner's account. Values
+// may be added, and any value means that an owner must enable the connector in
+// claude.ai.
+type BetaConnectorRequiresSetupErrorDetailsSetup string
+
+const (
+	BetaConnectorRequiresSetupErrorDetailsSetupInstallSettings       BetaConnectorRequiresSetupErrorDetailsSetup = "install_settings"
+	BetaConnectorRequiresSetupErrorDetailsSetupOAuthClient           BetaConnectorRequiresSetupErrorDetailsSetup = "oauth_client"
+	BetaConnectorRequiresSetupErrorDetailsSetupOrganizationURL       BetaConnectorRequiresSetupErrorDetailsSetup = "organization_url"
+	BetaConnectorRequiresSetupErrorDetailsSetupOwnerAccount          BetaConnectorRequiresSetupErrorDetailsSetup = "owner_account"
+	BetaConnectorRequiresSetupErrorDetailsSetupPublisherConfirmation BetaConnectorRequiresSetupErrorDetailsSetup = "publisher_confirmation"
+	BetaConnectorRequiresSetupErrorDetailsSetupURLChoice             BetaConnectorRequiresSetupErrorDetailsSetup = "url_choice"
+)
+
+// The connector cannot be enabled for the organization, through this API or in
+// claude.ai: for example, the connector directory no longer lists it or does not
+// offer it to the organization. Deny the Connector Request so that the members
+// waiting on it are answered.
+type BetaConnectorUnavailableErrorDetails struct {
+	ErrorCode constant.BetaConnectorUnavailableErrorCode `json:"error_code" default:"connector_unavailable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorUnavailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization must accept legal terms each time it enables a connector, which
+// only a signed-in owner can do, so the connector cannot be enabled through this
+// API. An owner who enables it in claude.ai approves the Connector Request.
+type BetaLegalAttestationRequiredErrorDetails struct {
+	ErrorCode constant.BetaLegalAttestationRequiredErrorCode `json:"error_code" default:"legal_attestation_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaLegalAttestationRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaLegalAttestationRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaLegalAttestationRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
+// The connector was enabled and the Connector Request approved, but its Connector
+// Request Block could not be removed. Repeat the request, or delete the block, to
+// finish.
+type BetaBlockNotRemovedErrorDetails struct {
+	ErrorCode constant.BetaBlockNotRemovedErrorCode `json:"error_code" default:"block_not_removed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBlockNotRemovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBlockNotRemovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBlockNotRemovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Connector Request is already approved and no member is waiting on it, so it
+// cannot be denied. Set a Connector Request Block if members should not be able to
+// ask for the connector again.
+type BetaConnectorRequestApprovedErrorDetails struct {
+	ErrorCode constant.BetaConnectorRequestApprovedErrorCode `json:"error_code" default:"connector_request_approved"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorRequestApprovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorRequestApprovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorRequestApprovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The members waiting on the connector were denied, but the Connector Request
+// Block could not be recorded. Repeat the request to finish.
+type BetaBlockNotRecordedErrorDetails struct {
+	ErrorCode constant.BetaBlockNotRecordedErrorCode `json:"error_code" default:"block_not_recorded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBlockNotRecordedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBlockNotRecordedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBlockNotRecordedErrorDetails) ImplErrorDetailsUnion() {}
 
 // The request body did not finish arriving in time, so nothing was done. Send a
 // smaller body, or send it over a faster connection.

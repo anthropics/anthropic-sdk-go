@@ -379,6 +379,47 @@ const (
 	// details.
 	ErrorCodeComplianceAPIInUse ErrorCode = "compliance_api_in_use"
 
+	// The organization enabled this connector earlier and has since removed it, and
+	// only an owner in claude.ai can enable it again, which approves the Connector
+	// Request.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorPreviouslyRemovedErrorDetails] details.
+	ErrorCodeBetaConnectorPreviouslyRemoved ErrorCode = "connector_previously_removed"
+
+	// The Connector Request is already approved and no member is waiting on it, so it
+	// cannot be denied. Set a Connector Request Block if members should not be able to
+	// ask for the connector again.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorRequestApprovedErrorDetails] details.
+	ErrorCodeBetaConnectorRequestApproved ErrorCode = "connector_request_approved"
+
+	// The Connector Request was denied and no member is waiting on it, so it cannot be
+	// approved. Enable the connector in claude.ai's settings, or remove any Connector
+	// Request Block and approve after a member asks again.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorRequestDeniedErrorDetails] details.
+	ErrorCodeBetaConnectorRequestDenied ErrorCode = "connector_request_denied"
+
+	// Enabling the connector needs input that only claude.ai's settings can take, so
+	// it cannot be enabled through this API. An owner who enables it in claude.ai
+	// approves the Connector Request.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorRequiresSetupErrorDetails] details.
+	ErrorCodeBetaConnectorRequiresSetup ErrorCode = "connector_requires_setup"
+
+	// The connector cannot be enabled for the organization, through this API or in
+	// claude.ai: for example, the connector directory no longer lists it or does not
+	// offer it to the organization. Deny the Connector Request so that the members
+	// waiting on it are answered.
+	//
+	// Returned with HTTP status 400 and [shared.BetaConnectorUnavailableErrorDetails]
+	// details.
+	ErrorCodeBetaConnectorUnavailable ErrorCode = "connector_unavailable"
+
 	// The organization restricts invites to an allowed list of email domains, and the
 	// list is empty or does not include the email address's domain.
 	//
@@ -542,6 +583,14 @@ const (
 	// Returned with HTTP status 400 and [shared.KeyProfileMismatchErrorDetails]
 	// details.
 	ErrorCodeKeyProfileMismatch ErrorCode = "key_profile_mismatch"
+
+	// The organization must accept legal terms each time it enables a connector, which
+	// only a signed-in owner can do, so the connector cannot be enabled through this
+	// API. An owner who enables it in claude.ai approves the Connector Request.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaLegalAttestationRequiredErrorDetails] details.
+	ErrorCodeBetaLegalAttestationRequired ErrorCode = "legal_attestation_required"
 
 	// One or more images or documents in the request could not be downloaded from
 	// their URLs, and trying again is not expected to help. Fix the URL of each block
@@ -806,6 +855,21 @@ const (
 	// Returned with HTTP status 400 and [shared.ThreadUnsupportedRequestErrorDetails]
 	// details.
 	ErrorCodeThreadUnsupportedRequest ErrorCode = "thread_unsupported_request"
+
+	// There are more connector requests than this endpoint can read in one call, and
+	// retrying will not help. The message says which filter, if any, narrows the call.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaTooManyConnectorRequestsErrorDetails] details.
+	ErrorCodeBetaTooManyConnectorRequests ErrorCode = "too_many_connector_requests"
+
+	// The organization has more connectors than this endpoint can list or, with the
+	// `enabled` filter, more connector tool restrictions than it can filter by, and
+	// retrying will not help. The message says whether listing without `enabled` will.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTooManyConnectorsErrorDetails]
+	// details.
+	ErrorCodeBetaTooManyConnectors ErrorCode = "too_many_connectors"
 
 	// A day in the report has usage in more groups than the report can return. The
 	// error message names the endpoint to use instead.
@@ -1213,6 +1277,21 @@ const (
 	// Returned with HTTP status 503 and
 	// [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.
 	ErrorCodeBetaAuthorizationCheckUnavailable ErrorCode = "authorization_check_unavailable"
+
+	// The members waiting on the connector were denied, but the Connector Request
+	// Block could not be recorded. Repeat the request to finish.
+	//
+	// Returned with HTTP status 503 and [shared.BetaBlockNotRecordedErrorDetails]
+	// details.
+	ErrorCodeBetaBlockNotRecorded ErrorCode = "block_not_recorded"
+
+	// The connector was enabled and the Connector Request approved, but its Connector
+	// Request Block could not be removed. Repeat the request, or delete the block, to
+	// finish.
+	//
+	// Returned with HTTP status 503 and [shared.BetaBlockNotRemovedErrorDetails]
+	// details.
+	ErrorCodeBetaBlockNotRemoved ErrorCode = "block_not_removed"
 
 	// Some of the request's changes may have been saved and others not. Send the same
 	// request again to finish it; changes already saved aren't repeated.

@@ -122,6 +122,11 @@ TEST_PATHS=(
 	betaorganizationplugininstallationsetting_test.go
 	betaorganizationpluginshare_test.go
 	betaorganizationpluginmarketplace_test.go
+	betaorganizationconnector_test.go
+	betaorganizationconnectorrbacrole_test.go
+	betaorganizationconnectorrequest_test.go
+	betaorganizationconnectorrequestrequester_test.go
+	betaorganizationconnectorrequestblock_test.go
 	betaorganizationtelemetrydestination_test.go
 	betaorganizationtelemetrydestinationworkspace_test.go
 	betaorganizationwebhook_test.go

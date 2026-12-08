@@ -102,6 +102,8 @@ type Batch string                                                  // Always "ba
 type BetweenTools string                                           // Always "between_tools"
 type BillingError string                                           // Always "billing_error"
 type BillingPolicy string                                          // Always "billing_policy"
+type BetaBlockNotRecordedErrorCode string                          // Always "block_not_recorded"
+type BetaBlockNotRemovedErrorCode string                           // Always "block_not_removed"
 type Branch string                                                 // Always "branch"
 type Browser string                                                // Always "browser"
 type BrowserState string                                           // Always "browser_state"
@@ -186,8 +188,18 @@ type ComputerToolset20260801 string                                // Always "co
 type ConcurrentMembershipChangeErrorCode string                    // Always "concurrent_membership_change"
 type ConflictError string                                          // Always "conflict_error"
 type Connector string                                              // Always "connector"
+type BetaConnectorPreviouslyRemovedErrorCode string                // Always "connector_previously_removed"
+type ConnectorRBACRole string                                      // Always "connector_rbac_role"
+type ConnectorRequest string                                       // Always "connector_request"
+type BetaConnectorRequestApprovedErrorCode string                  // Always "connector_request_approved"
+type ConnectorRequestBlock string                                  // Always "connector_request_block"
+type ConnectorRequestBlockDeleted string                           // Always "connector_request_block_deleted"
+type BetaConnectorRequestDeniedErrorCode string                    // Always "connector_request_denied"
+type ConnectorRequestRequester string                              // Always "connector_request_requester"
+type BetaConnectorRequiresSetupErrorCode string                    // Always "connector_requires_setup"
 type ConnectorScope string                                         // Always "connector_scope"
 type ConnectorTool string                                          // Always "connector_tool"
+type BetaConnectorUnavailableErrorCode string                      // Always "connector_unavailable"
 type ContainerUpload string                                        // Always "container_upload"
 type Content string                                                // Always "content"
 type ContentBlockDelta string                                      // Always "content_block_delta"
@@ -224,6 +236,7 @@ type DeploymentPaused string                                       // Always "de
 type DeploymentUnpaused string                                     // Always "deployment.unpaused"
 type DeploymentUpdated string                                      // Always "deployment.updated"
 type Direct string                                                 // Always "direct"
+type DirectoryConnector string                                     // Always "directory_connector"
 type Disabled string                                               // Always "disabled"
 type Discovery string                                              // Always "discovery"
 type Document string                                               // Always "document"
@@ -346,6 +359,7 @@ type LeftClick string                                              // Always "le
 type LeftClickDrag string                                          // Always "left_click_drag"
 type LeftMouseDown string                                          // Always "left_mouse_down"
 type LeftMouseUp string                                            // Always "left_mouse_up"
+type BetaLegalAttestationRequiredErrorCode string                  // Always "legal_attestation_required"
 type Limit string                                                  // Always "limit"
 type Limited string                                                // Always "limited"
 type LinkedOrganizationBillingUnavailableErrorCode string          // Always "linked_organization_billing_unavailable"
@@ -611,6 +625,7 @@ type Suspended string                                              // Always "su
 type SustainedFailure string                                       // Always "sustained_failure"
 type SwitchTab string                                              // Always "switch_tab"
 type System string                                                 // Always "system"
+type SystemActor string                                            // Always "system_actor"
 type SystemChanged string                                          // Always "system_changed"
 type SystemMessage string                                          // Always "system.message"
 type TabOpened string                                              // Always "tab_opened"
@@ -647,6 +662,8 @@ type ThreadUnsupportedRequestErrorCode string                      // Always "th
 type TimeoutError string                                           // Always "timeout_error"
 type TokenCount string                                             // Always "token_count"
 type Tokens string                                                 // Always "tokens"
+type BetaTooManyConnectorRequestsErrorCode string                  // Always "too_many_connector_requests"
+type BetaTooManyConnectorsErrorCode string                         // Always "too_many_connectors"
 type BetaTooManyReportGroupsErrorCode string                       // Always "too_many_report_groups"
 type Tool string                                                   // Always "tool"
 type ToolAddition string                                           // Always "tool_addition"
@@ -855,10 +872,16 @@ func (c BashCodeExecutionToolResult) Default() BashCodeExecutionToolResult {
 func (c BashCodeExecutionToolResultError) Default() BashCodeExecutionToolResultError {
 	return "bash_code_execution_tool_result_error"
 }
-func (c Batch) Default() Batch                                   { return "batch" }
-func (c BetweenTools) Default() BetweenTools                     { return "between_tools" }
-func (c BillingError) Default() BillingError                     { return "billing_error" }
-func (c BillingPolicy) Default() BillingPolicy                   { return "billing_policy" }
+func (c Batch) Default() Batch                 { return "batch" }
+func (c BetweenTools) Default() BetweenTools   { return "between_tools" }
+func (c BillingError) Default() BillingError   { return "billing_error" }
+func (c BillingPolicy) Default() BillingPolicy { return "billing_policy" }
+func (c BetaBlockNotRecordedErrorCode) Default() BetaBlockNotRecordedErrorCode {
+	return "block_not_recorded"
+}
+func (c BetaBlockNotRemovedErrorCode) Default() BetaBlockNotRemovedErrorCode {
+	return "block_not_removed"
+}
 func (c Branch) Default() Branch                                 { return "branch" }
 func (c Browser) Default() Browser                               { return "browser" }
 func (c BrowserState) Default() BrowserState                     { return "browser_state" }
@@ -1019,10 +1042,34 @@ func (c ComputerToolset20260801) Default() ComputerToolset20260801 {
 func (c ConcurrentMembershipChangeErrorCode) Default() ConcurrentMembershipChangeErrorCode {
 	return "concurrent_membership_change"
 }
-func (c ConflictError) Default() ConflictError               { return "conflict_error" }
-func (c Connector) Default() Connector                       { return "connector" }
-func (c ConnectorScope) Default() ConnectorScope             { return "connector_scope" }
-func (c ConnectorTool) Default() ConnectorTool               { return "connector_tool" }
+func (c ConflictError) Default() ConflictError { return "conflict_error" }
+func (c Connector) Default() Connector         { return "connector" }
+func (c BetaConnectorPreviouslyRemovedErrorCode) Default() BetaConnectorPreviouslyRemovedErrorCode {
+	return "connector_previously_removed"
+}
+func (c ConnectorRBACRole) Default() ConnectorRBACRole { return "connector_rbac_role" }
+func (c ConnectorRequest) Default() ConnectorRequest   { return "connector_request" }
+func (c BetaConnectorRequestApprovedErrorCode) Default() BetaConnectorRequestApprovedErrorCode {
+	return "connector_request_approved"
+}
+func (c ConnectorRequestBlock) Default() ConnectorRequestBlock { return "connector_request_block" }
+func (c ConnectorRequestBlockDeleted) Default() ConnectorRequestBlockDeleted {
+	return "connector_request_block_deleted"
+}
+func (c BetaConnectorRequestDeniedErrorCode) Default() BetaConnectorRequestDeniedErrorCode {
+	return "connector_request_denied"
+}
+func (c ConnectorRequestRequester) Default() ConnectorRequestRequester {
+	return "connector_request_requester"
+}
+func (c BetaConnectorRequiresSetupErrorCode) Default() BetaConnectorRequiresSetupErrorCode {
+	return "connector_requires_setup"
+}
+func (c ConnectorScope) Default() ConnectorScope { return "connector_scope" }
+func (c ConnectorTool) Default() ConnectorTool   { return "connector_tool" }
+func (c BetaConnectorUnavailableErrorCode) Default() BetaConnectorUnavailableErrorCode {
+	return "connector_unavailable"
+}
 func (c ContainerUpload) Default() ContainerUpload           { return "container_upload" }
 func (c Content) Default() Content                           { return "content" }
 func (c ContentBlockDelta) Default() ContentBlockDelta       { return "content_block_delta" }
@@ -1063,6 +1110,7 @@ func (c DeploymentPaused) Default() DeploymentPaused             { return "deplo
 func (c DeploymentUnpaused) Default() DeploymentUnpaused         { return "deployment.unpaused" }
 func (c DeploymentUpdated) Default() DeploymentUpdated           { return "deployment.updated" }
 func (c Direct) Default() Direct                                 { return "direct" }
+func (c DirectoryConnector) Default() DirectoryConnector         { return "directory_connector" }
 func (c Disabled) Default() Disabled                             { return "disabled" }
 func (c Discovery) Default() Discovery                           { return "discovery" }
 func (c Document) Default() Document                             { return "document" }
@@ -1265,8 +1313,11 @@ func (c LeftClick) Default() LeftClick         { return "left_click" }
 func (c LeftClickDrag) Default() LeftClickDrag { return "left_click_drag" }
 func (c LeftMouseDown) Default() LeftMouseDown { return "left_mouse_down" }
 func (c LeftMouseUp) Default() LeftMouseUp     { return "left_mouse_up" }
-func (c Limit) Default() Limit                 { return "limit" }
-func (c Limited) Default() Limited             { return "limited" }
+func (c BetaLegalAttestationRequiredErrorCode) Default() BetaLegalAttestationRequiredErrorCode {
+	return "legal_attestation_required"
+}
+func (c Limit) Default() Limit     { return "limit" }
+func (c Limited) Default() Limited { return "limited" }
 func (c LinkedOrganizationBillingUnavailableErrorCode) Default() LinkedOrganizationBillingUnavailableErrorCode {
 	return "linked_organization_billing_unavailable"
 }
@@ -1700,6 +1751,7 @@ func (c Suspended) Default() Suspended                       { return "suspended
 func (c SustainedFailure) Default() SustainedFailure         { return "sustained_failure" }
 func (c SwitchTab) Default() SwitchTab                       { return "switch_tab" }
 func (c System) Default() System                             { return "system" }
+func (c SystemActor) Default() SystemActor                   { return "system_actor" }
 func (c SystemChanged) Default() SystemChanged               { return "system_changed" }
 func (c SystemMessage) Default() SystemMessage               { return "system.message" }
 func (c TabOpened) Default() TabOpened                       { return "tab_opened" }
@@ -1764,6 +1816,12 @@ func (c ThreadUnsupportedRequestErrorCode) Default() ThreadUnsupportedRequestErr
 func (c TimeoutError) Default() TimeoutError { return "timeout_error" }
 func (c TokenCount) Default() TokenCount     { return "token_count" }
 func (c Tokens) Default() Tokens             { return "tokens" }
+func (c BetaTooManyConnectorRequestsErrorCode) Default() BetaTooManyConnectorRequestsErrorCode {
+	return "too_many_connector_requests"
+}
+func (c BetaTooManyConnectorsErrorCode) Default() BetaTooManyConnectorsErrorCode {
+	return "too_many_connectors"
+}
 func (c BetaTooManyReportGroupsErrorCode) Default() BetaTooManyReportGroupsErrorCode {
 	return "too_many_report_groups"
 }
@@ -2018,6 +2076,8 @@ func (c Batch) MarshalJSON() ([]byte, error)                                { re
 func (c BetweenTools) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c BillingError) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c BillingPolicy) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c BetaBlockNotRecordedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BetaBlockNotRemovedErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c Branch) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Browser) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c BrowserState) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
@@ -2132,55 +2192,68 @@ func (c ComputerToolset20260801) MarshalJSON() ([]byte, error)             { ret
 func (c ConcurrentMembershipChangeErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c ConflictError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c Connector) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c ConnectorScope) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c ConnectorTool) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c ContainerUpload) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Content) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c ContentBlockDelta) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c ContentBlockLocation) MarshalJSON() ([]byte, error)                { return marshalString(c) }
-func (c ContentBlockStart) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c ContentBlockStop) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c ContentDelta) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c ContentSha256) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Continue) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c ContractSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c Coordinate) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Coordinator) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c Create) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c CreateMessage) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c CreateNew) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c CredentialHostUnreachableError) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c Cron) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c CursorPosition) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c Custom) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c Decline) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c Default) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c Delete) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c Deleted) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c Deny) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c Deployment) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c DeploymentRun) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c DeploymentRunFailed) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c DeploymentRunStarted) MarshalJSON() ([]byte, error)                { return marshalString(c) }
-func (c DeploymentRunSucceeded) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c DeploymentArchived) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c DeploymentCreated) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c DeploymentDeleted) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c DeploymentPaused) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c DeploymentUnpaused) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c DeploymentUpdated) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c Direct) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c Disabled) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Discovery) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c Document) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c DoubleClick) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c DownloadCompleted) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c DownloadFailed) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c DownloadStarted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Draining) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Dream) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
-func (c Edit) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c EligibilityList) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c BetaConnectorPreviouslyRemovedErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c ConnectorRBACRole) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c ConnectorRequest) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c BetaConnectorRequestApprovedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c ConnectorRequestBlock) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c ConnectorRequestBlockDeleted) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c BetaConnectorRequestDeniedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c ConnectorRequestRequester) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c BetaConnectorRequiresSetupErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c ConnectorScope) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c ConnectorTool) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c BetaConnectorUnavailableErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c ContainerUpload) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c Content) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c ContentBlockDelta) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c ContentBlockLocation) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c ContentBlockStart) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c ContentBlockStop) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c ContentDelta) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c ContentSha256) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Continue) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c ContractSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c Coordinate) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Coordinator) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Create) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c CreateMessage) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c CreateNew) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c CredentialHostUnreachableError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c Cron) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c CursorPosition) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c Custom) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c Decline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c Default) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c Delete) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c Deleted) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c Deny) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c Deployment) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c DeploymentRun) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c DeploymentRunFailed) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c DeploymentRunStarted) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c DeploymentRunSucceeded) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c DeploymentArchived) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c DeploymentCreated) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c DeploymentDeleted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c DeploymentPaused) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c DeploymentUnpaused) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c DeploymentUpdated) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c Direct) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c DirectoryConnector) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Disabled) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Discovery) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c Document) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c DoubleClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c DownloadCompleted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c DownloadFailed) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c DownloadStarted) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c Draining) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Dream) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c Edit) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c EligibilityList) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c BetaEligibilityListFileRetiredErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2286,34 +2359,35 @@ func (c BetaHumanReviewNotAvailableErrorCode) MarshalJSON() ([]byte, error) { re
 func (c BetaHumanReviewOnWithExternalStorageErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c Image) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
-func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c Inline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
-func (c InputJSONDelta) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c InputTokens) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Insert) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
-func (c Internal) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c InvalidAddress) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c BetaInvalidConfigTypeChangeErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c BetaInvalidMetadataErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c InvalidRequestError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c BetaInvalidStorageARNErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
-func (c Invite) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
-func (c InviteAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c InviteDeleted) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c JavascriptExec) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c JSONSchema) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c Key) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
-func (c KeyProfileMismatchErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c LeftClick) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c LeftClickDrag) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c LeftMouseDown) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c LeftMouseUp) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Limit) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c Limited) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Image) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c Include) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c Inline) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c InputJSONDelta) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c InputTokens) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Insert) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c Internal) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c InvalidAddress) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c BetaInvalidConfigTypeChangeErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c BetaInvalidMetadataErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c InvalidRequestError) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c BetaInvalidStorageARNErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c Invite) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c InviteAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c InviteDeleted) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c JavascriptExec) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c JSONSchema) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Key) MarshalJSON() ([]byte, error)                                   { return marshalString(c) }
+func (c KeyProfileMismatchErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
+func (c LeftClick) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c LeftClickDrag) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c LeftMouseDown) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c LeftMouseUp) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c BetaLegalAttestationRequiredErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c Limit) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c Limited) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c LinkedOrganizationBillingUnavailableErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2617,6 +2691,7 @@ func (c Suspended) MarshalJSON() ([]byte, error)                            { re
 func (c SustainedFailure) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c SwitchTab) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c System) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c SystemActor) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c SystemChanged) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c SystemMessage) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c TabOpened) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
@@ -2640,41 +2715,43 @@ func (c TextEditorCodeExecutionToolResult) MarshalJSON() ([]byte, error) { retur
 func (c TextEditorCodeExecutionToolResultError) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c TextEditorCodeExecutionViewResult) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c TextPlain) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Thinking) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c ThinkingDelta) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c ThinkingDropped) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c ThinkingMismatchAllowed) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c ThinkingTurns) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c Thread) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c ThreadAlreadyContinuedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c ThreadContinueInFlightErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c ThreadFingerprintMismatchErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c ThreadLimitError) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c ThreadNotFoundErrorCode) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c ThreadUnsupportedRequestErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c TimeoutError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c TokenCount) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c Tokens) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c BetaTooManyReportGroupsErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
-func (c Tool) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
-func (c ToolAddition) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c ToolDefinition) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c ToolNameConflictErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c ToolReference) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c ToolReferenceUnresolvedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
-func (c ToolRemoval) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c ToolResult) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c ToolSearchToolBm25) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c ToolSearchToolRegex) MarshalJSON() ([]byte, error)                { return marshalString(c) }
-func (c ToolSearchToolResult) MarshalJSON() ([]byte, error)               { return marshalString(c) }
-func (c ToolSearchToolResultError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c ToolSearchToolSearchResult) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c ToolUse) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c ToolUseLimitReachedError) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c ToolUses) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c ToolsChanged) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c TextEditorCodeExecutionViewResult) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c TextPlain) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c Thinking) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c ThinkingDelta) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c ThinkingDropped) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c ThinkingMismatchAllowed) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c ThinkingTurns) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Thread) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c ThreadAlreadyContinuedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c ThreadContinueInFlightErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c ThreadFingerprintMismatchErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c ThreadLimitError) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c ThreadNotFoundErrorCode) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c ThreadUnsupportedRequestErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c TimeoutError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c TokenCount) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Tokens) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c BetaTooManyConnectorRequestsErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaTooManyConnectorsErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BetaTooManyReportGroupsErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c Tool) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c ToolAddition) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c ToolDefinition) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c ToolNameConflictErrorCode) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c ToolReference) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c ToolReferenceUnresolvedErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c ToolRemoval) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c ToolResult) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c ToolSearchToolBm25) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c ToolSearchToolRegex) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c ToolSearchToolResult) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c ToolSearchToolResultError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c ToolSearchToolSearchResult) MarshalJSON() ([]byte, error)            { return marshalString(c) }
+func (c ToolUse) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c ToolUseLimitReachedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c ToolUses) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c ToolsChanged) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c BetaTranscriptsStorageRequiredErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

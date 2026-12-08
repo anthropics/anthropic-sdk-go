@@ -3238,7 +3238,7 @@ func (ChangeOutcomeUnknownErrorDetails) ImplErrorDetailsUnion() {}
 
 // The Workspace was archived, but External Storage was attached to it during the
 // archive and is still attached. To detach it, archive the Workspace again as a
-// caller with the `org:external-storage:use` permission.
+// caller with the `data-controls:external-storage:attach` permission.
 type StorageAttachedDuringArchiveErrorDetails struct {
 	ErrorCode constant.StorageAttachedDuringArchiveErrorCode `json:"error_code" default:"storage_attached_during_archive"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].

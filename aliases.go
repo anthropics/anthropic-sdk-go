@@ -935,7 +935,7 @@ const ErrorCodeBetaStorageAlreadyRegistered = apierror.ErrorCodeBetaStorageAlrea
 
 // The Workspace was archived, but External Storage was attached to it during the
 // archive and is still attached. To detach it, archive the Workspace again as a
-// caller with the `org:external-storage:use` permission.
+// caller with the `data-controls:external-storage:attach` permission.
 //
 // Returned with HTTP status 409 and
 // [shared.StorageAttachedDuringArchiveErrorDetails] details.
@@ -1594,7 +1594,7 @@ type ChangeOutcomeUnknownErrorDetails = shared.ChangeOutcomeUnknownErrorDetails
 
 // The Workspace was archived, but External Storage was attached to it during the
 // archive and is still attached. To detach it, archive the Workspace again as a
-// caller with the `org:external-storage:use` permission.
+// caller with the `data-controls:external-storage:attach` permission.
 //
 // This is an alias to an internal type.
 type StorageAttachedDuringArchiveErrorDetails = shared.StorageAttachedDuringArchiveErrorDetails

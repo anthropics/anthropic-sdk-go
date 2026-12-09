@@ -68,6 +68,7 @@ func (r *BetaTunnelService) New(ctx context.Context, params BetaTunnelNewParams,
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "mcp-tunnels-2026-06-22")}, opts...)
 	path := "v1/tunnels"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.tunnels.create", "/v1/tunnels"), requestconfig.WithSpanCreatedID("anthropic.tunnel.id", &res, func(created *BetaTunnel) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err

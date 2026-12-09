@@ -6206,7 +6206,8 @@ type BetaManagedAgentsSessionRefusalStopDetails struct {
 	// The policy category that triggered the refusal, or `null` when there is no named
 	// category. New values can be added over time.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category BetaManagedAgentsSessionRefusalStopDetailsCategory `json:"category" api:"required"`
 	// Human-readable explanation of the refusal, or `null` when none is available. The
 	// wording can change, so do not parse it.
@@ -6238,6 +6239,7 @@ const (
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryFrontierLLM         BetaManagedAgentsSessionRefusalStopDetailsCategory = "frontier_llm"
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryReasoningExtraction BetaManagedAgentsSessionRefusalStopDetailsCategory = "reasoning_extraction"
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryGeneralHarms        BetaManagedAgentsSessionRefusalStopDetailsCategory = "general_harms"
+	BetaManagedAgentsSessionRefusalStopDetailsCategoryCryptanalysis       BetaManagedAgentsSessionRefusalStopDetailsCategory = "cryptanalysis"
 )
 
 // The agent is idle waiting on one or more blocking user-input events (tool

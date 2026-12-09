@@ -11823,7 +11823,8 @@ type RefusalStopDetails struct {
 	//
 	// `null` when the refusal doesn't map to a named category.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category RefusalStopDetailsCategory `json:"category" api:"required"`
 	// Human-readable explanation of the refusal.
 	//
@@ -11871,6 +11872,11 @@ const (
 	// The request could be related to an area that was determined as harmful. Benign
 	// work might sometimes trigger this category.
 	RefusalStopDetailsCategoryGeneralHarms RefusalStopDetailsCategory = "general_harms"
+	// The request could help with research aimed at breaking widely used cryptography
+	// deployed in real-world systems, including legacy or deprecated schemes, or at
+	// solving the math problems that this cryptography relies on. Benign math and
+	// cybersecurity work can also trigger this category.
+	RefusalStopDetailsCategoryCryptanalysis RefusalStopDetailsCategory = "cryptanalysis"
 )
 
 // The properties Content, Source, Title, Type are required.

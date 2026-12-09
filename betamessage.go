@@ -13118,7 +13118,8 @@ type BetaFallbackRefusalTrigger struct {
 	// `null` when the refusal doesn't map to a named category. Same vocabulary as
 	// `stop_details.category`.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category BetaFallbackRefusalTriggerCategory `json:"category" api:"required"`
 	Type     constant.Refusal                   `json:"type" default:"refusal"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -13160,6 +13161,11 @@ const (
 	// The request could be related to an area that was determined as harmful. Benign
 	// work might sometimes trigger this category.
 	BetaFallbackRefusalTriggerCategoryGeneralHarms BetaFallbackRefusalTriggerCategory = "general_harms"
+	// The request could help with research aimed at breaking widely used cryptography
+	// deployed in real-world systems, including legacy or deprecated schemes, or at
+	// solving the math problems that this cryptography relies on. Benign math and
+	// cybersecurity work can also trigger this category.
+	BetaFallbackRefusalTriggerCategoryCryptanalysis BetaFallbackRefusalTriggerCategory = "cryptanalysis"
 )
 
 func BetaFallbacksParamOfDefault() BetaFallbacksParamUnion {
@@ -15959,7 +15965,8 @@ type BetaRefusalStopDetails struct {
 	//
 	// `null` when the refusal doesn't map to a named category.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category BetaRefusalStopDetailsCategory `json:"category" api:"required"`
 	// Human-readable explanation of the refusal.
 	//
@@ -16054,6 +16061,11 @@ const (
 	// The request could be related to an area that was determined as harmful. Benign
 	// work might sometimes trigger this category.
 	BetaRefusalStopDetailsCategoryGeneralHarms BetaRefusalStopDetailsCategory = "general_harms"
+	// The request could help with research aimed at breaking widely used cryptography
+	// deployed in real-world systems, including legacy or deprecated schemes, or at
+	// solving the math problems that this cryptography relies on. Benign math and
+	// cybersecurity work can also trigger this category.
+	BetaRefusalStopDetailsCategoryCryptanalysis BetaRefusalStopDetailsCategory = "cryptanalysis"
 )
 
 // The properties Source, Type are required.

@@ -303,8 +303,7 @@ func retryHeader(res *http.Response) (retry bool, ok bool) {
 }
 
 // shouldRetryDroppedBody reports whether to retry after the body of res could not be read.
-// A dropped body is a connection error, so the status of res does not count, but its
-// x-should-retry header still applies.
+// That is a connection error, but the x-should-retry header of res still applies.
 func shouldRetryDroppedBody(req *http.Request, res *http.Response) bool {
 	if retry, ok := retryHeader(res); ok && !retry {
 		return false
@@ -454,7 +453,8 @@ func (b *bufferedBody) Close() error {
 // bufferBody reads the whole body of res into memory and leaves it on res.
 func bufferBody(res *http.Response) error {
 	contents, err := readBody(res)
-	if err != nil {
+	// The status of an error response says what failed, even if its body was cut off.
+	if err != nil && res.StatusCode < 400 {
 		return err
 	}
 	res.Body = &bufferedBody{contents: contents}
@@ -556,7 +556,8 @@ func (cfg *RequestConfig) readsBody(res *http.Response) bool {
 //   - a response that is not retried, for any other destination: the body is decoded into it.
 //
 // A response that is retried is closed unread. The body of a response that ends the call is
-// read as part of the attempt, so that a connection that drops part-way through it is retried.
+// read as part of the attempt, so that a connection that drops part-way through it is retried,
+// unless the status is an error.
 func (cfg *RequestConfig) Execute() (err error) {
 	if err := cfg.prepare(); err != nil {
 		return err

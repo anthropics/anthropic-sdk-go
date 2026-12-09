@@ -627,6 +627,7 @@ func TestRequestTimeoutNotRetriedAfterContextDone(t *testing.T) {
 }
 
 func TestResponseBodyReadErrorRetried(t *testing.T) {
+	var body []byte
 	attempts := 0
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),
@@ -635,7 +636,7 @@ func TestResponseBodyReadErrorRetried(t *testing.T) {
 				fn: func(req *http.Request) (*http.Response, error) {
 					attempts++
 					return &http.Response{
-						StatusCode: http.StatusBadRequest,
+						StatusCode: http.StatusOK,
 						Body:       io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)),
 					}, nil
 				},
@@ -657,6 +658,7 @@ func TestResponseBodyReadErrorRetried(t *testing.T) {
 			}},
 			Model: anthropic.ModelClaudeOpus5_5,
 		},
+		option.WithResponseBodyInto(&body),
 		option.WithMaxRetries(1),
 	)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
@@ -717,14 +719,53 @@ func TestRetriedResponseBodyNotRead(t *testing.T) {
 	}
 }
 
+func TestCutOffErrorBodyKeepsStatus(t *testing.T) {
+	attempts := 0
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(&http.Client{
+			Transport: &closureTransport{
+				fn: func(req *http.Request) (*http.Response, error) {
+					attempts++
+					return &http.Response{
+						StatusCode: http.StatusBadRequest,
+						Body:       io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)),
+					}, nil
+				},
+			},
+		}),
+	)
+	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
+		MaxTokens: 1024,
+		Messages: []anthropic.MessageParam{{
+			OfUser: &anthropic.UserMessageParam{
+				Content: []anthropic.ContentBlockParamUnion{{
+					OfText: &anthropic.TextBlockParam{
+						Text: "x",
+					},
+				}},
+			},
+		}},
+		Model: anthropic.ModelClaudeOpus5_5,
+	})
+	var apiErr *anthropic.Error
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		t.Errorf("expected an Error with status 400, got: %#v", err)
+	}
+	if want := 1; attempts != want {
+		t.Errorf("Expected %d attempts, got %d", want, attempts)
+	}
+}
+
 func TestResponseBodyReadErrorKeepsResponse(t *testing.T) {
+	var body []byte
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),
 		option.WithHTTPClient(&http.Client{
 			Transport: &closureTransport{
 				fn: func(req *http.Request) (*http.Response, error) {
 					return &http.Response{
-						StatusCode: http.StatusBadRequest,
+						StatusCode: http.StatusOK,
 						Body:       io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)),
 					}, nil
 				},
@@ -747,18 +788,20 @@ func TestResponseBodyReadErrorKeepsResponse(t *testing.T) {
 			}},
 			Model: anthropic.ModelClaudeOpus5_5,
 		},
+		option.WithResponseBodyInto(&body),
 		option.WithMaxRetries(1),
 		option.WithResponseInto(&res),
 	)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Errorf("expected io.ErrUnexpectedEOF, got: %v", err)
 	}
-	if res == nil || res.StatusCode != http.StatusBadRequest {
+	if res == nil || res.StatusCode != http.StatusOK {
 		t.Errorf("expected the response that was received, got: %v", res)
 	}
 }
 
 func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
+	var body []byte
 	attempts := 0
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),
@@ -767,7 +810,7 @@ func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
 				fn: func(req *http.Request) (*http.Response, error) {
 					attempts++
 					return &http.Response{
-						StatusCode: http.StatusBadRequest,
+						StatusCode: http.StatusOK,
 						Header: http.Header{
 							http.CanonicalHeaderKey("X-Should-Retry"): []string{"false"},
 						},
@@ -792,6 +835,7 @@ func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
 			}},
 			Model: anthropic.ModelClaudeOpus5_5,
 		},
+		option.WithResponseBodyInto(&body),
 		option.WithMaxRetries(2),
 	)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {

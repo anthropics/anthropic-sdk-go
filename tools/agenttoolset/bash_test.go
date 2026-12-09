@@ -426,7 +426,7 @@ func TestBashRefusesEveryCommandAfterTheShellEndedUntilARestart(t *testing.T) {
 		"killed": func(t *testing.T, tool anthropic.BetaTool) {
 			shell := runBash(t, tool, "echo $$")
 			require.NoError(t, exec.Command("kill", "-9", shell).Run())
-			require.Eventually(t, func() bool { return exec.Command("kill", "-0", shell).Run() != nil }, 10*time.Second, 20*time.Millisecond)
+			<-tool.(*bashTool).sessions[""].shell.exited
 		},
 	} {
 		for input, want := range map[string]string{

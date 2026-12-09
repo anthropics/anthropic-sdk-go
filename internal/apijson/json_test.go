@@ -552,6 +552,16 @@ var tests = map[string]struct {
 		map[string]any{"a": map[string]any{"b": "last"}},
 	},
 
+	"second_root_value_coerce": {
+		`{"type":"typeB","a":"first"}{"a":"last"}`,
+		UnionStructB{Type: "typeB", A: "first"},
+	},
+
+	"second_root_value_in_map_coerce": {
+		`{"a":"first"}{"a":"last"}`,
+		map[string]string{"a": "first"},
+	},
+
 	"union_struct_time": {
 		`{"union":"2010-05-23"}`,
 		UnionStruct{

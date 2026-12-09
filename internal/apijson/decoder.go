@@ -73,6 +73,11 @@ type decoderEntry struct {
 func (d *decoderBuilder) unmarshal(raw []byte, to any) error {
 	value := reflect.ValueOf(to).Elem()
 	result := gjson.ParseBytes(raw)
+	// Drops what follows the first value, because gjson's ForEach would read it too.
+	gjson.ForEachLine(result.Raw, func(first gjson.Result) bool {
+		result = first
+		return false
+	})
 	if !value.IsValid() {
 		return fmt.Errorf("apijson: cannot unmarshal into invalid value")
 	}

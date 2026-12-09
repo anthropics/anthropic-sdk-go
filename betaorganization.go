@@ -43,6 +43,7 @@ type BetaOrganizationService struct {
 	ConnectorRequestBlocks BetaOrganizationConnectorRequestBlockService
 	TelemetryDestinations  BetaOrganizationTelemetryDestinationService
 	Webhooks               BetaOrganizationWebhookService
+	Apps                   BetaOrganizationAppService
 	ClaudeCode             BetaOrganizationClaudeCodeService
 	ClaudeTag              BetaOrganizationClaudeTagService
 }
@@ -76,6 +77,7 @@ func NewBetaOrganizationService(opts ...option.RequestOption) (r BetaOrganizatio
 	r.ConnectorRequestBlocks = NewBetaOrganizationConnectorRequestBlockService(opts...)
 	r.TelemetryDestinations = NewBetaOrganizationTelemetryDestinationService(opts...)
 	r.Webhooks = NewBetaOrganizationWebhookService(opts...)
+	r.Apps = NewBetaOrganizationAppService(opts...)
 	r.ClaudeCode = NewBetaOrganizationClaudeCodeService(opts...)
 	r.ClaudeTag = NewBetaOrganizationClaudeTagService(opts...)
 	return

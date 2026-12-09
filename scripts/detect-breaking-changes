@@ -131,6 +131,9 @@ TEST_PATHS=(
 	betaorganizationtelemetrydestination_test.go
 	betaorganizationtelemetrydestinationworkspace_test.go
 	betaorganizationwebhook_test.go
+	betaorganizationappprojecttagkey_test.go
+	betaorganizationappprojecttagkeyvalue_test.go
+	betaorganizationappprojecttag_test.go
 	betaorganizationclaudecodemanagedsettingconfiguration_test.go
 	betaorganizationclaudecodemanagedsettingrbacgroup_test.go
 	betaorganizationclaudecodemanagedsettingrbacgroupdefault_test.go

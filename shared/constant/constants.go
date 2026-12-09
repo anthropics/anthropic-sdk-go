@@ -354,6 +354,7 @@ type BetaInvalidConfigTypeChangeErrorCode string                   // Always "in
 type BetaInvalidMetadataErrorCode string                           // Always "invalid_metadata"
 type InvalidRequestError string                                    // Always "invalid_request_error"
 type BetaInvalidStorageARNErrorCode string                         // Always "invalid_storage_arn"
+type BetaInvalidTagValueErrorCode string                           // Always "invalid_tag_value"
 type Invite string                                                 // Always "invite"
 type InviteAlreadyExistsErrorCode string                           // Always "invite_already_exists"
 type InviteDeleted string                                          // Always "invite_deleted"
@@ -483,6 +484,9 @@ type PluginVersion string                                          // Always "pl
 type Policy string                                                 // Always "policy"
 type PreviousMessageNotFound string                                // Always "previous_message_not_found"
 type ProgramError string                                           // Always "program_error"
+type ProjectTagKey string                                          // Always "project_tag_key"
+type ProjectTagValue string                                        // Always "project_tag_value"
+type ProjectTags string                                            // Always "project_tags"
 type BetaProviderNotAllowedErrorCode string                        // Always "provider_not_allowed"
 type RampLimitExceededErrorCode string                             // Always "ramp_limit_exceeded"
 type RateLimit string                                              // Always "rate_limit"
@@ -656,6 +660,10 @@ type SystemActor string                                            // Always "sy
 type SystemChanged string                                          // Always "system_changed"
 type SystemMessage string                                          // Always "system.message"
 type TabOpened string                                              // Always "tab_opened"
+type BetaTagKeyArchivedErrorCode string                            // Always "tag_key_archived"
+type BetaTagKeyNotListErrorCode string                             // Always "tag_key_not_list"
+type BetaTagValueArchivedErrorCode string                          // Always "tag_value_archived"
+type BetaTagValueNotOnListErrorCode string                         // Always "tag_value_not_on_list"
 type TelemetryDestination string                                   // Always "telemetry_destination"
 type TelemetryDestinationDeleted string                            // Always "telemetry_destination_deleted"
 type TelemetryDestinationTest string                               // Always "telemetry_destination_test"
@@ -691,7 +699,9 @@ type TokenCount string                                             // Always "to
 type Tokens string                                                 // Always "tokens"
 type BetaTooManyConnectorRequestsErrorCode string                  // Always "too_many_connector_requests"
 type BetaTooManyConnectorsErrorCode string                         // Always "too_many_connectors"
+type BetaTooManyListedTagValuesErrorCode string                    // Always "too_many_listed_tag_values"
 type BetaTooManyReportGroupsErrorCode string                       // Always "too_many_report_groups"
+type BetaTooManyUnlistedTagValuesErrorCode string                  // Always "too_many_unlisted_tag_values"
 type Tool string                                                   // Always "tool"
 type ToolAddition string                                           // Always "tool_addition"
 type ToolDefinition string                                         // Always "tool_definition"
@@ -719,6 +729,7 @@ type Unattached string                                             // Always "un
 type Unavailable string                                            // Always "unavailable"
 type Unknown string                                                // Always "unknown"
 type UnknownError string                                           // Always "unknown_error"
+type BetaUnknownTagKeyErrorCode string                             // Always "unknown_tag_key"
 type Unrestricted string                                           // Always "unrestricted"
 type Unspecified string                                            // Always "unspecified"
 type BetaUnsupportedCharsetErrorCode string                        // Always "unsupported_charset"
@@ -1338,6 +1349,9 @@ func (c InvalidRequestError) Default() InvalidRequestError { return "invalid_req
 func (c BetaInvalidStorageARNErrorCode) Default() BetaInvalidStorageARNErrorCode {
 	return "invalid_storage_arn"
 }
+func (c BetaInvalidTagValueErrorCode) Default() BetaInvalidTagValueErrorCode {
+	return "invalid_tag_value"
+}
 func (c Invite) Default() Invite { return "invite" }
 func (c InviteAlreadyExistsErrorCode) Default() InviteAlreadyExistsErrorCode {
 	return "invite_already_exists"
@@ -1554,7 +1568,10 @@ func (c Policy) Default() Policy               { return "policy" }
 func (c PreviousMessageNotFound) Default() PreviousMessageNotFound {
 	return "previous_message_not_found"
 }
-func (c ProgramError) Default() ProgramError { return "program_error" }
+func (c ProgramError) Default() ProgramError       { return "program_error" }
+func (c ProjectTagKey) Default() ProjectTagKey     { return "project_tag_key" }
+func (c ProjectTagValue) Default() ProjectTagValue { return "project_tag_value" }
+func (c ProjectTags) Default() ProjectTags         { return "project_tags" }
 func (c BetaProviderNotAllowedErrorCode) Default() BetaProviderNotAllowedErrorCode {
 	return "provider_not_allowed"
 }
@@ -1842,18 +1859,26 @@ func (c StrReplace) Default() StrReplace                       { return "str_rep
 func (c StrReplaceBasedEditTool) Default() StrReplaceBasedEditTool {
 	return "str_replace_based_edit_tool"
 }
-func (c StrReplaceEditor) Default() StrReplaceEditor         { return "str_replace_editor" }
-func (c Succeeded) Default() Succeeded                       { return "succeeded" }
-func (c Success) Default() Success                           { return "success" }
-func (c Summarize) Default() Summarize                       { return "summarize" }
-func (c Suspended) Default() Suspended                       { return "suspended" }
-func (c SustainedFailure) Default() SustainedFailure         { return "sustained_failure" }
-func (c SwitchTab) Default() SwitchTab                       { return "switch_tab" }
-func (c System) Default() System                             { return "system" }
-func (c SystemActor) Default() SystemActor                   { return "system_actor" }
-func (c SystemChanged) Default() SystemChanged               { return "system_changed" }
-func (c SystemMessage) Default() SystemMessage               { return "system.message" }
-func (c TabOpened) Default() TabOpened                       { return "tab_opened" }
+func (c StrReplaceEditor) Default() StrReplaceEditor                       { return "str_replace_editor" }
+func (c Succeeded) Default() Succeeded                                     { return "succeeded" }
+func (c Success) Default() Success                                         { return "success" }
+func (c Summarize) Default() Summarize                                     { return "summarize" }
+func (c Suspended) Default() Suspended                                     { return "suspended" }
+func (c SustainedFailure) Default() SustainedFailure                       { return "sustained_failure" }
+func (c SwitchTab) Default() SwitchTab                                     { return "switch_tab" }
+func (c System) Default() System                                           { return "system" }
+func (c SystemActor) Default() SystemActor                                 { return "system_actor" }
+func (c SystemChanged) Default() SystemChanged                             { return "system_changed" }
+func (c SystemMessage) Default() SystemMessage                             { return "system.message" }
+func (c TabOpened) Default() TabOpened                                     { return "tab_opened" }
+func (c BetaTagKeyArchivedErrorCode) Default() BetaTagKeyArchivedErrorCode { return "tag_key_archived" }
+func (c BetaTagKeyNotListErrorCode) Default() BetaTagKeyNotListErrorCode   { return "tag_key_not_list" }
+func (c BetaTagValueArchivedErrorCode) Default() BetaTagValueArchivedErrorCode {
+	return "tag_value_archived"
+}
+func (c BetaTagValueNotOnListErrorCode) Default() BetaTagValueNotOnListErrorCode {
+	return "tag_value_not_on_list"
+}
 func (c TelemetryDestination) Default() TelemetryDestination { return "telemetry_destination" }
 func (c TelemetryDestinationDeleted) Default() TelemetryDestinationDeleted {
 	return "telemetry_destination_deleted"
@@ -1921,8 +1946,14 @@ func (c BetaTooManyConnectorRequestsErrorCode) Default() BetaTooManyConnectorReq
 func (c BetaTooManyConnectorsErrorCode) Default() BetaTooManyConnectorsErrorCode {
 	return "too_many_connectors"
 }
+func (c BetaTooManyListedTagValuesErrorCode) Default() BetaTooManyListedTagValuesErrorCode {
+	return "too_many_listed_tag_values"
+}
 func (c BetaTooManyReportGroupsErrorCode) Default() BetaTooManyReportGroupsErrorCode {
 	return "too_many_report_groups"
+}
+func (c BetaTooManyUnlistedTagValuesErrorCode) Default() BetaTooManyUnlistedTagValuesErrorCode {
+	return "too_many_unlisted_tag_values"
 }
 func (c Tool) Default() Tool                                           { return "tool" }
 func (c ToolAddition) Default() ToolAddition                           { return "tool_addition" }
@@ -1952,17 +1983,18 @@ func (c ToolsChanged) Default() ToolsChanged { return "tools_changed" }
 func (c BetaTranscriptsStorageRequiredErrorCode) Default() BetaTranscriptsStorageRequiredErrorCode {
 	return "transcripts_storage_required"
 }
-func (c TripleClick) Default() TripleClick             { return "triple_click" }
-func (c Tunnel) Default() Tunnel                       { return "tunnel" }
-func (c TunnelCertificate) Default() TunnelCertificate { return "tunnel_certificate" }
-func (c TunnelToken) Default() TunnelToken             { return "tunnel_token" }
-func (c Type) Default() Type                           { return "type" }
-func (c Unattached) Default() Unattached               { return "unattached" }
-func (c Unavailable) Default() Unavailable             { return "unavailable" }
-func (c Unknown) Default() Unknown                     { return "unknown" }
-func (c UnknownError) Default() UnknownError           { return "unknown_error" }
-func (c Unrestricted) Default() Unrestricted           { return "unrestricted" }
-func (c Unspecified) Default() Unspecified             { return "unspecified" }
+func (c TripleClick) Default() TripleClick                               { return "triple_click" }
+func (c Tunnel) Default() Tunnel                                         { return "tunnel" }
+func (c TunnelCertificate) Default() TunnelCertificate                   { return "tunnel_certificate" }
+func (c TunnelToken) Default() TunnelToken                               { return "tunnel_token" }
+func (c Type) Default() Type                                             { return "type" }
+func (c Unattached) Default() Unattached                                 { return "unattached" }
+func (c Unavailable) Default() Unavailable                               { return "unavailable" }
+func (c Unknown) Default() Unknown                                       { return "unknown" }
+func (c UnknownError) Default() UnknownError                             { return "unknown_error" }
+func (c BetaUnknownTagKeyErrorCode) Default() BetaUnknownTagKeyErrorCode { return "unknown_tag_key" }
+func (c Unrestricted) Default() Unrestricted                             { return "unrestricted" }
+func (c Unspecified) Default() Unspecified                               { return "unspecified" }
 func (c BetaUnsupportedCharsetErrorCode) Default() BetaUnsupportedCharsetErrorCode {
 	return "unsupported_charset"
 }
@@ -2480,6 +2512,7 @@ func (c BetaInvalidConfigTypeChangeErrorCode) MarshalJSON() ([]byte, error) { re
 func (c BetaInvalidMetadataErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c InvalidRequestError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c BetaInvalidStorageARNErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c BetaInvalidTagValueErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c Invite) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c InviteAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c InviteDeleted) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2627,6 +2660,9 @@ func (c PluginVersion) MarshalJSON() ([]byte, error)                         { r
 func (c Policy) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c PreviousMessageNotFound) MarshalJSON() ([]byte, error)               { return marshalString(c) }
 func (c ProgramError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c ProjectTagKey) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c ProjectTagValue) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c ProjectTags) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c BetaProviderNotAllowedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c RampLimitExceededErrorCode) MarshalJSON() ([]byte, error)            { return marshalString(c) }
 func (c RateLimit) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
@@ -2834,6 +2870,10 @@ func (c SystemActor) MarshalJSON() ([]byte, error)                          { re
 func (c SystemChanged) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c SystemMessage) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c TabOpened) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c BetaTagKeyArchivedErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c BetaTagKeyNotListErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
+func (c BetaTagValueArchivedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BetaTagValueNotOnListErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c TelemetryDestination) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c TelemetryDestinationDeleted) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c TelemetryDestinationTest) MarshalJSON() ([]byte, error)             { return marshalString(c) }
@@ -2873,7 +2913,9 @@ func (c TokenCount) MarshalJSON() ([]byte, error)                            { r
 func (c Tokens) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c BetaTooManyConnectorRequestsErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BetaTooManyConnectorsErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BetaTooManyListedTagValuesErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c BetaTooManyReportGroupsErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c BetaTooManyUnlistedTagValuesErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c Tool) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c ToolAddition) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c ToolDefinition) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2903,6 +2945,7 @@ func (c Unattached) MarshalJSON() ([]byte, error)                      { return 
 func (c Unavailable) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c Unknown) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c UnknownError) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c BetaUnknownTagKeyErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
 func (c Unrestricted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Unspecified) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c BetaUnsupportedCharsetErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }

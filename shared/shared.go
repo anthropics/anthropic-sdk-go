@@ -357,6 +357,10 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaConnectorUnavailableErrorDetails],
 // [BetaLegalAttestationRequiredErrorDetails], [BetaBlockNotRemovedErrorDetails],
 // [BetaConnectorRequestApprovedErrorDetails], [BetaBlockNotRecordedErrorDetails],
+// [BetaTagKeyNotListErrorDetails], [BetaInvalidTagValueErrorDetails],
+// [BetaTagKeyArchivedErrorDetails], [BetaTooManyListedTagValuesErrorDetails],
+// [BetaTagValueArchivedErrorDetails], [BetaTagValueNotOnListErrorDetails],
+// [BetaTooManyUnlistedTagValuesErrorDetails], [BetaUnknownTagKeyErrorDetails],
 // [BetaRequestBodyTimeoutErrorDetails],
 // [BetaSettingsDocumentLimitExceededErrorDetails],
 // [BetaSettingsHistoryLimitExceededErrorDetails],
@@ -451,12 +455,15 @@ type ErrorDetailsUnion struct {
 	// "too_many_connector_requests", "connector_previously_removed",
 	// "connector_request_denied", "connector_requires_setup", "connector_unavailable",
 	// "legal_attestation_required", "block_not_removed", "connector_request_approved",
-	// "block_not_recorded", "request_body_timeout",
-	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
-	// "cmek_feature_unsupported", "rbac_group_managed_settings_not_found",
-	// "rbac_group_order_limit_exceeded", "rbac_group_not_found",
-	// "slack_channel_set_up_settings_refused", "api_key_scope_missing",
-	// "claude_tag_writes_not_enabled", "compliance_configuration_restricted",
+	// "block_not_recorded", "tag_key_not_list", "invalid_tag_value",
+	// "tag_key_archived", "too_many_listed_tag_values", "tag_value_archived",
+	// "tag_value_not_on_list", "too_many_unlisted_tag_values", "unknown_tag_key",
+	// "request_body_timeout", "settings_document_limit_exceeded",
+	// "settings_history_limit_exceeded", "cmek_feature_unsupported",
+	// "rbac_group_managed_settings_not_found", "rbac_group_order_limit_exceeded",
+	// "rbac_group_not_found", "slack_channel_set_up_settings_refused",
+	// "api_key_scope_missing", "claude_tag_writes_not_enabled",
+	// "compliance_configuration_restricted",
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
 	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
@@ -695,6 +702,14 @@ type anyErrorDetails interface {
 //	case shared.BetaBlockNotRemovedErrorDetails:
 //	case shared.BetaConnectorRequestApprovedErrorDetails:
 //	case shared.BetaBlockNotRecordedErrorDetails:
+//	case shared.BetaTagKeyNotListErrorDetails:
+//	case shared.BetaInvalidTagValueErrorDetails:
+//	case shared.BetaTagKeyArchivedErrorDetails:
+//	case shared.BetaTooManyListedTagValuesErrorDetails:
+//	case shared.BetaTagValueArchivedErrorDetails:
+//	case shared.BetaTagValueNotOnListErrorDetails:
+//	case shared.BetaTooManyUnlistedTagValuesErrorDetails:
+//	case shared.BetaUnknownTagKeyErrorDetails:
 //	case shared.BetaRequestBodyTimeoutErrorDetails:
 //	case shared.BetaSettingsDocumentLimitExceededErrorDetails:
 //	case shared.BetaSettingsHistoryLimitExceededErrorDetails:
@@ -1032,6 +1047,22 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsConnectorRequestApproved()
 	case "block_not_recorded":
 		return u.AsBlockNotRecorded()
+	case "tag_key_not_list":
+		return u.AsTagKeyNotList()
+	case "invalid_tag_value":
+		return u.AsInvalidTagValue()
+	case "tag_key_archived":
+		return u.AsTagKeyArchived()
+	case "too_many_listed_tag_values":
+		return u.AsTooManyListedTagValues()
+	case "tag_value_archived":
+		return u.AsTagValueArchived()
+	case "tag_value_not_on_list":
+		return u.AsTagValueNotOnList()
+	case "too_many_unlisted_tag_values":
+		return u.AsTooManyUnlistedTagValues()
+	case "unknown_tag_key":
+		return u.AsUnknownTagKey()
 	case "request_body_timeout":
 		return u.AsRequestBodyTimeout()
 	case "settings_document_limit_exceeded":
@@ -1849,6 +1880,46 @@ func (u ErrorDetailsUnion) AsConnectorRequestApproved() (v BetaConnectorRequestA
 }
 
 func (u ErrorDetailsUnion) AsBlockNotRecorded() (v BetaBlockNotRecordedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTagKeyNotList() (v BetaTagKeyNotListErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsInvalidTagValue() (v BetaInvalidTagValueErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTagKeyArchived() (v BetaTagKeyArchivedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyListedTagValues() (v BetaTooManyListedTagValuesErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTagValueArchived() (v BetaTagValueArchivedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTagValueNotOnList() (v BetaTagValueNotOnListErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyUnlistedTagValues() (v BetaTooManyUnlistedTagValuesErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsUnknownTagKey() (v BetaUnknownTagKeyErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -5533,6 +5604,172 @@ func (r *BetaBlockNotRecordedErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaBlockNotRecordedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The tag key accepts any value, so this API does not list its values or add
+// values to it. An owner can switch it to a list in claude.ai's settings.
+type BetaTagKeyNotListErrorDetails struct {
+	ErrorCode constant.BetaTagKeyNotListErrorCode `json:"error_code" default:"tag_key_not_list"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTagKeyNotListErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTagKeyNotListErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTagKeyNotListErrorDetails) ImplErrorDetailsUnion() {}
+
+// A tag value is not a string of 1 to 256 characters with no leading or trailing
+// whitespace, no `anthropic:` prefix in any letter case, and no control,
+// line-break, invisible or blank-looking characters. A project's tags also take
+// `null`, which removes a key's value.
+type BetaInvalidTagValueErrorDetails struct {
+	ErrorCode constant.BetaInvalidTagValueErrorCode `json:"error_code" default:"invalid_tag_value"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaInvalidTagValueErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaInvalidTagValueErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaInvalidTagValueErrorDetails) ImplErrorDetailsUnion() {}
+
+// The tag key is archived. Values cannot be added to it, and a project's value for
+// it can only be removed or sent back unchanged.
+type BetaTagKeyArchivedErrorDetails struct {
+	ErrorCode constant.BetaTagKeyArchivedErrorCode `json:"error_code" default:"tag_key_archived"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTagKeyArchivedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTagKeyArchivedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTagKeyArchivedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The tag key already has the maximum number of active values on its list. Archive
+// values in claude.ai's settings first.
+type BetaTooManyListedTagValuesErrorDetails struct {
+	ErrorCode constant.BetaTooManyListedTagValuesErrorCode `json:"error_code" default:"too_many_listed_tag_values"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyListedTagValuesErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyListedTagValuesErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyListedTagValuesErrorDetails) ImplErrorDetailsUnion() {}
+
+// The tag key accepts any value except the archived values on its list, and this
+// is one of them, so only a project that already has it can keep it. Use another
+// value.
+type BetaTagValueArchivedErrorDetails struct {
+	ErrorCode constant.BetaTagValueArchivedErrorCode `json:"error_code" default:"tag_value_archived"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTagValueArchivedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTagValueArchivedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTagValueArchivedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The tag key accepts only its active listed values, or the value the project
+// already has. Add the value to the list first; an archived value must be made
+// active again in claude.ai's settings.
+type BetaTagValueNotOnListErrorDetails struct {
+	ErrorCode constant.BetaTagValueNotOnListErrorCode `json:"error_code" default:"tag_value_not_on_list"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTagValueNotOnListErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTagValueNotOnListErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTagValueNotOnListErrorDetails) ImplErrorDetailsUnion() {}
+
+// The tag key accepts any value and has reached its limit of different values that
+// are not on its list. Use a value it has had before, use another tag key, or have
+// an owner switch it to a list in claude.ai's settings and add the value to the
+// list.
+type BetaTooManyUnlistedTagValuesErrorDetails struct {
+	ErrorCode constant.BetaTooManyUnlistedTagValuesErrorCode `json:"error_code" default:"too_many_unlisted_tag_values"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyUnlistedTagValuesErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyUnlistedTagValuesErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyUnlistedTagValuesErrorDetails) ImplErrorDetailsUnion() {}
+
+// A key in `tags` does not exactly match the name of one of the organization's tag
+// keys (case-sensitive).
+type BetaUnknownTagKeyErrorDetails struct {
+	ErrorCode constant.BetaUnknownTagKeyErrorCode `json:"error_code" default:"unknown_tag_key"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaUnknownTagKeyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaUnknownTagKeyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaUnknownTagKeyErrorDetails) ImplErrorDetailsUnion() {}
 
 // The request body did not finish arriving in time, so nothing was done. Send a
 // smaller body, or send it over a faster connection.

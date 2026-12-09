@@ -404,6 +404,15 @@ const ErrorCodeBetaInvalidMetadata = apierror.ErrorCodeBetaInvalidMetadata
 // details.
 const ErrorCodeBetaInvalidStorageARN = apierror.ErrorCodeBetaInvalidStorageARN
 
+// A tag value is not a string of 1 to 256 characters with no leading or trailing
+// whitespace, no `anthropic:` prefix in any letter case, and no control,
+// line-break, invisible or blank-looking characters. A project's tags also take
+// `null`, which removes a key's value.
+//
+// Returned with HTTP status 400 and [shared.BetaInvalidTagValueErrorDetails]
+// details.
+const ErrorCodeBetaInvalidTagValue = apierror.ErrorCodeBetaInvalidTagValue
+
 // A pending invite already exists for the email address. The message names the
 // invite.
 //
@@ -745,6 +754,36 @@ const ErrorCodeStorageQuotaExceeded = apierror.ErrorCodeStorageQuotaExceeded
 // [shared.BetaStorageVerificationFailedErrorDetails] details.
 const ErrorCodeBetaStorageVerificationFailed = apierror.ErrorCodeBetaStorageVerificationFailed
 
+// The tag key is archived. Values cannot be added to it, and a project's value for
+// it can only be removed or sent back unchanged.
+//
+// Returned with HTTP status 400 and [shared.BetaTagKeyArchivedErrorDetails]
+// details.
+const ErrorCodeBetaTagKeyArchived = apierror.ErrorCodeBetaTagKeyArchived
+
+// The tag key accepts any value, so this API does not list its values or add
+// values to it. An owner can switch it to a list in claude.ai's settings.
+//
+// Returned with HTTP status 400 and [shared.BetaTagKeyNotListErrorDetails]
+// details.
+const ErrorCodeBetaTagKeyNotList = apierror.ErrorCodeBetaTagKeyNotList
+
+// The tag key accepts any value except the archived values on its list, and this
+// is one of them, so only a project that already has it can keep it. Use another
+// value.
+//
+// Returned with HTTP status 400 and [shared.BetaTagValueArchivedErrorDetails]
+// details.
+const ErrorCodeBetaTagValueArchived = apierror.ErrorCodeBetaTagValueArchived
+
+// The tag key accepts only its active listed values, or the value the project
+// already has. Add the value to the list first; an archived value must be made
+// active again in claude.ai's settings.
+//
+// Returned with HTTP status 400 and [shared.BetaTagValueNotOnListErrorDetails]
+// details.
+const ErrorCodeBetaTagValueNotOnList = apierror.ErrorCodeBetaTagValueNotOnList
+
 // The response that `previous_message_id` names has already been continued, and
 // each response can be continued only once. Continue from the Thread's most recent
 // response `id`.
@@ -793,12 +832,28 @@ const ErrorCodeBetaTooManyConnectorRequests = apierror.ErrorCodeBetaTooManyConne
 // details.
 const ErrorCodeBetaTooManyConnectors = apierror.ErrorCodeBetaTooManyConnectors
 
+// The tag key already has the maximum number of active values on its list. Archive
+// values in claude.ai's settings first.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaTooManyListedTagValuesErrorDetails] details.
+const ErrorCodeBetaTooManyListedTagValues = apierror.ErrorCodeBetaTooManyListedTagValues
+
 // A day in the report has usage in more groups than the report can return. The
 // error message names the endpoint to use instead.
 //
 // Returned with HTTP status 400 and [shared.BetaTooManyReportGroupsErrorDetails]
 // details.
 const ErrorCodeBetaTooManyReportGroups = apierror.ErrorCodeBetaTooManyReportGroups
+
+// The tag key accepts any value and has reached its limit of different values that
+// are not on its list. Use a value it has had before, use another tag key, or have
+// an owner switch it to a list in claude.ai's settings and add the value to the
+// list.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaTooManyUnlistedTagValuesErrorDetails] details.
+const ErrorCodeBetaTooManyUnlistedTagValues = apierror.ErrorCodeBetaTooManyUnlistedTagValues
 
 // A tool made available in `messages` takes a name that an available tool of
 // another kind, or of another MCP server, already holds.
@@ -822,6 +877,13 @@ const ErrorCodeToolReferenceUnresolved = apierror.ErrorCodeToolReferenceUnresolv
 // Returned with HTTP status 400 and
 // [shared.BetaTranscriptsStorageRequiredErrorDetails] details.
 const ErrorCodeBetaTranscriptsStorageRequired = apierror.ErrorCodeBetaTranscriptsStorageRequired
+
+// A key in `tags` does not exactly match the name of one of the organization's tag
+// keys (case-sensitive).
+//
+// Returned with HTTP status 400 and [shared.BetaUnknownTagKeyErrorDetails]
+// details.
+const ErrorCodeBetaUnknownTagKey = apierror.ErrorCodeBetaUnknownTagKey
 
 // The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
 // or US-ASCII. Send the request with no charset, or with one of these.
@@ -2586,6 +2648,60 @@ type BetaConnectorRequestApprovedErrorDetails = shared.BetaConnectorRequestAppro
 //
 // This is an alias to an internal type.
 type BetaBlockNotRecordedErrorDetails = shared.BetaBlockNotRecordedErrorDetails
+
+// The tag key accepts any value, so this API does not list its values or add
+// values to it. An owner can switch it to a list in claude.ai's settings.
+//
+// This is an alias to an internal type.
+type BetaTagKeyNotListErrorDetails = shared.BetaTagKeyNotListErrorDetails
+
+// A tag value is not a string of 1 to 256 characters with no leading or trailing
+// whitespace, no `anthropic:` prefix in any letter case, and no control,
+// line-break, invisible or blank-looking characters. A project's tags also take
+// `null`, which removes a key's value.
+//
+// This is an alias to an internal type.
+type BetaInvalidTagValueErrorDetails = shared.BetaInvalidTagValueErrorDetails
+
+// The tag key is archived. Values cannot be added to it, and a project's value for
+// it can only be removed or sent back unchanged.
+//
+// This is an alias to an internal type.
+type BetaTagKeyArchivedErrorDetails = shared.BetaTagKeyArchivedErrorDetails
+
+// The tag key already has the maximum number of active values on its list. Archive
+// values in claude.ai's settings first.
+//
+// This is an alias to an internal type.
+type BetaTooManyListedTagValuesErrorDetails = shared.BetaTooManyListedTagValuesErrorDetails
+
+// The tag key accepts any value except the archived values on its list, and this
+// is one of them, so only a project that already has it can keep it. Use another
+// value.
+//
+// This is an alias to an internal type.
+type BetaTagValueArchivedErrorDetails = shared.BetaTagValueArchivedErrorDetails
+
+// The tag key accepts only its active listed values, or the value the project
+// already has. Add the value to the list first; an archived value must be made
+// active again in claude.ai's settings.
+//
+// This is an alias to an internal type.
+type BetaTagValueNotOnListErrorDetails = shared.BetaTagValueNotOnListErrorDetails
+
+// The tag key accepts any value and has reached its limit of different values that
+// are not on its list. Use a value it has had before, use another tag key, or have
+// an owner switch it to a list in claude.ai's settings and add the value to the
+// list.
+//
+// This is an alias to an internal type.
+type BetaTooManyUnlistedTagValuesErrorDetails = shared.BetaTooManyUnlistedTagValuesErrorDetails
+
+// A key in `tags` does not exactly match the name of one of the organization's tag
+// keys (case-sensitive).
+//
+// This is an alias to an internal type.
+type BetaUnknownTagKeyErrorDetails = shared.BetaUnknownTagKeyErrorDetails
 
 // The request body did not finish arriving in time, so nothing was done. Send a
 // smaller body, or send it over a faster connection.

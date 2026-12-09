@@ -454,6 +454,18 @@ func getBetaUserProfile(client *Client, opts ...option.RequestOption) error {
 	return err
 }
 
+func listBetaComplianceReviewCases(client *Client, opts ...option.RequestOption) error {
+	_, err := client.Beta.Compliance.Review.Cases.List(context.Background(), anthropic.BetaComplianceReviewCaseListParams{}, opts...)
+	return err
+}
+
+func respondToBetaComplianceReviewCase(client *Client, opts ...option.RequestOption) error {
+	_, err := client.Beta.Compliance.Review.Cases.Respond(context.Background(), "rvc_1", anthropic.BetaComplianceReviewCaseRespondParams{
+		Determination: anthropic.BetaComplianceReviewDeterminationNoViolation,
+	}, opts...)
+	return err
+}
+
 func requestedURLs(captured []capturedRequest) []string {
 	urls := make([]string, len(captured))
 	for i, c := range captured {
@@ -475,6 +487,8 @@ func TestDerivedBaseURLByRoute(t *testing.T) {
 		{"user profile route", getUserProfile, organizationBaseURL + "/v1/user_profiles/uprof_1"},
 		{"beta user profiles route", newBetaUserProfile, organizationBaseURL + "/v1/user_profiles"},
 		{"beta user profile route", getBetaUserProfile, organizationBaseURL + "/v1/user_profiles/uprof_1"},
+		{"beta compliance review cases route", listBetaComplianceReviewCases, organizationBaseURL + "/v1/compliance/review/cases"},
+		{"beta compliance review case route", respondToBetaComplianceReviewCase, organizationBaseURL + "/v1/compliance/review/cases/rvc_1/respond"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -781,7 +795,7 @@ func TestOrganizationRouteNeedsNoWorkspaceID(t *testing.T) {
 			client := newDerivedTestClient(t, cfg)
 
 			var captured []capturedRequest
-			for _, call := range []func(*Client, ...option.RequestOption) error{listBetaWorkspaces, listUserProfiles, getBetaUserProfile} {
+			for _, call := range []func(*Client, ...option.RequestOption) error{listBetaWorkspaces, listUserProfiles, getBetaUserProfile, listBetaComplianceReviewCases} {
 				if err := call(client, recordRequests(&captured)); err != nil {
 					t.Fatalf("request failed: %v", err)
 				}
@@ -791,6 +805,7 @@ func TestOrganizationRouteNeedsNoWorkspaceID(t *testing.T) {
 				organizationBaseURL + "/v1/organizations/workspaces",
 				organizationBaseURL + "/v1/user_profiles",
 				organizationBaseURL + "/v1/user_profiles/uprof_1",
+				organizationBaseURL + "/v1/compliance/review/cases",
 			}
 			if got := requestedURLs(captured); !slices.Equal(got, want) {
 				t.Errorf("requested %q, want %q", got, want)

@@ -2,9 +2,16 @@ package googlecloud
 
 import (
 	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"golang.org/x/oauth2"
@@ -305,7 +312,16 @@ func TestIsOrganizationPath(t *testing.T) {
 		"v1/user_profiles/x/action_urls":     true,
 		"v1/user_profilesx":                  false,
 		"v1/messages":                        false,
-		"v1/compliance/activities":           false,
+		"v1/compliance/review/cases":         true,
+		"/v1/compliance/review/cases":        true,
+		"v1/compliance/review/cases/x":       true,
+		"v1/compliance/review/notices":       true,
+		"v1/compliance/review/items/x":       true,
+		"v1/compliance/review":               true,
+		"v1/compliance/reviews/x":            true,
+		"v1/compliance/activities":           true,
+		"v1/compliance":                      false,
+		"v1/compliances/x":                   false,
 		"v1/files/v1/organizations/x":        false,
 		"v1/files/v1/user_profiles/x":        false,
 	} {
@@ -313,6 +329,81 @@ func TestIsOrganizationPath(t *testing.T) {
 			t.Errorf("isOrganizationPath(%q) = %v, want %v", path, got, want)
 		}
 	}
+}
+
+func TestEveryGeneratedRouteFamilyIsAssignedAnEndpoint(t *testing.T) {
+	organizationFamilies := []string{"compliance", "organizations", "user_profiles"}
+	workspaceFamilies := []string{
+		"agents",
+		"deployment_runs",
+		"deployments",
+		"dreams",
+		"environments",
+		"files",
+		"memory_stores",
+		"messages",
+		"models",
+		"sessions",
+		"skills",
+		"tunnels",
+		"vaults",
+	}
+
+	generated := generatedRequestPathsByFamily(t)
+
+	if len(generated) < 10 || generated["messages"] == nil || generated["compliance"] == nil {
+		t.Fatalf("generatedRequestPathsByFamily found only the route families %v, so it no longer reads the generated services' request paths", slices.Sorted(maps.Keys(generated)))
+	}
+	for _, family := range slices.Sorted(maps.Keys(generated)) {
+		t.Run(family, func(t *testing.T) {
+			organization := slices.Contains(organizationFamilies, family)
+			if organization == slices.Contains(workspaceFamilies, family) {
+				t.Fatalf("/v1/%s must be in exactly one of organizationFamilies and workspaceFamilies. "+
+					"Find out whether Google Cloud serves it at the organization endpoint or the workspace endpoint. "+
+					"If it is the organization endpoint, add it to isOrganizationPath in googlecloud/auth.go. "+
+					"Then add it to the matching list in this test.", family)
+			}
+			for _, path := range generated[family] {
+				if got := isOrganizationPath(path); got != organization {
+					t.Errorf("isOrganizationPath(%q) = %v, want %v: isOrganizationPath in googlecloud/auth.go and the lists in this test disagree on /v1/%s", path, got, organization, family)
+				}
+			}
+		})
+	}
+}
+
+// generatedRequestPathsByFamily returns the request paths in the service files
+// of the module root, keyed by the path segment that follows v1/.
+func generatedRequestPathsByFamily(t *testing.T) map[string][]string {
+	t.Helper()
+	files, err := filepath.Glob("../*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	paths := map[string][]string{}
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(parsed, func(node ast.Node) bool {
+			literal, ok := node.(*ast.BasicLit)
+			if !ok || literal.Kind != token.STRING {
+				return true
+			}
+			path, _ := strconv.Unquote(literal.Value)
+			if rest, ok := strings.CutPrefix(path, "v1/"); ok {
+				family, _, _ := strings.Cut(rest, "/")
+				paths[family] = append(paths[family], path)
+			}
+			return true
+		})
+	}
+	return paths
 }
 
 // --- bearerMiddleware ---

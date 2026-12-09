@@ -305,6 +305,7 @@ func (r *BetaMessageBatchService) ResultsStreaming(ctx context.Context, messageB
 	}
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("Accept", "application/x-jsonl")}, opts...)
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	if messageBatchID == "" {
 		err = errors.New("missing required message_batch_id parameter")
 		return jsonl.NewStream[BetaMessageBatchIndividualResponse](nil, err)

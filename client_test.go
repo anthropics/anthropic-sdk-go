@@ -1769,6 +1769,196 @@ func TestContextDeadlineStreamingWithRequestTimeout(t *testing.T) {
 	})
 }
 
+func TestStreamIdleTimeout(t *testing.T) {
+	for _, test := range []struct {
+		timeout     time.Duration
+		cancelAfter time.Duration
+		wantErr     error
+		wantAfter   time.Duration
+	}{
+		{time.Minute, time.Hour, context.DeadlineExceeded, time.Minute},
+		{time.Minute, time.Second, context.Canceled, time.Second},
+		{0, time.Hour, context.Canceled, time.Hour},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			time.AfterFunc(test.cancelAfter, cancel)
+
+			start := time.Now()
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Request:    req,
+						Body: readerFunc(func(p []byte) (int, error) {
+							<-req.Context().Done()
+							return 0, req.Context().Err()
+						}),
+					}, nil
+				})),
+			)
+
+			stream := client.Messages.NewStreaming(
+				ctx,
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_5,
+				},
+				option.WithStreamIdleTimeout(test.timeout),
+			)
+			for stream.Next() {
+			}
+			if err, after := stream.Err(), time.Since(start); !errors.Is(err, test.wantErr) || after != test.wantAfter {
+				t.Errorf("stream ended with %v after %s, want %v after %s", err, after, test.wantErr, test.wantAfter)
+			}
+		})
+	}
+}
+
+func TestDefaultStreamIdleTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		start := time.Now()
+		client := anthropic.NewClient(
+			option.WithAPIKey("my-anthropic-api-key"),
+			option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Request:    req,
+					Body: readerFunc(func(p []byte) (int, error) {
+						<-req.Context().Done()
+						return 0, req.Context().Err()
+					}),
+				}, nil
+			})),
+		)
+
+		stream := client.Messages.NewStreaming(ctx, anthropic.MessageNewParams{
+			MaxTokens: 1024,
+			Messages: []anthropic.MessageParam{{
+				OfUser: &anthropic.UserMessageParam{
+					Content: []anthropic.ContentBlockParamUnion{{
+						OfText: &anthropic.TextBlockParam{
+							Text: "x",
+						},
+					}},
+				},
+			}},
+			Model: anthropic.ModelClaudeOpus5_5,
+		})
+		for stream.Next() {
+		}
+		if err, after := stream.Err(), time.Since(start); !errors.Is(err, context.DeadlineExceeded) || after != 5*time.Minute {
+			t.Errorf("stream ended with %v after %s", err, after)
+		}
+	})
+}
+
+func TestStreamIdleTimeoutLimitsOnlyWaitsForData(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		reads := 0
+		client := anthropic.NewClient(
+			option.WithAPIKey("my-anthropic-api-key"),
+			option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Request:    req,
+					Body: readerFunc(func(p []byte) (int, error) {
+						if reads++; reads > 3 {
+							return 0, io.EOF
+						}
+						select {
+						case <-req.Context().Done():
+							return 0, req.Context().Err()
+						case <-time.After(59 * time.Second):
+							return copy(p, ": ping\n\n"), nil
+						}
+					}),
+				}, nil
+			})),
+		)
+
+		stream := client.Messages.NewStreaming(
+			ctx,
+			anthropic.MessageNewParams{
+				MaxTokens: 1024,
+				Messages: []anthropic.MessageParam{{
+					OfUser: &anthropic.UserMessageParam{
+						Content: []anthropic.ContentBlockParamUnion{{
+							OfText: &anthropic.TextBlockParam{
+								Text: "x",
+							},
+						}},
+					},
+				}},
+				Model: anthropic.ModelClaudeOpus5_5,
+			},
+			option.WithStreamIdleTimeout(time.Minute),
+		)
+		time.Sleep(time.Hour)
+		for stream.Next() {
+		}
+		if err := stream.Err(); err != nil {
+			t.Errorf("Expected no error, got %v", err)
+		}
+	})
+}
+
+func TestStreamIdleTimeoutKeepsRequestOfError(t *testing.T) {
+	ctx := context.Background()
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Request:    req,
+				Body: readerFunc(func(p []byte) (int, error) {
+					return copy(p, "event: error\ndata: {}\n\n"), io.EOF
+				}),
+			}, nil
+		})),
+	)
+
+	stream := client.Messages.NewStreaming(
+		ctx,
+		anthropic.MessageNewParams{
+			MaxTokens: 1024,
+			Messages: []anthropic.MessageParam{{
+				OfUser: &anthropic.UserMessageParam{
+					Content: []anthropic.ContentBlockParamUnion{{
+						OfText: &anthropic.TextBlockParam{
+							Text: "x",
+						},
+					}},
+				},
+			}},
+			Model: anthropic.ModelClaudeOpus5_5,
+		},
+		option.WithStreamIdleTimeout(time.Minute),
+	)
+	for stream.Next() {
+	}
+	var apiErr *anthropic.Error
+	if !errors.As(stream.Err(), &apiErr) {
+		t.Fatalf("Expected an API error, got %v", stream.Err())
+	}
+	if len(apiErr.DumpRequest(true)) == 0 {
+		t.Error("Expected a dump of the request")
+	}
+}
+
 func TestStreamErrorHasNoTrailingNewline(t *testing.T) {
 	data := `{"message":"overloaded"}`
 	client := anthropic.NewClient(

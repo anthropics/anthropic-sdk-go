@@ -182,6 +182,7 @@ func NewRequestConfig(ctx context.Context, method string, u string, body any, ds
 		HTTPClient: http.DefaultClient,
 		Body:       reader,
 	}
+	cfg.StreamIdleTimeout = 5 * time.Minute
 	cfg.ResponseBodyInto = dst
 	cfg.OpenTelemetry.responseBodyInto = dst
 	opts, err = resolveCredential(opts)
@@ -236,6 +237,7 @@ type RequestConfig struct {
 	// WithQualifiers.
 	Qualifiers          map[string]string
 	ConservativeRetries bool
+	StreamIdleTimeout   time.Duration
 	APIKey              string
 	AuthToken           string
 	WebhookKey          string
@@ -808,6 +810,56 @@ func WithConservativeRetries() RequestOption {
 		r.ConservativeRetries = true
 		return nil
 	})
+}
+
+// WithStreamingMiddleware applies the StreamIdleTimeout to the response. The SDK method that returns a
+// stream passes it after the caller's options, so that no middleware of theirs is inside it.
+func WithStreamingMiddleware() RequestOption {
+	return RequestOptionFunc(func(r *RequestConfig) error {
+		if r.StreamIdleTimeout > 0 {
+			r.Middlewares = append(r.Middlewares, streamIdleTimeout(r.StreamIdleTimeout))
+		}
+		return nil
+	})
+}
+
+func streamIdleTimeout(timeout time.Duration) middleware {
+	return func(req *http.Request, next middlewareNext) (*http.Response, error) {
+		ctx, cancel := context.WithCancel(req.Context())
+		res, err := next(req.WithContext(ctx))
+		if err != nil || res == nil || res.Body == nil {
+			cancel()
+			return res, err
+		}
+		if res.Request != nil {
+			// An error in the stream dumps this request, which fails once its context is done.
+			res.Request = res.Request.WithContext(req.Context())
+		}
+		res.Body = &idleTimeoutBody{bodyWithTimeout: bodyWithTimeout{rc: res.Body, stop: cancel}, timeout: timeout}
+		return res, nil
+	}
+}
+
+// idleTimeoutBody is a response body that cancels its request when a read takes longer than timeout.
+type idleTimeoutBody struct {
+	bodyWithTimeout
+	timeout  time.Duration
+	timedOut bool
+}
+
+func (b *idleTimeoutBody) Read(p []byte) (int, error) {
+	timer := time.AfterFunc(b.timeout, b.stop)
+	n, err := b.rc.Read(p)
+	if !timer.Stop() {
+		b.timedOut = true
+	}
+	if err != nil {
+		b.stop()
+		if b.timedOut && err != io.EOF {
+			err = fmt.Errorf("received no data for %s (see option.WithStreamIdleTimeout): %w", b.timeout, context.DeadlineExceeded)
+		}
+	}
+	return n, err
 }
 
 func ExecuteNewRequest(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) error {

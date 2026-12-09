@@ -197,6 +197,7 @@ func (r *MessageService) NewStreaming(ctx context.Context, params MessageNewPara
 	opts = slices.Concat(r.Options, opts)
 	warnIfThinkingEnabled(params.Model, params.Thinking.OfEnabled != nil)
 	opts = append(opts, option.WithJSONSet("stream", true))
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	path := "v1/messages"
 	opts = append(opts, requestconfig.WithSpan("anthropic.messages.create", "/v1/messages"), messagesCreateSpan(params, nil))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &raw, opts...)

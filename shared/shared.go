@@ -2213,8 +2213,10 @@ func (r *InvalidRequestErrorObject) UnmarshalJSON(data []byte) error {
 func (InvalidRequestErrorObject) ImplErrorObjectUnion() {}
 
 // The organization can only send requests that are billed to a customer through
-// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
-// customer's user profile in the `anthropic-user-profile-id` header.
+// Linked billing. This request doesn't bill a user profile, or it bills one that's
+// linked to the organization itself. Set `billing_policy.bill_to` to
+// `"user_profile"` and name the customer's user profile in the
+// `anthropic-user-profile-id` header.
 type LinkedBillingRequiredErrorDetails struct {
 	ErrorCode constant.LinkedBillingRequiredErrorCode `json:"error_code" default:"linked_billing_required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].

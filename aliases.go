@@ -992,8 +992,10 @@ const ErrorCodeBetaIPAllowlistChangesDisabled = apierror.ErrorCodeBetaIPAllowlis
 const ErrorCodeBetaIPNotInAllowedRange = apierror.ErrorCodeBetaIPNotInAllowedRange
 
 // The organization can only send requests that are billed to a customer through
-// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
-// customer's user profile in the `anthropic-user-profile-id` header.
+// Linked billing. This request doesn't bill a user profile, or it bills one that's
+// linked to the organization itself. Set `billing_policy.bill_to` to
+// `"user_profile"` and name the customer's user profile in the
+// `anthropic-user-profile-id` header.
 //
 // Returned with HTTP status 403 and [shared.LinkedBillingRequiredErrorDetails]
 // details.
@@ -1426,8 +1428,10 @@ type InferenceGeoRequiredErrorDetails = shared.InferenceGeoRequiredErrorDetails
 type InvalidRequestErrorObject = shared.InvalidRequestErrorObject
 
 // The organization can only send requests that are billed to a customer through
-// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
-// customer's user profile in the `anthropic-user-profile-id` header.
+// Linked billing. This request doesn't bill a user profile, or it bills one that's
+// linked to the organization itself. Set `billing_policy.bill_to` to
+// `"user_profile"` and name the customer's user profile in the
+// `anthropic-user-profile-id` header.
 //
 // This is an alias to an internal type.
 type LinkedBillingRequiredErrorDetails = shared.LinkedBillingRequiredErrorDetails

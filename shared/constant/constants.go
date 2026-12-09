@@ -367,6 +367,7 @@ type LeftMouseUp string                                            // Always "le
 type BetaLegalAttestationRequiredErrorCode string                  // Always "legal_attestation_required"
 type Limit string                                                  // Always "limit"
 type Limited string                                                // Always "limited"
+type LinkedBillingRequiredErrorCode string                         // Always "linked_billing_required"
 type LinkedOrganizationBillingUnavailableErrorCode string          // Always "linked_organization_billing_unavailable"
 type LinkedOrganizationSpendLimitReachedErrorCode string           // Always "linked_organization_spend_limit_reached"
 type List string                                                   // Always "list"
@@ -1342,6 +1343,9 @@ func (c BetaLegalAttestationRequiredErrorCode) Default() BetaLegalAttestationReq
 }
 func (c Limit) Default() Limit     { return "limit" }
 func (c Limited) Default() Limited { return "limited" }
+func (c LinkedBillingRequiredErrorCode) Default() LinkedBillingRequiredErrorCode {
+	return "linked_billing_required"
+}
 func (c LinkedOrganizationBillingUnavailableErrorCode) Default() LinkedOrganizationBillingUnavailableErrorCode {
 	return "linked_organization_billing_unavailable"
 }
@@ -2441,6 +2445,7 @@ func (c LeftMouseUp) MarshalJSON() ([]byte, error)                           { r
 func (c BetaLegalAttestationRequiredErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c Limit) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
 func (c Limited) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c LinkedBillingRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c LinkedOrganizationBillingUnavailableErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

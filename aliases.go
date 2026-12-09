@@ -938,6 +938,14 @@ const ErrorCodeBetaEnvironmentCreateDisabled = apierror.ErrorCodeBetaEnvironment
 // [shared.BetaEnvironmentUpdateDisabledErrorDetails] details.
 const ErrorCodeBetaEnvironmentUpdateDisabled = apierror.ErrorCodeBetaEnvironmentUpdateDisabled
 
+// The organization can only send requests that are billed to a customer through
+// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+// customer's user profile in the `anthropic-user-profile-id` header.
+//
+// Returned with HTTP status 403 and [shared.LinkedBillingRequiredErrorDetails]
+// details.
+const ErrorCodeLinkedBillingRequired = apierror.ErrorCodeLinkedBillingRequired
+
 // The credential is not a scoped API key that is bound at the organization level.
 //
 // Returned with HTTP status 403 and
@@ -1349,6 +1357,13 @@ type InferenceGeoRequiredErrorDetails = shared.InferenceGeoRequiredErrorDetails
 
 // This is an alias to an internal type.
 type InvalidRequestErrorObject = shared.InvalidRequestErrorObject
+
+// The organization can only send requests that are billed to a customer through
+// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+// customer's user profile in the `anthropic-user-profile-id` header.
+//
+// This is an alias to an internal type.
+type LinkedBillingRequiredErrorDetails = shared.LinkedBillingRequiredErrorDetails
 
 // Anthropic cannot currently bill the organization linked to the request's user
 // profile, for a reason that lies with that organization's own account. The

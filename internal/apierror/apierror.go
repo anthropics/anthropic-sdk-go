@@ -1123,6 +1123,14 @@ const (
 	// [shared.BetaEnvironmentUpdateDisabledErrorDetails] details.
 	ErrorCodeBetaEnvironmentUpdateDisabled ErrorCode = "environment_update_disabled"
 
+	// The organization can only send requests that are billed to a customer through
+	// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+	// customer's user profile in the `anthropic-user-profile-id` header.
+	//
+	// Returned with HTTP status 403 and [shared.LinkedBillingRequiredErrorDetails]
+	// details.
+	ErrorCodeLinkedBillingRequired ErrorCode = "linked_billing_required"
+
 	// The credential is not a scoped API key that is bound at the organization level.
 	//
 	// Returned with HTTP status 403 and

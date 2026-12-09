@@ -57,6 +57,7 @@ func NewMessageBatchService(opts ...option.RequestOption) (r MessageBatchService
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeWorkspaceHumanReviewDisabled] (HTTP 400)
+//   - [ErrorCodeLinkedBillingRequired] (HTTP 403)
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 func (r *MessageBatchService) New(ctx context.Context, params MessageBatchNewParams, opts ...option.RequestOption) (res *MessageBatch, err error) {
 	opts = slices.Clip(opts)

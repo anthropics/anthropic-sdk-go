@@ -269,6 +269,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [UserProfileRequiredErrorDetails],
 // [LinkedOrganizationBillingUnavailableErrorDetails],
 // [LinkedOrganizationSpendLimitReachedErrorDetails],
+// [LinkedBillingRequiredErrorDetails],
 // [UserProfileBillingNotAuthorizedErrorDetails],
 // [UserProfileNotBillableErrorDetails], [ThreadNotFoundErrorDetails],
 // [SkillReadBlockedUndecryptableErrorDetails],
@@ -388,7 +389,7 @@ type ErrorDetailsUnion struct {
 	// "thread_fingerprint_mismatch", "thread_unsupported_request",
 	// "tool_name_conflict", "tool_reference_unresolved", "user_profile_required",
 	// "linked_organization_billing_unavailable",
-	// "linked_organization_spend_limit_reached",
+	// "linked_organization_spend_limit_reached", "linked_billing_required",
 	// "user_profile_billing_not_authorized", "user_profile_not_billable",
 	// "thread_not_found", "skill_read_blocked_undecryptable",
 	// "request_body_too_large_after_decoding", "contract_spend_limit_reached",
@@ -539,6 +540,7 @@ type anyErrorDetails interface {
 //	case shared.UserProfileRequiredErrorDetails:
 //	case shared.LinkedOrganizationBillingUnavailableErrorDetails:
 //	case shared.LinkedOrganizationSpendLimitReachedErrorDetails:
+//	case shared.LinkedBillingRequiredErrorDetails:
 //	case shared.UserProfileBillingNotAuthorizedErrorDetails:
 //	case shared.UserProfileNotBillableErrorDetails:
 //	case shared.ThreadNotFoundErrorDetails:
@@ -743,6 +745,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsLinkedOrganizationBillingUnavailable()
 	case "linked_organization_spend_limit_reached":
 		return u.AsLinkedOrganizationSpendLimitReached()
+	case "linked_billing_required":
+		return u.AsLinkedBillingRequired()
 	case "user_profile_billing_not_authorized":
 		return u.AsUserProfileBillingNotAuthorized()
 	case "user_profile_not_billable":
@@ -1172,6 +1176,11 @@ func (u ErrorDetailsUnion) AsLinkedOrganizationBillingUnavailable() (v LinkedOrg
 }
 
 func (u ErrorDetailsUnion) AsLinkedOrganizationSpendLimitReached() (v LinkedOrganizationSpendLimitReachedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsLinkedBillingRequired() (v LinkedBillingRequiredErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2089,6 +2098,27 @@ func (r *InvalidRequestErrorObject) UnmarshalJSON(data []byte) error {
 }
 
 func (InvalidRequestErrorObject) ImplErrorObjectUnion() {}
+
+// The organization can only send requests that are billed to a customer through
+// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+// customer's user profile in the `anthropic-user-profile-id` header.
+type LinkedBillingRequiredErrorDetails struct {
+	ErrorCode constant.LinkedBillingRequiredErrorCode `json:"error_code" default:"linked_billing_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r LinkedBillingRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *LinkedBillingRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (LinkedBillingRequiredErrorDetails) ImplErrorDetailsUnion() {}
 
 // Anthropic cannot currently bill the organization linked to the request's user
 // profile, for a reason that lies with that organization's own account. The

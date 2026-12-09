@@ -121,7 +121,7 @@ func createClientOptions(ctx context.Context, cfg ClientConfig) ([]option.Reques
 		return nil, fmt.Errorf("googlecloud: no project found; set Project, set the %s environment variable, or configure application default credentials with a project", envProject)
 	}
 
-	opts := []option.RequestOption{baseURL, requestconfig.WithOpenTelemetryPlatform("googlecloud")}
+	opts := []option.RequestOption{requestconfig.DropCredentials(), baseURL, requestconfig.WithOpenTelemetryPlatform("googlecloud")}
 
 	if resolved.SkipAuth {
 		return opts, nil

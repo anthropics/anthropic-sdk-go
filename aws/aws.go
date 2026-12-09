@@ -98,6 +98,10 @@ type Client struct {
 //  3. AWSProfile arg (SigV4 via provider chain)
 //  4. ANTHROPIC_AWS_API_KEY env var (Authorization: Bearer header)
 //  5. Default AWS credential chain (SigV4)
+//
+// The client's Options can be passed to anthropic.NewClient or to a method of a
+// first-party client. A credential option before them is then not applied, and
+// neither is that client's. See anthropic.NewClient.
 func NewClient(ctx context.Context, cfg ClientConfig, opts ...option.RequestOption) (*Client, error) {
 	opts = slices.Concat(opts, []option.RequestOption{option.WithMiddleware(rejectUserProfileActionURLs)})
 

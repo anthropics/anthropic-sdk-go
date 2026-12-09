@@ -266,6 +266,8 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // SDK's first-party credential autoload entirely: environment credentials
 // and profiles from the shared config store (ANTHROPIC_API_KEY,
 // ANTHROPIC_PROFILE, ANTHROPIC_CONFIG_DIR) never apply to Bedrock requests.
+// Nor does a credential option listed before this one, or that of a first-party
+// client whose method this option is passed to.
 func WithConfig(cfg aws.Config) option.RequestOption {
 	var credentialErr error
 
@@ -278,7 +280,7 @@ func WithConfig(cfg aws.Config) option.RequestOption {
 	middleware := bedrockMiddleware(signer, cfg)
 	envBaseURL := os.Getenv("ANTHROPIC_BEDROCK_BASE_URL")
 
-	return option.Join(option.WithoutEnvironmentDefaults(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
+	return option.Join(option.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
 		if credentialErr != nil {
 			return credentialErr
 		}

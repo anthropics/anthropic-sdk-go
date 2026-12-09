@@ -87,6 +87,10 @@ type Client struct {
 //  1. TokenSource arg
 //  2. Application Default Credentials (cloud-platform scope)
 //
+// The client's Options can be passed to anthropic.NewClient or to a method of a
+// first-party client. A credential option before them is then not applied, and
+// neither is that client's. See anthropic.NewClient.
+//
 // The ctx is used for credential discovery during construction (e.g. probing
 // the metadata server) and is not retained afterward; it does not need to
 // outlive the client. Use a per-request context for individual API calls.

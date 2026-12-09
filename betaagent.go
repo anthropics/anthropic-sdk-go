@@ -366,15 +366,18 @@ type BetaManagedAgentsAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
 }
 
@@ -1770,20 +1773,98 @@ type BetaManagedAgentsCustomTool struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema" api:"required"`
 	Name        string                                 `json:"name" api:"required"`
 	Type        constant.Custom                        `json:"type" default:"custom"`
+	// Permission policy for this tool. Can be absent when none was set, which means
+	// always_allow.
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Description respjson.Field
-		InputSchema respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		Type             respjson.Field
+		PermissionPolicy respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
 	} `json:"-"`
 }
 
 // Returns the unmodified JSON received from the API
 func (r BetaManagedAgentsCustomTool) RawJSON() string { return r.JSON.raw }
 func (r *BetaManagedAgentsCustomTool) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Permission policy for this tool. Can be absent when none was set, which means
+// always_allow.
+//
+// BetaManagedAgentsCustomToolPermissionPolicyUnion contains all possible
+// properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
+// [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
+//
+// Use the [BetaManagedAgentsCustomToolPermissionPolicyUnion.AsAny] method to
+// switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsCustomToolPermissionPolicyUnion struct {
+	// Any of "always_allow", "always_ask", "auto".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsCustomToolPermissionPolicy is implemented by each variant of
+// [BetaManagedAgentsCustomToolPermissionPolicyUnion] to add type safety for the
+// return type of [BetaManagedAgentsCustomToolPermissionPolicyUnion.AsAny]
+type anyBetaManagedAgentsCustomToolPermissionPolicy interface {
+	implBetaManagedAgentsCustomToolPermissionPolicyUnion()
+}
+
+func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsCustomToolPermissionPolicyUnion() {}
+func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsCustomToolPermissionPolicyUnion()   {}
+func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsCustomToolPermissionPolicyUnion()        {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsCustomToolPermissionPolicyUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
+//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
+//	case anthropic.BetaManagedAgentsAutoPolicy:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsCustomToolPermissionPolicyUnion) AsAny() anyBetaManagedAgentsCustomToolPermissionPolicy {
+	switch u.Type {
+	case "always_allow":
+		return u.AsAlwaysAllow()
+	case "always_ask":
+		return u.AsAlwaysAsk()
+	case "auto":
+		return u.AsAuto()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsCustomToolPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsCustomToolPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsCustomToolPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsCustomToolPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaManagedAgentsCustomToolPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -1839,10 +1920,11 @@ func (r *BetaManagedAgentsCustomToolInputSchemaParam) UnmarshalJSON(data []byte)
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// A custom tool that is executed by the API client rather than the agent. When the
-// agent calls this tool, an `agent.custom_tool_use` event is emitted and the
-// session goes idle, waiting for the client to provide the result via a
-// `user.custom_tool_result` event.
+// A custom tool that the API client runs rather than the agent. Calls reach the
+// client as `agent.custom_tool_use` events, and each event says what the client
+// does next. The tool's `permission_policy` sets how the server decides each call:
+// it allows the call (`always_allow`), asks for a `user.tool_confirmation` first
+// (`always_ask`), or judges each call and can allow it, ask or refuse it (`auto`).
 //
 // The properties Description, InputSchema, Name, Type are required.
 type BetaManagedAgentsCustomToolParams struct {
@@ -1854,6 +1936,15 @@ type BetaManagedAgentsCustomToolParams struct {
 	// Unique name for the tool. 1-128 characters; letters, digits, underscores, and
 	// hyphens.
 	Name string `json:"name" api:"required"`
+	// Permission policy for this tool, evaluated by the server for each call. The
+	// decision is in `evaluated_permission` on the call's `agent.custom_tool_use`
+	// event. On allow the client runs the tool and sends `user.custom_tool_result`. On
+	// ask the client first answers with `user.tool_confirmation` naming the event id
+	// and, if it allowed the call, runs the tool and sends `user.custom_tool_result`
+	// for the same id. On deny the client does not run the tool: the server closes the
+	// call with an error result itself, any result the client sends for that id has no
+	// effect, and the agent continues. Defaults to always_allow.
+	PermissionPolicy BetaManagedAgentsCustomToolParamsPermissionPolicyUnion `json:"permission_policy,omitzero"`
 	// This field can be elided, and will marshal its zero value as "custom".
 	Type constant.Custom `json:"type" default:"custom"`
 	paramObj
@@ -1865,6 +1956,64 @@ func (r BetaManagedAgentsCustomToolParams) MarshalJSON() (data []byte, err error
 }
 func (r *BetaManagedAgentsCustomToolParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// Permission policy for this tool, evaluated by the server for each call. The
+// decision is in `evaluated_permission` on the call's `agent.custom_tool_use`
+// event. On allow the client runs the tool and sends `user.custom_tool_result`. On
+// ask the client first answers with `user.tool_confirmation` naming the event id
+// and, if it allowed the call, runs the tool and sends `user.custom_tool_result`
+// for the same id. On deny the client does not run the tool: the server closes the
+// call with an error result itself, any result the client sends for that id has no
+// effect, and the agent continues. Defaults to always_allow.
+//
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaManagedAgentsCustomToolParamsPermissionPolicyUnion struct {
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
+	paramUnion
+}
+
+func (u BetaManagedAgentsCustomToolParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
+}
+func (u *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion) asAny() any {
+	if !param.IsOmitted(u.OfAlwaysAllow) {
+		return u.OfAlwaysAllow
+	} else if !param.IsOmitted(u.OfAlwaysAsk) {
+		return u.OfAlwaysAsk
+	} else if !param.IsOmitted(u.OfAuto) {
+		return u.OfAuto
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaManagedAgentsCustomToolParamsPermissionPolicyUnion) GetType() *string {
+	if vt := u.OfAlwaysAllow; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfAlwaysAsk; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfAuto; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+func init() {
+	apijson.RegisterUnion[BetaManagedAgentsCustomToolParamsPermissionPolicyUnion](
+		"type",
+		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
+		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
+		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
+	)
 }
 
 // Configuration for the edit tool.
@@ -5000,15 +5149,18 @@ type BetaManagedAgentsSessionThreadAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
 }
 
@@ -6730,6 +6882,14 @@ func (u BetaAgentNewParamsToolUnion) GetName() *string {
 }
 
 // Returns a pointer to the underlying variant's property, if present.
+func (u BetaAgentNewParamsToolUnion) GetPermissionPolicy() *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion {
+	if vt := u.OfCustom; vt != nil {
+		return &vt.PermissionPolicy
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
 func (u BetaAgentNewParamsToolUnion) GetType() *string {
 	if vt := u.OfAgentToolset20260401; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
@@ -6995,6 +7155,14 @@ func (u BetaAgentUpdateParamsToolUnion) GetInputSchema() *BetaManagedAgentsCusto
 func (u BetaAgentUpdateParamsToolUnion) GetName() *string {
 	if vt := u.OfCustom; vt != nil {
 		return &vt.Name
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaAgentUpdateParamsToolUnion) GetPermissionPolicy() *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion {
+	if vt := u.OfCustom; vt != nil {
+		return &vt.PermissionPolicy
 	}
 	return nil
 }

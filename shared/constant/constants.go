@@ -763,6 +763,7 @@ type VaultCreated string                                           // Always "va
 type VaultDeleted string                                           // Always "vault.deleted"
 type View string                                                   // Always "view"
 type Wait string                                                   // Always "wait"
+type Wait20261101 string                                           // Always "wait_20261101"
 type WebFetch string                                               // Always "web_fetch"
 type WebFetch20250910 string                                       // Always "web_fetch_20250910"
 type WebFetch20260209 string                                       // Always "web_fetch_20260209"
@@ -2034,6 +2035,7 @@ func (c VaultCreated) Default() VaultCreated                         { return "v
 func (c VaultDeleted) Default() VaultDeleted                         { return "vault.deleted" }
 func (c View) Default() View                                         { return "view" }
 func (c Wait) Default() Wait                                         { return "wait" }
+func (c Wait20261101) Default() Wait20261101                         { return "wait_20261101" }
 func (c WebFetch) Default() WebFetch                                 { return "web_fetch" }
 func (c WebFetch20250910) Default() WebFetch20250910                 { return "web_fetch_20250910" }
 func (c WebFetch20260209) Default() WebFetch20260209                 { return "web_fetch_20260209" }
@@ -2947,6 +2949,7 @@ func (c VaultCreated) MarshalJSON() ([]byte, error)                          { r
 func (c VaultDeleted) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c View) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c Wait) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
+func (c Wait20261101) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c WebFetch) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c WebFetch20250910) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c WebFetch20260209) MarshalJSON() ([]byte, error)                      { return marshalString(c) }

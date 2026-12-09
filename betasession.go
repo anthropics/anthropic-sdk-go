@@ -415,6 +415,14 @@ func (u BetaManagedAgentsAgentWithOverridesParamsToolUnion) GetName() *string {
 }
 
 // Returns a pointer to the underlying variant's property, if present.
+func (u BetaManagedAgentsAgentWithOverridesParamsToolUnion) GetPermissionPolicy() *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion {
+	if vt := u.OfCustom; vt != nil {
+		return &vt.PermissionPolicy
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsAgentWithOverridesParamsToolUnion) GetType() *string {
 	if vt := u.OfAgentToolset20260401; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
@@ -1243,6 +1251,9 @@ type BetaManagedAgentsSession struct {
 	Agent BetaManagedAgentsSessionAgent `json:"agent" api:"required"`
 	// When the session was archived. Null if not archived.
 	ArchivedAt time.Time `json:"archived_at" api:"required" format:"date-time"`
+	// Whether the agent can keep working and respond to messages while its tool calls
+	// run.
+	AsyncTools BetaManagedAgentsSessionAsyncToolsUnion `json:"async_tools" api:"required"`
 	// The session's enforced spend ceiling, or null when no budget is set.
 	Budget BetaManagedAgentsBudgetLimit `json:"budget" api:"required"`
 	// A timestamp in RFC 3339 format
@@ -1275,6 +1286,7 @@ type BetaManagedAgentsSession struct {
 		ID                 respjson.Field
 		Agent              respjson.Field
 		ArchivedAt         respjson.Field
+		AsyncTools         respjson.Field
 		Budget             respjson.Field
 		CreatedAt          respjson.Field
 		EnvironmentID      respjson.Field
@@ -1455,15 +1467,18 @@ type BetaManagedAgentsSessionAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
 }
 
@@ -1677,6 +1692,14 @@ func (u BetaManagedAgentsSessionAgentUpdateToolUnionParam) GetName() *string {
 }
 
 // Returns a pointer to the underlying variant's property, if present.
+func (u BetaManagedAgentsSessionAgentUpdateToolUnionParam) GetPermissionPolicy() *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion {
+	if vt := u.OfCustom; vt != nil {
+		return &vt.PermissionPolicy
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsSessionAgentUpdateToolUnionParam) GetType() *string {
 	if vt := u.OfAgentToolset20260401; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
@@ -1798,6 +1821,197 @@ func init() {
 		apijson.Discriminator[BetaManagedAgentsAgentToolset20260401Params]("agent_toolset_20260401"),
 		apijson.Discriminator[BetaManagedAgentsMCPToolsetParams]("mcp_toolset"),
 		apijson.Discriminator[BetaManagedAgentsCustomToolParams]("custom"),
+	)
+}
+
+// Whether the agent can keep working and respond to messages while its tool calls
+// run. Open union: clients must tolerate unknown variants.
+//
+// BetaManagedAgentsSessionAsyncToolsUnion contains all possible properties and
+// values from [BetaManagedAgentsSessionAsyncToolsEnabled],
+// [BetaManagedAgentsSessionAsyncToolsDisabled].
+//
+// Use the [BetaManagedAgentsSessionAsyncToolsUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsSessionAsyncToolsUnion struct {
+	// Any of "enabled", "disabled".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsSessionAsyncTools is implemented by each variant of
+// [BetaManagedAgentsSessionAsyncToolsUnion] to add type safety for the return type
+// of [BetaManagedAgentsSessionAsyncToolsUnion.AsAny]
+type anyBetaManagedAgentsSessionAsyncTools interface {
+	implBetaManagedAgentsSessionAsyncToolsUnion()
+}
+
+func (BetaManagedAgentsSessionAsyncToolsEnabled) implBetaManagedAgentsSessionAsyncToolsUnion()  {}
+func (BetaManagedAgentsSessionAsyncToolsDisabled) implBetaManagedAgentsSessionAsyncToolsUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsSessionAsyncToolsUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsSessionAsyncToolsEnabled:
+//	case anthropic.BetaManagedAgentsSessionAsyncToolsDisabled:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsSessionAsyncToolsUnion) AsAny() anyBetaManagedAgentsSessionAsyncTools {
+	switch u.Type {
+	case "enabled":
+		return u.AsEnabled()
+	case "disabled":
+		return u.AsDisabled()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsSessionAsyncToolsUnion) AsEnabled() (v BetaManagedAgentsSessionAsyncToolsEnabled) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionAsyncToolsUnion) AsDisabled() (v BetaManagedAgentsSessionAsyncToolsDisabled) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsSessionAsyncToolsUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaManagedAgentsSessionAsyncToolsUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent waits for the results of its tool calls before resuming work.
+type BetaManagedAgentsSessionAsyncToolsDisabled struct {
+	Type constant.Disabled `json:"type" default:"disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsSessionAsyncToolsDisabled) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsSessionAsyncToolsDisabled) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func NewBetaManagedAgentsSessionAsyncToolsDisabledParams() BetaManagedAgentsSessionAsyncToolsDisabledParams {
+	return BetaManagedAgentsSessionAsyncToolsDisabledParams{
+		Type: "disabled",
+	}
+}
+
+// The agent waits for the results of its tool calls before resuming work.
+//
+// This struct has a constant value, construct it with
+// [NewBetaManagedAgentsSessionAsyncToolsDisabledParams].
+type BetaManagedAgentsSessionAsyncToolsDisabledParams struct {
+	Type constant.Disabled `json:"type" default:"disabled"`
+	paramObj
+}
+
+func (r BetaManagedAgentsSessionAsyncToolsDisabledParams) MarshalJSON() (data []byte, err error) {
+	type shadow BetaManagedAgentsSessionAsyncToolsDisabledParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BetaManagedAgentsSessionAsyncToolsDisabledParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent can keep working while its tool calls run.
+type BetaManagedAgentsSessionAsyncToolsEnabled struct {
+	Type constant.Enabled `json:"type" default:"enabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsSessionAsyncToolsEnabled) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsSessionAsyncToolsEnabled) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func NewBetaManagedAgentsSessionAsyncToolsEnabledParams() BetaManagedAgentsSessionAsyncToolsEnabledParams {
+	return BetaManagedAgentsSessionAsyncToolsEnabledParams{
+		Type: "enabled",
+	}
+}
+
+// The agent can keep working while its tool calls run.
+//
+// This struct has a constant value, construct it with
+// [NewBetaManagedAgentsSessionAsyncToolsEnabledParams].
+type BetaManagedAgentsSessionAsyncToolsEnabledParams struct {
+	Type constant.Enabled `json:"type" default:"enabled"`
+	paramObj
+}
+
+func (r BetaManagedAgentsSessionAsyncToolsEnabledParams) MarshalJSON() (data []byte, err error) {
+	type shadow BetaManagedAgentsSessionAsyncToolsEnabledParams
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BetaManagedAgentsSessionAsyncToolsEnabledParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Whether the agent can keep working and respond to messages while its tool calls
+// run.
+//
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaManagedAgentsSessionAsyncToolsParamsUnion struct {
+	OfEnabled  *BetaManagedAgentsSessionAsyncToolsEnabledParams  `json:",omitzero,inline"`
+	OfDisabled *BetaManagedAgentsSessionAsyncToolsDisabledParams `json:",omitzero,inline"`
+	paramUnion
+}
+
+func (u BetaManagedAgentsSessionAsyncToolsParamsUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
+}
+func (u *BetaManagedAgentsSessionAsyncToolsParamsUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaManagedAgentsSessionAsyncToolsParamsUnion) asAny() any {
+	if !param.IsOmitted(u.OfEnabled) {
+		return u.OfEnabled
+	} else if !param.IsOmitted(u.OfDisabled) {
+		return u.OfDisabled
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaManagedAgentsSessionAsyncToolsParamsUnion) GetType() *string {
+	if vt := u.OfEnabled; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfDisabled; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+func init() {
+	apijson.RegisterUnion[BetaManagedAgentsSessionAsyncToolsParamsUnion](
+		"type",
+		apijson.Discriminator[BetaManagedAgentsSessionAsyncToolsEnabledParams]("enabled"),
+		apijson.Discriminator[BetaManagedAgentsSessionAsyncToolsDisabledParams]("disabled"),
 	)
 }
 
@@ -2571,7 +2785,10 @@ type BetaManagedAgentsUserToolResultEvent struct {
 	// The id of the `agent.tool_use` event this result corresponds to, which can be
 	// found in the last `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field. If the session has `async_tools` enabled, the
+	// session may never enter the idle state, so watch for `agent.tool_use` events and
+	// not session status. Run a call only if its `evaluated_permission` is `allow`, or
+	// after a `user.tool_confirmation` allows it.
 	ToolUseID string                  `json:"tool_use_id" api:"required"`
 	Type      constant.UserToolResult `json:"type" default:"user.tool_result"`
 	// The result content returned by the tool.
@@ -2753,6 +2970,10 @@ type BetaSessionNewParams struct {
 	// credential that belongs to a specific Workspace may omit it; if sent, it must
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
+	// Whether the agent can keep working and respond to messages while its tool calls
+	// run. Defaults to disabled. Supported on select models; with `enabled`, session
+	// creation fails with an error if the model does not support async tools.
+	AsyncTools BetaManagedAgentsSessionAsyncToolsParamsUnion `json:"async_tools,omitzero"`
 	// Enforced spend ceiling for the session. Omit to create an uncapped session.
 	// Every model the session can run — the agent's model and each callable agent's
 	// model — must have a public list price, or the request is rejected with reason

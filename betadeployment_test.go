@@ -43,6 +43,9 @@ func TestBetaDeploymentNewWithOptionalParams(t *testing.T) {
 			},
 		}},
 		Name: "Daily order report",
+		AsyncTools: anthropic.BetaManagedAgentsSessionAsyncToolsParamsUnion{
+			OfEnabled: &anthropic.BetaManagedAgentsSessionAsyncToolsEnabledParams{},
+		},
 		Budget: anthropic.BetaManagedAgentsBudgetLimitParam{
 			MaxListCost: anthropic.BetaMonetaryAmountParam{
 				Amount:   "2500",
@@ -125,6 +128,9 @@ func TestBetaDeploymentUpdateWithOptionalParams(t *testing.T) {
 		anthropic.BetaDeploymentUpdateParams{
 			Agent: anthropic.BetaDeploymentUpdateParamsAgentUnion{
 				OfString: anthropic.String("string"),
+			},
+			AsyncTools: anthropic.BetaManagedAgentsSessionAsyncToolsParamsUnion{
+				OfEnabled: &anthropic.BetaManagedAgentsSessionAsyncToolsEnabledParams{},
 			},
 			Budget: anthropic.BetaManagedAgentsBudgetLimitParam{
 				MaxListCost: anthropic.BetaMonetaryAmountParam{

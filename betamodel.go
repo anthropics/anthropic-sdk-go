@@ -236,6 +236,11 @@ func (r *BetaEffortCapability) UnmarshalJSON(data []byte) error {
 
 // Model capability information.
 type BetaModelCapabilities struct {
+	// Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result`
+	// whose `status` is `running`, and later results for the same tool call. When
+	// `supported` is false, a request that uses any of them gets a 400 from this
+	// model.
+	AsyncTools BetaCapabilitySupport `json:"async_tools" api:"required"`
 	// Whether the model supports the Batch API.
 	Batch BetaCapabilitySupport `json:"batch" api:"required"`
 	// Whether the model supports citation generation.
@@ -267,6 +272,7 @@ type BetaModelCapabilities struct {
 	Thinking BetaThinkingCapability `json:"thinking" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		AsyncTools        respjson.Field
 		Batch             respjson.Field
 		Citations         respjson.Field
 		CodeExecution     respjson.Field

@@ -1,13 +1,17 @@
 package anthropic_test
 
 import (
+	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"reflect"
 	"testing"
 
 	"github.com/tidwall/gjson"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
 
@@ -304,5 +308,48 @@ func TestAccumulateMessageDeltaStopDetails(t *testing.T) {
 	)
 	if message.StopDetails.Category != "" {
 		t.Errorf("Expected the last delta's null stop_details to win, got %+v", message.StopDetails)
+	}
+}
+
+func TestToolResultHelpersSendIsErrorOnlyWhenTrue(t *testing.T) {
+	var body []byte
+	client := anthropic.NewClient(
+		option.WithAPIKey("test-key"),
+		option.WithHTTPClient(&http.Client{Transport: &closureTransport{fn: func(req *http.Request) (*http.Response, error) {
+			var err error
+			if body, err = io.ReadAll(req.Body); err != nil {
+				return nil, err
+			}
+			return respond(http.StatusOK, "application/json", `{}`).fn(req)
+		}}}),
+	)
+	helpers := map[string]func(isError bool) error{
+		"NewToolResultBlock": func(isError bool) error {
+			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
+				Messages: []anthropic.MessageParam{
+					anthropic.NewUserMessage(anthropic.NewToolResultBlock("toolu_1", "sunny", isError)),
+				},
+			})
+			return err
+		},
+		"NewBetaToolResultBlock": func(isError bool) error {
+			_, err := client.Beta.Messages.New(context.Background(), anthropic.BetaMessageNewParams{
+				Messages: []anthropic.BetaMessageParam{
+					anthropic.NewBetaUserMessage(anthropic.NewBetaToolResultBlock("toolu_1", "sunny", isError)),
+				},
+			})
+			return err
+		},
+	}
+	for name, send := range helpers {
+		for isError, want := range map[bool]string{true: "true", false: ""} {
+			if err := send(isError); err != nil {
+				t.Fatal(err)
+			}
+			block := gjson.GetBytes(body, "messages.0.content.0")
+			if got := block.Get("is_error").Raw; block.Get("tool_use_id").String() != "toolu_1" || got != want {
+				t.Errorf("%s with isError %t sent %s, want is_error %q", name, isError, block.Raw, want)
+			}
+		}
 	}
 }

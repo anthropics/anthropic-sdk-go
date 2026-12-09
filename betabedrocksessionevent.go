@@ -1888,15 +1888,15 @@ type BetaManagedAgentsBedrockSessionEventUnion struct {
 	MaxIterations int64  `json:"max_iterations"`
 	OutcomeID     string `json:"outcome_id"`
 	// This field is from variant [BetaManagedAgentsBedrockUserDefineOutcomeEvent].
-	Rubric        BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion `json:"rubric"`
-	Input         any                                                       `json:"input"`
-	Name          string                                                    `json:"name"`
-	MCPServerName string                                                    `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
+	Rubric BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion `json:"rubric"`
+	Input  any                                                       `json:"input"`
+	Name   string                                                    `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
 	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation   BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
-	MCPToolUseID string                                    `json:"mcp_tool_use_id"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation    BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
+	MCPServerName string                                    `json:"mcp_server_name"`
+	MCPToolUseID  string                                    `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
 	FromSessionThreadID string `json:"from_session_thread_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -1962,9 +1962,9 @@ type BetaManagedAgentsBedrockSessionEventUnion struct {
 		Rubric                   respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -2710,9 +2710,9 @@ func init() {
 type BetaManagedAgentsBedrockUserCustomToolResultEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle` event's `stop_reason.event_ids`
-	// field.
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle` event's `stop_reason.event_ids` field can also list the
+	// id, but that event can come much later, or never.
 	CustomToolUseID string `json:"custom_tool_use_id" api:"required"`
 	// The caller that sent this event. Null when no sender was recorded.
 	SentBy BetaManagedAgentsCallerIdentityUnion `json:"sent_by" api:"required"`
@@ -3318,9 +3318,10 @@ type BetaManagedAgentsBedrockUserToolConfirmationEvent struct {
 	Result BetaManagedAgentsBedrockUserToolConfirmationEventResult `json:"result" api:"required"`
 	// The caller that sent this event. Null when no sender was recorded.
 	SentBy BetaManagedAgentsCallerIdentityUnion `json:"sent_by" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle` event's
-	// `stop_reason.event_ids` field.
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`. A
+	// `session.status_idle` event's `stop_reason.event_ids` field can also list the
+	// id, but that event can come much later, or never.
 	ToolUseID string                        `json:"tool_use_id" api:"required"`
 	Type      constant.UserToolConfirmation `json:"type" default:"user.tool_confirmation"`
 	// Message providing context for a 'deny' decision.
@@ -4042,15 +4043,15 @@ type BetaManagedAgentsStreamBedrockSessionEventsUnion struct {
 	MaxIterations int64  `json:"max_iterations"`
 	OutcomeID     string `json:"outcome_id"`
 	// This field is from variant [BetaManagedAgentsBedrockUserDefineOutcomeEvent].
-	Rubric        BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion `json:"rubric"`
-	Input         any                                                       `json:"input"`
-	Name          string                                                    `json:"name"`
-	MCPServerName string                                                    `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
+	Rubric BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion `json:"rubric"`
+	Input  any                                                       `json:"input"`
+	Name   string                                                    `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
 	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation   BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
-	MCPToolUseID string                                    `json:"mcp_tool_use_id"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation    BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
+	MCPServerName string                                    `json:"mcp_server_name"`
+	MCPToolUseID  string                                    `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
 	FromSessionThreadID string `json:"from_session_thread_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -4122,9 +4123,9 @@ type BetaManagedAgentsStreamBedrockSessionEventsUnion struct {
 		Rubric                   respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field

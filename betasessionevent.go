@@ -269,8 +269,8 @@ func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionAsk) UnmarshalJSON(data []
 
 // The server judged the invocation high-risk, or reached no judgement and did not
 // hold it for client approval (for example, because the organization is out of
-// credits or has reached a spend limit); it does not execute and a synthetic error
-// tool result is appended.
+// credits or has reached a spend limit): it is not executed, and an error tool
+// result is appended in its place.
 type BetaManagedAgentsAgentAutoEvaluatedPermissionDeny struct {
 	// The judgement's grounds in registry-bound terms. Open registry; currently
 	// "high_risk" (judged high-risk; the call does not run) and "indeterminate" (no
@@ -293,10 +293,19 @@ func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionDeny) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Event emitted when the agent calls a custom tool. The session goes idle until
-// the client sends a `user.custom_tool_result` event with the result. The client
-// can send it as soon as this event arrives, without waiting for
-// `session.status_idle`.
+// Event emitted when the agent calls a custom tool. When `evaluated_permission` is
+// present, act on it as soon as this event arrives, without waiting for
+// `session.status_idle`: on `allow`, run the tool and send
+// `user.custom_tool_result`; on `ask`, send `user.tool_confirmation`; on `deny`,
+// do not run the tool. The session stays `running` while it has other work to do,
+// so an idle event for this call can come much later, or never. When
+// `evaluated_permission` is absent, no decision is shown and the server may have
+// refused the call: run it only once a `session.status_idle` lists its id in
+// `stop_reason.event_ids`, even if that takes a long time or never happens. In
+// either case, the server can close a call before the client answers it, for
+// example at an interrupt: a result for this event's id that the client did not
+// send then appears on the thread that made the call. The call is then over: do
+// not start the tool, stop it if it is running, and send nothing more for this id.
 type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
@@ -307,6 +316,26 @@ type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	// Timestamp when this tool use was processed.
 	ProcessedAt time.Time                   `json:"processed_at" api:"required" format:"date-time"`
 	Type        constant.AgentCustomToolUse `json:"type" default:"agent.custom_tool_use"`
+	// The server's permission decision for this call. allow: the call waits for the
+	// client to run the tool and send `user.custom_tool_result`. ask: the call waits
+	// for a `user.tool_confirmation` naming this event's id; if the client allows the
+	// call, it then runs the tool and sends `user.custom_tool_result` for the same id,
+	// and no new `agent.custom_tool_use` event comes for it. deny: the call is not for
+	// the client to run; the server closes it with an error result itself, and any
+	// result the client sends for this id has no effect. Can be absent, for example on
+	// events recorded before custom tools carried a permission policy. An absent value
+	// is not a decision, and the server may have refused the call: run such a call
+	// only once a `session.status_idle` lists its id in `stop_reason.event_ids`. If
+	// `evaluated_permission` is present, do not wait for an idle event.
+	//
+	// Any of "allow", "ask", "deny".
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// Which resolved permission_policy produced evaluated_permission: always_allow,
+	// always_ask, or auto (with the server's per-invocation judgement). Absent when
+	// evaluated_permission is absent, and when the server refused the call before any
+	// policy applied (for example, the tool was removed from the session); such a
+	// refusal has evaluated_permission deny.
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// When set, this event was cross-posted from a subagent's thread to surface its
 	// custom tool use on the primary thread's stream. Empty on the thread's own
 	// events. Informational only: the server routes the matching
@@ -315,14 +344,16 @@ type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	SessionThreadID string `json:"session_thread_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID              respjson.Field
-		Input           respjson.Field
-		Name            respjson.Field
-		ProcessedAt     respjson.Field
-		Type            respjson.Field
-		SessionThreadID respjson.Field
-		ExtraFields     map[string]respjson.Field
-		raw             string
+		ID                  respjson.Field
+		Input               respjson.Field
+		Name                respjson.Field
+		ProcessedAt         respjson.Field
+		Type                respjson.Field
+		EvaluatedPermission respjson.Field
+		Evaluation          respjson.Field
+		SessionThreadID     respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
 	} `json:"-"`
 }
 
@@ -1594,7 +1625,10 @@ func (r *BetaManagedAgentsBillingErrorObjectRetryStatusUnion) UnmarshalJSON(data
 // The turn stopped because the context was compacted the maximum number of times
 // in a row without the model producing a message or a tool call, not because a
 // request failed. The thread goes idle with `stop_reason: retries_exhausted` (a
-// child thread then terminates); the next `user.message` starts a new turn.
+// child thread then terminates); the next `user.message` starts a new turn. If the
+// session has `async_tools` enabled, the thread can stay `running` first. It can
+// also go idle with `requires_action`, without terminating, if a tool call still
+// waits on the client.
 type BetaManagedAgentsCompactionLimitReachedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
@@ -4430,7 +4464,10 @@ func (r *BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion) Unmarsh
 }
 
 // This turn is dead; queued inputs are flushed and the session returns to idle.
-// Client may send a new prompt.
+// Client may send a new prompt. If the session has `async_tools` enabled, it can
+// stay `running` with no time limit. The client can send a new prompt before it
+// goes idle, which can end open tool calls. It can also go idle with
+// `requires_action` if a tool call still waits on the client.
 type BetaManagedAgentsRetryStatusExhausted struct {
 	Type constant.Exhausted `json:"type" default:"exhausted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -5351,12 +5388,12 @@ type BetaManagedAgentsSessionEventUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -5423,9 +5460,9 @@ type BetaManagedAgentsSessionEventUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -6204,10 +6241,14 @@ const (
 
 // The agent is idle waiting on one or more blocking user-input events (tool
 // confirmation, custom tool result, etc.). Resolving all of them transitions the
-// session back to running.
+// session back to running. If the session has `async_tools` enabled, it can also
+// go back to running after some of them are resolved, after an accepted
+// `user.message`, or with no input from the client.
 type BetaManagedAgentsSessionRequiresAction struct {
 	// The ids of events the agent is blocked on. Resolving fewer than all re-emits
-	// `session.status_idle` with the remainder.
+	// `session.status_idle` with the remainder. If the session has `async_tools`
+	// enabled, it can go to `running` first, and the next idle event can list other
+	// ids. Several idle events can list the same id, so execute each call only once.
 	EventIDs []string                `json:"event_ids" api:"required"`
 	Type     constant.RequiresAction `json:"type" default:"requires_action"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -7048,12 +7089,12 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -7126,9 +7167,9 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -8000,7 +8041,9 @@ func (r *BetaManagedAgentsTimeoutWorkflowRunErrorObject) UnmarshalJSON(data []by
 // context limit before the call is complete. None of those calls runs. `message`
 // states the limit that applied. The thread goes idle with
 // `stop_reason: retries_exhausted` (a child thread then terminates); the next
-// `user.message` starts a new turn.
+// `user.message` starts a new turn. If the session has `async_tools` enabled, the
+// thread can stay `running` first. It can also go idle with `requires_action`,
+// without terminating, if a tool call still waits on the client.
 type BetaManagedAgentsToolUseLimitReachedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
@@ -8327,10 +8370,11 @@ func (r *BetaManagedAgentsURLImageSourceParam) UnmarshalJSON(data []byte) error 
 type BetaManagedAgentsUserCustomToolResultEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle`
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	CustomToolUseID string                        `json:"custom_tool_use_id" api:"required"`
 	Type            constant.UserCustomToolResult `json:"type" default:"user.custom_tool_result"`
 	// The result content returned by the tool.
@@ -8503,10 +8547,11 @@ func (r *BetaManagedAgentsUserCustomToolResultEventContentUnionSource) Unmarshal
 //
 // The properties CustomToolUseID, Type are required.
 type BetaManagedAgentsUserCustomToolResultEventParams struct {
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle`
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	CustomToolUseID string `json:"custom_tool_use_id" api:"required"`
 	// Whether the tool execution resulted in an error.
 	IsError param.Opt[bool] `json:"is_error,omitzero"`
@@ -9311,10 +9356,12 @@ type BetaManagedAgentsUserToolConfirmationEvent struct {
 	//
 	// Any of "allow", "deny".
 	Result BetaManagedAgentsUserToolConfirmationEventResult `json:"result" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle`
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	ToolUseID string                        `json:"tool_use_id" api:"required"`
 	Type      constant.UserToolConfirmation `json:"type" default:"user.tool_confirmation"`
 	// Optional message providing context for a 'deny' decision. Only allowed when
@@ -9361,10 +9408,12 @@ type BetaManagedAgentsUserToolConfirmationEventParams struct {
 	//
 	// Any of "allow", "deny".
 	Result BetaManagedAgentsUserToolConfirmationEventParamsResult `json:"result,omitzero" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle`
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`.
+	// Answer as soon as it arrives. A `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	ToolUseID string `json:"tool_use_id" api:"required"`
 	// Optional message providing context for a 'deny' decision. Only allowed when
 	// result is 'deny'.
@@ -9400,7 +9449,10 @@ type BetaManagedAgentsUserToolResultEventParams struct {
 	// The id of the `agent.tool_use` event this result corresponds to, which can be
 	// found in the last `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field. If the session has `async_tools` enabled, the
+	// session may never enter the idle state, so watch for `agent.tool_use` events and
+	// not session status. Run a call only if its `evaluated_permission` is `allow`, or
+	// after a `user.tool_confirmation` allows it.
 	ToolUseID string `json:"tool_use_id" api:"required"`
 	// Whether the tool execution resulted in an error.
 	IsError param.Opt[bool] `json:"is_error,omitzero"`

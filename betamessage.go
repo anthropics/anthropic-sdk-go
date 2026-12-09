@@ -10737,7 +10737,9 @@ func NewBetaToolResultBlock(toolUseID string, content string, isError bool) Beta
 	toolBlock.Content = []BetaToolResultBlockParamContentUnion{
 		{OfText: &BetaTextBlockParam{Text: content}},
 	}
-	toolBlock.IsError = Bool(isError)
+	if isError {
+		toolBlock.IsError = Bool(true)
+	}
 	return BetaContentBlockParamUnion{OfToolResult: &toolBlock}
 }
 
@@ -11063,6 +11065,14 @@ func (u BetaContentBlockParamUnion) GetThinking() *string {
 func (u BetaContentBlockParamUnion) GetData() *string {
 	if vt := u.OfRedactedThinking; vt != nil {
 		return &vt.Data
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaContentBlockParamUnion) GetStatus() *string {
+	if vt := u.OfToolResult; vt != nil {
+		return (*string)(&vt.Status)
 	}
 	return nil
 }
@@ -16840,7 +16850,7 @@ func (r *BetaResponseToolRemovalBlockToolUnion) UnmarshalJSON(data []byte) error
 // [BetaWebFetchTool20260309], [BetaWebSearchTool20260318],
 // [BetaWebFetchTool20260318], [BetaAdvisorTool20260301],
 // [BetaToolSearchToolBm25_20251119], [BetaToolSearchToolRegex20251119],
-// [BetaMCPToolset].
+// [BetaMCPToolset], [BetaWaitTool20261101].
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type BetaResponseToolUnion struct {
@@ -16892,7 +16902,9 @@ type BetaResponseToolUnion struct {
 	DefaultConfig BetaMCPToolDefaultConfig `json:"default_config"`
 	// This field is from variant [BetaMCPToolset].
 	Tools []BetaMCPToolParamResp `json:"tools"`
-	JSON  struct {
+	// This field is from variant [BetaWaitTool20261101].
+	MaxWaitSeconds int64 `json:"max_wait_seconds"`
+	JSON           struct {
 		InputSchema         respjson.Field
 		Name                respjson.Field
 		AllowedCallers      respjson.Field
@@ -16924,6 +16936,7 @@ type BetaResponseToolUnion struct {
 		MCPServerName       respjson.Field
 		DefaultConfig       respjson.Field
 		Tools               respjson.Field
+		MaxWaitSeconds      respjson.Field
 		raw                 string
 	} `json:"-"`
 }
@@ -17064,6 +17077,11 @@ func (u BetaResponseToolUnion) AsToolSearchToolRegex20251119() (v BetaToolSearch
 }
 
 func (u BetaResponseToolUnion) AsMCPToolset() (v BetaMCPToolset) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaResponseToolUnion) AsWaitTool20261101() (v BetaWaitTool20261101) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -20450,6 +20468,17 @@ type BetaToolResultBlockParam struct {
 	// Create a cache control breakpoint at this content block.
 	CacheControl BetaCacheControlEphemeralParam         `json:"cache_control,omitzero"`
 	Content      []BetaToolResultBlockParamContentUnion `json:"content,omitzero"`
+	// The state of the tool call after this result. `running` keeps the call open, so
+	// that later `user` messages can send more results for it. `running` works only
+	// for a call to a custom tool that the request defines, and only when the model
+	// made that call directly, not from code execution. The request must then declare
+	// the `wait_20261101` tool. `completed` and `failed` end the call, and `failed`
+	// means the same as `is_error: true`. `status` and `is_error` cannot be sent
+	// together. Without `status`, the call ends as `failed` if `is_error` is true, and
+	// as `completed` otherwise.
+	//
+	// Any of "running", "completed", "failed".
+	Status BetaToolResultBlockParamStatus `json:"status,omitzero"`
 	// This field can be elided, and will marshal its zero value as "tool_result".
 	Type constant.ToolResult `json:"type" default:"tool_result"`
 	paramObj
@@ -20767,6 +20796,22 @@ func init() {
 		apijson.Discriminator[BetaBrowserStateBlockParam]("browser_state"),
 	)
 }
+
+// The state of the tool call after this result. `running` keeps the call open, so
+// that later `user` messages can send more results for it. `running` works only
+// for a call to a custom tool that the request defines, and only when the model
+// made that call directly, not from code execution. The request must then declare
+// the `wait_20261101` tool. `completed` and `failed` end the call, and `failed`
+// means the same as `is_error: true`. `status` and `is_error` cannot be sent
+// together. Without `status`, the call ends as `failed` if `is_error` is true, and
+// as `completed` otherwise.
+type BetaToolResultBlockParamStatus string
+
+const (
+	BetaToolResultBlockParamStatusRunning   BetaToolResultBlockParamStatus = "running"
+	BetaToolResultBlockParamStatusCompleted BetaToolResultBlockParamStatus = "completed"
+	BetaToolResultBlockParamStatusFailed    BetaToolResultBlockParamStatus = "failed"
+)
 
 type BetaToolSearchToolBm25_20251119 struct {
 	// Name of the tool.
@@ -21587,6 +21632,7 @@ type BetaToolUnionParam struct {
 	OfToolSearchToolBm25_20251119 *BetaToolSearchToolBm25_20251119Param `json:",omitzero,inline"`
 	OfToolSearchToolRegex20251119 *BetaToolSearchToolRegex20251119Param `json:",omitzero,inline"`
 	OfMCPToolset                  *BetaMCPToolsetParam                  `json:",omitzero,inline"`
+	OfWaitTool20261101            *BetaWaitTool20261101Param            `json:",omitzero,inline"`
 	paramUnion
 }
 
@@ -21618,7 +21664,8 @@ func (u BetaToolUnionParam) MarshalJSON() ([]byte, error) {
 		u.OfAdvisorTool20260301,
 		u.OfToolSearchToolBm25_20251119,
 		u.OfToolSearchToolRegex20251119,
-		u.OfMCPToolset)
+		u.OfMCPToolset,
+		u.OfWaitTool20261101)
 }
 func (u *BetaToolUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -21681,6 +21728,8 @@ func (u *BetaToolUnionParam) asAny() any {
 		return u.OfToolSearchToolRegex20251119
 	} else if !param.IsOmitted(u.OfMCPToolset) {
 		return u.OfMCPToolset
+	} else if !param.IsOmitted(u.OfWaitTool20261101) {
+		return u.OfWaitTool20261101
 	}
 	return nil
 }
@@ -21774,6 +21823,14 @@ func (u BetaToolUnionParam) GetTools() []BetaMCPToolParam {
 }
 
 // Returns a pointer to the underlying variant's property, if present.
+func (u BetaToolUnionParam) GetMaxWaitSeconds() *int64 {
+	if vt := u.OfWaitTool20261101; vt != nil && vt.MaxWaitSeconds.Valid() {
+		return &vt.MaxWaitSeconds.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
 func (u BetaToolUnionParam) GetName() *string {
 	if vt := u.OfTool; vt != nil {
 		return (*string)(&vt.Name)
@@ -21824,6 +21881,8 @@ func (u BetaToolUnionParam) GetName() *string {
 	} else if vt := u.OfToolSearchToolBm25_20251119; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
+		return paramutil.AddrOrDefault(vt.Name)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	}
 	return nil
@@ -21998,6 +22057,8 @@ func (u BetaToolUnionParam) GetType() *string {
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
 		return (*string)(&vt.Type)
 	} else if vt := u.OfMCPToolset; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
@@ -22209,6 +22270,8 @@ func (u BetaToolUnionParam) GetCacheControl() *BetaCacheControlEphemeralParam {
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
 		return &vt.CacheControl
 	} else if vt := u.OfMCPToolset; vt != nil {
+		return &vt.CacheControl
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return &vt.CacheControl
 	}
 	return nil
@@ -23996,6 +24059,94 @@ func (r BetaUserMessageParam) MarshalJSON() (data []byte, err error) {
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *BetaUserMessageParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The tool that the model calls when it has nothing to do until a running tool
+// call has a result.
+//
+// Declare it from the first request of a conversation, so that `tools` does not
+// change midway. A request must declare it once `messages` holds a `tool_result`
+// whose `status` is `running`, or a later result for the same call.
+//
+// The API does not wait. After a `wait` call, send your next request when a result
+// is ready, or when any `timeout_seconds` in the `wait` call's input or your
+// `max_wait_seconds` has passed. In that request, answer the `wait` call with a
+// `tool_result` of its own, and send each ready result as a `tool_result` with the
+// `tool_use_id` of the call that it belongs to.
+type BetaWaitTool20261101 struct {
+	// Name of the tool.
+	//
+	// This is how the tool will be called by the model and in `tool_use` blocks.
+	Name constant.Wait         `json:"name" default:"wait"`
+	Type constant.Wait20261101 `json:"type" default:"wait_20261101"`
+	// Create a cache control breakpoint at this content block.
+	CacheControl BetaCacheControlEphemeral `json:"cache_control" api:"nullable"`
+	// The longest that one wait may last, in seconds. The model is told this limit.
+	// The API does not enforce it, so your code must end the wait.
+	MaxWaitSeconds int64 `json:"max_wait_seconds"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Name           respjson.Field
+		Type           respjson.Field
+		CacheControl   respjson.Field
+		MaxWaitSeconds respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaWaitTool20261101) RawJSON() string { return r.JSON.raw }
+func (r *BetaWaitTool20261101) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this BetaWaitTool20261101 to a BetaWaitTool20261101Param.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// BetaWaitTool20261101Param.Overrides()
+func (r BetaWaitTool20261101) ToParam() BetaWaitTool20261101Param {
+	return param.Override[BetaWaitTool20261101Param](json.RawMessage(r.RawJSON()))
+}
+
+// The tool that the model calls when it has nothing to do until a running tool
+// call has a result.
+//
+// Declare it from the first request of a conversation, so that `tools` does not
+// change midway. A request must declare it once `messages` holds a `tool_result`
+// whose `status` is `running`, or a later result for the same call.
+//
+// The API does not wait. After a `wait` call, send your next request when a result
+// is ready, or when any `timeout_seconds` in the `wait` call's input or your
+// `max_wait_seconds` has passed. In that request, answer the `wait` call with a
+// `tool_result` of its own, and send each ready result as a `tool_result` with the
+// `tool_use_id` of the call that it belongs to.
+//
+// The properties Name, Type are required.
+type BetaWaitTool20261101Param struct {
+	// The longest that one wait may last, in seconds. The model is told this limit.
+	// The API does not enforce it, so your code must end the wait.
+	MaxWaitSeconds param.Opt[int64] `json:"max_wait_seconds,omitzero"`
+	// Create a cache control breakpoint at this content block.
+	CacheControl BetaCacheControlEphemeralParam `json:"cache_control,omitzero"`
+	// Name of the tool.
+	//
+	// This is how the tool will be called by the model and in `tool_use` blocks.
+	//
+	// This field can be elided, and will marshal its zero value as "wait".
+	Name constant.Wait `json:"name" default:"wait"`
+	// This field can be elided, and will marshal its zero value as "wait_20261101".
+	Type constant.Wait20261101 `json:"type" default:"wait_20261101"`
+	paramObj
+}
+
+func (r BetaWaitTool20261101Param) MarshalJSON() (data []byte, err error) {
+	type shadow BetaWaitTool20261101Param
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *BetaWaitTool20261101Param) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -27179,6 +27330,7 @@ type BetaMessageCountTokensParamsToolUnion struct {
 	OfToolSearchToolBm25_20251119 *BetaToolSearchToolBm25_20251119Param `json:",omitzero,inline"`
 	OfToolSearchToolRegex20251119 *BetaToolSearchToolRegex20251119Param `json:",omitzero,inline"`
 	OfMCPToolset                  *BetaMCPToolsetParam                  `json:",omitzero,inline"`
+	OfWaitTool20261101            *BetaWaitTool20261101Param            `json:",omitzero,inline"`
 	paramUnion
 }
 
@@ -27210,7 +27362,8 @@ func (u BetaMessageCountTokensParamsToolUnion) MarshalJSON() ([]byte, error) {
 		u.OfAdvisorTool20260301,
 		u.OfToolSearchToolBm25_20251119,
 		u.OfToolSearchToolRegex20251119,
-		u.OfMCPToolset)
+		u.OfMCPToolset,
+		u.OfWaitTool20261101)
 }
 func (u *BetaMessageCountTokensParamsToolUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -27273,6 +27426,8 @@ func (u *BetaMessageCountTokensParamsToolUnion) asAny() any {
 		return u.OfToolSearchToolRegex20251119
 	} else if !param.IsOmitted(u.OfMCPToolset) {
 		return u.OfMCPToolset
+	} else if !param.IsOmitted(u.OfWaitTool20261101) {
+		return u.OfWaitTool20261101
 	}
 	return nil
 }
@@ -27366,6 +27521,14 @@ func (u BetaMessageCountTokensParamsToolUnion) GetTools() []BetaMCPToolParam {
 }
 
 // Returns a pointer to the underlying variant's property, if present.
+func (u BetaMessageCountTokensParamsToolUnion) GetMaxWaitSeconds() *int64 {
+	if vt := u.OfWaitTool20261101; vt != nil && vt.MaxWaitSeconds.Valid() {
+		return &vt.MaxWaitSeconds.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
 func (u BetaMessageCountTokensParamsToolUnion) GetName() *string {
 	if vt := u.OfTool; vt != nil {
 		return (*string)(&vt.Name)
@@ -27416,6 +27579,8 @@ func (u BetaMessageCountTokensParamsToolUnion) GetName() *string {
 	} else if vt := u.OfToolSearchToolBm25_20251119; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
+		return paramutil.AddrOrDefault(vt.Name)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	}
 	return nil
@@ -27590,6 +27755,8 @@ func (u BetaMessageCountTokensParamsToolUnion) GetType() *string {
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
 		return (*string)(&vt.Type)
 	} else if vt := u.OfMCPToolset; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
@@ -27801,6 +27968,8 @@ func (u BetaMessageCountTokensParamsToolUnion) GetCacheControl() *BetaCacheContr
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
 		return &vt.CacheControl
 	} else if vt := u.OfMCPToolset; vt != nil {
+		return &vt.CacheControl
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return &vt.CacheControl
 	}
 	return nil

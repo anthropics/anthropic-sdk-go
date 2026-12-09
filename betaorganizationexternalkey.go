@@ -179,9 +179,9 @@ type BetaAWSExternalKeyConfig struct {
 	Type   constant.AWS `json:"type" default:"aws"`
 	// AWS region. Derived from `kms_arn` if omitted.
 	Region string `json:"region" api:"nullable"`
-	// IAM role ARN. Deprecated; this field is ignored.
+	// IAM role ARN. This field is ignored.
 	//
-	// Deprecated: deprecated
+	// Deprecated: Leave this field out.
 	RoleARN string `json:"role_arn" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -217,9 +217,9 @@ type BetaAWSExternalKeyConfigParam struct {
 	KMSARN string `json:"kms_arn" api:"required"`
 	// AWS region. Derived from `kms_arn` if omitted.
 	Region param.Opt[string] `json:"region,omitzero"`
-	// IAM role ARN. Deprecated; this field is ignored.
+	// IAM role ARN. This field is ignored.
 	//
-	// Deprecated: deprecated
+	// Deprecated: Leave this field out.
 	RoleARN param.Opt[string] `json:"role_arn,omitzero"`
 	// This field can be elided, and will marshal its zero value as "aws".
 	Type constant.AWS `json:"type" default:"aws"`

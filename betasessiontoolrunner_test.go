@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/tools/agenttoolset"
 	"github.com/stretchr/testify/require"
@@ -209,13 +210,13 @@ func TestSessionToolRunner_CustomCallIsYieldedWithItsEventAndThePostedResult(t *
 }
 
 func TestSessionToolRunner_CallsRunOneAtATimeOldestFirst(t *testing.T) {
-	steps := at(0).running(child).emitCalls(customA, customB).
+	steps := at(0).running(child).emitCalls(fakeCall{id: "a", permission: "ask", seconds: 1}, callB).
 		at(1).emitCalls(fakeCall{id: "c", thread: child, seconds: 5}, fakeCall{id: "d", thread: child}).
-		at(2).requireAction(primary)
+		at(2).confirm("a", "allow").processInput(primary)
 
 	trace := runSession(t, steps, runOptions{})
 
-	require.Equal(t, []string{"c@1", "a@6", "b@6", "d@6"}, trace.startedAt())
+	require.Equal(t, []string{"c@1", "a@6", "b@7", "d@7"}, trace.startedAt())
 }
 
 func TestSessionToolRunner_SlowConsumerDoesNotDelayTools(t *testing.T) {
@@ -448,16 +449,17 @@ func TestSessionToolRunner_ClosingTheBashToolClosesTheShellOfAThread(t *testing.
 	require.Equal(t, []string{"false"}, trace.textsSent("a"))
 }
 
-func TestSessionToolRunner_CallWithAPermissionOrAThreadRunsBeforeAnyIdleListsIt(t *testing.T) {
+func TestSessionToolRunner_CallRunsBeforeAnyIdleListsIt(t *testing.T) {
 	type test struct {
 		steps schedule
 		fake  fakeOptions
 	}
 	each(t, map[string]test{
-		"allowed":                     {steps: at(0).running(primary).at(1).emitCalls(callA)},
-		"hypothetical allowed custom": {at(0).running(primary).at(1).emitCalls(customA), fakeOptions{customPermissions: true}},
-		"no permission in a subagent": {steps: at(0).running(child).at(1).emitCalls(fakeCall{id: "a", name: "lookup", custom: true, thread: child})},
-		"grader":                      {steps: at(0).running(grader).at(1).emitCalls(fakeCall{id: "a", thread: grader})},
+		"allowed":                     {steps: emitting(callA)},
+		"allowed custom":              {steps: emitting(customA)},
+		"subagent's custom":           {steps: emitting(customA.in(child))},
+		"no permission in a subagent": {emitting(customA.in(child)), fakeOptions{hidesCustomPermissions: true}},
+		"grader":                      {steps: emitting(callA.in(grader))},
 	}, func(t *testing.T, c test) {
 		trace := runSession(t, c.steps, runOptions{fakeOptions: c.fake})
 
@@ -472,10 +474,33 @@ func TestSessionToolRunner_PrimaryThreadCallWithNoPermissionRunsWhenAnIdleListsI
 		"thread idle read before the call":  at(1).reorder().emitCalls(customA).at(2).requireAction(primary),
 		"session idle read before the call": at(1).reorder().emitCalls(customA).lose(1).requireAction(primary).at(2).endTurn(child),
 	}, func(t *testing.T, steps schedule) {
-		trace := runSession(t, at(0).running(child).and(steps), runOptions{})
+		trace := runSession(t, at(0).running(child).and(steps), runOptions{fakeOptions: fakeOptions{hidesCustomPermissions: true}})
 
 		require.Equal(t, []string{"a@2"}, trace.startedAt())
 	})
+}
+
+func TestSessionToolRunner_CustomCallWithNoPermissionRunsOnlyOnceAnIdleListsIt(t *testing.T) {
+	each(t, map[string]event{"absent": nil, "null": {"evaluated_permission": nil}}, func(t *testing.T, extra event) {
+		eachOf(t, []string{"enabled", ""}, func(t *testing.T, asyncTools string) {
+			opts := withAsyncTools(asyncTools, 0)
+			opts.hidesCustomPermissions = true
+			call := customA
+			call.extra = extra
+
+			unlisted := runSession(t, emitting(call), opts)
+			listed := runSession(t, emitting(call).at(5).requireAction(primary), opts)
+
+			require.Empty(t, unlisted.yielded())
+			require.Equal(t, []string{"a@5"}, listed.startedAt())
+		})
+	})
+}
+
+func TestSessionToolRunner_CustomCallThatNoIdleListedRunsAfterTheRetriesWereExhausted(t *testing.T) {
+	trace := runSession(t, at(0).running(primary).emitCalls(customA).exhaustRetries(primary), runOptions{})
+
+	require.True(t, onlyCall(t, trace).Posted)
 }
 
 func TestSessionToolRunner_ListedCallStillRunsAfterTheStatusChanges(t *testing.T) {
@@ -510,7 +535,7 @@ func TestSessionToolRunner_CallThatNeedsNoClientIsNeitherRunNorYielded(t *testin
 			"unknown and denied with no permission shown": {id: "x", name: "no_such_tool", custom: true, permission: "deny"},
 			"mcp": {id: "x", name: "lookup", byServer: true, extra: mcpCall},
 		}, func(t *testing.T, call fakeCall) {
-			trace := runSession(t, at(now).requiringAction(call, callA), runOptions{})
+			trace := runSession(t, at(now).requiringAction(call, callA), runOptions{fakeOptions: fakeOptions{hidesCustomPermissions: true}})
 
 			require.Equal(t, []string{"a"}, trace.yielded())
 		})
@@ -550,11 +575,13 @@ func TestSessionToolRunner_CallThatTheSessionStoppedWaitingOnIsNeitherRunNorYiel
 func TestSessionToolRunner_CallResolvedBeforeItStartsIsNeitherRunNorYielded(t *testing.T) {
 	readWithA := at(0).startTurn(primary).at(1).deliverInOneChunk().emitCalls(callA)
 	each(t, map[string]schedule{
-		"pending result":                at(0).requiringAction(callA).sendResult("a"),
-		"pending custom result":         at(0).requiringAction(customA).sendResult("a"),
-		"allowed after it was resolved": at(0).requiringAction(childAskA).at(1).interruptThread(child).at(2).confirm("a", "allow").at(3).closeStream("eof"),
-		"interrupt read with it":        readWithA.interrupt(),
-		"termination read with it":      readWithA.terminate(),
+		"pending result":                    at(0).requiringAction(callA).sendResult("a"),
+		"pending custom result":             at(0).requiringAction(customA).sendResult("a"),
+		"allowed after it was resolved":     at(0).requiringAction(childAskA).at(1).interruptThread(child).at(2).confirm("a", "allow").at(3).closeStream("eof"),
+		"interrupt read with it":            readWithA.interrupt(),
+		"termination read with it":          readWithA.terminate(),
+		"interrupt read with a custom call": at(0).startTurn(primary).at(1).deliverInOneChunk().emitCalls(customA).interrupt(),
+		"end_turn, listed by no idle":       at(0).running(primary).emitCalls(customA).continueWithoutResults(primary).endTurn(primary),
 	}, func(t *testing.T, steps schedule) {
 		trace := runSession(t, steps, runOptions{})
 
@@ -606,14 +633,14 @@ func TestSessionToolRunner_SessionIdleThatLagsAnInterruptDoesNotRunASubagentsCal
 
 func TestSessionToolRunner_UnconfirmedCallRunsOnceItIsAllowed(t *testing.T) {
 	each(t, map[string]fakeCall{
-		"builtin":             askA,
-		"hypothetical custom": customA.with("ask"),
-		"unknown permission":  callA.with("a_future_permission"),
+		"builtin":            askA,
+		"custom":             customA.with("ask"),
+		"unknown permission": callA.with("a_future_permission"),
 	}, func(t *testing.T, call fakeCall) {
 		each(t, map[string]schedule{"listed": at(1).requireAction(primary), "unlisted": at(1)}, func(t *testing.T, listing schedule) {
 			steps := at(0).startTurn(primary).at(1).emitCalls(call).then(listing).at(5).confirm("a", "allow").processInput(primary)
 
-			trace := runSession(t, steps, runOptions{fakeOptions: fakeOptions{customPermissions: true}})
+			trace := runSession(t, steps, runOptions{})
 
 			require.Equal(t, []string{"a@5"}, trace.startedAt())
 			require.Equal(t, "allow", onlyCall(t, trace).Confirmation)
@@ -731,15 +758,13 @@ func TestSessionToolRunner_CallsWithNothingToRunAreYieldedAtOnceWhileAToolRuns(t
 		at(1).emitCalls(unownedAsk, unowned, denied).requireAction(primary).
 		at(2).confirm("unowned_ask", "allow").processInput(primary)
 
-	trace := runSession(t, steps, runOptions{fakeOptions: fakeOptions{customPermissions: true}})
+	trace := runSession(t, steps, runOptions{})
 
 	require.Equal(t, []string{"unowned@1", "denied@1", "unowned_ask@2", "a@10"}, trace.yieldedAt())
 }
 
 func TestSessionToolRunner_UnownedCallWithNoPermissionIsYieldedWhenAnIdleListsIt(t *testing.T) {
-	steps := at(0).startTurn(primary).at(1).emitCalls(fakeCall{id: "a", name: "other_clients_tool", custom: true}).at(5).requireAction(primary)
-
-	trace := runSession(t, steps, runOptions{})
+	trace := runSession(t, emitting(appsA).at(5).requireAction(primary), runOptions{fakeOptions: fakeOptions{hidesCustomPermissions: true}})
 
 	require.Equal(t, []string{"a@5"}, trace.yieldedAt())
 }
@@ -801,7 +826,6 @@ func TestSessionToolRunner_CallDoesNotWaitForAnEarlierCallThatTheRunnerDoesNotRu
 		"built-in call of another client":    unownedA,
 		"unconfirmed call of another client": unownedA.with("ask"),
 		"custom call of another client":      appsA,
-		"refused call of an unknown tool":    appsA.with("deny"),
 		"run by the server":                  serversA,
 		"unconfirmed, run by the server":     serversA.with("ask"),
 		"mcp":                                mcpAskA.with("allow"),
@@ -827,13 +851,11 @@ func TestSessionToolRunner_TurnEndsWhenTheServerHoldsItsResultsUntilTheRunnerHas
 	}
 	webSearch := fakeCall{id: "x", name: "web_search", byServer: true}
 	mcp := fakeCall{id: "x", name: "lookup", byServer: true, extra: mcpCall}
-	unknown := fakeCall{id: "x", name: "no_such_tool", custom: true, permission: "deny"}
 	each(t, map[string]test{
 		"web search, bash":     {[]fakeCall{webSearch, callB}, []string{"b@1"}},
 		"web search ask, bash": {[]fakeCall{webSearch.with("ask"), callB}, []string{"b@1"}},
 		"mcp ask, bash":        {[]fakeCall{mcp.with("ask"), callB}, []string{"b@1"}},
 		"bash, mcp, bash":      {[]fakeCall{callA, mcp, callB}, []string{"a@1", "b@1"}},
-		"bash, unknown, bash":  {[]fakeCall{callA, unknown, callB}, []string{"a@1", "b@1"}},
 	}, func(t *testing.T, c test) {
 		eachOf(t, []string{primary, child}, func(t *testing.T, thread string) {
 			steps := at(0).running(thread).at(1).emitCalls(mapSlice(c.calls, func(call fakeCall) fakeCall { return call.in(thread) })...)
@@ -870,23 +892,31 @@ func TestSessionToolRunner_CallDoesNotWaitForACallThatIsNotAnEarlierUnansweredOn
 	})
 }
 
-func TestSessionToolRunner_CallRunsOnceAnIdleLeavesOutTheEarlierCall(t *testing.T) {
-	turn := at(0).startTurn(primary).at(1)
-	each(t, map[string]schedule{
-		"refused":             turn.emitCalls(customA.with("deny"), callB).at(5).requireAction(primary),
-		"refused and dropped": turn.emitCalls(customA.with("deny")).continueWithoutResults(primary).emitCalls(callB).at(5).requireAction(primary),
-		"retries exhausted":   turn.emitCalls(customA.with("deny"), callB).at(5).exhaustRetries(primary),
-		"dropped":             turn.emitCalls(askA).requireAction(primary).continueWithoutResults(primary).emitCalls(callB).at(5).requireAction(primary),
-		"arrives first":       turn.reorder().emitCalls(customA.with("deny"), callB).at(5).requireAction(primary),
-	}, func(t *testing.T, steps schedule) {
+func TestSessionToolRunner_CallRunsOnceAnIdleLeavesOutAnEarlierUnconfirmedCall(t *testing.T) {
+	each(t, map[string]schedule{"read after the call": at(1), "read before the call": at(1).reorder()}, func(t *testing.T, order schedule) {
+		steps := at(0).requiringAction(askA).at(1).continueWithoutResults(primary).then(order).emitCalls(callB).at(5).requireAction(primary)
+
 		trace := runSession(t, steps, runOptions{})
 
 		require.Equal(t, []string{"b@5"}, trace.startedAt())
 	})
 }
 
+func TestSessionToolRunner_CallRunsOnceAnIdleLeavesOutAnEarlierRefusedCall(t *testing.T) {
+	turn := at(0).startTurn(primary).at(1)
+	each(t, map[string]schedule{
+		"refused":           turn.emitCalls(customA.with("deny"), callB).at(5).requireAction(primary),
+		"retries exhausted": turn.emitCalls(customA.with("deny"), callB).at(5).exhaustRetries(primary),
+		"arrives first":     turn.reorder().emitCalls(customA.with("deny"), callB).at(5).requireAction(primary),
+	}, func(t *testing.T, steps schedule) {
+		trace := runSession(t, steps, runOptions{fakeOptions: fakeOptions{hidesCustomPermissions: true}})
+
+		require.Equal(t, []string{"b@5"}, trace.startedAt())
+	})
+}
+
 func TestSessionToolRunner_CallWaitsForAnEarlierCallThatWaitsForAnIdleToListIt(t *testing.T) {
-	trace := runSession(t, at(0).startTurn(primary).at(1).emitCalls(customA, callB).at(5).requireAction(primary), runOptions{})
+	trace := runSession(t, emitting(customA, callB).at(5).requireAction(primary), runOptions{fakeOptions: fakeOptions{hidesCustomPermissions: true}})
 
 	require.Equal(t, []string{"a@5", "b@5"}, trace.startedAt())
 }
@@ -902,6 +932,186 @@ func TestSessionToolRunner_CallBehindAnUnansweredCallDoesNotKeepTheRunnerFromSto
 
 	require.Empty(t, trace.starts)
 	requireWithin(t, after(60, 0.5), trace.ended)
+}
+
+func withAsyncTools(asyncTools string, limit int) runOptions {
+	opts := concurrent(limit)
+	opts.asyncTools = asyncTools
+	return opts
+}
+
+func emitting(calls ...fakeCall) schedule {
+	return at(0).running(calls[0].withDefaults().thread).at(1).emitCalls(calls...)
+}
+
+func named(id, name, thread string) fakeCall { return fakeCall{id: id, name: name, thread: thread} }
+
+func TestSessionToolRunner_CallsOfAThreadOverlapOnlyWithAsyncTools(t *testing.T) {
+	type test struct {
+		steps              schedule
+		enabled, otherwise []string
+	}
+	allowingA := func(thread string) schedule {
+		return emitting(askA.in(thread), named("b", "read", thread)).at(2).requireAction(thread).
+			at(5).confirm("a", "allow").processInput(thread).processInput(thread)
+	}
+	each(t, map[string]test{
+		"custom call":                         {emitting(customA), []string{"a@1"}, []string{"a@1"}},
+		"call after a custom call":            {emitting(customA.for10s(), callB), []string{"a@1", "b@1"}, []string{"a@1", "b@11"}},
+		"bash of two threads":                 {at(0).running(child).emitCalls(aFor10s).emitCalls(childB), []string{"a@0", "b@0"}, []string{"a@0", "b@0"}},
+		"call after an unconfirmed call":      {allowingA(primary), []string{"b@1", "a@5"}, []string{"a@5", "b@5"}},
+		"subagent's after an unconfirmed one": {allowingA(child), []string{"b@1", "a@5"}, []string{"a@5", "b@5"}},
+		"two custom calls":                    {at(0).requiringAction(customA.for10s(), customB), []string{"a@0", "b@0"}, []string{"a@0", "b@10"}},
+		"bash and a custom call":              {at(0).requiringAction(aFor10s, customB), []string{"a@0", "b@0"}, []string{"a@0", "b@10"}},
+		"bash and read":                       {at(0).requiringAction(aFor10s, named("b", "read", primary)), []string{"a@0", "b@0"}, []string{"a@0", "b@10"}},
+		"subagent's bash and write":           {at(0).requiringAction(childAFor10s, named("b", "write", child)), []string{"a@0", "b@0"}, []string{"a@0", "b@10"}},
+		"running subagent's call before an end_turn": {
+			at(0).running(child).emitCalls(childA).endTurn(primary).emitEarlyEndTurn().at(5).requireAction(child), []string{"a@5"}, []string{"a@5"},
+		},
+	}, func(t *testing.T, c test) {
+		eachEntry(t, map[string][]string{
+			"enabled": c.enabled, "disabled": c.otherwise, "a_future_type": c.otherwise, "": c.otherwise,
+		}, func(t *testing.T, asyncTools string, want []string) {
+			opts := withAsyncTools(asyncTools, -1)
+			opts.skipDisabled = true
+
+			trace := runSession(t, c.steps, opts)
+
+			require.ElementsMatch(t, want, trace.startedAt())
+		})
+	})
+}
+
+func TestSessionToolRunner_AsyncToolsAddNoRequest(t *testing.T) {
+	eachOf(t, []string{"enabled", "disabled"}, func(t *testing.T, asyncTools string) {
+		trace := runSession(t, at(0).requiringAction(customA), withAsyncTools(asyncTools, 0).cancelledAt(10))
+
+		require.Equal(t, []string{"stream", "get", "list", "send"}, trace.kinds())
+	})
+}
+
+func TestSessionToolRunner_CallsThatShareAShellOrFilesRunOneAtATimeWithAsyncTools(t *testing.T) {
+	each(t, map[string][2]fakeCall{
+		"bash and bash":            {callA, callB},
+		"write and edit":           {named("a", "write", primary), named("b", "edit", primary)},
+		"subagent's bash and bash": {childA, childB},
+		"grader's write and bash":  {named("a", "write", grader), named("b", "bash", grader)},
+	}, func(t *testing.T, calls [2]fakeCall) {
+		trace := runSession(t, at(0).requiringAction(calls[0].for10s(), calls[1]), withAsyncTools("enabled", -1))
+
+		require.Equal(t, []string{"a@0", "b@10"}, trace.startedAt())
+	})
+}
+
+func TestSessionToolRunner_CallsStartOldestFirstWithinTheLimitWithAsyncTools(t *testing.T) {
+	customC := fakeCall{id: "c", name: "lookup", custom: true}
+	eachEntry(t, map[int][]string{0: {"a@0", "b@10", "c@20"}, 2: {"a@0", "b@0", "c@10"}}, func(t *testing.T, limit int, want []string) {
+		trace := runSession(t, at(0).requiringAction(customA.for10s(), customB.for10s(), customC), withAsyncTools("enabled", limit))
+
+		require.ElementsMatch(t, want, trace.startedAt())
+	})
+}
+
+func TestSessionToolRunner_CallDoesNotWaitForAnEarlierCallOfABusyToolWithAsyncTools(t *testing.T) {
+	trace := runSession(t, emitting(aFor10s, callB, named("c", "read", primary)), withAsyncTools("enabled", -1))
+
+	require.ElementsMatch(t, []string{"a@1", "c@1", "b@11"}, trace.startedAt())
+}
+
+func TestSessionToolRunner_CustomCallFollowsItsPermissionBeforeAnyIdleWithAsyncTools(t *testing.T) {
+	eachEntry(t, map[string][]string{"allow": {"a@1"}, "ask": {}, "deny": {}}, func(t *testing.T, permission string, want []string) {
+		trace := runSession(t, emitting(customA.with(permission)), withAsyncTools("enabled", -1))
+
+		require.Equal(t, want, trace.startedAt())
+	})
+}
+
+func TestSessionToolRunner_OnlyTheCallThatTheServerClosesIsCancelled(t *testing.T) {
+	type test struct {
+		call   fakeCall
+		result string
+	}
+	each(t, map[string]test{
+		"user.custom_tool_result":             {customA, "user.custom_tool_result"},
+		"agent.tool_result for a custom call": {customA, "agent.tool_result"},
+		"agent.tool_result":                   {callA, "agent.tool_result"},
+	}, func(t *testing.T, c test) {
+		steps := at(0).requiringAction(c.call.for10s(), customB.for10s()).at(2).resume(primary).closeCall("a", c.result)
+
+		trace := runSession(t, steps, withAsyncTools("enabled", -1))
+
+		require.Equal(t, []string{"a@2"}, trace.cancelledAt())
+	})
+}
+
+var subagentsCallClosedBy = map[string]fakeCall{"user.custom_tool_result": customA.in(child), "agent.tool_result": childA}
+
+func TestSessionToolRunner_RunningSubagentsCallThatTheServerClosesIsCancelledAndPostedAsStopped(t *testing.T) {
+	eachEntry(t, subagentsCallClosedBy, func(t *testing.T, result string, closed fakeCall) {
+		opts := withAsyncTools("enabled", -1)
+		opts.stopWhenCancelled = true
+
+		trace := runSession(t, emitting(closed.for10s(), named("b", "read", child).for10s()).at(2).closeCall("a", result), opts)
+
+		require.Equal(t, []string{"a@2"}, trace.cancelledAt())
+		require.Len(t, trace.textsSent("a"), 1)
+		require.Contains(t, trace.textsSent("a")[0], "was stopped")
+		require.Equal(t, []string{"a@2", "b@11"}, trace.yieldedAt())
+		require.True(t, trace.calls()[0].Posted)
+	})
+}
+
+func TestSessionToolRunner_QueuedSubagentsCallThatTheServerClosesIsNeitherRunNorYielded(t *testing.T) {
+	eachEntry(t, subagentsCallClosedBy, func(t *testing.T, result string, closed fakeCall) {
+		each(t, map[string]schedule{
+			"read on the stream":     at(2).closeCall("a", result),
+			"read after a reconnect": at(2).lose(1).closeCall("a", result).at(3).closeStream("eof"),
+		}, func(t *testing.T, closing schedule) {
+			trace := runSession(t, emitting(childB.for10s(), closed).and(closing), withAsyncTools("enabled", 0))
+
+			require.Equal(t, []string{"b"}, trace.started())
+			require.Equal(t, []string{"b"}, trace.yielded())
+		})
+	})
+}
+
+func TestSessionToolRunner_InterruptCancelsEveryRunningCall(t *testing.T) {
+	customC := fakeCall{id: "c", name: "lookup", custom: true, seconds: 10}
+
+	trace := runSession(t, at(0).requiringAction(aFor10s, customB.for10s(), customC).at(2).interrupt(), withAsyncTools("enabled", -1))
+
+	require.ElementsMatch(t, []string{"a@2", "b@2", "c@2"}, trace.cancelledAt())
+}
+
+func TestSessionToolRunner_QueuedCallDoesNotRunOnceItIsResolvedWithAsyncTools(t *testing.T) {
+	each(t, map[string]schedule{
+		"server closes it":          emitting(aFor10s, callB).at(2).closeCall("b", "agent.tool_result"),
+		"subagent idles without it": emitting(childAFor10s, childB).at(2).lose(1).closeCall("b", "agent.tool_result").requireAction(child),
+		"subagent terminates":       emitting(childAFor10s, childB).at(2).terminateThread(),
+		"grader is interrupted":     emitting(aFor10s.in(grader), callB.in(grader)).at(2).interrupt(),
+	}, func(t *testing.T, steps schedule) {
+		trace := runSession(t, steps, withAsyncTools("enabled", -1))
+
+		require.Equal(t, []string{"a"}, trace.started())
+	})
+}
+
+func TestSessionToolRunner_TerminatedThreadIsCleanedUpOnceAllItsCallsHaveFinished(t *testing.T) {
+	var cleanedUpAfter time.Duration
+	opts := withAsyncTools("enabled", -1)
+	opts.runner.Tools = []anthropic.BetaTool{
+		funcTool{"bash", func(ctx context.Context, _ json.RawMessage) (blocks, error) {
+			startedAt := time.Now()
+			exitstack.FromContext(ctx).Push(func() { cleanedUpAfter = time.Since(startedAt) })
+			time.Sleep(3 * time.Second)
+			return nil, nil
+		}},
+		funcTool{"read", func(context.Context, json.RawMessage) (blocks, error) { time.Sleep(6 * time.Second); return nil, nil }},
+	}
+
+	runSession(t, emitting(childA, named("b", "read", child)).at(2).terminateThread(), opts)
+
+	requireWithin(t, after(6), cleanedUpAfter.Seconds())
 }
 
 func document(source anthropic.BetaRequestDocumentBlockSourceUnionParam) blocks {
@@ -1028,6 +1238,19 @@ func TestSessionToolRunner_ContextOfARunningToolIsCancelledWhenItsResultIsNoLong
 		require.Len(t, trace.cancels, 1)
 		requireWithin(t, timeRange{0.85, 1.1}, trace.cancels[0].at)
 		require.Equal(t, stopped, trace.textsSent("a")[0])
+	})
+}
+
+func TestSessionToolRunner_ContextOfACustomToolIsCancelledByAnInterruptBeforeAnyIdle(t *testing.T) {
+	eachOf(t, []string{"enabled", ""}, func(t *testing.T, asyncTools string) {
+		opts := withAsyncTools(asyncTools, 0)
+		opts.stopWhenCancelled = true
+
+		trace := runSession(t, emitting(customA.for10s()).at(2).interrupt(), opts)
+
+		require.Equal(t, []string{"a@2"}, trace.cancelledAt())
+		require.True(t, onlyCall(t, trace).IsError)
+		require.True(t, onlyCall(t, trace).Posted)
 	})
 }
 
@@ -1851,7 +2074,6 @@ func TestSessionToolRunner_CountdownGoesOnThroughWhatGivesTheRunnerNothingToRun(
 			after(62, 1),
 		},
 		"unowned call":    {at(0).requiringAction(unownedA).at(1).exhaustRetries(primary), after(61, 0.5)},
-		"unlisted call":   {at(0).startTurn(primary).emitCalls(customA).at(1).exhaustRetries(primary), after(61, 0.5)},
 		"subagent's call": {idleWhileASubagentRuns.at(30).emitCalls(unownedChildA).at(31).terminateThreadShown(false), after(60, 0.5)},
 		"call read together with its result": {
 			idleWhileASubagentRuns.deliverInOneChunk().at(30).emitCalls(childA).sendResult("a").processInput(child).at(31).terminateThreadShown(false),
@@ -2263,6 +2485,12 @@ func TestSessionToolRunner_ToolAndThreadStatusEventsTrackGeneratedTypes(t *testi
 	require.ElementsMatch(t, []string{
 		"AsSessionThreadStatusRunning", "AsSessionThreadStatusRescheduled", "AsSessionThreadStatusIdle", "AsSessionThreadStatusTerminated",
 	}, variantsNamed[anthropic.BetaManagedAgentsSessionEventUnion]("ThreadStatus"), message)
+}
+
+func TestSessionToolRunner_AgentToolsetToolsTrackGeneratedTypes(t *testing.T) {
+	require.ElementsMatch(t, []string{"AsBash", "AsEdit", "AsRead", "AsWrite", "AsGlob", "AsGrep", "AsWebFetch", "AsWebSearch"},
+		variantsNamed[anthropic.BetaManagedAgentsAgentToolConfigUnion](""),
+		"Decide in sessionView.concurrencyGroupOf whether the new tool changes files, then list it here.")
 }
 
 func TestSessionToolRunner_HistoryEventTypesTrackGeneratedTypes(t *testing.T) {

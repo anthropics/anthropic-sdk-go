@@ -178,8 +178,9 @@ type BetaComplianceReviewCase struct {
 	ID string `json:"id" api:"required"`
 	// When Anthropic sent the case. The time you have to respond starts here.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
-	// The action that Anthropic took before it sent the case. Null when it took none.
-	EnforcementAction BetaComplianceReviewEnforcementAction `json:"enforcement_action" api:"required"`
+	// The action that Anthropic took before it sent the case. Null when none of this
+	// field's types applied to the case at that time.
+	EnforcementAction BetaComplianceReviewEnforcementActionUnion `json:"enforcement_action" api:"required"`
 	// The UUID of the organization that sent the flagged messages, which the case
 	// belongs to.
 	OrganizationID string `json:"organization_id" api:"required"`
@@ -391,22 +392,58 @@ const (
 	BetaComplianceReviewDeterminationNoViolation BetaComplianceReviewDetermination = "no_violation"
 )
 
-// An action that Anthropic took on the flagged traffic.
-type BetaComplianceReviewEnforcementAction struct {
-	// The kind of action. New values can appear, so accept a value that you don't
-	// know.
-	Type string `json:"type" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+// An action that Anthropic took on the flagged traffic. New types can appear, so
+// accept a type that you don't know.
+//
+// BetaComplianceReviewEnforcementActionUnion contains all possible properties and
+// values from [BetaComplianceReviewRefusalAction].
+//
+// Use the [BetaComplianceReviewEnforcementActionUnion.AsAny] method to switch on
+// the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaComplianceReviewEnforcementActionUnion struct {
+	// Any of "refusal".
+	Type string `json:"type"`
 	JSON struct {
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		Type respjson.Field
+		raw  string
 	} `json:"-"`
 }
 
+// anyBetaComplianceReviewEnforcementAction is implemented by each variant of
+// [BetaComplianceReviewEnforcementActionUnion] to add type safety for the return
+// type of [BetaComplianceReviewEnforcementActionUnion.AsAny]
+type anyBetaComplianceReviewEnforcementAction interface {
+	implBetaComplianceReviewEnforcementActionUnion()
+}
+
+func (BetaComplianceReviewRefusalAction) implBetaComplianceReviewEnforcementActionUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaComplianceReviewEnforcementActionUnion.AsAny().(type) {
+//	case anthropic.BetaComplianceReviewRefusalAction:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaComplianceReviewEnforcementActionUnion) AsAny() anyBetaComplianceReviewEnforcementAction {
+	switch u.Type {
+	case "refusal":
+		return u.AsRefusal()
+	}
+	return nil
+}
+
+func (u BetaComplianceReviewEnforcementActionUnion) AsRefusal() (v BetaComplianceReviewRefusalAction) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 // Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewEnforcementAction) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewEnforcementAction) UnmarshalJSON(data []byte) error {
+func (u BetaComplianceReviewEnforcementActionUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaComplianceReviewEnforcementActionUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -440,6 +477,23 @@ const (
 	BetaComplianceReviewPolicyCategoryOther               BetaComplianceReviewPolicyCategory = "other"
 	BetaComplianceReviewPolicyCategoryUndetermined        BetaComplianceReviewPolicyCategory = "undetermined"
 )
+
+// At least one listed message ended in a refusal.
+type BetaComplianceReviewRefusalAction struct {
+	Type constant.Refusal `json:"type" default:"refusal"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaComplianceReviewRefusalAction) RawJSON() string { return r.JSON.raw }
+func (r *BetaComplianceReviewRefusalAction) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
 
 // One flagged message of a review case.
 type BetaComplianceReviewTranscript struct {

@@ -366,15 +366,15 @@ type BetaManagedAgentsStreamBedrockSessionThreadEventsUnion struct {
 	MaxIterations int64  `json:"max_iterations"`
 	OutcomeID     string `json:"outcome_id"`
 	// This field is from variant [BetaManagedAgentsBedrockUserDefineOutcomeEvent].
-	Rubric        BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion `json:"rubric"`
-	Input         any                                                       `json:"input"`
-	Name          string                                                    `json:"name"`
-	MCPServerName string                                                    `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
+	Rubric BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion `json:"rubric"`
+	Input  any                                                       `json:"input"`
+	Name   string                                                    `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
 	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation   BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
-	MCPToolUseID string                                    `json:"mcp_tool_use_id"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation    BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
+	MCPServerName string                                    `json:"mcp_server_name"`
+	MCPToolUseID  string                                    `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
 	FromSessionThreadID string `json:"from_session_thread_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -446,9 +446,9 @@ type BetaManagedAgentsStreamBedrockSessionThreadEventsUnion struct {
 		Rubric                   respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field

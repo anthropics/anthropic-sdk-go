@@ -53,6 +53,7 @@ func NewBetaOrganizationWorkspaceService(opts ...option.RequestOption) (r BetaOr
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeBetaApprovalRequired] (HTTP 400)
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeBetaExternalStorageNotAvailable] (HTTP 400)
@@ -125,6 +126,7 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeBetaApprovalRequired] (HTTP 400)
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeBetaExternalStorageNotAvailable] (HTTP 400)

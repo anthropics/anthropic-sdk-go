@@ -1,7 +1,6 @@
 package anthropic_test
 
-// The fake writes only event sequences and responses that the API can produce,
-// unless customPermissions is set.
+// The fake writes only event sequences and responses that the API can produce.
 
 import (
 	"bytes"
@@ -62,7 +61,7 @@ func seconds(s float64) time.Duration { return time.Duration(math.Round(s * floa
 type fakeCall struct {
 	id, name, thread string
 	custom           bool
-	// permission is what the server does with the call. The event of a custom call does not show it.
+	// permission is what the server does with the call. The event of a custom call can leave it out.
 	permission string
 	byServer   bool
 	seconds    float64
@@ -84,6 +83,11 @@ func (c fakeCall) in(thread string) fakeCall {
 
 func (c fakeCall) with(permission string) fakeCall {
 	c.permission = permission
+	return c
+}
+
+func (c fakeCall) for10s() fakeCall {
+	c.seconds = 10
 	return c
 }
 
@@ -343,12 +347,19 @@ type fault struct {
 type fakeOptions struct {
 	latency  float64
 	pageSize int // zero means 1000
-	// customPermissions plays a hypothetical API whose custom call events show a permission.
-	customPermissions bool
-	hidesPending      bool
+	// hidesCustomPermissions leaves the permission out of the events of custom calls.
+	hidesCustomPermissions bool
+	hidesPending           bool
 	// selfHosted makes a thread idle only on custom and unconfirmed calls, and
 	// write the server's results only once no call needs a client's input.
 	selfHosted bool
+	// asyncTools is the async_tools.type of the session. With enabled, a thread other than the grader makes calls
+	// and takes input while other calls are open, and idles only once the server has nothing left to do.
+	asyncTools string
+}
+
+func (o fakeOptions) isAsync(thread string) bool {
+	return o.asyncTools == "enabled" && thread != grader
 }
 
 type fakeSession struct {
@@ -515,7 +526,7 @@ func (s schedule) startTurn(thread string) schedule {
 	return s.act("startTurn", func(f *fakeSession) {
 		t, p := f.threads[thread], f.threads[primary]
 		requireEnabled(oneOf(t.status, "new", "turn_ended", "retries_exhausted") && len(t.batch) == 0 && f.canAct(thread))
-		requireEnabled(thread == primary || p.status == "running" && len(p.batch) == 0)
+		requireEnabled(thread == primary || p.status == "running" && (len(p.batch) == 0 || f.isAsync(thread)))
 		if thread == child && t.status == "new" {
 			f.append(f.event("session.thread_created", event{"session_thread_id": thread, "agent_name": "child"}))
 		}
@@ -533,7 +544,7 @@ func (s schedule) emitCalls(calls ...fakeCall) schedule {
 	return s.act("emitCalls", func(f *fakeSession) {
 		thread := calls[0].thread
 		t := f.threads[thread]
-		requireEnabled(t.status == "running" && len(t.batch) == 0 && f.canAct(thread))
+		requireEnabled(t.status == "running" && (len(t.batch) == 0 || f.isAsync(thread)) && f.canAct(thread))
 		requireEnabled(thread != grader || !slices.ContainsFunc(calls, func(c fakeCall) bool { return c.custom }))
 		var events []event
 		for _, call := range calls {
@@ -550,6 +561,7 @@ func (s schedule) emitCalls(calls ...fakeCall) schedule {
 func (s schedule) requireAction(thread string, otherIDs ...string) schedule {
 	return s.act("requireAction", func(f *fakeSession) {
 		requireEnabled(oneOf(f.threads[thread].status, "running", "rescheduled", "retries_exhausted") && f.canRequireAction(thread) && f.canAct(thread))
+		requireEnabled(!f.isAsync(thread) || len(f.blockedOn(thread)) == len(f.threads[thread].batch))
 		f.setStatus(thread, "requires_action", statusOptions{otherIDs: otherIDs})
 	}, thread, otherIDs)
 }
@@ -557,8 +569,8 @@ func (s schedule) requireAction(thread string, otherIDs ...string) schedule {
 func (s schedule) resume(thread string) schedule {
 	return s.act("resume", func(f *fakeSession) {
 		t := f.threads[thread]
-		serverWork := t.status == "requires_action" && len(f.blockedOn(thread)) < len(t.batch)
-		requireEnabled((serverWork || t.status == "rescheduled") && f.canAct(thread))
+		work := f.isAsync(thread) || len(f.blockedOn(thread)) < len(t.batch)
+		requireEnabled((t.status == "requires_action" && work || t.status == "rescheduled") && f.canAct(thread))
 		f.setStatus(thread, "running", statusOptions{})
 	}, thread)
 }
@@ -569,7 +581,11 @@ func (s schedule) writeServerResult(thread string) schedule {
 		ids := filter(t.batch, func(id string) bool { return !slices.Contains(f.blockedOn(thread), id) })
 		requireEnabled(len(ids) > 0 && t.status == "running" && f.canAct(thread))
 		requireEnabled(!f.selfHosted || len(f.blockedOn(thread)) == 0)
-		f.writeResult(ids[0], false)
+		if thread == primary {
+			f.writeResult(ids[0], "")
+		} else {
+			f.resolve(ids[0])
+		}
 	}, thread)
 }
 
@@ -578,6 +594,10 @@ func (s schedule) processInput(thread string) schedule {
 	return s.act("processInput", func(f *fakeSession) {
 		t, blockedOn := f.threads[thread], f.blockedOn(thread)
 		requireEnabled(len(blockedOn) > 0 && oneOf(t.status, "running", "requires_action", "retries_exhausted") && f.canAct(thread))
+		if f.isAsync(thread) {
+			f.processInputOfAnyCall(thread)
+			return
+		}
 		head := f.calls[blockedOn[0]]
 		confirming := !oneOf(head.call.permission, "allow", "deny") && !head.confirmed
 		rows := filter(f.pending, func(row event) bool {
@@ -586,15 +606,7 @@ func (s schedule) processInput(thread string) schedule {
 		})
 		requireEnabled(len(rows) > 0)
 
-		f.moveToLog(rows[0])
-		switch {
-		case !confirming:
-			f.resolve(target(rows[0]))
-		case rows[0]["result"] == "allow":
-			head.confirmed = true
-		default:
-			f.writeResult(blockedOn[0], false)
-		}
+		f.take(rows[0])
 
 		if t.status != "running" && (t.status == "retries_exhausted" || !slices.Equal(f.blockedOn(thread), blockedOn)) {
 			status := "running"
@@ -604,6 +616,42 @@ func (s schedule) processInput(thread string) schedule {
 			f.setStatus(thread, status, statusOptions{})
 		}
 	}, thread)
+}
+
+func (f *fakeSession) processInputOfAnyCall(thread string) {
+	rows := filter(f.pending, func(row event) bool {
+		state := f.calls[target(row)]
+		return slices.Contains(f.blockedOn(thread), target(row)) &&
+			(row["type"] == confirmationType) == (state.call.permission != "allow" && !state.confirmed)
+	})
+	requireEnabled(len(rows) > 0)
+	if f.threads[thread].status != "running" {
+		f.setStatus(thread, "running", statusOptions{})
+	}
+	f.take(rows[0])
+}
+
+func (f *fakeSession) take(row event) {
+	f.moveToLog(row)
+	switch {
+	case row["type"] != confirmationType:
+		f.resolve(target(row))
+	case row["result"] == "allow":
+		f.calls[target(row)].confirmed = true
+	default:
+		f.writeResult(target(row), "")
+	}
+}
+
+// closeCall ends the script that made the call, or withdraws the call, while its thread keeps running.
+func (s schedule) closeCall(id, customResultType string) schedule {
+	return s.act("closeCall", func(f *fakeSession) {
+		requireEnabled(f.calls[id] != nil)
+		thread := f.calls[id].call.thread
+		requireEnabled(f.isAsync(thread) && slices.Contains(f.threads[thread].batch, id))
+		requireEnabled(f.threads[thread].status == "running" && f.canAct(thread))
+		f.writeResult(id, customResultType)
+	}, id, customResultType)
 }
 
 func (s schedule) reschedule(thread string) schedule {
@@ -625,6 +673,7 @@ func (s schedule) continueWithoutResults(thread string) schedule {
 	return s.act("continueWithoutResults", func(f *fakeSession) {
 		t := f.threads[thread]
 		requireEnabled(len(t.batch) > 0 && oneOf(t.status, "running", "requires_action") && f.canAct(thread))
+		requireEnabled(!f.isAsync(thread))
 		t.batch = nil
 		f.setStatus(thread, "running", statusOptions{})
 	}, thread)
@@ -943,7 +992,11 @@ func (f *fakeSession) respond(kind string, req *http.Request, body []byte) fakeR
 	switch kind {
 	case "get":
 		f.newest.sessionStatus, f.newest.retrievedAt = f.status(), f.now()-f.latency/2
-		return fakeResponse{status: 200, body: event{"id": "sesn_1", "type": "session", "status": f.status()}}
+		session := event{"id": "sesn_1", "type": "session", "status": f.status()}
+		if f.asyncTools != "" {
+			session["async_tools"] = event{"type": f.asyncTools}
+		}
+		return fakeResponse{status: 200, body: session}
 	case "list":
 		return f.page(req)
 	}
@@ -1043,7 +1096,7 @@ func (f *fakeSession) event(eventType string, fields event) event {
 
 func (f *fakeSession) recordCall(call fakeCall) event {
 	state := &callState{call: call}
-	if f.customPermissions || !call.custom {
+	if !(f.hidesCustomPermissions && call.custom) {
 		state.shownPermission = call.permission
 	}
 	f.calls[call.id] = state
@@ -1131,27 +1184,35 @@ func (f *fakeSession) resolveBatch(thread string) {
 		if len(results) > 0 {
 			f.moveToLog(results[0])
 			f.resolve(id)
+		} else if f.asyncTools == "enabled" {
+			f.writeResult(id, "user.custom_tool_result")
 		} else {
-			f.writeResult(id, true)
+			f.writeResult(id, "agent.tool_result")
 		}
 	}
 	f.moveToLog(confirmations...)
 }
 
-// The log shows the server's result only for the primary thread.
-func (f *fakeSession) writeResult(callID string, interrupted bool) {
-	state := f.calls[callID]
+// The log shows the result that closes a subagent's call only with async tools.
+func (f *fakeSession) writeResult(callID, customResultType string) {
+	state, thread := f.calls[callID], f.calls[callID].call.thread
+	if customResultType == "" && state.shownPermission != "" {
+		customResultType = "user.custom_tool_result"
+	}
 	f.resolve(callID)
-	if state.call.thread != primary {
+	if thread != primary && !(f.isAsync(thread) && f.logged(callID)) {
 		return
 	}
 	eventType, key := "agent.tool_result", "tool_use_id"
-	if state.call.custom && state.shownPermission != "" && !interrupted {
+	if state.call.custom && customResultType == "user.custom_tool_result" {
 		eventType, key = "user.custom_tool_result", "custom_tool_use_id"
 	} else if state.call.isMCP() {
 		eventType, key = "agent.mcp_tool_result", "mcp_tool_use_id"
 	}
 	ev := f.event(eventType, event{key: callID})
+	if thread != primary {
+		ev["session_thread_id"] = thread
+	}
 	state.results = append(state.results, id(ev))
 	f.append(ev)
 }
@@ -1347,7 +1408,7 @@ func imageBlocks(data string) blocks {
 	return blocks{{OfImage: &anthropic.BetaImageBlockParam{Source: anthropic.BetaImageBlockParamSourceUnion{OfBase64: &source}}}}
 }
 
-var ownedTools = []string{"bash", "lookup"}
+var ownedTools = []string{"bash", "lookup", "read", "write", "edit"}
 
 func defaultTools(f *fakeSession, stopWhenCancelled bool) []anthropic.BetaTool {
 	execute := func(ctx context.Context, raw json.RawMessage) (blocks, error) {
@@ -1654,17 +1715,39 @@ func TestFakeSession_InterruptListsTheResolvedCallOfASubagentBeforeTheTurnEnds(t
 	require.JSONEq(t, `{"type":"end_turn"}`, toJSON(final["stop_reason"]))
 }
 
-func TestFakeSession_CustomCallShowsItsPermissionOnlyInTheHypotheticalAPI(t *testing.T) {
+func TestFakeSession_CustomCallShowsItsPermissionUnlessItIsHidden(t *testing.T) {
 	type test struct {
-		custom, customPermissions bool
-		shown                     any
+		custom, hidden bool
+		shown          any
 	}
-	eachOf(t, []test{{false, false, "ask"}, {true, false, nil}, {true, true, "ask"}}, func(t *testing.T, c test) {
-		f := applied(t, newFakeSession(fakeOptions{customPermissions: c.customPermissions}), at(0).running(primary))
+	eachOf(t, []test{{false, true, "allow"}, {true, true, nil}, {true, false, "allow"}}, func(t *testing.T, c test) {
+		f := applied(t, newFakeSession(fakeOptions{hidesCustomPermissions: c.hidden}), at(0).running(primary))
 
-		applied(t, f, at(0).emitCalls(fakeCall{id: "a", custom: c.custom, permission: "ask"}))
+		applied(t, f, at(0).emitCalls(fakeCall{id: "a", custom: c.custom}))
 
 		require.Equal(t, c.shown, f.log[len(f.log)-1]["evaluated_permission"])
+	})
+}
+
+func TestFakeSession_ResultThatClosesASubagentsCallIsShownOnlyWithAsyncTools(t *testing.T) {
+	type test struct {
+		asyncTools string
+		steps      schedule
+		threads    []any
+	}
+	serversChildA := serversA.in(child)
+	each(t, map[string]test{
+		"interrupted":                     {"enabled", at(0).running(child).emitCalls(childA).interruptThread(child), []any{child}},
+		"interrupted, run by the server":  {"enabled", at(0).running(child).emitCalls(serversChildA).interruptThread(child), []any{}},
+		"interrupted without async tools": {"", at(0).running(child).emitCalls(childA).interruptThread(child), []any{}},
+		"allowed, run by the server": {
+			"enabled", at(0).requiringAction(serversChildA.with("ask")).confirm("a", "allow").processInput(child).writeServerResult(child), []any{},
+		},
+	}, func(t *testing.T, c test) {
+		f := applied(t, newFakeSession(fakeOptions{asyncTools: c.asyncTools}), c.steps)
+
+		results := filter(f.log, func(ev event) bool { return ev["type"] == "agent.tool_result" && ev["tool_use_id"] == "a" })
+		require.Equal(t, c.threads, mapSlice(results, func(ev event) any { return ev["session_thread_id"] }))
 	})
 }
 
@@ -1686,6 +1769,27 @@ func TestFakeSession_ActionThatTheAPICannotTakeIsDisabled(t *testing.T) {
 		f := applied(t, newFakeSession(fakeOptions{}), c.before)
 
 		require.False(t, f.applyStep(c.step.steps[0]))
+	})
+}
+
+func TestFakeSession_ActionIsEnabledOnlyWithOrOnlyWithoutAsyncTools(t *testing.T) {
+	type test struct {
+		before, step schedule
+		needs        string
+	}
+	each(t, map[string]test{
+		"call while another is open":        {at(0).running(primary).emitCalls(callA), at(0).emitCalls(callB), "enabled"},
+		"resume with only calls of clients": {at(0).requiringAction(callA), at(0).resume(primary), "enabled"},
+		"close a call":                      {at(0).running(primary).emitCalls(callA), at(0).closeCall("a", "user.custom_tool_result"), "enabled"},
+		"result after an unconfirmed call":  {at(0).requiringAction(askA, callB).sendResult("b"), at(0).processInput(primary), "enabled"},
+		"idle while the server runs a call": {at(0).running(primary).emitCalls(serversA, callB), at(0).requireAction(primary), ""},
+		"call left without a result":        {at(0).requiringAction(callA), at(0).continueWithoutResults(primary), ""},
+	}, func(t *testing.T, c test) {
+		eachOf(t, []string{"enabled", ""}, func(t *testing.T, asyncTools string) {
+			f := applied(t, newFakeSession(fakeOptions{asyncTools: asyncTools}), c.before)
+
+			require.Equal(t, asyncTools == c.needs, f.applyStep(c.step.steps[0]))
+		})
 	})
 }
 

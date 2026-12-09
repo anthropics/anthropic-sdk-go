@@ -85,6 +85,7 @@ func (r *OrganizationWorkspaceService) Get(ctx context.Context, workspaceID stri
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)

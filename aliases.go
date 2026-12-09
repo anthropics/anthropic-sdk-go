@@ -41,15 +41,23 @@ const ErrorCodeBetaApprovalRequired = apierror.ErrorCodeBetaApprovalRequired
 // [shared.AvailableToolsLimitExceededErrorDetails] details.
 const ErrorCodeAvailableToolsLimitExceeded = apierror.ErrorCodeAvailableToolsLimitExceeded
 
-// The Bundle has an attachment this API does not support editing, so its
-// instructions can be changed only in claude.ai.
+// The organization has a Business Associate Agreement (BAA), which does not cover
+// Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+// in the Claude Console and confirm that no protected health information (PHI)
+// will be sent to the Workspace.
+//
+// Returned with HTTP status 400 and [shared.BAAConfirmationRequiredErrorDetails]
+// details.
+const ErrorCodeBAAConfirmationRequired = apierror.ErrorCodeBAAConfirmationRequired
+
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
 //
 // Returned with HTTP status 400 and
 // [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 const ErrorCodeBetaBundleAttachmentNotSupported = apierror.ErrorCodeBetaBundleAttachmentNotSupported
 
-// This Bundle's instructions are managed in claude.ai and can't be changed through
-// the API.
+// This Bundle is managed in claude.ai and can't be changed through the API.
 //
 // Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
 const ErrorCodeBetaBundleOnCall = apierror.ErrorCodeBetaBundleOnCall
@@ -124,6 +132,20 @@ const ErrorCodeCMEKKeyNetworkBlocked = apierror.ErrorCodeCMEKKeyNetworkBlocked
 // details.
 const ErrorCodeBetaCMEKNotApproved = apierror.ErrorCodeBetaCMEKNotApproved
 
+// The request is not supported for an organization that may use customer-managed
+// encryption keys.
+//
+// Returned with HTTP status 400 and [shared.BetaCMEKNotRuledOutErrorDetails]
+// details.
+const ErrorCodeBetaCMEKNotRuledOut = apierror.ErrorCodeBetaCMEKNotRuledOut
+
+// The request is not supported for an organization that uses customer-managed
+// encryption keys.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCMEKOperationUnsupportedErrorDetails] details.
+const ErrorCodeBetaCMEKOperationUnsupported = apierror.ErrorCodeBetaCMEKOperationUnsupported
+
 // `messages` holds more than one `compaction` block with content. Send only the
 // block the conversation returned last.
 //
@@ -176,6 +198,62 @@ const ErrorCodeCompactionTooManyToolReferences = apierror.ErrorCodeCompactionToo
 // Returned with HTTP status 400 and
 // [shared.CompactionToolChangesMismatchErrorDetails] details.
 const ErrorCodeCompactionToolChangesMismatch = apierror.ErrorCodeCompactionToolChangesMismatch
+
+// The Compliance API can't be disabled because the organization has a feature that
+// requires it. The error message says which feature. For help, contact Anthropic
+// support.
+//
+// Returned with HTTP status 400 and [shared.ComplianceAPIInUseErrorDetails]
+// details.
+const ErrorCodeComplianceAPIInUse = apierror.ErrorCodeComplianceAPIInUse
+
+// The organization enabled this connector earlier and has since removed it, and
+// only an owner in claude.ai can enable it again, which approves the Connector
+// Request.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorPreviouslyRemovedErrorDetails] details.
+const ErrorCodeBetaConnectorPreviouslyRemoved = apierror.ErrorCodeBetaConnectorPreviouslyRemoved
+
+// The Connector Request is already approved and no member is waiting on it, so it
+// cannot be denied. Set a Connector Request Block if members should not be able to
+// ask for the connector again.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorRequestApprovedErrorDetails] details.
+const ErrorCodeBetaConnectorRequestApproved = apierror.ErrorCodeBetaConnectorRequestApproved
+
+// The Connector Request was denied and no member is waiting on it, so it cannot be
+// approved. Enable the connector in claude.ai's settings, or remove any Connector
+// Request Block and approve after a member asks again.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorRequestDeniedErrorDetails] details.
+const ErrorCodeBetaConnectorRequestDenied = apierror.ErrorCodeBetaConnectorRequestDenied
+
+// Enabling the connector needs input that only claude.ai's settings can take, so
+// it cannot be enabled through this API. An owner who enables it in claude.ai
+// approves the Connector Request.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaConnectorRequiresSetupErrorDetails] details.
+const ErrorCodeBetaConnectorRequiresSetup = apierror.ErrorCodeBetaConnectorRequiresSetup
+
+// The connector cannot be enabled for the organization, through this API or in
+// claude.ai: for example, the connector directory no longer lists it or does not
+// offer it to the organization. Deny the Connector Request so that the members
+// waiting on it are answered.
+//
+// Returned with HTTP status 400 and [shared.BetaConnectorUnavailableErrorDetails]
+// details.
+const ErrorCodeBetaConnectorUnavailable = apierror.ErrorCodeBetaConnectorUnavailable
+
+// The request's PDFs hold too much text, or its cited documents and web search
+// results could be split into too many sentences. Send less text.
+//
+// Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
+// details.
+const ErrorCodeDocumentTextLimitExceeded = apierror.ErrorCodeDocumentTextLimitExceeded
 
 // The organization restricts invites to an allowed list of email domains, and the
 // list is empty or does not include the email address's domain.
@@ -295,6 +373,14 @@ const ErrorCodeBetaHumanReviewOnWithExternalStorage = apierror.ErrorCodeBetaHuma
 // details.
 const ErrorCodeImageDimensionsTooLarge = apierror.ErrorCodeImageDimensionsTooLarge
 
+// The request sets no `inference_geo`, and its workspace has no default inference
+// geo that the request can use. Set `inference_geo` on the request, or set the
+// workspace's default.
+//
+// Returned with HTTP status 400 and [shared.InferenceGeoRequiredErrorDetails]
+// details.
+const ErrorCodeInferenceGeoRequired = apierror.ErrorCodeInferenceGeoRequired
+
 // `config.type` differs from the environment's stored type, which cannot change
 // after creation.
 //
@@ -325,6 +411,45 @@ const ErrorCodeBetaInvalidStorageARN = apierror.ErrorCodeBetaInvalidStorageARN
 // details.
 const ErrorCodeInviteAlreadyExists = apierror.ErrorCodeInviteAlreadyExists
 
+// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+// off first.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails] details.
+const ErrorCodeBetaIPAllowlistCannotRemoveLastRange = apierror.ErrorCodeBetaIPAllowlistCannotRemoveLastRange
+
+// Two elements of `ip_ranges` are the same network.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistDuplicateRangeErrorDetails] details.
+const ErrorCodeBetaIPAllowlistDuplicateRange = apierror.ErrorCodeBetaIPAllowlistDuplicateRange
+
+// A range the request adds is broader than the API accepts.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistRangeTooBroadErrorDetails] details.
+const ErrorCodeBetaIPAllowlistRangeTooBroad = apierror.ErrorCodeBetaIPAllowlistRangeTooBroad
+
+// The request adds and removes more ranges than one request can. Make the change
+// over several requests.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistTooManyChangesErrorDetails] details.
+const ErrorCodeBetaIPAllowlistTooManyChanges = apierror.ErrorCodeBetaIPAllowlistTooManyChanges
+
+// The list would grow past the most ranges it can hold.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistTooManyRangesErrorDetails] details.
+const ErrorCodeBetaIPAllowlistTooManyRanges = apierror.ErrorCodeBetaIPAllowlistTooManyRanges
+
+// The list is enforced, and the new list leaves out the address the request came
+// from.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistWouldLockOutErrorDetails] details.
+const ErrorCodeBetaIPAllowlistWouldLockOut = apierror.ErrorCodeBetaIPAllowlistWouldLockOut
+
 // After this request, the External Key and the Workspace would not have the same
 // user profile. A key and its Workspace must have the same user profile, or both
 // have none.
@@ -332,6 +457,31 @@ const ErrorCodeInviteAlreadyExists = apierror.ErrorCodeInviteAlreadyExists
 // Returned with HTTP status 400 and [shared.KeyProfileMismatchErrorDetails]
 // details.
 const ErrorCodeKeyProfileMismatch = apierror.ErrorCodeKeyProfileMismatch
+
+// The organization must accept legal terms each time it enables a connector, which
+// only a signed-in owner can do, so the connector cannot be enabled through this
+// API. An owner who enables it in claude.ai approves the Connector Request.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaLegalAttestationRequiredErrorDetails] details.
+const ErrorCodeBetaLegalAttestationRequired = apierror.ErrorCodeBetaLegalAttestationRequired
+
+// One or more images or documents in the request could not be downloaded from
+// their URLs, and trying again is not expected to help. Fix the URL of each block
+// in `paths`, send its content another way, or remove it, then retry.
+//
+// Returned with HTTP status 400 and [shared.MediaDownloadFailedErrorDetails]
+// details.
+const ErrorCodeMediaDownloadFailed = apierror.ErrorCodeMediaDownloadFailed
+
+// The content of one or more images or documents in the request is corrupt, is not
+// the kind of file that the block takes, or cannot be rendered. Replace or remove
+// each block in `paths`, then retry. Token counting stops at the first PDF that
+// fails, and then lists only that block.
+//
+// Returned with HTTP status 400 and [shared.MediaProcessingFailedErrorDetails]
+// details.
+const ErrorCodeMediaProcessingFailed = apierror.ErrorCodeMediaProcessingFailed
 
 // The organization has reached its limit of active API keys.
 //
@@ -390,6 +540,19 @@ const ErrorCodeOrganizationURLFetchDisabled = apierror.ErrorCodeOrganizationURLF
 // [shared.ParentOrganizationRequiredErrorDetails] details.
 const ErrorCodeParentOrganizationRequired = apierror.ErrorCodeParentOrganizationRequired
 
+// The update adds an entry, and the list would hold more distinct entries than the
+// limit.
+//
+// Returned with HTTP status 400 and [shared.BetaPluginLimitExceededErrorDetails]
+// details.
+const ErrorCodeBetaPluginLimitExceeded = apierror.ErrorCodeBetaPluginLimitExceeded
+
+// The update adds a Plugin that is not available to the organization.
+//
+// Returned with HTTP status 400 and [shared.BetaPluginNotAvailableErrorDetails]
+// details.
+const ErrorCodeBetaPluginNotAvailable = apierror.ErrorCodeBetaPluginNotAvailable
+
 // The request can't use External Storage on this cloud provider. The error's
 // message says why.
 //
@@ -435,6 +598,33 @@ const ErrorCodeBetaRegionNotSupported = apierror.ErrorCodeBetaRegionNotSupported
 // details.
 const ErrorCodeBetaReportPageTooLarge = apierror.ErrorCodeBetaReportPageTooLarge
 
+// The update adds an entry, and the request or the Bundle would hold more than the
+// limit.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaRepositoryLimitExceededErrorDetails] details.
+const ErrorCodeBetaRepositoryLimitExceeded = apierror.ErrorCodeBetaRepositoryLimitExceeded
+
+// An added entry names nothing available to the organization.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaRepositoryNotAvailableErrorDetails] details.
+const ErrorCodeBetaRepositoryNotAvailable = apierror.ErrorCodeBetaRepositoryNotAvailable
+
+// An added entry would raise read-only access that the Bundle grants. Read-only
+// access is changed in claude.ai.
+//
+// Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
+// details.
+const ErrorCodeBetaRepositoryReadOnly = apierror.ErrorCodeBetaRepositoryReadOnly
+
+// An added entry is a former name of a repository that is available to the
+// organization.
+//
+// Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
+// details.
+const ErrorCodeBetaRepositoryRenamed = apierror.ErrorCodeBetaRepositoryRenamed
+
 // The request body is not valid for its `Content-Encoding`.
 //
 // Returned with HTTP status 400 and
@@ -453,6 +643,14 @@ const ErrorCodeRequestBodyEncodingUnsupported = apierror.ErrorCodeRequestBodyEnc
 // Returned with HTTP status 400 and [shared.BetaRequestBodyTimeoutErrorDetails]
 // details.
 const ErrorCodeBetaRequestBodyTimeout = apierror.ErrorCodeBetaRequestBodyTimeout
+
+// The request body holds more JSON values than the limit. Each string, number,
+// boolean, null, array and object counts, at any depth; object keys do not. Send a
+// request with fewer values.
+//
+// Returned with HTTP status 400 and
+// [shared.RequestJSONValuesLimitExceededErrorDetails] details.
+const ErrorCodeRequestJSONValuesLimitExceeded = apierror.ErrorCodeRequestJSONValuesLimitExceeded
 
 // The version in `plugin_version_id` did not pass its content scan, so it cannot
 // be served.
@@ -579,6 +777,21 @@ const ErrorCodeThreadFingerprintMismatch = apierror.ErrorCodeThreadFingerprintMi
 // Returned with HTTP status 400 and [shared.ThreadUnsupportedRequestErrorDetails]
 // details.
 const ErrorCodeThreadUnsupportedRequest = apierror.ErrorCodeThreadUnsupportedRequest
+
+// There are more connector requests than this endpoint can read in one call, and
+// retrying will not help. The message says which filter, if any, narrows the call.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaTooManyConnectorRequestsErrorDetails] details.
+const ErrorCodeBetaTooManyConnectorRequests = apierror.ErrorCodeBetaTooManyConnectorRequests
+
+// The organization has more connectors than this endpoint can list or, with the
+// `enabled` filter, more connector tool restrictions than it can filter by, and
+// retrying will not help. The message says whether listing without `enabled` will.
+//
+// Returned with HTTP status 400 and [shared.BetaTooManyConnectorsErrorDetails]
+// details.
+const ErrorCodeBetaTooManyConnectors = apierror.ErrorCodeBetaTooManyConnectors
 
 // A day in the report has usage in more groups than the report can return. The
 // error message names the endpoint to use instead.
@@ -764,11 +977,39 @@ const ErrorCodeBetaEnvironmentCreateDisabled = apierror.ErrorCodeBetaEnvironment
 // [shared.BetaEnvironmentUpdateDisabledErrorDetails] details.
 const ErrorCodeBetaEnvironmentUpdateDisabled = apierror.ErrorCodeBetaEnvironmentUpdateDisabled
 
+// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+// change it.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaIPAllowlistChangesDisabledErrorDetails] details.
+const ErrorCodeBetaIPAllowlistChangesDisabled = apierror.ErrorCodeBetaIPAllowlistChangesDisabled
+
+// The organization's IP allowlist is enforced, and the request came from an
+// address outside it or from an unknown address.
+//
+// Returned with HTTP status 403 and [shared.BetaIPNotInAllowedRangeErrorDetails]
+// details.
+const ErrorCodeBetaIPNotInAllowedRange = apierror.ErrorCodeBetaIPNotInAllowedRange
+
+// The organization can only send requests that are billed to a customer through
+// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+// customer's user profile in the `anthropic-user-profile-id` header.
+//
+// Returned with HTTP status 403 and [shared.LinkedBillingRequiredErrorDetails]
+// details.
+const ErrorCodeLinkedBillingRequired = apierror.ErrorCodeLinkedBillingRequired
+
 // The credential is not a scoped API key that is bound at the organization level.
 //
 // Returned with HTTP status 403 and
 // [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 const ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired = apierror.ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired
+
+// Remote sessions are not enabled for the organization.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaRemoteSessionsNotEnabledErrorDetails] details.
+const ErrorCodeBetaRemoteSessionsNotEnabled = apierror.ErrorCodeBetaRemoteSessionsNotEnabled
 
 // The request came from a Claude sandbox with restricted network access, which is
 // not allowed to make this request. Send it from outside the sandbox, or from a
@@ -876,6 +1117,20 @@ const ErrorCodeExternalKeyChanged = apierror.ErrorCodeExternalKeyChanged
 // [shared.BetaGCPProjectControlledByAnotherOrganizationErrorDetails] details.
 const ErrorCodeBetaGCPProjectControlledByAnotherOrganization = apierror.ErrorCodeBetaGCPProjectControlledByAnotherOrganization
 
+// Other changes to the organization were in progress, so nothing was saved. Repeat
+// the request.
+//
+// Returned with HTTP status 409 and [shared.BetaIPAllowlistBusyErrorDetails]
+// details.
+const ErrorCodeBetaIPAllowlistBusy = apierror.ErrorCodeBetaIPAllowlistBusy
+
+// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+// Read the list again.
+//
+// Returned with HTTP status 409 and
+// [shared.BetaIPAllowlistVersionMismatchErrorDetails] details.
+const ErrorCodeBetaIPAllowlistVersionMismatch = apierror.ErrorCodeBetaIPAllowlistVersionMismatch
+
 // The marketplace already holds this name. `plugin_id` is the Plugin that holds
 // it, and can be absent.
 //
@@ -889,8 +1144,8 @@ const ErrorCodeBetaPluginNameTaken = apierror.ErrorCodeBetaPluginNameTaken
 // Returned with HTTP status 409 and [shared.BetaScanPendingErrorDetails] details.
 const ErrorCodeBetaScanPending = apierror.ErrorCodeBetaScanPending
 
-// One of the Plugin's skills has the name of an organization skill. `skill_name`
-// is that name.
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
 //
 // Returned with HTTP status 409 and [shared.BetaSkillNameTakenErrorDetails]
 // details.
@@ -919,7 +1174,7 @@ const ErrorCodeBetaStorageAlreadyRegistered = apierror.ErrorCodeBetaStorageAlrea
 
 // The Workspace was archived, but External Storage was attached to it during the
 // archive and is still attached. To detach it, archive the Workspace again as a
-// caller with the `org:external-storage:use` permission.
+// caller with the `data-controls:external-storage:attach` permission.
 //
 // Returned with HTTP status 409 and
 // [shared.StorageAttachedDuringArchiveErrorDetails] details.
@@ -987,6 +1242,21 @@ const ErrorCodeRampLimitExceeded = apierror.ErrorCodeRampLimitExceeded
 // [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.
 const ErrorCodeBetaAuthorizationCheckUnavailable = apierror.ErrorCodeBetaAuthorizationCheckUnavailable
 
+// The members waiting on the connector were denied, but the Connector Request
+// Block could not be recorded. Repeat the request to finish.
+//
+// Returned with HTTP status 503 and [shared.BetaBlockNotRecordedErrorDetails]
+// details.
+const ErrorCodeBetaBlockNotRecorded = apierror.ErrorCodeBetaBlockNotRecorded
+
+// The connector was enabled and the Connector Request approved, but its Connector
+// Request Block could not be removed. Repeat the request, or delete the block, to
+// finish.
+//
+// Returned with HTTP status 503 and [shared.BetaBlockNotRemovedErrorDetails]
+// details.
+const ErrorCodeBetaBlockNotRemoved = apierror.ErrorCodeBetaBlockNotRemoved
+
 // Some of the request's changes may have been saved and others not. Send the same
 // request again to finish it; changes already saved aren't repeated.
 //
@@ -1016,8 +1286,9 @@ const ErrorCodeCMEKKeyUnreachable = apierror.ErrorCodeCMEKKeyUnreachable
 // details.
 const ErrorCodeBetaRegistrationPending = apierror.ErrorCodeBetaRegistrationPending
 
-// This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a minute.
+// This workspace's storage isn't ready. Try again in a minute. If it still isn't
+// ready after 10 minutes, check its status under Storage destinations in the
+// Claude Console, then contact your Anthropic account team.
 //
 // Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 const ErrorCodeStorageNotReady = apierror.ErrorCodeStorageNotReady
@@ -1144,8 +1415,22 @@ const ErrorTypeConflictError = shared.ErrorTypeConflictError
 // This is an alias to an internal type.
 type GatewayTimeoutErrorObject = shared.GatewayTimeoutErrorObject
 
+// The request sets no `inference_geo`, and its workspace has no default inference
+// geo that the request can use. Set `inference_geo` on the request, or set the
+// workspace's default.
+//
+// This is an alias to an internal type.
+type InferenceGeoRequiredErrorDetails = shared.InferenceGeoRequiredErrorDetails
+
 // This is an alias to an internal type.
 type InvalidRequestErrorObject = shared.InvalidRequestErrorObject
+
+// The organization can only send requests that are billed to a customer through
+// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+// customer's user profile in the `anthropic-user-profile-id` header.
+//
+// This is an alias to an internal type.
+type LinkedBillingRequiredErrorDetails = shared.LinkedBillingRequiredErrorDetails
 
 // Anthropic cannot currently bill the organization linked to the request's user
 // profile, for a reason that lies with that organization's own account. The
@@ -1219,6 +1504,13 @@ type RequestBodyEncodingUnsupportedErrorDetails = shared.RequestBodyEncodingUnsu
 // This is an alias to an internal type.
 type RequestBodyTooLargeAfterDecodingErrorDetails = shared.RequestBodyTooLargeAfterDecodingErrorDetails
 
+// The request body holds more JSON values than the limit. Each string, number,
+// boolean, null, array and object counts, at any depth; object keys do not. Send a
+// request with fewer values.
+//
+// This is an alias to an internal type.
+type RequestJSONValuesLimitExceededErrorDetails = shared.RequestJSONValuesLimitExceededErrorDetails
+
 // The request came from a Claude sandbox with restricted network access, which is
 // not allowed to make this request. Send it from outside the sandbox, or from a
 // sandbox with unrestricted network access.
@@ -1226,8 +1518,9 @@ type RequestBodyTooLargeAfterDecodingErrorDetails = shared.RequestBodyTooLargeAf
 // This is an alias to an internal type.
 type SandboxEgressRestrictedErrorDetails = shared.SandboxEgressRestrictedErrorDetails
 
-// This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a minute.
+// This workspace's storage isn't ready. Try again in a minute. If it still isn't
+// ready after 10 minutes, check its status under Storage destinations in the
+// Claude Console, then contact your Anthropic account team.
 //
 // This is an alias to an internal type.
 type StorageNotReadyErrorDetails = shared.StorageNotReadyErrorDetails
@@ -1295,6 +1588,21 @@ type CompactionToolChangesMismatchErrorDetails = shared.CompactionToolChangesMis
 //
 // This is an alias to an internal type.
 type ImageDimensionsTooLargeErrorDetails = shared.ImageDimensionsTooLargeErrorDetails
+
+// One or more images or documents in the request could not be downloaded from
+// their URLs, and trying again is not expected to help. Fix the URL of each block
+// in `paths`, send its content another way, or remove it, then retry.
+//
+// This is an alias to an internal type.
+type MediaDownloadFailedErrorDetails = shared.MediaDownloadFailedErrorDetails
+
+// The content of one or more images or documents in the request is corrupt, is not
+// the kind of file that the block takes, or cannot be rendered. Replace or remove
+// each block in `paths`, then retry. Token counting stops at the first PDF that
+// fails, and then lists only that block.
+//
+// This is an alias to an internal type.
+type MediaProcessingFailedErrorDetails = shared.MediaProcessingFailedErrorDetails
 
 // The response that `previous_message_id` names has already been continued, and
 // each response can be continued only once. Continue from the Thread's most recent
@@ -1394,6 +1702,12 @@ type SkillReadBlockedUndecryptableErrorDetails = shared.SkillReadBlockedUndecryp
 //
 // This is an alias to an internal type.
 type CompactionUnavailableErrorDetails = shared.CompactionUnavailableErrorDetails
+
+// The request's PDFs hold too much text, or its cited documents and web search
+// results could be split into too many sentences. Send less text.
+//
+// This is an alias to an internal type.
+type DocumentTextLimitExceededErrorDetails = shared.DocumentTextLimitExceededErrorDetails
 
 // The organization's file storage quota is exhausted. Delete files to free up
 // space, then retry the upload.
@@ -1548,6 +1862,14 @@ type ExternalKeyChangedErrorDetails = shared.ExternalKeyChangedErrorDetails
 // This is an alias to an internal type.
 type WorkspaceCreatedIncompleteErrorDetails = shared.WorkspaceCreatedIncompleteErrorDetails
 
+// The organization has a Business Associate Agreement (BAA), which does not cover
+// Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+// in the Claude Console and confirm that no protected health information (PHI)
+// will be sent to the Workspace.
+//
+// This is an alias to an internal type.
+type BAAConfirmationRequiredErrorDetails = shared.BAAConfirmationRequiredErrorDetails
+
 // The Workspace's storage and its user profile don't match: the Workspace and its
 // storage must have the same user profile, or both have none.
 //
@@ -1569,7 +1891,7 @@ type ChangeOutcomeUnknownErrorDetails = shared.ChangeOutcomeUnknownErrorDetails
 
 // The Workspace was archived, but External Storage was attached to it during the
 // archive and is still attached. To detach it, archive the Workspace again as a
-// caller with the `org:external-storage:use` permission.
+// caller with the `data-controls:external-storage:attach` permission.
 //
 // This is an alias to an internal type.
 type StorageAttachedDuringArchiveErrorDetails = shared.StorageAttachedDuringArchiveErrorDetails
@@ -1578,6 +1900,13 @@ type StorageAttachedDuringArchiveErrorDetails = shared.StorageAttachedDuringArch
 //
 // This is an alias to an internal type.
 type WorkspaceMemberLimitExceededErrorDetails = shared.WorkspaceMemberLimitExceededErrorDetails
+
+// The Compliance API can't be disabled because the organization has a feature that
+// requires it. The error message says which feature. For help, contact Anthropic
+// support.
+//
+// This is an alias to an internal type.
+type ComplianceAPIInUseErrorDetails = shared.ComplianceAPIInUseErrorDetails
 
 // No RBAC Role with this ID was found.
 //
@@ -2045,6 +2374,63 @@ type BetaWorkspaceChangedConcurrentlyField = shared.BetaWorkspaceChangedConcurre
 // Equals "inference_data_privacy.human_review"
 const BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview = shared.BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview
 
+// The organization's IP allowlist is enforced, and the request came from an
+// address outside it or from an unknown address.
+//
+// This is an alias to an internal type.
+type BetaIPNotInAllowedRangeErrorDetails = shared.BetaIPNotInAllowedRangeErrorDetails
+
+// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+// off first.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistCannotRemoveLastRangeErrorDetails = shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails
+
+// Two elements of `ip_ranges` are the same network.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistDuplicateRangeErrorDetails = shared.BetaIPAllowlistDuplicateRangeErrorDetails
+
+// A range the request adds is broader than the API accepts.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistRangeTooBroadErrorDetails = shared.BetaIPAllowlistRangeTooBroadErrorDetails
+
+// The request adds and removes more ranges than one request can. Make the change
+// over several requests.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistTooManyChangesErrorDetails = shared.BetaIPAllowlistTooManyChangesErrorDetails
+
+// The list would grow past the most ranges it can hold.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistTooManyRangesErrorDetails = shared.BetaIPAllowlistTooManyRangesErrorDetails
+
+// The list is enforced, and the new list leaves out the address the request came
+// from.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistWouldLockOutErrorDetails = shared.BetaIPAllowlistWouldLockOutErrorDetails
+
+// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+// change it.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistChangesDisabledErrorDetails = shared.BetaIPAllowlistChangesDisabledErrorDetails
+
+// Other changes to the organization were in progress, so nothing was saved. Repeat
+// the request.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistBusyErrorDetails = shared.BetaIPAllowlistBusyErrorDetails
+
+// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+// Read the list again.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistVersionMismatchErrorDetails = shared.BetaIPAllowlistVersionMismatchErrorDetails
+
 // The requested page of the report has more usage than one page can hold. Send a
 // lower `limit` and page through the rest.
 //
@@ -2075,8 +2461,8 @@ type BetaUnsupportedCharsetErrorDetails = shared.BetaUnsupportedCharsetErrorDeta
 // This is an alias to an internal type.
 type BetaPluginNameTakenErrorDetails = shared.BetaPluginNameTakenErrorDetails
 
-// One of the Plugin's skills has the name of an organization skill. `skill_name`
-// is that name.
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
 //
 // This is an alias to an internal type.
 type BetaSkillNameTakenErrorDetails = shared.BetaSkillNameTakenErrorDetails
@@ -2098,6 +2484,104 @@ type BetaScanFailedErrorDetails = shared.BetaScanFailedErrorDetails
 //
 // This is an alias to an internal type.
 type BetaScanPendingErrorDetails = shared.BetaScanPendingErrorDetails
+
+// The organization has more connectors than this endpoint can list or, with the
+// `enabled` filter, more connector tool restrictions than it can filter by, and
+// retrying will not help. The message says whether listing without `enabled` will.
+//
+// This is an alias to an internal type.
+type BetaTooManyConnectorsErrorDetails = shared.BetaTooManyConnectorsErrorDetails
+
+// There are more connector requests than this endpoint can read in one call, and
+// retrying will not help. The message says which filter, if any, narrows the call.
+//
+// This is an alias to an internal type.
+type BetaTooManyConnectorRequestsErrorDetails = shared.BetaTooManyConnectorRequestsErrorDetails
+
+// The organization enabled this connector earlier and has since removed it, and
+// only an owner in claude.ai can enable it again, which approves the Connector
+// Request.
+//
+// This is an alias to an internal type.
+type BetaConnectorPreviouslyRemovedErrorDetails = shared.BetaConnectorPreviouslyRemovedErrorDetails
+
+// The Connector Request was denied and no member is waiting on it, so it cannot be
+// approved. Enable the connector in claude.ai's settings, or remove any Connector
+// Request Block and approve after a member asks again.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequestDeniedErrorDetails = shared.BetaConnectorRequestDeniedErrorDetails
+
+// Enabling the connector needs input that only claude.ai's settings can take, so
+// it cannot be enabled through this API. An owner who enables it in claude.ai
+// approves the Connector Request.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequiresSetupErrorDetails = shared.BetaConnectorRequiresSetupErrorDetails
+
+// The input the connector needs: `url_choice`, a choice of URL;
+// `organization_url`, an organization-specific URL; `oauth_client`, the
+// organization's own OAuth client; `install_settings`, a choice of sign-in method
+// or other install settings; `publisher_confirmation`, an owner's confirmation of
+// its unverified publisher; `owner_account`, a signed-in owner's account. Values
+// may be added, and any value means that an owner must enable the connector in
+// claude.ai.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequiresSetupErrorDetailsSetup = shared.BetaConnectorRequiresSetupErrorDetailsSetup
+
+// Equals "install_settings"
+const BetaConnectorRequiresSetupErrorDetailsSetupInstallSettings = shared.BetaConnectorRequiresSetupErrorDetailsSetupInstallSettings
+
+// Equals "oauth_client"
+const BetaConnectorRequiresSetupErrorDetailsSetupOAuthClient = shared.BetaConnectorRequiresSetupErrorDetailsSetupOAuthClient
+
+// Equals "organization_url"
+const BetaConnectorRequiresSetupErrorDetailsSetupOrganizationURL = shared.BetaConnectorRequiresSetupErrorDetailsSetupOrganizationURL
+
+// Equals "owner_account"
+const BetaConnectorRequiresSetupErrorDetailsSetupOwnerAccount = shared.BetaConnectorRequiresSetupErrorDetailsSetupOwnerAccount
+
+// Equals "publisher_confirmation"
+const BetaConnectorRequiresSetupErrorDetailsSetupPublisherConfirmation = shared.BetaConnectorRequiresSetupErrorDetailsSetupPublisherConfirmation
+
+// Equals "url_choice"
+const BetaConnectorRequiresSetupErrorDetailsSetupURLChoice = shared.BetaConnectorRequiresSetupErrorDetailsSetupURLChoice
+
+// The connector cannot be enabled for the organization, through this API or in
+// claude.ai: for example, the connector directory no longer lists it or does not
+// offer it to the organization. Deny the Connector Request so that the members
+// waiting on it are answered.
+//
+// This is an alias to an internal type.
+type BetaConnectorUnavailableErrorDetails = shared.BetaConnectorUnavailableErrorDetails
+
+// The organization must accept legal terms each time it enables a connector, which
+// only a signed-in owner can do, so the connector cannot be enabled through this
+// API. An owner who enables it in claude.ai approves the Connector Request.
+//
+// This is an alias to an internal type.
+type BetaLegalAttestationRequiredErrorDetails = shared.BetaLegalAttestationRequiredErrorDetails
+
+// The connector was enabled and the Connector Request approved, but its Connector
+// Request Block could not be removed. Repeat the request, or delete the block, to
+// finish.
+//
+// This is an alias to an internal type.
+type BetaBlockNotRemovedErrorDetails = shared.BetaBlockNotRemovedErrorDetails
+
+// The Connector Request is already approved and no member is waiting on it, so it
+// cannot be denied. Set a Connector Request Block if members should not be able to
+// ask for the connector again.
+//
+// This is an alias to an internal type.
+type BetaConnectorRequestApprovedErrorDetails = shared.BetaConnectorRequestApprovedErrorDetails
+
+// The members waiting on the connector were denied, but the Connector Request
+// Block could not be recorded. Repeat the request to finish.
+//
+// This is an alias to an internal type.
+type BetaBlockNotRecordedErrorDetails = shared.BetaBlockNotRecordedErrorDetails
 
 // The request body did not finish arriving in time, so nothing was done. Send a
 // smaller body, or send it over a faster connection.
@@ -2192,17 +2676,67 @@ type BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails = shared.BetaSlackChan
 // This is an alias to an internal type.
 type BetaSlackChannelSetUpSettingsConflictErrorDetails = shared.BetaSlackChannelSetUpSettingsConflictErrorDetails
 
-// The Bundle has an attachment this API does not support editing, so its
-// instructions can be changed only in claude.ai.
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
 //
 // This is an alias to an internal type.
 type BetaBundleAttachmentNotSupportedErrorDetails = shared.BetaBundleAttachmentNotSupportedErrorDetails
 
-// This Bundle's instructions are managed in claude.ai and can't be changed through
-// the API.
+// This Bundle is managed in claude.ai and can't be changed through the API.
 //
 // This is an alias to an internal type.
 type BetaBundleOnCallErrorDetails = shared.BetaBundleOnCallErrorDetails
+
+// The request is not supported for an organization that may use customer-managed
+// encryption keys.
+//
+// This is an alias to an internal type.
+type BetaCMEKNotRuledOutErrorDetails = shared.BetaCMEKNotRuledOutErrorDetails
+
+// The request is not supported for an organization that uses customer-managed
+// encryption keys.
+//
+// This is an alias to an internal type.
+type BetaCMEKOperationUnsupportedErrorDetails = shared.BetaCMEKOperationUnsupportedErrorDetails
+
+// The update adds an entry, and the list would hold more distinct entries than the
+// limit.
+//
+// This is an alias to an internal type.
+type BetaPluginLimitExceededErrorDetails = shared.BetaPluginLimitExceededErrorDetails
+
+// The update adds a Plugin that is not available to the organization.
+//
+// This is an alias to an internal type.
+type BetaPluginNotAvailableErrorDetails = shared.BetaPluginNotAvailableErrorDetails
+
+// Remote sessions are not enabled for the organization.
+//
+// This is an alias to an internal type.
+type BetaRemoteSessionsNotEnabledErrorDetails = shared.BetaRemoteSessionsNotEnabledErrorDetails
+
+// The update adds an entry, and the request or the Bundle would hold more than the
+// limit.
+//
+// This is an alias to an internal type.
+type BetaRepositoryLimitExceededErrorDetails = shared.BetaRepositoryLimitExceededErrorDetails
+
+// An added entry names nothing available to the organization.
+//
+// This is an alias to an internal type.
+type BetaRepositoryNotAvailableErrorDetails = shared.BetaRepositoryNotAvailableErrorDetails
+
+// An added entry would raise read-only access that the Bundle grants. Read-only
+// access is changed in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaRepositoryReadOnlyErrorDetails = shared.BetaRepositoryReadOnlyErrorDetails
+
+// An added entry is a former name of a repository that is available to the
+// organization.
+//
+// This is an alias to an internal type.
+type BetaRepositoryRenamedErrorDetails = shared.BetaRepositoryRenamedErrorDetails
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 //

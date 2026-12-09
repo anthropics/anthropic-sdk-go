@@ -309,6 +309,9 @@ type BetaManagedAgentsDeployment struct {
 	Agent BetaManagedAgentsAgentReference `json:"agent" api:"required"`
 	// Time the deployment was archived. Null if not archived.
 	ArchivedAt time.Time `json:"archived_at" api:"required" format:"date-time"`
+	// Whether the agent can keep working and respond to messages while its tool calls
+	// run. Applies to each session created from this deployment.
+	AsyncTools BetaManagedAgentsSessionAsyncToolsUnion `json:"async_tools" api:"required"`
 	// Time the deployment was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// Description of what the deployment does.
@@ -350,6 +353,7 @@ type BetaManagedAgentsDeployment struct {
 		ID            respjson.Field
 		Agent         respjson.Field
 		ArchivedAt    respjson.Field
+		AsyncTools    respjson.Field
 		CreatedAt     respjson.Field
 		Description   respjson.Field
 		EnvironmentID respjson.Field
@@ -1882,6 +1886,11 @@ type BetaDeploymentNewParams struct {
 	// credential that belongs to a specific Workspace may omit it; if sent, it must
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
+	// Whether the agent can keep working and respond to messages while its tool calls
+	// run. Applies to each session created from this deployment. With `enabled`, the
+	// request gets a 400 if a model that the agent can use does not support async
+	// tools. Defaults to `{"type": "disabled"}`.
+	AsyncTools BetaManagedAgentsSessionAsyncToolsParamsUnion `json:"async_tools,omitzero"`
 	// Enforced spend ceiling stamped onto each session created from this deployment,
 	// copied at session-creation time. Omit to leave sessions uncapped. The deployment
 	// agent's model must have a public list price, or the request is rejected; a
@@ -2102,6 +2111,11 @@ type BetaDeploymentUpdateParams struct {
 	// version, or an `agent` object with both id and version specified. Omit to
 	// preserve. Cannot be cleared.
 	Agent BetaDeploymentUpdateParamsAgentUnion `json:"agent,omitzero"`
+	// Whether the agent in future sessions can keep working and respond to messages
+	// while its tool calls run. With `enabled`, the request gets a 400 if a model that
+	// the agent can use does not support async tools. Omit to preserve; cannot be
+	// null. Applies from the next run.
+	AsyncTools BetaManagedAgentsSessionAsyncToolsParamsUnion `json:"async_tools,omitzero"`
 	// Spend ceiling for future sessions. Full replacement. Omit to preserve; send null
 	// to clear (sessions created afterwards are uncapped). The deployment agent's
 	// model must have a public list price, or the request is rejected; a multiagent

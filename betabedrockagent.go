@@ -403,15 +403,18 @@ type BetaManagedAgentsBedrockAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
 }
 
@@ -636,6 +639,14 @@ func (u BetaManagedAgentsBedrockAgentToolParamsUnion) GetInputSchema() *BetaMana
 func (u BetaManagedAgentsBedrockAgentToolParamsUnion) GetName() *string {
 	if vt := u.OfCustom; vt != nil {
 		return &vt.Name
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaManagedAgentsBedrockAgentToolParamsUnion) GetPermissionPolicy() *BetaManagedAgentsCustomToolParamsPermissionPolicyUnion {
+	if vt := u.OfCustom; vt != nil {
+		return &vt.PermissionPolicy
 	}
 	return nil
 }

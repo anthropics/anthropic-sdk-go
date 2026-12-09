@@ -78,6 +78,7 @@ type Client struct {
 	Files        anthropic.FileService
 	Skills       anthropic.SkillService
 	UserProfiles anthropic.UserProfileService
+	Organization anthropic.OrganizationService
 	Beta         anthropic.BetaService
 }
 
@@ -117,6 +118,7 @@ func NewClient(ctx context.Context, cfg ClientConfig, opts ...option.RequestOpti
 		Files:        anthropic.NewFileService(opts...),
 		Skills:       anthropic.NewSkillService(opts...),
 		UserProfiles: anthropic.NewUserProfileService(opts...),
+		Organization: anthropic.NewOrganizationService(opts...),
 		Beta:         anthropic.NewBetaService(opts...),
 	}, nil
 }

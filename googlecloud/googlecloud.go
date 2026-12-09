@@ -45,8 +45,9 @@ type ClientConfig struct {
 	//  2. The ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID environment variable
 	//
 	// Required when the base URL is derived, except by organization-level
-	// routes (paths under /v1/organizations, and /v1/user_profiles and the
-	// paths under it), which are sent to the project's organization endpoint.
+	// routes (paths under /v1/organizations and /v1/compliance, and
+	// /v1/user_profiles and the paths under it), which are sent to the
+	// project's organization endpoint.
 	// A request that needs a workspace ID and has none fails before it is sent.
 	WorkspaceID string
 

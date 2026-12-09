@@ -30,8 +30,9 @@ func evenly[T any](options ...T) *rapid.Generator[T] {
 }
 
 var (
-	bashCalls = rapid.Custom(func(t *rapid.T) fakeCall {
+	toolsetCalls = rapid.Custom(func(t *rapid.T) fakeCall {
 		return fakeCall{
+			name:       evenly("bash", "bash", "bash", "read", "write", "edit").Draw(t, "name"),
 			permission: evenly(append(slices.Repeat([]string{"allow"}, 6), "ask", "deny", "a_future_permission")...).Draw(t, "permission"),
 			seconds:    evenly(3.0, 0, 1, 10, 30, 200, 400).Draw(t, "seconds"),
 			output:     evenly("ok", "ok", "fail", "empty_image", "huge").Draw(t, "output"),
@@ -41,8 +42,8 @@ var (
 		fakeCall{name: "other_clients_tool", custom: true},
 		fakeCall{name: "other_clients_tool", permission: "ask"},
 		// The agent has no tool of this name, so the server refuses the call.
-		fakeCall{name: "lookup", custom: true, permission: "deny"},
 		fakeCall{name: "no_such_tool", custom: true, permission: "deny"},
+		fakeCall{name: "lookup", custom: true, permission: "deny"},
 		fakeCall{name: "web_fetch", byServer: true},
 		fakeCall{name: "web_search", byServer: true, permission: "ask"},
 		fakeCall{name: "lookup", byServer: true, permission: "ask", extra: mcpCall},
@@ -87,6 +88,10 @@ func confirmRecentCall(result string) action {
 	return onRecentCall("confirm "+result, func(id string) schedule { return at(0).confirm(id, result) })
 }
 
+func closeRecentCall(customResultType string) action {
+	return onRecentCall("closeCall "+customResultType, func(id string) schedule { return at(0).closeCall(id, customResultType) })
+}
+
 func failEach(kinds []string, statuses []int, times int, committed bool) []action {
 	return slices.Concat(mapSlice(kinds, func(kind string) []action {
 		return forEach(statuses, func(status int) schedule { return at(0).failCommitted(kind, status, times, committed) })
@@ -108,6 +113,7 @@ var (
 		forEach(slices.Repeat([]string{child}, 4), at(0).startTurn),
 		mapSlice([]string{"allow", "allow", "deny", "a_future_result"}, confirmRecentCall),
 		[]action{onRecentCall("sendResult", at(0).sendResult)},
+		mapSlice([]string{"user.custom_tool_result", "agent.tool_result"}, closeRecentCall),
 	)
 	unusualSteps = slices.Concat(
 		mapSlice([]string{"", child, primary}, at(0).interruptThread),
@@ -155,7 +161,7 @@ func indexes(n int) []int {
 }
 
 func generateSchedule(t *rapid.T, kinds [][]action, gaps []float64) schedule {
-	calls := append(rapid.SliceOfN(bashCalls, 6, 6).Draw(t, "bash"), rapid.SliceOfN(otherCalls, 6, 6).Draw(t, "others")...)
+	calls := append(rapid.SliceOfN(toolsetCalls, 6, 6).Draw(t, "toolset"), rapid.SliceOfN(otherCalls, 6, 6).Draw(t, "others")...)
 	// Without some of the actions, a schedule stays longer in states that they would end.
 	names := mapSlice(slices.Concat(kinds...), func(a action) string { return a.name })
 	slices.Sort(names)
@@ -330,7 +336,7 @@ func runnable(f *fakeSession) []string {
 }
 
 func behindUnansweredCall(f *fakeSession, state *callState) bool {
-	if f.view == nil || !f.view.inOrder {
+	if f.view == nil || !f.view.inOrder || f.isAsync(state.call.thread) {
 		return false
 	}
 	events := givenAmong(f, f.log)
@@ -360,8 +366,19 @@ func behindUnansweredCall(f *fakeSession, state *callState) bool {
 }
 
 func (o *oracle) withinLimits(f *fakeSession, running []string, id string) bool {
-	threads := mapSlice(running, func(other string) string { return f.calls[other].call.thread })
-	return len(running) < o.maxCalls && !slices.Contains(threads, f.calls[id].call.thread)
+	concurrencyGroupOf := func(id string) string {
+		switch call := f.calls[id].call; {
+		case !f.isAsync(call.thread):
+			return call.thread
+		case call.custom:
+			return id
+		case oneOf(call.name, "write", "edit"):
+			return call.thread + " files"
+		default:
+			return call.thread + " " + call.name
+		}
+	}
+	return len(running) < o.maxCalls && !slices.Contains(mapSlice(running, concurrencyGroupOf), concurrencyGroupOf(id))
 }
 
 // startable returns calls that start at the same instant, and so in any order.
@@ -628,10 +645,11 @@ func TestSessionToolRunnerProperty_OracleFindsNoViolationInAnyScheduleOfActionsA
 			}
 			opts := runOptions{
 				fakeOptions: fakeOptions{
-					latency:           evenly(0, 0.5, 2).Draw(t, "latency"),
-					pageSize:          evenly(8, 1000).Draw(t, "page size"),
-					customPermissions: rapid.Bool().Draw(t, "custom permissions"),
-					hidesPending:      evenly(false, false, true).Draw(t, "hides pending"),
+					latency:                evenly(0, 0.5, 2).Draw(t, "latency"),
+					pageSize:               evenly(8, 1000).Draw(t, "page size"),
+					hidesCustomPermissions: rapid.Bool().Draw(t, "hides custom permissions"),
+					hidesPending:           evenly(false, false, true).Draw(t, "hides pending"),
+					asyncTools:             evenly("", "", "enabled", "enabled", "disabled").Draw(t, "async tools"),
 				},
 				runner:            anthropic.SessionToolRunnerOptions{MaxIdle: maxIdle(idle), MaxConcurrentCalls: limit},
 				until:             o.until,
@@ -664,6 +682,7 @@ func TestSessionToolRunnerProperty_ReconnectsAndRepeatedEventsChangeNothingThatI
 			steps := generateSchedule(t, kinds, []float64{40})
 			opts := idleFor(0).cancelledAt(steps.now + 500)
 			opts.skipDisabled, opts.hidesPending = true, true
+			opts.asyncTools = evenly("", "enabled").Draw(t, "async tools")
 			plain := runOnCurrentClock(t, steps, opts)
 			added := generateReconnects(t, plain)
 
@@ -792,10 +811,9 @@ func TestSessionOracle_ReportsAWrongAction(t *testing.T) {
 		{a.interrupt(), performing(connect, runA), "ran a, which is not waited on"},
 		{at(0).requiringAction(childA).terminateThread(), performing(connect, runA), "ran a, which is not waited on"},
 		{at(0).requiringAction(askA, callB), performing(connect, runB), "ran b, which is not waited on"},
-		{at(0).running(primary).emitCalls(customA, callB), performing(connect, runB), "ran b, which is not waited on"},
 		{at(0).requiringAction(appsA, callB).at(1).sendMessage(), performing(connect, sleepForever), "has not started [b]"},
 		{at(0).requiringAction(mcpAskA, callB).at(1).sendMessage(), performing(connect, sleepForever), "has not started [b]"},
-		{at(0).requiringAction(customA.with("deny"), callB).at(1).sendMessage(), performing(connect, sleepForever), "has not started [b]"},
+		{at(0).running(primary).emitCalls(customA).at(1).sendMessage(), performing(connect, sleepForever), "has not started [a]"},
 		{aAndB, performing(connect, runA, runB), "ran b outside the limits"},
 		{a.archive(true), performing(connect, runA), "ran a while stopping"},
 		{a, performing(connect, disconnect, runA), "ran a while disconnected"},

@@ -177,8 +177,8 @@ func (r *BetaOrganizationPluginService) Get(ctx context.Context, pluginID string
 // accepted. If the scan outcome cannot be read at that moment, the request fails
 // with a retryable 503 instead. When the Plugin is in the organization's library
 // marketplace, a version other than the one served is also refused with a 409 when
-// an organization skill that this API does not list has since taken the name of
-// one of its skills: `error_code` `skill_name_taken`, with that name in
+// it would add a skill with the name of an organization skill that this API does
+// not list: `error_code` `skill_name_taken`, with that name in
 // `details.skill_name`. A member-owned Plugin cannot be updated here (403).
 //
 // This endpoint does not write installation settings; they are written at

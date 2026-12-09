@@ -96,6 +96,7 @@ TEST_PATHS=(
 	betaorganizationworkspaceserviceaccount_test.go
 	betaorganizationratelimit_test.go
 	betaorganizationcompliancesetting_test.go
+	betaorganizationipallowlist_test.go
 	betaorganizationanalyticssummary_test.go
 	betaorganizationanalyticsuser_test.go
 	betaorganizationanalyticsappchatproject_test.go
@@ -122,6 +123,11 @@ TEST_PATHS=(
 	betaorganizationplugininstallationsetting_test.go
 	betaorganizationpluginshare_test.go
 	betaorganizationpluginmarketplace_test.go
+	betaorganizationconnector_test.go
+	betaorganizationconnectorrbacrole_test.go
+	betaorganizationconnectorrequest_test.go
+	betaorganizationconnectorrequestrequester_test.go
+	betaorganizationconnectorrequestblock_test.go
 	betaorganizationtelemetrydestination_test.go
 	betaorganizationtelemetrydestinationworkspace_test.go
 	betaorganizationwebhook_test.go
@@ -131,6 +137,8 @@ TEST_PATHS=(
 	betaorganizationclaudetagslackchannel_test.go
 	betaorganizationclaudetagslackworkspace_test.go
 	betaorganizationclaudetagbundle_test.go
+	betaorganizationclaudetagbundleplugin_test.go
+	betaorganizationclaudetagbundlerepository_test.go
 	betaorganizationclaudetagbundletarget_test.go
 	betabedrockagent_test.go
 	betabedrockagentversion_test.go

@@ -226,15 +226,23 @@ const (
 	// [shared.AvailableToolsLimitExceededErrorDetails] details.
 	ErrorCodeAvailableToolsLimitExceeded ErrorCode = "available_tools_limit_exceeded"
 
-	// The Bundle has an attachment this API does not support editing, so its
-	// instructions can be changed only in claude.ai.
+	// The organization has a Business Associate Agreement (BAA), which does not cover
+	// Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+	// in the Claude Console and confirm that no protected health information (PHI)
+	// will be sent to the Workspace.
+	//
+	// Returned with HTTP status 400 and [shared.BAAConfirmationRequiredErrorDetails]
+	// details.
+	ErrorCodeBAAConfirmationRequired ErrorCode = "baa_confirmation_required"
+
+	// The Bundle has an attachment this API does not support editing, so the Bundle
+	// can be changed only in claude.ai.
 	//
 	// Returned with HTTP status 400 and
 	// [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 	ErrorCodeBetaBundleAttachmentNotSupported ErrorCode = "bundle_attachment_not_supported"
 
-	// This Bundle's instructions are managed in claude.ai and can't be changed through
-	// the API.
+	// This Bundle is managed in claude.ai and can't be changed through the API.
 	//
 	// Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
 	ErrorCodeBetaBundleOnCall ErrorCode = "bundle_on_call"
@@ -309,6 +317,20 @@ const (
 	// details.
 	ErrorCodeBetaCMEKNotApproved ErrorCode = "cmek_not_approved"
 
+	// The request is not supported for an organization that may use customer-managed
+	// encryption keys.
+	//
+	// Returned with HTTP status 400 and [shared.BetaCMEKNotRuledOutErrorDetails]
+	// details.
+	ErrorCodeBetaCMEKNotRuledOut ErrorCode = "cmek_not_ruled_out"
+
+	// The request is not supported for an organization that uses customer-managed
+	// encryption keys.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaCMEKOperationUnsupportedErrorDetails] details.
+	ErrorCodeBetaCMEKOperationUnsupported ErrorCode = "cmek_operation_unsupported"
+
 	// `messages` holds more than one `compaction` block with content. Send only the
 	// block the conversation returned last.
 	//
@@ -361,6 +383,62 @@ const (
 	// Returned with HTTP status 400 and
 	// [shared.CompactionToolChangesMismatchErrorDetails] details.
 	ErrorCodeCompactionToolChangesMismatch ErrorCode = "compaction_tool_changes_mismatch"
+
+	// The Compliance API can't be disabled because the organization has a feature that
+	// requires it. The error message says which feature. For help, contact Anthropic
+	// support.
+	//
+	// Returned with HTTP status 400 and [shared.ComplianceAPIInUseErrorDetails]
+	// details.
+	ErrorCodeComplianceAPIInUse ErrorCode = "compliance_api_in_use"
+
+	// The organization enabled this connector earlier and has since removed it, and
+	// only an owner in claude.ai can enable it again, which approves the Connector
+	// Request.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorPreviouslyRemovedErrorDetails] details.
+	ErrorCodeBetaConnectorPreviouslyRemoved ErrorCode = "connector_previously_removed"
+
+	// The Connector Request is already approved and no member is waiting on it, so it
+	// cannot be denied. Set a Connector Request Block if members should not be able to
+	// ask for the connector again.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorRequestApprovedErrorDetails] details.
+	ErrorCodeBetaConnectorRequestApproved ErrorCode = "connector_request_approved"
+
+	// The Connector Request was denied and no member is waiting on it, so it cannot be
+	// approved. Enable the connector in claude.ai's settings, or remove any Connector
+	// Request Block and approve after a member asks again.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorRequestDeniedErrorDetails] details.
+	ErrorCodeBetaConnectorRequestDenied ErrorCode = "connector_request_denied"
+
+	// Enabling the connector needs input that only claude.ai's settings can take, so
+	// it cannot be enabled through this API. An owner who enables it in claude.ai
+	// approves the Connector Request.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaConnectorRequiresSetupErrorDetails] details.
+	ErrorCodeBetaConnectorRequiresSetup ErrorCode = "connector_requires_setup"
+
+	// The connector cannot be enabled for the organization, through this API or in
+	// claude.ai: for example, the connector directory no longer lists it or does not
+	// offer it to the organization. Deny the Connector Request so that the members
+	// waiting on it are answered.
+	//
+	// Returned with HTTP status 400 and [shared.BetaConnectorUnavailableErrorDetails]
+	// details.
+	ErrorCodeBetaConnectorUnavailable ErrorCode = "connector_unavailable"
+
+	// The request's PDFs hold too much text, or its cited documents and web search
+	// results could be split into too many sentences. Send less text.
+	//
+	// Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
+	// details.
+	ErrorCodeDocumentTextLimitExceeded ErrorCode = "document_text_limit_exceeded"
 
 	// The organization restricts invites to an allowed list of email domains, and the
 	// list is empty or does not include the email address's domain.
@@ -480,6 +558,14 @@ const (
 	// details.
 	ErrorCodeImageDimensionsTooLarge ErrorCode = "image_dimensions_too_large"
 
+	// The request sets no `inference_geo`, and its workspace has no default inference
+	// geo that the request can use. Set `inference_geo` on the request, or set the
+	// workspace's default.
+	//
+	// Returned with HTTP status 400 and [shared.InferenceGeoRequiredErrorDetails]
+	// details.
+	ErrorCodeInferenceGeoRequired ErrorCode = "inference_geo_required"
+
 	// `config.type` differs from the environment's stored type, which cannot change
 	// after creation.
 	//
@@ -510,6 +596,45 @@ const (
 	// details.
 	ErrorCodeInviteAlreadyExists ErrorCode = "invite_already_exists"
 
+	// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+	// off first.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails] details.
+	ErrorCodeBetaIPAllowlistCannotRemoveLastRange ErrorCode = "ip_allowlist_cannot_remove_last_range"
+
+	// Two elements of `ip_ranges` are the same network.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistDuplicateRangeErrorDetails] details.
+	ErrorCodeBetaIPAllowlistDuplicateRange ErrorCode = "ip_allowlist_duplicate_range"
+
+	// A range the request adds is broader than the API accepts.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistRangeTooBroadErrorDetails] details.
+	ErrorCodeBetaIPAllowlistRangeTooBroad ErrorCode = "ip_allowlist_range_too_broad"
+
+	// The request adds and removes more ranges than one request can. Make the change
+	// over several requests.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistTooManyChangesErrorDetails] details.
+	ErrorCodeBetaIPAllowlistTooManyChanges ErrorCode = "ip_allowlist_too_many_changes"
+
+	// The list would grow past the most ranges it can hold.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistTooManyRangesErrorDetails] details.
+	ErrorCodeBetaIPAllowlistTooManyRanges ErrorCode = "ip_allowlist_too_many_ranges"
+
+	// The list is enforced, and the new list leaves out the address the request came
+	// from.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistWouldLockOutErrorDetails] details.
+	ErrorCodeBetaIPAllowlistWouldLockOut ErrorCode = "ip_allowlist_would_lock_out"
+
 	// After this request, the External Key and the Workspace would not have the same
 	// user profile. A key and its Workspace must have the same user profile, or both
 	// have none.
@@ -517,6 +642,31 @@ const (
 	// Returned with HTTP status 400 and [shared.KeyProfileMismatchErrorDetails]
 	// details.
 	ErrorCodeKeyProfileMismatch ErrorCode = "key_profile_mismatch"
+
+	// The organization must accept legal terms each time it enables a connector, which
+	// only a signed-in owner can do, so the connector cannot be enabled through this
+	// API. An owner who enables it in claude.ai approves the Connector Request.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaLegalAttestationRequiredErrorDetails] details.
+	ErrorCodeBetaLegalAttestationRequired ErrorCode = "legal_attestation_required"
+
+	// One or more images or documents in the request could not be downloaded from
+	// their URLs, and trying again is not expected to help. Fix the URL of each block
+	// in `paths`, send its content another way, or remove it, then retry.
+	//
+	// Returned with HTTP status 400 and [shared.MediaDownloadFailedErrorDetails]
+	// details.
+	ErrorCodeMediaDownloadFailed ErrorCode = "media_download_failed"
+
+	// The content of one or more images or documents in the request is corrupt, is not
+	// the kind of file that the block takes, or cannot be rendered. Replace or remove
+	// each block in `paths`, then retry. Token counting stops at the first PDF that
+	// fails, and then lists only that block.
+	//
+	// Returned with HTTP status 400 and [shared.MediaProcessingFailedErrorDetails]
+	// details.
+	ErrorCodeMediaProcessingFailed ErrorCode = "media_processing_failed"
 
 	// The organization has reached its limit of active API keys.
 	//
@@ -575,6 +725,19 @@ const (
 	// [shared.ParentOrganizationRequiredErrorDetails] details.
 	ErrorCodeParentOrganizationRequired ErrorCode = "parent_organization_required"
 
+	// The update adds an entry, and the list would hold more distinct entries than the
+	// limit.
+	//
+	// Returned with HTTP status 400 and [shared.BetaPluginLimitExceededErrorDetails]
+	// details.
+	ErrorCodeBetaPluginLimitExceeded ErrorCode = "plugin_limit_exceeded"
+
+	// The update adds a Plugin that is not available to the organization.
+	//
+	// Returned with HTTP status 400 and [shared.BetaPluginNotAvailableErrorDetails]
+	// details.
+	ErrorCodeBetaPluginNotAvailable ErrorCode = "plugin_not_available"
+
 	// The request can't use External Storage on this cloud provider. The error's
 	// message says why.
 	//
@@ -620,6 +783,33 @@ const (
 	// details.
 	ErrorCodeBetaReportPageTooLarge ErrorCode = "report_page_too_large"
 
+	// The update adds an entry, and the request or the Bundle would hold more than the
+	// limit.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaRepositoryLimitExceededErrorDetails] details.
+	ErrorCodeBetaRepositoryLimitExceeded ErrorCode = "repository_limit_exceeded"
+
+	// An added entry names nothing available to the organization.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaRepositoryNotAvailableErrorDetails] details.
+	ErrorCodeBetaRepositoryNotAvailable ErrorCode = "repository_not_available"
+
+	// An added entry would raise read-only access that the Bundle grants. Read-only
+	// access is changed in claude.ai.
+	//
+	// Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
+	// details.
+	ErrorCodeBetaRepositoryReadOnly ErrorCode = "repository_read_only"
+
+	// An added entry is a former name of a repository that is available to the
+	// organization.
+	//
+	// Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
+	// details.
+	ErrorCodeBetaRepositoryRenamed ErrorCode = "repository_renamed"
+
 	// The request body is not valid for its `Content-Encoding`.
 	//
 	// Returned with HTTP status 400 and
@@ -638,6 +828,14 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaRequestBodyTimeoutErrorDetails]
 	// details.
 	ErrorCodeBetaRequestBodyTimeout ErrorCode = "request_body_timeout"
+
+	// The request body holds more JSON values than the limit. Each string, number,
+	// boolean, null, array and object counts, at any depth; object keys do not. Send a
+	// request with fewer values.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.RequestJSONValuesLimitExceededErrorDetails] details.
+	ErrorCodeRequestJSONValuesLimitExceeded ErrorCode = "request_json_values_limit_exceeded"
 
 	// The version in `plugin_version_id` did not pass its content scan, so it cannot
 	// be served.
@@ -764,6 +962,21 @@ const (
 	// Returned with HTTP status 400 and [shared.ThreadUnsupportedRequestErrorDetails]
 	// details.
 	ErrorCodeThreadUnsupportedRequest ErrorCode = "thread_unsupported_request"
+
+	// There are more connector requests than this endpoint can read in one call, and
+	// retrying will not help. The message says which filter, if any, narrows the call.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaTooManyConnectorRequestsErrorDetails] details.
+	ErrorCodeBetaTooManyConnectorRequests ErrorCode = "too_many_connector_requests"
+
+	// The organization has more connectors than this endpoint can list or, with the
+	// `enabled` filter, more connector tool restrictions than it can filter by, and
+	// retrying will not help. The message says whether listing without `enabled` will.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTooManyConnectorsErrorDetails]
+	// details.
+	ErrorCodeBetaTooManyConnectors ErrorCode = "too_many_connectors"
 
 	// A day in the report has usage in more groups than the report can return. The
 	// error message names the endpoint to use instead.
@@ -949,11 +1162,39 @@ const (
 	// [shared.BetaEnvironmentUpdateDisabledErrorDetails] details.
 	ErrorCodeBetaEnvironmentUpdateDisabled ErrorCode = "environment_update_disabled"
 
+	// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+	// change it.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaIPAllowlistChangesDisabledErrorDetails] details.
+	ErrorCodeBetaIPAllowlistChangesDisabled ErrorCode = "ip_allowlist_changes_disabled"
+
+	// The organization's IP allowlist is enforced, and the request came from an
+	// address outside it or from an unknown address.
+	//
+	// Returned with HTTP status 403 and [shared.BetaIPNotInAllowedRangeErrorDetails]
+	// details.
+	ErrorCodeBetaIPNotInAllowedRange ErrorCode = "ip_not_in_allowed_range"
+
+	// The organization can only send requests that are billed to a customer through
+	// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+	// customer's user profile in the `anthropic-user-profile-id` header.
+	//
+	// Returned with HTTP status 403 and [shared.LinkedBillingRequiredErrorDetails]
+	// details.
+	ErrorCodeLinkedBillingRequired ErrorCode = "linked_billing_required"
+
 	// The credential is not a scoped API key that is bound at the organization level.
 	//
 	// Returned with HTTP status 403 and
 	// [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 	ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired ErrorCode = "organization_level_scoped_api_key_required"
+
+	// Remote sessions are not enabled for the organization.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaRemoteSessionsNotEnabledErrorDetails] details.
+	ErrorCodeBetaRemoteSessionsNotEnabled ErrorCode = "remote_sessions_not_enabled"
 
 	// The request came from a Claude sandbox with restricted network access, which is
 	// not allowed to make this request. Send it from outside the sandbox, or from a
@@ -1061,6 +1302,20 @@ const (
 	// [shared.BetaGCPProjectControlledByAnotherOrganizationErrorDetails] details.
 	ErrorCodeBetaGCPProjectControlledByAnotherOrganization ErrorCode = "gcp_project_controlled_by_another_organization"
 
+	// Other changes to the organization were in progress, so nothing was saved. Repeat
+	// the request.
+	//
+	// Returned with HTTP status 409 and [shared.BetaIPAllowlistBusyErrorDetails]
+	// details.
+	ErrorCodeBetaIPAllowlistBusy ErrorCode = "ip_allowlist_busy"
+
+	// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+	// Read the list again.
+	//
+	// Returned with HTTP status 409 and
+	// [shared.BetaIPAllowlistVersionMismatchErrorDetails] details.
+	ErrorCodeBetaIPAllowlistVersionMismatch ErrorCode = "ip_allowlist_version_mismatch"
+
 	// The marketplace already holds this name. `plugin_id` is the Plugin that holds
 	// it, and can be absent.
 	//
@@ -1074,8 +1329,8 @@ const (
 	// Returned with HTTP status 409 and [shared.BetaScanPendingErrorDetails] details.
 	ErrorCodeBetaScanPending ErrorCode = "scan_pending"
 
-	// One of the Plugin's skills has the name of an organization skill. `skill_name`
-	// is that name.
+	// One of the Plugin's skills has the name of an organization skill that this API
+	// does not list. `skill_name` is that name.
 	//
 	// Returned with HTTP status 409 and [shared.BetaSkillNameTakenErrorDetails]
 	// details.
@@ -1104,7 +1359,7 @@ const (
 
 	// The Workspace was archived, but External Storage was attached to it during the
 	// archive and is still attached. To detach it, archive the Workspace again as a
-	// caller with the `org:external-storage:use` permission.
+	// caller with the `data-controls:external-storage:attach` permission.
 	//
 	// Returned with HTTP status 409 and
 	// [shared.StorageAttachedDuringArchiveErrorDetails] details.
@@ -1172,6 +1427,21 @@ const (
 	// [shared.BetaAuthorizationCheckUnavailableErrorDetails] details.
 	ErrorCodeBetaAuthorizationCheckUnavailable ErrorCode = "authorization_check_unavailable"
 
+	// The members waiting on the connector were denied, but the Connector Request
+	// Block could not be recorded. Repeat the request to finish.
+	//
+	// Returned with HTTP status 503 and [shared.BetaBlockNotRecordedErrorDetails]
+	// details.
+	ErrorCodeBetaBlockNotRecorded ErrorCode = "block_not_recorded"
+
+	// The connector was enabled and the Connector Request approved, but its Connector
+	// Request Block could not be removed. Repeat the request, or delete the block, to
+	// finish.
+	//
+	// Returned with HTTP status 503 and [shared.BetaBlockNotRemovedErrorDetails]
+	// details.
+	ErrorCodeBetaBlockNotRemoved ErrorCode = "block_not_removed"
+
 	// Some of the request's changes may have been saved and others not. Send the same
 	// request again to finish it; changes already saved aren't repeated.
 	//
@@ -1201,8 +1471,9 @@ const (
 	// details.
 	ErrorCodeBetaRegistrationPending ErrorCode = "registration_pending"
 
-	// This workspace isn't ready yet: it's still being connected to its storage. Try
-	// again in a minute.
+	// This workspace's storage isn't ready. Try again in a minute. If it still isn't
+	// ready after 10 minutes, check its status under Storage destinations in the
+	// Claude Console, then contact your Anthropic account team.
 	//
 	// Returned with HTTP status 503 and [shared.StorageNotReadyErrorDetails] details.
 	ErrorCodeStorageNotReady ErrorCode = "storage_not_ready"

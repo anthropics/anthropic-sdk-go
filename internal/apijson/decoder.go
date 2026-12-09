@@ -73,6 +73,11 @@ type decoderEntry struct {
 func (d *decoderBuilder) unmarshal(raw []byte, to any) error {
 	value := reflect.ValueOf(to).Elem()
 	result := gjson.ParseBytes(raw)
+	// Drops what follows the first value, because gjson's ForEach would read it too.
+	gjson.ForEachLine(result.Raw, func(first gjson.Result) bool {
+		result = first
+		return false
+	})
 	if !value.IsValid() {
 		return fmt.Errorf("apijson: cannot unmarshal into invalid value")
 	}
@@ -272,6 +277,32 @@ func anyValue(node gjson.Result) (v any, err error) {
 	decoder.UseNumber()
 	err = decoder.Decode(&v)
 	return floatNumbers(v), err
+}
+
+// objectFields is like gjson's Map, but uses the last value of a repeated key, as
+// [anyValue] does.
+func objectFields(node gjson.Result) map[string]gjson.Result {
+	fields := map[string]gjson.Result{}
+	if node.IsObject() {
+		node.ForEach(func(key, value gjson.Result) bool {
+			fields[key.Str] = value
+			return true
+		})
+	}
+	return fields
+}
+
+// objectField reads one of [objectFields].
+func objectField(node gjson.Result, name string) (field gjson.Result) {
+	if node.IsObject() {
+		node.ForEach(func(key, value gjson.Result) bool {
+			if key.Str == name {
+				field = value
+			}
+			return true
+		})
+	}
+	return field
 }
 
 // floatNumbers turns each number into a float64, or an infinity if it's too large.
@@ -503,7 +534,7 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 		}
 		seenRequired := 0
 
-		for fieldName, itemNode := range node.Map() {
+		for fieldName, itemNode := range objectFields(node) {
 			df, explicit := decoderFields[fieldName]
 			var (
 				dest reflect.Value

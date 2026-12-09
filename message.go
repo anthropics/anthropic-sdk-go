@@ -67,10 +67,14 @@ func NewMessageService(opts ...option.RequestOption) (r MessageService) {
 //   - [ErrorCodeCompactionTooManyToolReferences] (HTTP 400)
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeImageDimensionsTooLarge] (HTTP 400)
+//   - [ErrorCodeInferenceGeoRequired] (HTTP 400)
+//   - [ErrorCodeMediaDownloadFailed] (HTTP 400)
+//   - [ErrorCodeMediaProcessingFailed] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
+//   - [ErrorCodeRequestJSONValuesLimitExceeded] (HTTP 400)
 //   - [ErrorCodeThreadAlreadyContinued] (HTTP 400)
 //   - [ErrorCodeThreadContinueInFlight] (HTTP 400)
 //   - [ErrorCodeThreadFingerprintMismatch] (HTTP 400)
@@ -80,6 +84,7 @@ func NewMessageService(opts ...option.RequestOption) (r MessageService) {
 //   - [ErrorCodeUserProfileRequired] (HTTP 400)
 //   - [ErrorCodeLinkedOrganizationBillingUnavailable] (HTTP 402)
 //   - [ErrorCodeLinkedOrganizationSpendLimitReached] (HTTP 402)
+//   - [ErrorCodeLinkedBillingRequired] (HTTP 403)
 //   - [ErrorCodeUserProfileBillingNotAuthorized] (HTTP 403)
 //   - [ErrorCodeUserProfileNotBillable] (HTTP 403)
 //   - [ErrorCodeThreadNotFound] (HTTP 404)
@@ -145,10 +150,14 @@ func (r *MessageService) New(ctx context.Context, params MessageNewParams, opts 
 //   - [ErrorCodeCompactionTooManyToolReferences] (HTTP 400)
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeImageDimensionsTooLarge] (HTTP 400)
+//   - [ErrorCodeInferenceGeoRequired] (HTTP 400)
+//   - [ErrorCodeMediaDownloadFailed] (HTTP 400)
+//   - [ErrorCodeMediaProcessingFailed] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
+//   - [ErrorCodeRequestJSONValuesLimitExceeded] (HTTP 400)
 //   - [ErrorCodeThreadAlreadyContinued] (HTTP 400)
 //   - [ErrorCodeThreadContinueInFlight] (HTTP 400)
 //   - [ErrorCodeThreadFingerprintMismatch] (HTTP 400)
@@ -158,6 +167,7 @@ func (r *MessageService) New(ctx context.Context, params MessageNewParams, opts 
 //   - [ErrorCodeUserProfileRequired] (HTTP 400)
 //   - [ErrorCodeLinkedOrganizationBillingUnavailable] (HTTP 402)
 //   - [ErrorCodeLinkedOrganizationSpendLimitReached] (HTTP 402)
+//   - [ErrorCodeLinkedBillingRequired] (HTTP 403)
 //   - [ErrorCodeUserProfileBillingNotAuthorized] (HTTP 403)
 //   - [ErrorCodeUserProfileNotBillable] (HTTP 403)
 //   - [ErrorCodeThreadNotFound] (HTTP 404)
@@ -212,10 +222,13 @@ func (r *MessageService) NewStreaming(ctx context.Context, params MessageNewPara
 //   - [ErrorCodeCompactionNothingToSummarize] (HTTP 400)
 //   - [ErrorCodeCompactionSignatureInvalid] (HTTP 400)
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
+//   - [ErrorCodeDocumentTextLimitExceeded] (HTTP 400)
+//   - [ErrorCodeMediaProcessingFailed] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
+//   - [ErrorCodeRequestJSONValuesLimitExceeded] (HTTP 400)
 //   - [ErrorCodeToolNameConflict] (HTTP 400)
 //   - [ErrorCodeToolReferenceUnresolved] (HTTP 400)
 //   - [ErrorCodeRequestBodyTooLargeAfterDecoding] (HTTP 413)
@@ -7252,7 +7265,9 @@ func NewToolResultBlock(toolUseID string, content string, isError bool) ContentB
 		Content: []ToolResultBlockParamContentUnion{
 			{OfText: &TextBlockParam{Text: content}},
 		},
-		IsError: Bool(isError),
+	}
+	if isError {
+		toolBlock.IsError = Bool(true)
 	}
 	return ContentBlockParamUnion{OfToolResult: &toolBlock}
 }
@@ -7495,6 +7510,14 @@ func (u ContentBlockParamUnion) GetData() *string {
 func (u ContentBlockParamUnion) GetIsError() *bool {
 	if vt := u.OfToolResult; vt != nil && vt.IsError.Valid() {
 		return &vt.IsError.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u ContentBlockParamUnion) GetStatus() *string {
+	if vt := u.OfToolResult; vt != nil {
+		return (*string)(&vt.Status)
 	}
 	return nil
 }
@@ -9127,6 +9150,7 @@ type MessageCountTokensToolUnionParam struct {
 	OfWebFetchTool20260318        *WebFetchTool20260318Param        `json:",omitzero,inline"`
 	OfToolSearchToolBm25_20251119 *ToolSearchToolBm25_20251119Param `json:",omitzero,inline"`
 	OfToolSearchToolRegex20251119 *ToolSearchToolRegex20251119Param `json:",omitzero,inline"`
+	OfWaitTool20261101            *WaitTool20261101Param            `json:",omitzero,inline"`
 	paramUnion
 }
 
@@ -9151,7 +9175,8 @@ func (u MessageCountTokensToolUnionParam) MarshalJSON() ([]byte, error) {
 		u.OfWebSearchTool20260318,
 		u.OfWebFetchTool20260318,
 		u.OfToolSearchToolBm25_20251119,
-		u.OfToolSearchToolRegex20251119)
+		u.OfToolSearchToolRegex20251119,
+		u.OfWaitTool20261101)
 }
 func (u *MessageCountTokensToolUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -9200,6 +9225,8 @@ func (u *MessageCountTokensToolUnionParam) asAny() any {
 		return u.OfToolSearchToolBm25_20251119
 	} else if !param.IsOmitted(u.OfToolSearchToolRegex20251119) {
 		return u.OfToolSearchToolRegex20251119
+	} else if !param.IsOmitted(u.OfWaitTool20261101) {
+		return u.OfWaitTool20261101
 	}
 	return nil
 }
@@ -9232,6 +9259,14 @@ func (u MessageCountTokensToolUnionParam) GetEagerInputStreaming() *bool {
 func (u MessageCountTokensToolUnionParam) GetMaxCharacters() *int64 {
 	if vt := u.OfTextEditor20250728; vt != nil && vt.MaxCharacters.Valid() {
 		return &vt.MaxCharacters.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u MessageCountTokensToolUnionParam) GetMaxWaitSeconds() *int64 {
+	if vt := u.OfWaitTool20261101; vt != nil && vt.MaxWaitSeconds.Valid() {
+		return &vt.MaxWaitSeconds.Value
 	}
 	return nil
 }
@@ -9275,6 +9310,8 @@ func (u MessageCountTokensToolUnionParam) GetName() *string {
 	} else if vt := u.OfToolSearchToolBm25_20251119; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
+		return paramutil.AddrOrDefault(vt.Name)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	}
 	return nil
@@ -9412,6 +9449,8 @@ func (u MessageCountTokensToolUnionParam) GetType() *string {
 		return (*string)(&vt.Type)
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
 		return (*string)(&vt.Type)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
 }
@@ -9558,6 +9597,8 @@ func (u MessageCountTokensToolUnionParam) GetCacheControl() *CacheControlEphemer
 	} else if vt := u.OfToolSearchToolBm25_20251119; vt != nil {
 		return &vt.CacheControl
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
+		return &vt.CacheControl
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return &vt.CacheControl
 	}
 	return nil
@@ -10840,13 +10881,6 @@ const (
 	ModelClaudeOpus4_8 Model = "claude-opus-4-8"
 	// Powerful intelligence for long-running agents and coding
 	ModelClaudeOpus4_7 Model = "claude-opus-4-7"
-	// New class of intelligence, strongest in coding and cybersecurity
-	//
-	// Deprecated: Will reach end-of-life on June 30, 2026. Please migrate to
-	// claude-mythos-5. Visit
-	// https://docs.anthropic.com/en/docs/resources/model-deprecations for more
-	// information.
-	ModelClaudeMythosPreview Model = "claude-mythos-preview"
 	// Powerful intelligence for long-running agents and coding
 	ModelClaudeOpus4_6 Model = "claude-opus-4-6"
 	// Best combination of speed and intelligence
@@ -11789,7 +11823,8 @@ type RefusalStopDetails struct {
 	//
 	// `null` when the refusal doesn't map to a named category.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category RefusalStopDetailsCategory `json:"category" api:"required"`
 	// Human-readable explanation of the refusal.
 	//
@@ -11837,6 +11872,11 @@ const (
 	// The request could be related to an area that was determined as harmful. Benign
 	// work might sometimes trigger this category.
 	RefusalStopDetailsCategoryGeneralHarms RefusalStopDetailsCategory = "general_harms"
+	// The request could help with research aimed at breaking widely used cryptography
+	// deployed in real-world systems, including legacy or deprecated schemes, or at
+	// solving the math problems that this cryptography relies on. Benign math and
+	// cybersecurity work can also trigger this category.
+	RefusalStopDetailsCategoryCryptanalysis RefusalStopDetailsCategory = "cryptanalysis"
 )
 
 // The properties Content, Source, Title, Type are required.
@@ -13729,6 +13769,17 @@ type ToolResultBlockParam struct {
 	// Create a cache control breakpoint at this content block.
 	CacheControl CacheControlEphemeralParam         `json:"cache_control,omitzero"`
 	Content      []ToolResultBlockParamContentUnion `json:"content,omitzero"`
+	// The state of the tool call after this result. `running` keeps the call open, so
+	// that later `user` messages can send more results for it. `running` works only
+	// for a call to a custom tool that the request defines, and only when the model
+	// made that call directly, not from code execution. The request must then declare
+	// the `wait_20261101` tool. `completed` and `failed` end the call, and `failed`
+	// means the same as `is_error: true`. `status` and `is_error` cannot be sent
+	// together. Without `status`, the call ends as `failed` if `is_error` is true, and
+	// as `completed` otherwise.
+	//
+	// Any of "running", "completed", "failed".
+	Status ToolResultBlockParamStatus `json:"status,omitzero"`
 	// This field can be elided, and will marshal its zero value as "tool_result".
 	Type constant.ToolResult `json:"type" default:"tool_result"`
 	paramObj
@@ -14034,6 +14085,22 @@ func init() {
 		apijson.Discriminator[BrowserStateBlockParam]("browser_state"),
 	)
 }
+
+// The state of the tool call after this result. `running` keeps the call open, so
+// that later `user` messages can send more results for it. `running` works only
+// for a call to a custom tool that the request defines, and only when the model
+// made that call directly, not from code execution. The request must then declare
+// the `wait_20261101` tool. `completed` and `failed` end the call, and `failed`
+// means the same as `is_error: true`. `status` and `is_error` cannot be sent
+// together. Without `status`, the call ends as `failed` if `is_error` is true, and
+// as `completed` otherwise.
+type ToolResultBlockParamStatus string
+
+const (
+	ToolResultBlockParamStatusRunning   ToolResultBlockParamStatus = "running"
+	ToolResultBlockParamStatusCompleted ToolResultBlockParamStatus = "completed"
+	ToolResultBlockParamStatusFailed    ToolResultBlockParamStatus = "failed"
+)
 
 // The properties Name, Type are required.
 type ToolSearchToolBm25_20251119Param struct {
@@ -14486,6 +14553,7 @@ type ToolUnionParam struct {
 	OfWebFetchTool20260318        *WebFetchTool20260318Param        `json:",omitzero,inline"`
 	OfToolSearchToolBm25_20251119 *ToolSearchToolBm25_20251119Param `json:",omitzero,inline"`
 	OfToolSearchToolRegex20251119 *ToolSearchToolRegex20251119Param `json:",omitzero,inline"`
+	OfWaitTool20261101            *WaitTool20261101Param            `json:",omitzero,inline"`
 	paramUnion
 }
 
@@ -14510,7 +14578,8 @@ func (u ToolUnionParam) MarshalJSON() ([]byte, error) {
 		u.OfWebSearchTool20260318,
 		u.OfWebFetchTool20260318,
 		u.OfToolSearchToolBm25_20251119,
-		u.OfToolSearchToolRegex20251119)
+		u.OfToolSearchToolRegex20251119,
+		u.OfWaitTool20261101)
 }
 func (u *ToolUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -14559,6 +14628,8 @@ func (u *ToolUnionParam) asAny() any {
 		return u.OfToolSearchToolBm25_20251119
 	} else if !param.IsOmitted(u.OfToolSearchToolRegex20251119) {
 		return u.OfToolSearchToolRegex20251119
+	} else if !param.IsOmitted(u.OfWaitTool20261101) {
+		return u.OfWaitTool20261101
 	}
 	return nil
 }
@@ -14591,6 +14662,14 @@ func (u ToolUnionParam) GetEagerInputStreaming() *bool {
 func (u ToolUnionParam) GetMaxCharacters() *int64 {
 	if vt := u.OfTextEditor20250728; vt != nil && vt.MaxCharacters.Valid() {
 		return &vt.MaxCharacters.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u ToolUnionParam) GetMaxWaitSeconds() *int64 {
+	if vt := u.OfWaitTool20261101; vt != nil && vt.MaxWaitSeconds.Valid() {
+		return &vt.MaxWaitSeconds.Value
 	}
 	return nil
 }
@@ -14634,6 +14713,8 @@ func (u ToolUnionParam) GetName() *string {
 	} else if vt := u.OfToolSearchToolBm25_20251119; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
+		return paramutil.AddrOrDefault(vt.Name)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return paramutil.AddrOrDefault(vt.Name)
 	}
 	return nil
@@ -14771,6 +14852,8 @@ func (u ToolUnionParam) GetType() *string {
 		return (*string)(&vt.Type)
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
 		return (*string)(&vt.Type)
+	} else if vt := u.OfWaitTool20261101; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
 }
@@ -14917,6 +15000,8 @@ func (u ToolUnionParam) GetCacheControl() *CacheControlEphemeralParam {
 	} else if vt := u.OfToolSearchToolBm25_20251119; vt != nil {
 		return &vt.CacheControl
 	} else if vt := u.OfToolSearchToolRegex20251119; vt != nil {
+		return &vt.CacheControl
+	} else if vt := u.OfWaitTool20261101; vt != nil {
 		return &vt.CacheControl
 	}
 	return nil
@@ -16578,6 +16663,45 @@ func (r UserMessageParam) MarshalJSON() (data []byte, err error) {
 	return param.MarshalObject(r, (*shadow)(&r))
 }
 func (r *UserMessageParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The tool that the model calls when it has nothing to do until a running tool
+// call has a result.
+//
+// Declare it from the first request of a conversation, so that `tools` does not
+// change midway. A request must declare it once `messages` holds a `tool_result`
+// whose `status` is `running`, or a later result for the same call.
+//
+// The API does not wait. After a `wait` call, send your next request when a result
+// is ready, or when any `timeout_seconds` in the `wait` call's input or your
+// `max_wait_seconds` has passed. In that request, answer the `wait` call with a
+// `tool_result` of its own, and send each ready result as a `tool_result` with the
+// `tool_use_id` of the call that it belongs to.
+//
+// The properties Name, Type are required.
+type WaitTool20261101Param struct {
+	// The longest that one wait may last, in seconds. The model is told this limit.
+	// The API does not enforce it, so your code must end the wait.
+	MaxWaitSeconds param.Opt[int64] `json:"max_wait_seconds,omitzero"`
+	// Create a cache control breakpoint at this content block.
+	CacheControl CacheControlEphemeralParam `json:"cache_control,omitzero"`
+	// Name of the tool.
+	//
+	// This is how the tool will be called by the model and in `tool_use` blocks.
+	//
+	// This field can be elided, and will marshal its zero value as "wait".
+	Name constant.Wait `json:"name" default:"wait"`
+	// This field can be elided, and will marshal its zero value as "wait_20261101".
+	Type constant.Wait20261101 `json:"type" default:"wait_20261101"`
+	paramObj
+}
+
+func (r WaitTool20261101Param) MarshalJSON() (data []byte, err error) {
+	type shadow WaitTool20261101Param
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *WaitTool20261101Param) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

@@ -269,8 +269,8 @@ func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionAsk) UnmarshalJSON(data []
 
 // The server judged the invocation high-risk, or reached no judgement and did not
 // hold it for client approval (for example, because the organization is out of
-// credits or has reached a spend limit); it does not execute and a synthetic error
-// tool result is appended.
+// credits or has reached a spend limit): it is not executed, and an error tool
+// result is appended in its place.
 type BetaManagedAgentsAgentAutoEvaluatedPermissionDeny struct {
 	// The judgement's grounds in registry-bound terms. Open registry; currently
 	// "high_risk" (judged high-risk; the call does not run) and "indeterminate" (no
@@ -293,10 +293,19 @@ func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionDeny) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Event emitted when the agent calls a custom tool. The session goes idle until
-// the client sends a `user.custom_tool_result` event with the result. The client
-// can send it as soon as this event arrives, without waiting for
-// `session.status_idle`.
+// Event emitted when the agent calls a custom tool. When `evaluated_permission` is
+// present, act on it as soon as this event arrives, without waiting for
+// `session.status_idle`: on `allow`, run the tool and send
+// `user.custom_tool_result`; on `ask`, send `user.tool_confirmation`; on `deny`,
+// do not run the tool. The session stays `running` while it has other work to do,
+// so an idle event for this call can come much later, or never. When
+// `evaluated_permission` is absent, no decision is shown and the server may have
+// refused the call: run it only once a `session.status_idle` lists its id in
+// `stop_reason.event_ids`, even if that takes a long time or never happens. In
+// either case, the server can close a call before the client answers it, for
+// example at an interrupt: a result for this event's id that the client did not
+// send then appears on the thread that made the call. The call is then over: do
+// not start the tool, stop it if it is running, and send nothing more for this id.
 type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
@@ -307,6 +316,26 @@ type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	// Timestamp when this tool use was processed.
 	ProcessedAt time.Time                   `json:"processed_at" api:"required" format:"date-time"`
 	Type        constant.AgentCustomToolUse `json:"type" default:"agent.custom_tool_use"`
+	// The server's permission decision for this call. allow: the call waits for the
+	// client to run the tool and send `user.custom_tool_result`. ask: the call waits
+	// for a `user.tool_confirmation` naming this event's id; if the client allows the
+	// call, it then runs the tool and sends `user.custom_tool_result` for the same id,
+	// and no new `agent.custom_tool_use` event comes for it. deny: the call is not for
+	// the client to run; the server closes it with an error result itself, and any
+	// result the client sends for this id has no effect. Can be absent, for example on
+	// events recorded before custom tools carried a permission policy. An absent value
+	// is not a decision, and the server may have refused the call: run such a call
+	// only once a `session.status_idle` lists its id in `stop_reason.event_ids`. If
+	// `evaluated_permission` is present, do not wait for an idle event.
+	//
+	// Any of "allow", "ask", "deny".
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// Which resolved permission_policy produced evaluated_permission: always_allow,
+	// always_ask, or auto (with the server's per-invocation judgement). Absent when
+	// evaluated_permission is absent, and when the server refused the call before any
+	// policy applied (for example, the tool was removed from the session); such a
+	// refusal has evaluated_permission deny.
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// When set, this event was cross-posted from a subagent's thread to surface its
 	// custom tool use on the primary thread's stream. Empty on the thread's own
 	// events. Informational only: the server routes the matching
@@ -315,14 +344,16 @@ type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	SessionThreadID string `json:"session_thread_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID              respjson.Field
-		Input           respjson.Field
-		Name            respjson.Field
-		ProcessedAt     respjson.Field
-		Type            respjson.Field
-		SessionThreadID respjson.Field
-		ExtraFields     map[string]respjson.Field
-		raw             string
+		ID                  respjson.Field
+		Input               respjson.Field
+		Name                respjson.Field
+		ProcessedAt         respjson.Field
+		Type                respjson.Field
+		EvaluatedPermission respjson.Field
+		Evaluation          respjson.Field
+		SessionThreadID     respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
 	} `json:"-"`
 }
 
@@ -1594,7 +1625,10 @@ func (r *BetaManagedAgentsBillingErrorObjectRetryStatusUnion) UnmarshalJSON(data
 // The turn stopped because the context was compacted the maximum number of times
 // in a row without the model producing a message or a tool call, not because a
 // request failed. The thread goes idle with `stop_reason: retries_exhausted` (a
-// child thread then terminates); the next `user.message` starts a new turn.
+// child thread then terminates); the next `user.message` starts a new turn. If the
+// session has `async_tools` enabled, the thread can stay `running` first. It can
+// also go idle with `requires_action`, without terminating, if a tool call still
+// waits on the client.
 type BetaManagedAgentsCompactionLimitReachedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
@@ -2391,6 +2425,117 @@ func (r *BetaManagedAgentsFileImageSourceParam) UnmarshalJSON(data []byte) error
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// The agent went on without an image or document, because its File no longer
+// exists or the session cannot access it.
+type BetaManagedAgentsFileNotFoundErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.FileNotFoundError                               `json:"type" default:"file_not_found_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsFileNotFoundErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsFileNotFoundErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsFileNotFoundErrorObjectRetryStatus is implemented by each
+// variant of [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion] to add
+// type safety for the return type of
+// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsFileNotFoundErrorObjectRetryStatus interface {
+	implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsFileNotFoundErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Rubric referenced by a file uploaded via the Files API.
 type BetaManagedAgentsFileRubric struct {
 	// ID of the rubric file.
@@ -2647,6 +2792,121 @@ func init() {
 	)
 }
 
+// The agent went on without an image, because its width or height is over the
+// limit. The limit is lower on a model request with many images.
+type BetaManagedAgentsImageDimensionsTooLargeErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ImageDimensionsTooLargeError                               `json:"type" default:"image_dimensions_too_large_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsImageDimensionsTooLargeErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsImageDimensionsTooLargeErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatus is implemented
+// by each variant of
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion] to add
+// type safety for the return type of
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatus interface {
+	implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // No run was created, because the session was at its limit of open workflow runs,
 // which are runs that have not ended. Only `workflow_run.error` carries this type.
 type BetaManagedAgentsMaxWorkflowRunsWorkflowRunErrorObject struct {
@@ -2879,6 +3139,349 @@ func (u BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion) RawJSON
 }
 
 func (r *BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent went on without an image or document, because its URL could not be
+// downloaded.
+type BetaManagedAgentsMediaDownloadFailedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaDownloadFailedError                               `json:"type" default:"media_download_failed_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsMediaDownloadFailedErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsMediaDownloadFailedErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatus is implemented by
+// each variant of
+// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion] to add type
+// safety for the return type of
+// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatus interface {
+	implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent went on without an image or document, because its content could not be
+// read.
+type BetaManagedAgentsMediaProcessingFailedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaProcessingFailedError                               `json:"type" default:"media_processing_failed_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsMediaProcessingFailedErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsMediaProcessingFailedErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatus is implemented
+// by each variant of
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion] to add type
+// safety for the return type of
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatus interface {
+	implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The agent went on without an image or document, because a model request was
+// rejected for a cause that has no type of its own. The image or document may be
+// fine.
+type BetaManagedAgentsMediaRejectedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaRejectedError                               `json:"type" default:"media_rejected_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsMediaRejectedErrorObject) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsMediaRejectedErrorObject) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+// anyBetaManagedAgentsMediaRejectedErrorObjectRetryStatus is implemented by each
+// variant of [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion] to add
+// type safety for the return type of
+// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny]
+type anyBetaManagedAgentsMediaRejectedErrorObjectRetryStatus interface {
+	implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion()
+}
+
+func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion() {
+}
+func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny().(type) {
+//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
+//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
+//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMediaRejectedErrorObjectRetryStatus {
+	switch u.Type {
+	case "retrying":
+		return u.AsRetrying()
+	case "exhausted":
+		return u.AsExhausted()
+	case "terminal":
+		return u.AsTerminal()
+	}
+	return nil
+}
+
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) RawJSON() string {
+	return u.JSON.raw
+}
+
+func (r *BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -3860,8 +4463,12 @@ func (r *BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion) Unmarsh
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// This turn is dead; queued inputs are flushed and the session returns to idle.
-// Client may send a new prompt.
+// This turn is dead and the session returns to idle. Client may send a new prompt.
+// User messages that the agent has not yet read stay queued for a later turn. If
+// the session has `async_tools` enabled, it can stay `running` with no time limit.
+// The client can send a new prompt before it goes idle, which can end open tool
+// calls. It can also go idle with `requires_action` if a tool call still waits on
+// the client.
 type BetaManagedAgentsRetryStatusExhausted struct {
 	Type constant.Exhausted `json:"type" default:"exhausted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -4383,7 +4990,12 @@ func (r *BetaManagedAgentsSessionErrorEvent) UnmarshalJSON(data []byte) error {
 // [BetaManagedAgentsRepositoryForbiddenErrorObject],
 // [BetaManagedAgentsRepositoryNotFoundErrorObject],
 // [BetaManagedAgentsRepositoryCheckoutErrorObject],
-// [BetaManagedAgentsRepositoryCloneErrorObject].
+// [BetaManagedAgentsRepositoryCloneErrorObject],
+// [BetaManagedAgentsMediaDownloadFailedErrorObject],
+// [BetaManagedAgentsMediaProcessingFailedErrorObject],
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObject],
+// [BetaManagedAgentsFileNotFoundErrorObject],
+// [BetaManagedAgentsMediaRejectedErrorObject].
 //
 // Use the [BetaManagedAgentsSessionErrorEventErrorUnion.AsAny] method to switch on
 // the variant.
@@ -4405,7 +5017,12 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus `json:"retry_status"`
 	// Any of "unknown_error", "model_overloaded_error", "model_rate_limited_error",
 	// "model_request_failed_error", "mcp_connection_failed_error",
@@ -4413,7 +5030,10 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// "credential_host_unreachable_error", "tool_use_limit_reached_error",
 	// "compaction_limit_reached_error", "repository_authentication_error",
 	// "repository_forbidden_error", "repository_not_found_error",
-	// "repository_checkout_error", "repository_clone_error".
+	// "repository_checkout_error", "repository_clone_error",
+	// "media_download_failed_error", "media_processing_failed_error",
+	// "image_dimensions_too_large_error", "file_not_found_error",
+	// "media_rejected_error".
 	Type          string `json:"type"`
 	MCPServerName string `json:"mcp_server_name"`
 	// This field is from variant
@@ -4423,6 +5043,8 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// [BetaManagedAgentsCredentialHostUnreachableErrorObject].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -4431,6 +5053,8 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }
@@ -4470,6 +5094,14 @@ func (BetaManagedAgentsRepositoryCheckoutErrorObject) implBetaManagedAgentsSessi
 }
 func (BetaManagedAgentsRepositoryCloneErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
 }
+func (BetaManagedAgentsMediaDownloadFailedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
+}
+func (BetaManagedAgentsMediaProcessingFailedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
+}
+func (BetaManagedAgentsImageDimensionsTooLargeErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
+}
+func (BetaManagedAgentsFileNotFoundErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion()  {}
+func (BetaManagedAgentsMediaRejectedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
 
 // Use the following switch statement to find the correct variant
 //
@@ -4489,6 +5121,11 @@ func (BetaManagedAgentsRepositoryCloneErrorObject) implBetaManagedAgentsSessionE
 //	case anthropic.BetaManagedAgentsRepositoryNotFoundErrorObject:
 //	case anthropic.BetaManagedAgentsRepositoryCheckoutErrorObject:
 //	case anthropic.BetaManagedAgentsRepositoryCloneErrorObject:
+//	case anthropic.BetaManagedAgentsMediaDownloadFailedErrorObject:
+//	case anthropic.BetaManagedAgentsMediaProcessingFailedErrorObject:
+//	case anthropic.BetaManagedAgentsImageDimensionsTooLargeErrorObject:
+//	case anthropic.BetaManagedAgentsFileNotFoundErrorObject:
+//	case anthropic.BetaManagedAgentsMediaRejectedErrorObject:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -4524,6 +5161,16 @@ func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsAny() anyBetaManagedAgen
 		return u.AsRepositoryCheckoutError()
 	case "repository_clone_error":
 		return u.AsRepositoryCloneError()
+	case "media_download_failed_error":
+		return u.AsMediaDownloadFailedError()
+	case "media_processing_failed_error":
+		return u.AsMediaProcessingFailedError()
+	case "image_dimensions_too_large_error":
+		return u.AsImageDimensionsTooLargeError()
+	case "file_not_found_error":
+		return u.AsFileNotFoundError()
+	case "media_rejected_error":
+		return u.AsMediaRejectedError()
 	}
 	return nil
 }
@@ -4599,6 +5246,31 @@ func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryCheckoutError(
 }
 
 func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryCloneError() (v BetaManagedAgentsRepositoryCloneErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaDownloadFailedError() (v BetaManagedAgentsMediaDownloadFailedErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaProcessingFailedError() (v BetaManagedAgentsMediaProcessingFailedErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsImageDimensionsTooLargeError() (v BetaManagedAgentsImageDimensionsTooLargeErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsFileNotFoundError() (v BetaManagedAgentsFileNotFoundErrorObject) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaRejectedError() (v BetaManagedAgentsMediaRejectedErrorObject) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -4717,12 +5389,12 @@ type BetaManagedAgentsSessionEventUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -4789,9 +5461,9 @@ type BetaManagedAgentsSessionEventUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -5347,7 +6019,12 @@ type BetaManagedAgentsSessionEventUnionError struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsSessionEventUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                             `json:"type"`
 	MCPServerName string                                             `json:"mcp_server_name"`
@@ -5356,6 +6033,8 @@ type BetaManagedAgentsSessionEventUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -5364,6 +6043,8 @@ type BetaManagedAgentsSessionEventUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }
@@ -5525,7 +6206,8 @@ type BetaManagedAgentsSessionRefusalStopDetails struct {
 	// The policy category that triggered the refusal, or `null` when there is no named
 	// category. New values can be added over time.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category BetaManagedAgentsSessionRefusalStopDetailsCategory `json:"category" api:"required"`
 	// Human-readable explanation of the refusal, or `null` when none is available. The
 	// wording can change, so do not parse it.
@@ -5557,14 +6239,19 @@ const (
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryFrontierLLM         BetaManagedAgentsSessionRefusalStopDetailsCategory = "frontier_llm"
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryReasoningExtraction BetaManagedAgentsSessionRefusalStopDetailsCategory = "reasoning_extraction"
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryGeneralHarms        BetaManagedAgentsSessionRefusalStopDetailsCategory = "general_harms"
+	BetaManagedAgentsSessionRefusalStopDetailsCategoryCryptanalysis       BetaManagedAgentsSessionRefusalStopDetailsCategory = "cryptanalysis"
 )
 
 // The agent is idle waiting on one or more blocking user-input events (tool
 // confirmation, custom tool result, etc.). Resolving all of them transitions the
-// session back to running.
+// session back to running. If the session has `async_tools` enabled, it can also
+// go back to running after some of them are resolved, after an accepted
+// `user.message`, or with no input from the client.
 type BetaManagedAgentsSessionRequiresAction struct {
 	// The ids of events the agent is blocked on. Resolving fewer than all re-emits
-	// `session.status_idle` with the remainder.
+	// `session.status_idle` with the remainder. If the session has `async_tools`
+	// enabled, it can go to `running` first, and the next idle event can list other
+	// ids. Several idle events can list the same id, so execute each call only once.
 	EventIDs []string                `json:"event_ids" api:"required"`
 	Type     constant.RequiresAction `json:"type" default:"requires_action"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -6405,12 +7092,12 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -6483,9 +7170,9 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -7077,7 +7764,12 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsStreamSessionEventsUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                                    `json:"type"`
 	MCPServerName string                                                    `json:"mcp_server_name"`
@@ -7086,6 +7778,8 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -7094,6 +7788,8 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
 }
@@ -7348,7 +8044,9 @@ func (r *BetaManagedAgentsTimeoutWorkflowRunErrorObject) UnmarshalJSON(data []by
 // context limit before the call is complete. None of those calls runs. `message`
 // states the limit that applied. The thread goes idle with
 // `stop_reason: retries_exhausted` (a child thread then terminates); the next
-// `user.message` starts a new turn.
+// `user.message` starts a new turn. If the session has `async_tools` enabled, the
+// thread can stay `running` first. It can also go idle with `requires_action`,
+// without terminating, if a tool call still waits on the client.
 type BetaManagedAgentsToolUseLimitReachedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
@@ -7675,10 +8373,11 @@ func (r *BetaManagedAgentsURLImageSourceParam) UnmarshalJSON(data []byte) error 
 type BetaManagedAgentsUserCustomToolResultEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle`
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	CustomToolUseID string                        `json:"custom_tool_use_id" api:"required"`
 	Type            constant.UserCustomToolResult `json:"type" default:"user.custom_tool_result"`
 	// The result content returned by the tool.
@@ -7851,10 +8550,11 @@ func (r *BetaManagedAgentsUserCustomToolResultEventContentUnionSource) Unmarshal
 //
 // The properties CustomToolUseID, Type are required.
 type BetaManagedAgentsUserCustomToolResultEventParams struct {
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle`
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	CustomToolUseID string `json:"custom_tool_use_id" api:"required"`
 	// Whether the tool execution resulted in an error.
 	IsError param.Opt[bool] `json:"is_error,omitzero"`
@@ -8659,10 +9359,12 @@ type BetaManagedAgentsUserToolConfirmationEvent struct {
 	//
 	// Any of "allow", "deny".
 	Result BetaManagedAgentsUserToolConfirmationEventResult `json:"result" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle`
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	ToolUseID string                        `json:"tool_use_id" api:"required"`
 	Type      constant.UserToolConfirmation `json:"type" default:"user.tool_confirmation"`
 	// Optional message providing context for a 'deny' decision. Only allowed when
@@ -8709,10 +9411,12 @@ type BetaManagedAgentsUserToolConfirmationEventParams struct {
 	//
 	// Any of "allow", "deny".
 	Result BetaManagedAgentsUserToolConfirmationEventParamsResult `json:"result,omitzero" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle`
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`.
+	// Answer as soon as it arrives. A `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	ToolUseID string `json:"tool_use_id" api:"required"`
 	// Optional message providing context for a 'deny' decision. Only allowed when
 	// result is 'deny'.
@@ -8748,7 +9452,10 @@ type BetaManagedAgentsUserToolResultEventParams struct {
 	// The id of the `agent.tool_use` event this result corresponds to, which can be
 	// found in the last `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field. If the session has `async_tools` enabled, the
+	// session may never enter the idle state, so watch for `agent.tool_use` events and
+	// not session status. Run a call only if its `evaluated_permission` is `allow`, or
+	// after a `user.tool_confirmation` allows it.
 	ToolUseID string `json:"tool_use_id" api:"required"`
 	// Whether the tool execution resulted in an error.
 	IsError param.Opt[bool] `json:"is_error,omitzero"`

@@ -257,16 +257,19 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [CompactionSignatureInvalidErrorDetails],
 // [CompactionTooManyToolReferencesErrorDetails],
 // [CompactionToolChangesMismatchErrorDetails],
-// [ImageDimensionsTooLargeErrorDetails], [OrganizationOnHoldErrorDetails],
-// [OrganizationURLFetchDisabledErrorDetails],
+// [ImageDimensionsTooLargeErrorDetails], [InferenceGeoRequiredErrorDetails],
+// [MediaDownloadFailedErrorDetails], [MediaProcessingFailedErrorDetails],
+// [OrganizationOnHoldErrorDetails], [OrganizationURLFetchDisabledErrorDetails],
 // [RequestBodyEncodingInvalidErrorDetails],
 // [RequestBodyEncodingUnsupportedErrorDetails],
+// [RequestJSONValuesLimitExceededErrorDetails],
 // [ThreadAlreadyContinuedErrorDetails], [ThreadContinueInFlightErrorDetails],
 // [ThreadFingerprintMismatchErrorDetails], [ThreadUnsupportedRequestErrorDetails],
 // [ToolNameConflictErrorDetails], [ToolReferenceUnresolvedErrorDetails],
 // [UserProfileRequiredErrorDetails],
 // [LinkedOrganizationBillingUnavailableErrorDetails],
 // [LinkedOrganizationSpendLimitReachedErrorDetails],
+// [LinkedBillingRequiredErrorDetails],
 // [UserProfileBillingNotAuthorizedErrorDetails],
 // [UserProfileNotBillableErrorDetails], [ThreadNotFoundErrorDetails],
 // [SkillReadBlockedUndecryptableErrorDetails],
@@ -274,10 +277,10 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [ContractSpendLimitReachedErrorDetails],
 // [EnforcedSpendLimitReachedErrorDetails], [RampLimitExceededErrorDetails],
 // [CMEKKeyUnreachableErrorDetails], [StorageNotReadyErrorDetails],
-// [CompactionUnavailableErrorDetails], [WorkspaceHumanReviewDisabledErrorDetails],
-// [StorageQuotaExceededErrorDetails], [FileNotDownloadableErrorDetails],
-// [FileExpiredErrorDetails], [CMEKContextUnavailableErrorDetails],
-// [OrgAPIKeyLimitExceededErrorDetails],
+// [CompactionUnavailableErrorDetails], [DocumentTextLimitExceededErrorDetails],
+// [WorkspaceHumanReviewDisabledErrorDetails], [StorageQuotaExceededErrorDetails],
+// [FileNotDownloadableErrorDetails], [FileExpiredErrorDetails],
+// [CMEKContextUnavailableErrorDetails], [OrgAPIKeyLimitExceededErrorDetails],
 // [WorkspaceAPIKeyLimitExceededErrorDetails],
 // [APIKeyRequesterUnconfirmedErrorDetails], [SandboxEgressRestrictedErrorDetails],
 // [UserProfileNotFoundErrorDetails], [ExternalKeyInWorkspacePolicyErrorDetails],
@@ -290,10 +293,10 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [ExternalKeyValidationFailedErrorDetails],
 // [ExternalKeyValidationTimedOutErrorDetails], [KeyProfileMismatchErrorDetails],
 // [WorkspacePolicyViolationErrorDetails], [ExternalKeyChangedErrorDetails],
-// [WorkspaceCreatedIncompleteErrorDetails], [StorageProfileMismatchErrorDetails],
-// [UserProfileClearedErrorDetails], [ChangeOutcomeUnknownErrorDetails],
-// [StorageAttachedDuringArchiveErrorDetails],
-// [WorkspaceMemberLimitExceededErrorDetails],
+// [WorkspaceCreatedIncompleteErrorDetails], [BAAConfirmationRequiredErrorDetails],
+// [StorageProfileMismatchErrorDetails], [UserProfileClearedErrorDetails],
+// [ChangeOutcomeUnknownErrorDetails], [StorageAttachedDuringArchiveErrorDetails],
+// [WorkspaceMemberLimitExceededErrorDetails], [ComplianceAPIInUseErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
 // [BetaEnvironmentCreateDisabledErrorDetails],
@@ -333,11 +336,27 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaStorageProfileStillRequiredErrorDetails],
 // [BetaStorageChangedConcurrentlyErrorDetails],
 // [BetaWorkspaceChangedConcurrentlyErrorDetails],
+// [BetaIPNotInAllowedRangeErrorDetails],
+// [BetaIPAllowlistCannotRemoveLastRangeErrorDetails],
+// [BetaIPAllowlistDuplicateRangeErrorDetails],
+// [BetaIPAllowlistRangeTooBroadErrorDetails],
+// [BetaIPAllowlistTooManyChangesErrorDetails],
+// [BetaIPAllowlistTooManyRangesErrorDetails],
+// [BetaIPAllowlistWouldLockOutErrorDetails],
+// [BetaIPAllowlistChangesDisabledErrorDetails], [BetaIPAllowlistBusyErrorDetails],
+// [BetaIPAllowlistVersionMismatchErrorDetails],
 // [BetaReportPageTooLargeErrorDetails], [BetaTooManyReportGroupsErrorDetails],
 // [BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails],
 // [BetaUnsupportedCharsetErrorDetails], [BetaPluginNameTakenErrorDetails],
 // [BetaSkillNameTakenErrorDetails], [BetaRegistrationPendingErrorDetails],
 // [BetaScanFailedErrorDetails], [BetaScanPendingErrorDetails],
+// [BetaTooManyConnectorsErrorDetails], [BetaTooManyConnectorRequestsErrorDetails],
+// [BetaConnectorPreviouslyRemovedErrorDetails],
+// [BetaConnectorRequestDeniedErrorDetails],
+// [BetaConnectorRequiresSetupErrorDetails],
+// [BetaConnectorUnavailableErrorDetails],
+// [BetaLegalAttestationRequiredErrorDetails], [BetaBlockNotRemovedErrorDetails],
+// [BetaConnectorRequestApprovedErrorDetails], [BetaBlockNotRecordedErrorDetails],
 // [BetaRequestBodyTimeoutErrorDetails],
 // [BetaSettingsDocumentLimitExceededErrorDetails],
 // [BetaSettingsHistoryLimitExceededErrorDetails],
@@ -353,7 +372,13 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaEnvironmentNotFoundErrorDetails],
 // [BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails],
 // [BetaSlackChannelSetUpSettingsConflictErrorDetails],
-// [BetaBundleAttachmentNotSupportedErrorDetails], [BetaBundleOnCallErrorDetails].
+// [BetaBundleAttachmentNotSupportedErrorDetails], [BetaBundleOnCallErrorDetails],
+// [BetaCMEKNotRuledOutErrorDetails], [BetaCMEKOperationUnsupportedErrorDetails],
+// [BetaPluginLimitExceededErrorDetails], [BetaPluginNotAvailableErrorDetails],
+// [BetaRemoteSessionsNotEnabledErrorDetails],
+// [BetaRepositoryLimitExceededErrorDetails],
+// [BetaRepositoryNotAvailableErrorDetails], [BetaRepositoryReadOnlyErrorDetails],
+// [BetaRepositoryRenamedErrorDetails].
 //
 // Use the [ErrorDetailsUnion.AsAny] method to switch on the variant.
 //
@@ -365,18 +390,20 @@ type ErrorDetailsUnion struct {
 	// "compaction_content_mismatch", "compaction_incomplete_turn",
 	// "compaction_nothing_to_summarize", "compaction_signature_invalid",
 	// "compaction_too_many_tool_references", "compaction_tool_changes_mismatch",
-	// "image_dimensions_too_large", "organization_on_hold",
+	// "image_dimensions_too_large", "inference_geo_required", "media_download_failed",
+	// "media_processing_failed", "organization_on_hold",
 	// "organization_url_fetch_disabled", "request_body_encoding_invalid",
-	// "request_body_encoding_unsupported", "thread_already_continued",
-	// "thread_continue_in_flight", "thread_fingerprint_mismatch",
-	// "thread_unsupported_request", "tool_name_conflict", "tool_reference_unresolved",
-	// "user_profile_required", "linked_organization_billing_unavailable",
-	// "linked_organization_spend_limit_reached",
+	// "request_body_encoding_unsupported", "request_json_values_limit_exceeded",
+	// "thread_already_continued", "thread_continue_in_flight",
+	// "thread_fingerprint_mismatch", "thread_unsupported_request",
+	// "tool_name_conflict", "tool_reference_unresolved", "user_profile_required",
+	// "linked_organization_billing_unavailable",
+	// "linked_organization_spend_limit_reached", "linked_billing_required",
 	// "user_profile_billing_not_authorized", "user_profile_not_billable",
 	// "thread_not_found", "skill_read_blocked_undecryptable",
 	// "request_body_too_large_after_decoding", "contract_spend_limit_reached",
 	// "enforced_spend_limit_reached", "ramp_limit_exceeded", "cmek_key_unreachable",
-	// "storage_not_ready", "compaction_unavailable",
+	// "storage_not_ready", "compaction_unavailable", "document_text_limit_exceeded",
 	// "workspace_human_review_disabled", "storage_quota_exceeded",
 	// "file_not_downloadable", "file_expired", "cmek_context_unavailable",
 	// "org_api_key_limit_exceeded", "workspace_api_key_limit_exceeded",
@@ -388,11 +415,12 @@ type ErrorDetailsUnion struct {
 	// "cannot_remove_last_member", "concurrent_membership_change",
 	// "external_key_validation_failed", "external_key_validation_timed_out",
 	// "key_profile_mismatch", "workspace_policy_violation", "external_key_changed",
-	// "workspace_created_incomplete", "storage_profile_mismatch",
-	// "user_profile_cleared", "change_outcome_unknown",
+	// "workspace_created_incomplete", "baa_confirmation_required",
+	// "storage_profile_mismatch", "user_profile_cleared", "change_outcome_unknown",
 	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
-	// "organization_type_not_supported", "parent_organization_required",
-	// "rbac_role_not_found", "environment_create_disabled", "environment_archived",
+	// "compliance_api_in_use", "organization_type_not_supported",
+	// "parent_organization_required", "rbac_role_not_found",
+	// "environment_create_disabled", "environment_archived",
 	// "invalid_config_type_change", "environment_update_disabled",
 	// "heartbeat_precondition_failed", "invalid_metadata",
 	// "authorization_check_unavailable", "eligibility_list_not_found",
@@ -412,24 +440,34 @@ type ErrorDetailsUnion struct {
 	// "storage_not_attachable", "transcripts_storage_required",
 	// "storage_attach_limit_reached", "storage_profile_still_required",
 	// "storage_changed_concurrently", "workspace_changed_concurrently",
-	// "report_page_too_large", "too_many_report_groups",
-	// "spend_limits_admin_api_writes_not_enabled", "unsupported_charset",
-	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
-	// "scan_pending", "request_body_timeout", "settings_document_limit_exceeded",
-	// "settings_history_limit_exceeded", "cmek_feature_unsupported",
-	// "rbac_group_managed_settings_not_found", "rbac_group_order_limit_exceeded",
-	// "rbac_group_not_found", "slack_channel_set_up_settings_refused",
-	// "api_key_scope_missing", "claude_tag_writes_not_enabled",
-	// "compliance_configuration_restricted",
+	// "ip_not_in_allowed_range", "ip_allowlist_cannot_remove_last_range",
+	// "ip_allowlist_duplicate_range", "ip_allowlist_range_too_broad",
+	// "ip_allowlist_too_many_changes", "ip_allowlist_too_many_ranges",
+	// "ip_allowlist_would_lock_out", "ip_allowlist_changes_disabled",
+	// "ip_allowlist_busy", "ip_allowlist_version_mismatch", "report_page_too_large",
+	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
+	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
+	// "registration_pending", "scan_failed", "scan_pending", "too_many_connectors",
+	// "too_many_connector_requests", "connector_previously_removed",
+	// "connector_request_denied", "connector_requires_setup", "connector_unavailable",
+	// "legal_attestation_required", "block_not_removed", "connector_request_approved",
+	// "block_not_recorded", "request_body_timeout",
+	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
+	// "cmek_feature_unsupported", "rbac_group_managed_settings_not_found",
+	// "rbac_group_order_limit_exceeded", "rbac_group_not_found",
+	// "slack_channel_set_up_settings_refused", "api_key_scope_missing",
+	// "claude_tag_writes_not_enabled", "compliance_configuration_restricted",
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
 	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
-	// "bundle_on_call".
+	// "bundle_on_call", "cmek_not_ruled_out", "cmek_operation_unsupported",
+	// "plugin_limit_exceeded", "plugin_not_available", "remote_sessions_not_enabled",
+	// "repository_limit_exceeded", "repository_not_available", "repository_read_only",
+	// "repository_renamed".
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
-	MaxSideLengthPixels int64 `json:"max_side_length_pixels"`
-	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
-	Paths []string `json:"paths"`
+	MaxSideLengthPixels int64    `json:"max_side_length_pixels"`
+	Paths               []string `json:"paths"`
 	// This field is from variant [OrganizationOnHoldErrorDetails].
 	AppealURL string `json:"appeal_url"`
 	// This field is from variant [ThreadUnsupportedRequestErrorDetails].
@@ -441,12 +479,32 @@ type ErrorDetailsUnion struct {
 	CurrentState BetaWorkLeaseState `json:"current_state"`
 	// This field is from variant [BetaStorageVerificationFailedErrorDetails].
 	FailedChecks []BetaExternalStorageFailedCheck `json:"failed_checks"`
-	PluginID     string                           `json:"plugin_id"`
+	IPRange      string                           `json:"ip_range"`
+	// This field is from variant [BetaIPAllowlistRangeTooBroadErrorDetails].
+	MinPrefixLength int64 `json:"min_prefix_length"`
+	// This field is from variant [BetaIPAllowlistTooManyChangesErrorDetails].
+	Added int64 `json:"added"`
+	// This field is from variant [BetaIPAllowlistTooManyChangesErrorDetails].
+	MaxChanges int64 `json:"max_changes"`
+	// This field is from variant [BetaIPAllowlistTooManyChangesErrorDetails].
+	Removed int64 `json:"removed"`
+	// This field is from variant [BetaIPAllowlistTooManyRangesErrorDetails].
+	MaxRanges int64 `json:"max_ranges"`
+	// This field is from variant [BetaIPAllowlistWouldLockOutErrorDetails].
+	CurrentIP string `json:"current_ip"`
+	PluginID  string `json:"plugin_id"`
 	// This field is from variant [BetaSkillNameTakenErrorDetails].
 	SkillName       string `json:"skill_name"`
 	PluginVersionID string `json:"plugin_version_id"`
-	SlackChannelID  string `json:"slack_channel_id"`
-	JSON            struct {
+	// This field is from variant [BetaConnectorRequiresSetupErrorDetails].
+	Setup          BetaConnectorRequiresSetupErrorDetailsSetup `json:"setup"`
+	SlackChannelID string                                      `json:"slack_channel_id"`
+	// This field is from variant [BetaPluginNotAvailableErrorDetails].
+	PluginIDs    []string `json:"plugin_ids"`
+	Repositories []string `json:"repositories"`
+	// This field is from variant [BetaRepositoryRenamedErrorDetails].
+	CurrentNames map[string]string `json:"current_names"`
+	JSON         struct {
 		ErrorCode           respjson.Field
 		MaxSideLengthPixels respjson.Field
 		Paths               respjson.Field
@@ -456,10 +514,21 @@ type ErrorDetailsUnion struct {
 		WorkspaceID         respjson.Field
 		CurrentState        respjson.Field
 		FailedChecks        respjson.Field
+		IPRange             respjson.Field
+		MinPrefixLength     respjson.Field
+		Added               respjson.Field
+		MaxChanges          respjson.Field
+		Removed             respjson.Field
+		MaxRanges           respjson.Field
+		CurrentIP           respjson.Field
 		PluginID            respjson.Field
 		SkillName           respjson.Field
 		PluginVersionID     respjson.Field
+		Setup               respjson.Field
 		SlackChannelID      respjson.Field
+		PluginIDs           respjson.Field
+		Repositories        respjson.Field
+		CurrentNames        respjson.Field
 		raw                 string
 	} `json:"-"`
 }
@@ -487,10 +556,14 @@ type anyErrorDetails interface {
 //	case shared.CompactionTooManyToolReferencesErrorDetails:
 //	case shared.CompactionToolChangesMismatchErrorDetails:
 //	case shared.ImageDimensionsTooLargeErrorDetails:
+//	case shared.InferenceGeoRequiredErrorDetails:
+//	case shared.MediaDownloadFailedErrorDetails:
+//	case shared.MediaProcessingFailedErrorDetails:
 //	case shared.OrganizationOnHoldErrorDetails:
 //	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
 //	case shared.RequestBodyEncodingUnsupportedErrorDetails:
+//	case shared.RequestJSONValuesLimitExceededErrorDetails:
 //	case shared.ThreadAlreadyContinuedErrorDetails:
 //	case shared.ThreadContinueInFlightErrorDetails:
 //	case shared.ThreadFingerprintMismatchErrorDetails:
@@ -500,6 +573,7 @@ type anyErrorDetails interface {
 //	case shared.UserProfileRequiredErrorDetails:
 //	case shared.LinkedOrganizationBillingUnavailableErrorDetails:
 //	case shared.LinkedOrganizationSpendLimitReachedErrorDetails:
+//	case shared.LinkedBillingRequiredErrorDetails:
 //	case shared.UserProfileBillingNotAuthorizedErrorDetails:
 //	case shared.UserProfileNotBillableErrorDetails:
 //	case shared.ThreadNotFoundErrorDetails:
@@ -511,6 +585,7 @@ type anyErrorDetails interface {
 //	case shared.CMEKKeyUnreachableErrorDetails:
 //	case shared.StorageNotReadyErrorDetails:
 //	case shared.CompactionUnavailableErrorDetails:
+//	case shared.DocumentTextLimitExceededErrorDetails:
 //	case shared.WorkspaceHumanReviewDisabledErrorDetails:
 //	case shared.StorageQuotaExceededErrorDetails:
 //	case shared.FileNotDownloadableErrorDetails:
@@ -537,11 +612,13 @@ type anyErrorDetails interface {
 //	case shared.WorkspacePolicyViolationErrorDetails:
 //	case shared.ExternalKeyChangedErrorDetails:
 //	case shared.WorkspaceCreatedIncompleteErrorDetails:
+//	case shared.BAAConfirmationRequiredErrorDetails:
 //	case shared.StorageProfileMismatchErrorDetails:
 //	case shared.UserProfileClearedErrorDetails:
 //	case shared.ChangeOutcomeUnknownErrorDetails:
 //	case shared.StorageAttachedDuringArchiveErrorDetails:
 //	case shared.WorkspaceMemberLimitExceededErrorDetails:
+//	case shared.ComplianceAPIInUseErrorDetails:
 //	case shared.OrganizationTypeNotSupportedErrorDetails:
 //	case shared.ParentOrganizationRequiredErrorDetails:
 //	case shared.RBACRoleNotFoundErrorDetails:
@@ -589,6 +666,16 @@ type anyErrorDetails interface {
 //	case shared.BetaStorageProfileStillRequiredErrorDetails:
 //	case shared.BetaStorageChangedConcurrentlyErrorDetails:
 //	case shared.BetaWorkspaceChangedConcurrentlyErrorDetails:
+//	case shared.BetaIPNotInAllowedRangeErrorDetails:
+//	case shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails:
+//	case shared.BetaIPAllowlistDuplicateRangeErrorDetails:
+//	case shared.BetaIPAllowlistRangeTooBroadErrorDetails:
+//	case shared.BetaIPAllowlistTooManyChangesErrorDetails:
+//	case shared.BetaIPAllowlistTooManyRangesErrorDetails:
+//	case shared.BetaIPAllowlistWouldLockOutErrorDetails:
+//	case shared.BetaIPAllowlistChangesDisabledErrorDetails:
+//	case shared.BetaIPAllowlistBusyErrorDetails:
+//	case shared.BetaIPAllowlistVersionMismatchErrorDetails:
 //	case shared.BetaReportPageTooLargeErrorDetails:
 //	case shared.BetaTooManyReportGroupsErrorDetails:
 //	case shared.BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails:
@@ -598,6 +685,16 @@ type anyErrorDetails interface {
 //	case shared.BetaRegistrationPendingErrorDetails:
 //	case shared.BetaScanFailedErrorDetails:
 //	case shared.BetaScanPendingErrorDetails:
+//	case shared.BetaTooManyConnectorsErrorDetails:
+//	case shared.BetaTooManyConnectorRequestsErrorDetails:
+//	case shared.BetaConnectorPreviouslyRemovedErrorDetails:
+//	case shared.BetaConnectorRequestDeniedErrorDetails:
+//	case shared.BetaConnectorRequiresSetupErrorDetails:
+//	case shared.BetaConnectorUnavailableErrorDetails:
+//	case shared.BetaLegalAttestationRequiredErrorDetails:
+//	case shared.BetaBlockNotRemovedErrorDetails:
+//	case shared.BetaConnectorRequestApprovedErrorDetails:
+//	case shared.BetaBlockNotRecordedErrorDetails:
 //	case shared.BetaRequestBodyTimeoutErrorDetails:
 //	case shared.BetaSettingsDocumentLimitExceededErrorDetails:
 //	case shared.BetaSettingsHistoryLimitExceededErrorDetails:
@@ -615,6 +712,15 @@ type anyErrorDetails interface {
 //	case shared.BetaSlackChannelSetUpSettingsConflictErrorDetails:
 //	case shared.BetaBundleAttachmentNotSupportedErrorDetails:
 //	case shared.BetaBundleOnCallErrorDetails:
+//	case shared.BetaCMEKNotRuledOutErrorDetails:
+//	case shared.BetaCMEKOperationUnsupportedErrorDetails:
+//	case shared.BetaPluginLimitExceededErrorDetails:
+//	case shared.BetaPluginNotAvailableErrorDetails:
+//	case shared.BetaRemoteSessionsNotEnabledErrorDetails:
+//	case shared.BetaRepositoryLimitExceededErrorDetails:
+//	case shared.BetaRepositoryNotAvailableErrorDetails:
+//	case shared.BetaRepositoryReadOnlyErrorDetails:
+//	case shared.BetaRepositoryRenamedErrorDetails:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -648,6 +754,12 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsCompactionToolChangesMismatch()
 	case "image_dimensions_too_large":
 		return u.AsImageDimensionsTooLarge()
+	case "inference_geo_required":
+		return u.AsInferenceGeoRequired()
+	case "media_download_failed":
+		return u.AsMediaDownloadFailed()
+	case "media_processing_failed":
+		return u.AsMediaProcessingFailed()
 	case "organization_on_hold":
 		return u.AsOrganizationOnHold()
 	case "organization_url_fetch_disabled":
@@ -656,6 +768,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsRequestBodyEncodingInvalid()
 	case "request_body_encoding_unsupported":
 		return u.AsRequestBodyEncodingUnsupported()
+	case "request_json_values_limit_exceeded":
+		return u.AsRequestJSONValuesLimitExceeded()
 	case "thread_already_continued":
 		return u.AsThreadAlreadyContinued()
 	case "thread_continue_in_flight":
@@ -674,6 +788,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsLinkedOrganizationBillingUnavailable()
 	case "linked_organization_spend_limit_reached":
 		return u.AsLinkedOrganizationSpendLimitReached()
+	case "linked_billing_required":
+		return u.AsLinkedBillingRequired()
 	case "user_profile_billing_not_authorized":
 		return u.AsUserProfileBillingNotAuthorized()
 	case "user_profile_not_billable":
@@ -696,6 +812,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageNotReady()
 	case "compaction_unavailable":
 		return u.AsCompactionUnavailable()
+	case "document_text_limit_exceeded":
+		return u.AsDocumentTextLimitExceeded()
 	case "workspace_human_review_disabled":
 		return u.AsWorkspaceHumanReviewDisabled()
 	case "storage_quota_exceeded":
@@ -748,6 +866,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsExternalKeyChanged()
 	case "workspace_created_incomplete":
 		return u.AsWorkspaceCreatedIncomplete()
+	case "baa_confirmation_required":
+		return u.AsBAAConfirmationRequired()
 	case "storage_profile_mismatch":
 		return u.AsStorageProfileMismatch()
 	case "user_profile_cleared":
@@ -758,6 +878,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageAttachedDuringArchive()
 	case "workspace_member_limit_exceeded":
 		return u.AsWorkspaceMemberLimitExceeded()
+	case "compliance_api_in_use":
+		return u.AsComplianceAPIInUse()
 	case "organization_type_not_supported":
 		return u.AsOrganizationTypeNotSupported()
 	case "parent_organization_required":
@@ -852,6 +974,26 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageChangedConcurrently()
 	case "workspace_changed_concurrently":
 		return u.AsWorkspaceChangedConcurrently()
+	case "ip_not_in_allowed_range":
+		return u.AsIPNotInAllowedRange()
+	case "ip_allowlist_cannot_remove_last_range":
+		return u.AsIPAllowlistCannotRemoveLastRange()
+	case "ip_allowlist_duplicate_range":
+		return u.AsIPAllowlistDuplicateRange()
+	case "ip_allowlist_range_too_broad":
+		return u.AsIPAllowlistRangeTooBroad()
+	case "ip_allowlist_too_many_changes":
+		return u.AsIPAllowlistTooManyChanges()
+	case "ip_allowlist_too_many_ranges":
+		return u.AsIPAllowlistTooManyRanges()
+	case "ip_allowlist_would_lock_out":
+		return u.AsIPAllowlistWouldLockOut()
+	case "ip_allowlist_changes_disabled":
+		return u.AsIPAllowlistChangesDisabled()
+	case "ip_allowlist_busy":
+		return u.AsIPAllowlistBusy()
+	case "ip_allowlist_version_mismatch":
+		return u.AsIPAllowlistVersionMismatch()
 	case "report_page_too_large":
 		return u.AsReportPageTooLarge()
 	case "too_many_report_groups":
@@ -870,6 +1012,26 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsScanFailed()
 	case "scan_pending":
 		return u.AsScanPending()
+	case "too_many_connectors":
+		return u.AsTooManyConnectors()
+	case "too_many_connector_requests":
+		return u.AsTooManyConnectorRequests()
+	case "connector_previously_removed":
+		return u.AsConnectorPreviouslyRemoved()
+	case "connector_request_denied":
+		return u.AsConnectorRequestDenied()
+	case "connector_requires_setup":
+		return u.AsConnectorRequiresSetup()
+	case "connector_unavailable":
+		return u.AsConnectorUnavailable()
+	case "legal_attestation_required":
+		return u.AsLegalAttestationRequired()
+	case "block_not_removed":
+		return u.AsBlockNotRemoved()
+	case "connector_request_approved":
+		return u.AsConnectorRequestApproved()
+	case "block_not_recorded":
+		return u.AsBlockNotRecorded()
 	case "request_body_timeout":
 		return u.AsRequestBodyTimeout()
 	case "settings_document_limit_exceeded":
@@ -904,6 +1066,24 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsBundleAttachmentNotSupported()
 	case "bundle_on_call":
 		return u.AsBundleOnCall()
+	case "cmek_not_ruled_out":
+		return u.AsCMEKNotRuledOut()
+	case "cmek_operation_unsupported":
+		return u.AsCMEKOperationUnsupported()
+	case "plugin_limit_exceeded":
+		return u.AsPluginLimitExceeded()
+	case "plugin_not_available":
+		return u.AsPluginNotAvailable()
+	case "remote_sessions_not_enabled":
+		return u.AsRemoteSessionsNotEnabled()
+	case "repository_limit_exceeded":
+		return u.AsRepositoryLimitExceeded()
+	case "repository_not_available":
+		return u.AsRepositoryNotAvailable()
+	case "repository_read_only":
+		return u.AsRepositoryReadOnly()
+	case "repository_renamed":
+		return u.AsRepositoryRenamed()
 	}
 	return nil
 }
@@ -978,6 +1158,21 @@ func (u ErrorDetailsUnion) AsImageDimensionsTooLarge() (v ImageDimensionsTooLarg
 	return
 }
 
+func (u ErrorDetailsUnion) AsInferenceGeoRequired() (v InferenceGeoRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsMediaDownloadFailed() (v MediaDownloadFailedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsMediaProcessingFailed() (v MediaProcessingFailedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsOrganizationOnHold() (v OrganizationOnHoldErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -994,6 +1189,11 @@ func (u ErrorDetailsUnion) AsRequestBodyEncodingInvalid() (v RequestBodyEncoding
 }
 
 func (u ErrorDetailsUnion) AsRequestBodyEncodingUnsupported() (v RequestBodyEncodingUnsupportedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRequestJSONValuesLimitExceeded() (v RequestJSONValuesLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1039,6 +1239,11 @@ func (u ErrorDetailsUnion) AsLinkedOrganizationBillingUnavailable() (v LinkedOrg
 }
 
 func (u ErrorDetailsUnion) AsLinkedOrganizationSpendLimitReached() (v LinkedOrganizationSpendLimitReachedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsLinkedBillingRequired() (v LinkedBillingRequiredErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1094,6 +1299,11 @@ func (u ErrorDetailsUnion) AsStorageNotReady() (v StorageNotReadyErrorDetails) {
 }
 
 func (u ErrorDetailsUnion) AsCompactionUnavailable() (v CompactionUnavailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDocumentTextLimitExceeded() (v DocumentTextLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1228,6 +1438,11 @@ func (u ErrorDetailsUnion) AsWorkspaceCreatedIncomplete() (v WorkspaceCreatedInc
 	return
 }
 
+func (u ErrorDetailsUnion) AsBAAConfirmationRequired() (v BAAConfirmationRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsStorageProfileMismatch() (v StorageProfileMismatchErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -1249,6 +1464,11 @@ func (u ErrorDetailsUnion) AsStorageAttachedDuringArchive() (v StorageAttachedDu
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceMemberLimitExceeded() (v WorkspaceMemberLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsComplianceAPIInUse() (v ComplianceAPIInUseErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1488,6 +1708,56 @@ func (u ErrorDetailsUnion) AsWorkspaceChangedConcurrently() (v BetaWorkspaceChan
 	return
 }
 
+func (u ErrorDetailsUnion) AsIPNotInAllowedRange() (v BetaIPNotInAllowedRangeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistCannotRemoveLastRange() (v BetaIPAllowlistCannotRemoveLastRangeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistDuplicateRange() (v BetaIPAllowlistDuplicateRangeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistRangeTooBroad() (v BetaIPAllowlistRangeTooBroadErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistTooManyChanges() (v BetaIPAllowlistTooManyChangesErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistTooManyRanges() (v BetaIPAllowlistTooManyRangesErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistWouldLockOut() (v BetaIPAllowlistWouldLockOutErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistChangesDisabled() (v BetaIPAllowlistChangesDisabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistBusy() (v BetaIPAllowlistBusyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistVersionMismatch() (v BetaIPAllowlistVersionMismatchErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsReportPageTooLarge() (v BetaReportPageTooLargeErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -1529,6 +1799,56 @@ func (u ErrorDetailsUnion) AsScanFailed() (v BetaScanFailedErrorDetails) {
 }
 
 func (u ErrorDetailsUnion) AsScanPending() (v BetaScanPendingErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyConnectors() (v BetaTooManyConnectorsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsTooManyConnectorRequests() (v BetaTooManyConnectorRequestsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorPreviouslyRemoved() (v BetaConnectorPreviouslyRemovedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorRequestDenied() (v BetaConnectorRequestDeniedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorRequiresSetup() (v BetaConnectorRequiresSetupErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorUnavailable() (v BetaConnectorUnavailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsLegalAttestationRequired() (v BetaLegalAttestationRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBlockNotRemoved() (v BetaBlockNotRemovedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsConnectorRequestApproved() (v BetaConnectorRequestApprovedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBlockNotRecorded() (v BetaBlockNotRecordedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1614,6 +1934,51 @@ func (u ErrorDetailsUnion) AsBundleAttachmentNotSupported() (v BetaBundleAttachm
 }
 
 func (u ErrorDetailsUnion) AsBundleOnCall() (v BetaBundleOnCallErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCMEKNotRuledOut() (v BetaCMEKNotRuledOutErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCMEKOperationUnsupported() (v BetaCMEKOperationUnsupportedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsPluginLimitExceeded() (v BetaPluginLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsPluginNotAvailable() (v BetaPluginNotAvailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRemoteSessionsNotEnabled() (v BetaRemoteSessionsNotEnabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryLimitExceeded() (v BetaRepositoryLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryNotAvailable() (v BetaRepositoryNotAvailableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryReadOnly() (v BetaRepositoryReadOnlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryRenamed() (v BetaRepositoryRenamedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1803,6 +2168,27 @@ func (r *GatewayTimeoutErrorObject) UnmarshalJSON(data []byte) error {
 
 func (GatewayTimeoutErrorObject) ImplErrorObjectUnion() {}
 
+// The request sets no `inference_geo`, and its workspace has no default inference
+// geo that the request can use. Set `inference_geo` on the request, or set the
+// workspace's default.
+type InferenceGeoRequiredErrorDetails struct {
+	ErrorCode constant.InferenceGeoRequiredErrorCode `json:"error_code" default:"inference_geo_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r InferenceGeoRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *InferenceGeoRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (InferenceGeoRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
 type InvalidRequestErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -1825,6 +2211,27 @@ func (r *InvalidRequestErrorObject) UnmarshalJSON(data []byte) error {
 }
 
 func (InvalidRequestErrorObject) ImplErrorObjectUnion() {}
+
+// The organization can only send requests that are billed to a customer through
+// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
+// customer's user profile in the `anthropic-user-profile-id` header.
+type LinkedBillingRequiredErrorDetails struct {
+	ErrorCode constant.LinkedBillingRequiredErrorCode `json:"error_code" default:"linked_billing_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r LinkedBillingRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *LinkedBillingRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (LinkedBillingRequiredErrorDetails) ImplErrorDetailsUnion() {}
 
 // Anthropic cannot currently bill the organization linked to the request's user
 // profile, for a reason that lies with that organization's own account. The
@@ -2120,6 +2527,27 @@ func (r *RequestBodyTooLargeAfterDecodingErrorDetails) UnmarshalJSON(data []byte
 
 func (RequestBodyTooLargeAfterDecodingErrorDetails) ImplErrorDetailsUnion() {}
 
+// The request body holds more JSON values than the limit. Each string, number,
+// boolean, null, array and object counts, at any depth; object keys do not. Send a
+// request with fewer values.
+type RequestJSONValuesLimitExceededErrorDetails struct {
+	ErrorCode constant.RequestJSONValuesLimitExceededErrorCode `json:"error_code" default:"request_json_values_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r RequestJSONValuesLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *RequestJSONValuesLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (RequestJSONValuesLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
 // The request came from a Claude sandbox with restricted network access, which is
 // not allowed to make this request. Send it from outside the sandbox, or from a
 // sandbox with unrestricted network access.
@@ -2141,8 +2569,9 @@ func (r *SandboxEgressRestrictedErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (SandboxEgressRestrictedErrorDetails) ImplErrorDetailsUnion() {}
 
-// This workspace isn't ready yet: it's still being connected to its storage. Try
-// again in a minute.
+// This workspace's storage isn't ready. Try again in a minute. If it still isn't
+// ready after 10 minutes, check its status under Storage destinations in the
+// Claude Console, then contact your Anthropic account team.
 type StorageNotReadyErrorDetails struct {
 	ErrorCode constant.StorageNotReadyErrorCode `json:"error_code" default:"storage_not_ready"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -2387,6 +2816,61 @@ func (r *ImageDimensionsTooLargeErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (ImageDimensionsTooLargeErrorDetails) ImplErrorDetailsUnion() {}
+
+// One or more images or documents in the request could not be downloaded from
+// their URLs, and trying again is not expected to help. Fix the URL of each block
+// in `paths`, send its content another way, or remove it, then retry.
+type MediaDownloadFailedErrorDetails struct {
+	ErrorCode constant.MediaDownloadFailedErrorCode `json:"error_code" default:"media_download_failed"`
+	// The position of every image or document block you sent that failed with this
+	// code, in the order you sent them, nested blocks included, such as
+	// `messages.0.content.1`, or `messages.0.content.1.content.0` for a block in a
+	// `tool_result` block.
+	Paths []string `json:"paths" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Paths       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r MediaDownloadFailedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *MediaDownloadFailedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (MediaDownloadFailedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The content of one or more images or documents in the request is corrupt, is not
+// the kind of file that the block takes, or cannot be rendered. Replace or remove
+// each block in `paths`, then retry. Token counting stops at the first PDF that
+// fails, and then lists only that block.
+type MediaProcessingFailedErrorDetails struct {
+	ErrorCode constant.MediaProcessingFailedErrorCode `json:"error_code" default:"media_processing_failed"`
+	// The position of every image or document block you sent that failed with this
+	// code, in the order you sent them, nested blocks included, such as
+	// `messages.0.content.1`, or `messages.0.content.1.content.0` for a block in a
+	// `tool_result` block.
+	Paths []string `json:"paths" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Paths       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r MediaProcessingFailedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *MediaProcessingFailedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (MediaProcessingFailedErrorDetails) ImplErrorDetailsUnion() {}
 
 // The response that `previous_message_id` names has already been continued, and
 // each response can be continued only once. Continue from the Thread's most recent
@@ -2649,6 +3133,26 @@ func (r *CompactionUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (CompactionUnavailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request's PDFs hold too much text, or its cited documents and web search
+// results could be split into too many sentences. Send less text.
+type DocumentTextLimitExceededErrorDetails struct {
+	ErrorCode constant.DocumentTextLimitExceededErrorCode `json:"error_code" default:"document_text_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r DocumentTextLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *DocumentTextLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (DocumentTextLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
 
 // The organization's file storage quota is exhausted. Delete files to free up
 // space, then retry the upload.
@@ -3133,6 +3637,28 @@ func (r *WorkspaceCreatedIncompleteErrorDetails) UnmarshalJSON(data []byte) erro
 
 func (WorkspaceCreatedIncompleteErrorDetails) ImplErrorDetailsUnion() {}
 
+// The organization has a Business Associate Agreement (BAA), which does not cover
+// Enterprise Frontier Safeguards, so the request changed nothing. Make the change
+// in the Claude Console and confirm that no protected health information (PHI)
+// will be sent to the Workspace.
+type BAAConfirmationRequiredErrorDetails struct {
+	ErrorCode constant.BAAConfirmationRequiredErrorCode `json:"error_code" default:"baa_confirmation_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BAAConfirmationRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BAAConfirmationRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BAAConfirmationRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
 // The Workspace's storage and its user profile don't match: the Workspace and its
 // storage must have the same user profile, or both have none.
 type StorageProfileMismatchErrorDetails struct {
@@ -3199,7 +3725,7 @@ func (ChangeOutcomeUnknownErrorDetails) ImplErrorDetailsUnion() {}
 
 // The Workspace was archived, but External Storage was attached to it during the
 // archive and is still attached. To detach it, archive the Workspace again as a
-// caller with the `org:external-storage:use` permission.
+// caller with the `data-controls:external-storage:attach` permission.
 type StorageAttachedDuringArchiveErrorDetails struct {
 	ErrorCode constant.StorageAttachedDuringArchiveErrorCode `json:"error_code" default:"storage_attached_during_archive"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -3236,6 +3762,27 @@ func (r *WorkspaceMemberLimitExceededErrorDetails) UnmarshalJSON(data []byte) er
 }
 
 func (WorkspaceMemberLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Compliance API can't be disabled because the organization has a feature that
+// requires it. The error message says which feature. For help, contact Anthropic
+// support.
+type ComplianceAPIInUseErrorDetails struct {
+	ErrorCode constant.ComplianceAPIInUseErrorCode `json:"error_code" default:"compliance_api_in_use"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ComplianceAPIInUseErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *ComplianceAPIInUseErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (ComplianceAPIInUseErrorDetails) ImplErrorDetailsUnion() {}
 
 // No RBAC Role with this ID was found.
 type RBACRoleNotFoundErrorDetails struct {
@@ -4333,6 +4880,227 @@ const (
 	BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview BetaWorkspaceChangedConcurrentlyField = "inference_data_privacy.human_review"
 )
 
+// The organization's IP allowlist is enforced, and the request came from an
+// address outside it or from an unknown address.
+type BetaIPNotInAllowedRangeErrorDetails struct {
+	ErrorCode constant.BetaIPNotInAllowedRangeErrorCode `json:"error_code" default:"ip_not_in_allowed_range"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPNotInAllowedRangeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPNotInAllowedRangeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPNotInAllowedRangeErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+// off first.
+type BetaIPAllowlistCannotRemoveLastRangeErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistCannotRemoveLastRangeErrorCode `json:"error_code" default:"ip_allowlist_cannot_remove_last_range"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistCannotRemoveLastRangeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistCannotRemoveLastRangeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistCannotRemoveLastRangeErrorDetails) ImplErrorDetailsUnion() {}
+
+// Two elements of `ip_ranges` are the same network.
+type BetaIPAllowlistDuplicateRangeErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistDuplicateRangeErrorCode `json:"error_code" default:"ip_allowlist_duplicate_range"`
+	// The network, normalized.
+	IPRange string `json:"ip_range" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		IPRange     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistDuplicateRangeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistDuplicateRangeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistDuplicateRangeErrorDetails) ImplErrorDetailsUnion() {}
+
+// A range the request adds is broader than the API accepts.
+type BetaIPAllowlistRangeTooBroadErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistRangeTooBroadErrorCode `json:"error_code" default:"ip_allowlist_range_too_broad"`
+	// The range, normalized.
+	IPRange string `json:"ip_range" api:"required"`
+	// The shortest prefix accepted for the range's IP version.
+	MinPrefixLength int64 `json:"min_prefix_length" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode       respjson.Field
+		IPRange         respjson.Field
+		MinPrefixLength respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistRangeTooBroadErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistRangeTooBroadErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistRangeTooBroadErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request adds and removes more ranges than one request can. Make the change
+// over several requests.
+type BetaIPAllowlistTooManyChangesErrorDetails struct {
+	// The number of ranges the request adds.
+	Added     int64                                           `json:"added" api:"required"`
+	ErrorCode constant.BetaIPAllowlistTooManyChangesErrorCode `json:"error_code" default:"ip_allowlist_too_many_changes"`
+	// The most changes one request can make.
+	MaxChanges int64 `json:"max_changes" api:"required"`
+	// The number of ranges the request removes.
+	Removed int64 `json:"removed" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Added       respjson.Field
+		ErrorCode   respjson.Field
+		MaxChanges  respjson.Field
+		Removed     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistTooManyChangesErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistTooManyChangesErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistTooManyChangesErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list would grow past the most ranges it can hold.
+type BetaIPAllowlistTooManyRangesErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistTooManyRangesErrorCode `json:"error_code" default:"ip_allowlist_too_many_ranges"`
+	// The most ranges the list can hold.
+	MaxRanges int64 `json:"max_ranges" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		MaxRanges   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistTooManyRangesErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistTooManyRangesErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistTooManyRangesErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list is enforced, and the new list leaves out the address the request came
+// from.
+type BetaIPAllowlistWouldLockOutErrorDetails struct {
+	// The address the request came from.
+	CurrentIP string                                        `json:"current_ip" api:"required"`
+	ErrorCode constant.BetaIPAllowlistWouldLockOutErrorCode `json:"error_code" default:"ip_allowlist_would_lock_out"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CurrentIP   respjson.Field
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistWouldLockOutErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistWouldLockOutErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistWouldLockOutErrorDetails) ImplErrorDetailsUnion() {}
+
+// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+// change it.
+type BetaIPAllowlistChangesDisabledErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistChangesDisabledErrorCode `json:"error_code" default:"ip_allowlist_changes_disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistChangesDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistChangesDisabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistChangesDisabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Other changes to the organization were in progress, so nothing was saved. Repeat
+// the request.
+type BetaIPAllowlistBusyErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistBusyErrorCode `json:"error_code" default:"ip_allowlist_busy"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistBusyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistBusyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistBusyErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+// Read the list again.
+type BetaIPAllowlistVersionMismatchErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistVersionMismatchErrorCode `json:"error_code" default:"ip_allowlist_version_mismatch"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistVersionMismatchErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistVersionMismatchErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistVersionMismatchErrorDetails) ImplErrorDetailsUnion() {}
+
 // The requested page of the report has more usage than one page can hold. Send a
 // lower `limit` and page through the rest.
 type BetaReportPageTooLargeErrorDetails struct {
@@ -4435,8 +5203,8 @@ func (r *BetaPluginNameTakenErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (BetaPluginNameTakenErrorDetails) ImplErrorDetailsUnion() {}
 
-// One of the Plugin's skills has the name of an organization skill. `skill_name`
-// is that name.
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
 type BetaSkillNameTakenErrorDetails struct {
 	ErrorCode constant.BetaSkillNameTakenErrorCode `json:"error_code" default:"skill_name_taken"`
 	SkillName string                               `json:"skill_name" api:"required"`
@@ -4524,6 +5292,245 @@ func (r *BetaScanPendingErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaScanPendingErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization has more connectors than this endpoint can list or, with the
+// `enabled` filter, more connector tool restrictions than it can filter by, and
+// retrying will not help. The message says whether listing without `enabled` will.
+type BetaTooManyConnectorsErrorDetails struct {
+	ErrorCode constant.BetaTooManyConnectorsErrorCode `json:"error_code" default:"too_many_connectors"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyConnectorsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyConnectorsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyConnectorsErrorDetails) ImplErrorDetailsUnion() {}
+
+// There are more connector requests than this endpoint can read in one call, and
+// retrying will not help. The message says which filter, if any, narrows the call.
+type BetaTooManyConnectorRequestsErrorDetails struct {
+	ErrorCode constant.BetaTooManyConnectorRequestsErrorCode `json:"error_code" default:"too_many_connector_requests"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaTooManyConnectorRequestsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaTooManyConnectorRequestsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaTooManyConnectorRequestsErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization enabled this connector earlier and has since removed it, and
+// only an owner in claude.ai can enable it again, which approves the Connector
+// Request.
+type BetaConnectorPreviouslyRemovedErrorDetails struct {
+	ErrorCode constant.BetaConnectorPreviouslyRemovedErrorCode `json:"error_code" default:"connector_previously_removed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorPreviouslyRemovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorPreviouslyRemovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorPreviouslyRemovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Connector Request was denied and no member is waiting on it, so it cannot be
+// approved. Enable the connector in claude.ai's settings, or remove any Connector
+// Request Block and approve after a member asks again.
+type BetaConnectorRequestDeniedErrorDetails struct {
+	ErrorCode constant.BetaConnectorRequestDeniedErrorCode `json:"error_code" default:"connector_request_denied"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorRequestDeniedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorRequestDeniedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorRequestDeniedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Enabling the connector needs input that only claude.ai's settings can take, so
+// it cannot be enabled through this API. An owner who enables it in claude.ai
+// approves the Connector Request.
+type BetaConnectorRequiresSetupErrorDetails struct {
+	ErrorCode constant.BetaConnectorRequiresSetupErrorCode `json:"error_code" default:"connector_requires_setup"`
+	// The input the connector needs: `url_choice`, a choice of URL;
+	// `organization_url`, an organization-specific URL; `oauth_client`, the
+	// organization's own OAuth client; `install_settings`, a choice of sign-in method
+	// or other install settings; `publisher_confirmation`, an owner's confirmation of
+	// its unverified publisher; `owner_account`, a signed-in owner's account. Values
+	// may be added, and any value means that an owner must enable the connector in
+	// claude.ai.
+	//
+	// Any of "install_settings", "oauth_client", "organization_url", "owner_account",
+	// "publisher_confirmation", "url_choice".
+	Setup BetaConnectorRequiresSetupErrorDetailsSetup `json:"setup" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		Setup       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorRequiresSetupErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorRequiresSetupErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorRequiresSetupErrorDetails) ImplErrorDetailsUnion() {}
+
+// The input the connector needs: `url_choice`, a choice of URL;
+// `organization_url`, an organization-specific URL; `oauth_client`, the
+// organization's own OAuth client; `install_settings`, a choice of sign-in method
+// or other install settings; `publisher_confirmation`, an owner's confirmation of
+// its unverified publisher; `owner_account`, a signed-in owner's account. Values
+// may be added, and any value means that an owner must enable the connector in
+// claude.ai.
+type BetaConnectorRequiresSetupErrorDetailsSetup string
+
+const (
+	BetaConnectorRequiresSetupErrorDetailsSetupInstallSettings       BetaConnectorRequiresSetupErrorDetailsSetup = "install_settings"
+	BetaConnectorRequiresSetupErrorDetailsSetupOAuthClient           BetaConnectorRequiresSetupErrorDetailsSetup = "oauth_client"
+	BetaConnectorRequiresSetupErrorDetailsSetupOrganizationURL       BetaConnectorRequiresSetupErrorDetailsSetup = "organization_url"
+	BetaConnectorRequiresSetupErrorDetailsSetupOwnerAccount          BetaConnectorRequiresSetupErrorDetailsSetup = "owner_account"
+	BetaConnectorRequiresSetupErrorDetailsSetupPublisherConfirmation BetaConnectorRequiresSetupErrorDetailsSetup = "publisher_confirmation"
+	BetaConnectorRequiresSetupErrorDetailsSetupURLChoice             BetaConnectorRequiresSetupErrorDetailsSetup = "url_choice"
+)
+
+// The connector cannot be enabled for the organization, through this API or in
+// claude.ai: for example, the connector directory no longer lists it or does not
+// offer it to the organization. Deny the Connector Request so that the members
+// waiting on it are answered.
+type BetaConnectorUnavailableErrorDetails struct {
+	ErrorCode constant.BetaConnectorUnavailableErrorCode `json:"error_code" default:"connector_unavailable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorUnavailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// The organization must accept legal terms each time it enables a connector, which
+// only a signed-in owner can do, so the connector cannot be enabled through this
+// API. An owner who enables it in claude.ai approves the Connector Request.
+type BetaLegalAttestationRequiredErrorDetails struct {
+	ErrorCode constant.BetaLegalAttestationRequiredErrorCode `json:"error_code" default:"legal_attestation_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaLegalAttestationRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaLegalAttestationRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaLegalAttestationRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
+// The connector was enabled and the Connector Request approved, but its Connector
+// Request Block could not be removed. Repeat the request, or delete the block, to
+// finish.
+type BetaBlockNotRemovedErrorDetails struct {
+	ErrorCode constant.BetaBlockNotRemovedErrorCode `json:"error_code" default:"block_not_removed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBlockNotRemovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBlockNotRemovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBlockNotRemovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Connector Request is already approved and no member is waiting on it, so it
+// cannot be denied. Set a Connector Request Block if members should not be able to
+// ask for the connector again.
+type BetaConnectorRequestApprovedErrorDetails struct {
+	ErrorCode constant.BetaConnectorRequestApprovedErrorCode `json:"error_code" default:"connector_request_approved"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaConnectorRequestApprovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaConnectorRequestApprovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaConnectorRequestApprovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The members waiting on the connector were denied, but the Connector Request
+// Block could not be recorded. Repeat the request to finish.
+type BetaBlockNotRecordedErrorDetails struct {
+	ErrorCode constant.BetaBlockNotRecordedErrorCode `json:"error_code" default:"block_not_recorded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBlockNotRecordedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBlockNotRecordedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBlockNotRecordedErrorDetails) ImplErrorDetailsUnion() {}
 
 // The request body did not finish arriving in time, so nothing was done. Send a
 // smaller body, or send it over a faster connection.
@@ -4839,8 +5846,8 @@ func (r *BetaSlackChannelSetUpSettingsConflictErrorDetails) UnmarshalJSON(data [
 
 func (BetaSlackChannelSetUpSettingsConflictErrorDetails) ImplErrorDetailsUnion() {}
 
-// The Bundle has an attachment this API does not support editing, so its
-// instructions can be changed only in claude.ai.
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
 type BetaBundleAttachmentNotSupportedErrorDetails struct {
 	ErrorCode constant.BetaBundleAttachmentNotSupportedErrorCode `json:"error_code" default:"bundle_attachment_not_supported"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -4859,8 +5866,7 @@ func (r *BetaBundleAttachmentNotSupportedErrorDetails) UnmarshalJSON(data []byte
 
 func (BetaBundleAttachmentNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
 
-// This Bundle's instructions are managed in claude.ai and can't be changed through
-// the API.
+// This Bundle is managed in claude.ai and can't be changed through the API.
 type BetaBundleOnCallErrorDetails struct {
 	ErrorCode constant.BetaBundleOnCallErrorCode `json:"error_code" default:"bundle_on_call"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -4878,6 +5884,196 @@ func (r *BetaBundleOnCallErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaBundleOnCallErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request is not supported for an organization that may use customer-managed
+// encryption keys.
+type BetaCMEKNotRuledOutErrorDetails struct {
+	ErrorCode constant.BetaCMEKNotRuledOutErrorCode `json:"error_code" default:"cmek_not_ruled_out"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCMEKNotRuledOutErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCMEKNotRuledOutErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCMEKNotRuledOutErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request is not supported for an organization that uses customer-managed
+// encryption keys.
+type BetaCMEKOperationUnsupportedErrorDetails struct {
+	ErrorCode constant.BetaCMEKOperationUnsupportedErrorCode `json:"error_code" default:"cmek_operation_unsupported"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCMEKOperationUnsupportedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCMEKOperationUnsupportedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCMEKOperationUnsupportedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The update adds an entry, and the list would hold more distinct entries than the
+// limit.
+type BetaPluginLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaPluginLimitExceededErrorCode `json:"error_code" default:"plugin_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaPluginLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// The update adds a Plugin that is not available to the organization.
+type BetaPluginNotAvailableErrorDetails struct {
+	ErrorCode constant.BetaPluginNotAvailableErrorCode `json:"error_code" default:"plugin_not_available"`
+	// Each identifier of the request that names no Plugin available to the
+	// organization, in the order sent.
+	PluginIDs []string `json:"plugin_ids" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		PluginIDs   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginNotAvailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginNotAvailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaPluginNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Remote sessions are not enabled for the organization.
+type BetaRemoteSessionsNotEnabledErrorDetails struct {
+	ErrorCode constant.BetaRemoteSessionsNotEnabledErrorCode `json:"error_code" default:"remote_sessions_not_enabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRemoteSessionsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRemoteSessionsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRemoteSessionsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// The update adds an entry, and the request or the Bundle would hold more than the
+// limit.
+type BetaRepositoryLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaRepositoryLimitExceededErrorCode `json:"error_code" default:"repository_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry names nothing available to the organization.
+type BetaRepositoryNotAvailableErrorDetails struct {
+	ErrorCode constant.BetaRepositoryNotAvailableErrorCode `json:"error_code" default:"repository_not_available"`
+	// Each such entry as sent, in the order sent.
+	Repositories []string `json:"repositories" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode    respjson.Field
+		Repositories respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryNotAvailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryNotAvailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry would raise read-only access that the Bundle grants. Read-only
+// access is changed in claude.ai.
+type BetaRepositoryReadOnlyErrorDetails struct {
+	ErrorCode constant.BetaRepositoryReadOnlyErrorCode `json:"error_code" default:"repository_read_only"`
+	// Each such entry as sent, in the order sent.
+	Repositories []string `json:"repositories" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode    respjson.Field
+		Repositories respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryReadOnlyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryReadOnlyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryReadOnlyErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry is a former name of a repository that is available to the
+// organization.
+type BetaRepositoryRenamedErrorDetails struct {
+	// Each such entry as sent, mapped to the repository's current entry.
+	CurrentNames map[string]string                       `json:"current_names" api:"required"`
+	ErrorCode    constant.BetaRepositoryRenamedErrorCode `json:"error_code" default:"repository_renamed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CurrentNames respjson.Field
+		ErrorCode    respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryRenamedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryRenamedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryRenamedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 type AuthenticationError = AuthenticationErrorObject

@@ -143,11 +143,12 @@ type AnalyticsChatCoworkUnifiedChatMetrics struct {
 	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctConversationCount int64 `json:"distinct_conversation_count" api:"required"`
-	// Same measure as `chat_metrics.distinct_files_uploaded_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. It counts uploaded
-	// files as well as files Claude created and images returned by Claude's tools,
-	// such as screenshots. Approximate (HLL, typical error <2%) in date-range mode.
-	// Null on aggregated rows where a distinct count cannot be computed.
+	// Number of distinct files linked to the user while they had Chat and Cowork
+	// unified turned on, such as files they upload and images Claude's tools return
+	// while it works. Unlike `chat_metrics.distinct_files_uploaded_count`, it often
+	// includes files Claude delivers to them in Chat. Long text pasted into Chat
+	// usually counts as one file. Approximate (HLL, typical error <2%) in date-range
+	// mode. Null on aggregated rows where a distinct count cannot be computed.
 	DistinctFilesUploadedCount int64 `json:"distinct_files_uploaded_count" api:"required"`
 	// Same measure as `chat_metrics.distinct_projects_created_count`, for activity
 	// recorded while members had Chat and Cowork unified turned on. Exact in
@@ -339,7 +340,11 @@ type AnalyticsChatMetrics struct {
 	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctConversationCount int64 `json:"distinct_conversation_count" api:"required"`
-	// Number of distinct files uploaded. Approximate (HLL, typical error <2%) in
+	// Number of distinct files linked to the user. This includes files they upload and
+	// images Claude's tools return while it works, but usually not files Claude
+	// delivers to them in Chat. An image or PDF uploaded to a chat while code
+	// execution and file creation is on often counts as two files. Long text pasted
+	// into Chat usually counts as one file. Approximate (HLL, typical error <2%) in
 	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
 	DistinctFilesUploadedCount int64 `json:"distinct_files_uploaded_count" api:"required"`

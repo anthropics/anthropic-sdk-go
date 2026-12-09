@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -245,27 +246,32 @@ func TestResolveCredentials_UserOAuthRefreshKeepsLoginDetails(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	expiredAt := time.Now().Add(-time.Minute)
-	saved := config.Credentials{
-		AccessToken:      "old-tok",
-		RefreshToken:     "old-refresh",
-		ExpiresAt:        &expiredAt,
-		Scope:            "user:inference org:admin",
-		OrganizationUUID: "org-uuid",
-		OrganizationName: "Org Name",
-		AccountEmail:     "user@example.com",
-		WorkspaceID:      "wrkspc_1",
-		WorkspaceName:    "Workspace Name",
+	saved := map[string]any{
+		"version":           "1.0",
+		"type":              "oauth_token",
+		"access_token":      "old-tok",
+		"refresh_token":     "old-refresh",
+		"expires_at":        time.Now().Add(-time.Minute).Unix(),
+		"scope":             "user:inference org:admin",
+		"organization_uuid": "org-uuid",
+		"organization_name": "Org Name",
+		"account_email":     "user@example.com",
+		"account_uuid":      "account-uuid",
+		"workspace_id":      "wrkspc_1",
+		"workspace_name":    "Workspace Name",
+		"created_by":        "other-tool",
 	}
-	fields := reflect.ValueOf(saved)
+	credPath := filepath.Join(t.TempDir(), "creds.json")
+	writeCredentials(t, credPath, saved)
+	before, err := readCredentialsFile(credPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := reflect.ValueOf(before.stored)
 	for i := range fields.NumField() {
 		if fields.Field(i).IsZero() {
 			t.Fatalf("set %s above, so that this test covers it", fields.Type().Field(i).Name)
 		}
-	}
-	credPath := filepath.Join(t.TempDir(), "creds.json")
-	if err := config.WriteCredentials(credPath, saved); err != nil {
-		t.Fatal(err)
 	}
 
 	result, err := ResolveCredentials(&config.Config{
@@ -286,12 +292,13 @@ func TestResolveCredentials_UserOAuthRefreshKeepsLoginDetails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got config.Credentials
+	var got map[string]any
 	if err := json.Unmarshal(data, &got); err != nil {
 		t.Fatal(err)
 	}
-	want := saved
-	want.AccessToken, want.RefreshToken, want.ExpiresAt = "new-tok", "new-refresh", nil
+	want := maps.Clone(saved)
+	want["access_token"], want["refresh_token"] = "new-tok", "new-refresh"
+	delete(want, "expires_at")
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("file after the refresh:\n got %+v\nwant %+v", got, want)
 	}

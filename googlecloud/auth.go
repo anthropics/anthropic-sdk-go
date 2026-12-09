@@ -48,6 +48,10 @@ const organizationPathPrefix = "/v1/organizations/"
 // organization-level too.
 const userProfilesPath = "/v1/user_profiles"
 
+// compliancePathPrefix is the path prefix of the Compliance API's routes, which
+// are organization-level too.
+const compliancePathPrefix = "/v1/compliance/"
+
 // defaultLocation is the location used when none is configured; the gateway
 // should always be addressed via the global region.
 const defaultLocation = "global"
@@ -186,6 +190,7 @@ func withDerivedBaseURL(project, location, workspaceID string) option.RequestOpt
 func isOrganizationPath(path string) bool {
 	path = "/" + strings.TrimLeft(path, "/")
 	return strings.HasPrefix(path, organizationPathPrefix) ||
+		strings.HasPrefix(path, compliancePathPrefix) ||
 		path == userProfilesPath ||
 		strings.HasPrefix(path, userProfilesPath+"/")
 }

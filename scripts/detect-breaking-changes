@@ -96,6 +96,7 @@ TEST_PATHS=(
 	betaorganizationworkspaceserviceaccount_test.go
 	betaorganizationratelimit_test.go
 	betaorganizationcompliancesetting_test.go
+	betaorganizationipallowlist_test.go
 	betaorganizationanalyticssummary_test.go
 	betaorganizationanalyticsuser_test.go
 	betaorganizationanalyticsappchatproject_test.go

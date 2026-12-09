@@ -145,6 +145,7 @@ const (
 	AnthropicBetaCacheDiagnosis2026_04_07 AnthropicBeta = "cache-diagnosis-2026-04-07"
 	// Deprecated: This value is no longer needed. Remove it from your requests.
 	AnthropicBetaCEUserManagement2026_07_13            AnthropicBeta = "ce-user-management-2026-07-13"
+	AnthropicBetaAdminIPAllowlist2026_10_22            AnthropicBeta = "admin-ip-allowlist-2026-10-22"
 	AnthropicBetaCEClaudeCodeManagedSettings2026_10_06 AnthropicBeta = "ce-claude-code-managed-settings-2026-10-06"
 	AnthropicBetaCEConnectors2026_09_16                AnthropicBeta = "ce-connectors-2026-09-16"
 	AnthropicBetaEfs2026_10_01                         AnthropicBeta = "efs-2026-10-01"

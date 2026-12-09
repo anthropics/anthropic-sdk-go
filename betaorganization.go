@@ -31,6 +31,7 @@ type BetaOrganizationService struct {
 	Workspaces             BetaOrganizationWorkspaceService
 	RateLimits             BetaOrganizationRateLimitService
 	ComplianceSettings     BetaOrganizationComplianceSettingService
+	IPAllowlist            BetaOrganizationIPAllowlistService
 	Analytics              BetaOrganizationAnalyticsService
 	SpendLimits            BetaOrganizationSpendLimitService
 	RBACGroups             BetaOrganizationRBACGroupService
@@ -63,6 +64,7 @@ func NewBetaOrganizationService(opts ...option.RequestOption) (r BetaOrganizatio
 	r.Workspaces = NewBetaOrganizationWorkspaceService(opts...)
 	r.RateLimits = NewBetaOrganizationRateLimitService(opts...)
 	r.ComplianceSettings = NewBetaOrganizationComplianceSettingService(opts...)
+	r.IPAllowlist = NewBetaOrganizationIPAllowlistService(opts...)
 	r.Analytics = NewBetaOrganizationAnalyticsService(opts...)
 	r.SpendLimits = NewBetaOrganizationSpendLimitService(opts...)
 	r.RBACGroups = NewBetaOrganizationRBACGroupService(opts...)

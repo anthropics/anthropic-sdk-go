@@ -411,6 +411,45 @@ const ErrorCodeBetaInvalidStorageARN = apierror.ErrorCodeBetaInvalidStorageARN
 // details.
 const ErrorCodeInviteAlreadyExists = apierror.ErrorCodeInviteAlreadyExists
 
+// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+// off first.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails] details.
+const ErrorCodeBetaIPAllowlistCannotRemoveLastRange = apierror.ErrorCodeBetaIPAllowlistCannotRemoveLastRange
+
+// Two elements of `ip_ranges` are the same network.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistDuplicateRangeErrorDetails] details.
+const ErrorCodeBetaIPAllowlistDuplicateRange = apierror.ErrorCodeBetaIPAllowlistDuplicateRange
+
+// A range the request adds is broader than the API accepts.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistRangeTooBroadErrorDetails] details.
+const ErrorCodeBetaIPAllowlistRangeTooBroad = apierror.ErrorCodeBetaIPAllowlistRangeTooBroad
+
+// The request adds and removes more ranges than one request can. Make the change
+// over several requests.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistTooManyChangesErrorDetails] details.
+const ErrorCodeBetaIPAllowlistTooManyChanges = apierror.ErrorCodeBetaIPAllowlistTooManyChanges
+
+// The list would grow past the most ranges it can hold.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistTooManyRangesErrorDetails] details.
+const ErrorCodeBetaIPAllowlistTooManyRanges = apierror.ErrorCodeBetaIPAllowlistTooManyRanges
+
+// The list is enforced, and the new list leaves out the address the request came
+// from.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaIPAllowlistWouldLockOutErrorDetails] details.
+const ErrorCodeBetaIPAllowlistWouldLockOut = apierror.ErrorCodeBetaIPAllowlistWouldLockOut
+
 // After this request, the External Key and the Workspace would not have the same
 // user profile. A key and its Workspace must have the same user profile, or both
 // have none.
@@ -938,6 +977,20 @@ const ErrorCodeBetaEnvironmentCreateDisabled = apierror.ErrorCodeBetaEnvironment
 // [shared.BetaEnvironmentUpdateDisabledErrorDetails] details.
 const ErrorCodeBetaEnvironmentUpdateDisabled = apierror.ErrorCodeBetaEnvironmentUpdateDisabled
 
+// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+// change it.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaIPAllowlistChangesDisabledErrorDetails] details.
+const ErrorCodeBetaIPAllowlistChangesDisabled = apierror.ErrorCodeBetaIPAllowlistChangesDisabled
+
+// The organization's IP allowlist is enforced, and the request came from an
+// address outside it or from an unknown address.
+//
+// Returned with HTTP status 403 and [shared.BetaIPNotInAllowedRangeErrorDetails]
+// details.
+const ErrorCodeBetaIPNotInAllowedRange = apierror.ErrorCodeBetaIPNotInAllowedRange
+
 // The organization can only send requests that are billed to a customer through
 // Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
 // customer's user profile in the `anthropic-user-profile-id` header.
@@ -1063,6 +1116,20 @@ const ErrorCodeExternalKeyChanged = apierror.ErrorCodeExternalKeyChanged
 // Returned with HTTP status 409 and
 // [shared.BetaGCPProjectControlledByAnotherOrganizationErrorDetails] details.
 const ErrorCodeBetaGCPProjectControlledByAnotherOrganization = apierror.ErrorCodeBetaGCPProjectControlledByAnotherOrganization
+
+// Other changes to the organization were in progress, so nothing was saved. Repeat
+// the request.
+//
+// Returned with HTTP status 409 and [shared.BetaIPAllowlistBusyErrorDetails]
+// details.
+const ErrorCodeBetaIPAllowlistBusy = apierror.ErrorCodeBetaIPAllowlistBusy
+
+// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+// Read the list again.
+//
+// Returned with HTTP status 409 and
+// [shared.BetaIPAllowlistVersionMismatchErrorDetails] details.
+const ErrorCodeBetaIPAllowlistVersionMismatch = apierror.ErrorCodeBetaIPAllowlistVersionMismatch
 
 // The marketplace already holds this name. `plugin_id` is the Plugin that holds
 // it, and can be absent.
@@ -2306,6 +2373,63 @@ type BetaWorkspaceChangedConcurrentlyField = shared.BetaWorkspaceChangedConcurre
 
 // Equals "inference_data_privacy.human_review"
 const BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview = shared.BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview
+
+// The organization's IP allowlist is enforced, and the request came from an
+// address outside it or from an unknown address.
+//
+// This is an alias to an internal type.
+type BetaIPNotInAllowedRangeErrorDetails = shared.BetaIPNotInAllowedRangeErrorDetails
+
+// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+// off first.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistCannotRemoveLastRangeErrorDetails = shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails
+
+// Two elements of `ip_ranges` are the same network.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistDuplicateRangeErrorDetails = shared.BetaIPAllowlistDuplicateRangeErrorDetails
+
+// A range the request adds is broader than the API accepts.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistRangeTooBroadErrorDetails = shared.BetaIPAllowlistRangeTooBroadErrorDetails
+
+// The request adds and removes more ranges than one request can. Make the change
+// over several requests.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistTooManyChangesErrorDetails = shared.BetaIPAllowlistTooManyChangesErrorDetails
+
+// The list would grow past the most ranges it can hold.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistTooManyRangesErrorDetails = shared.BetaIPAllowlistTooManyRangesErrorDetails
+
+// The list is enforced, and the new list leaves out the address the request came
+// from.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistWouldLockOutErrorDetails = shared.BetaIPAllowlistWouldLockOutErrorDetails
+
+// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+// change it.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistChangesDisabledErrorDetails = shared.BetaIPAllowlistChangesDisabledErrorDetails
+
+// Other changes to the organization were in progress, so nothing was saved. Repeat
+// the request.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistBusyErrorDetails = shared.BetaIPAllowlistBusyErrorDetails
+
+// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+// Read the list again.
+//
+// This is an alias to an internal type.
+type BetaIPAllowlistVersionMismatchErrorDetails = shared.BetaIPAllowlistVersionMismatchErrorDetails
 
 // The requested page of the report has more usage than one page can hold. Send a
 // lower `limit` and page through the rest.

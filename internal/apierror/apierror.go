@@ -596,6 +596,45 @@ const (
 	// details.
 	ErrorCodeInviteAlreadyExists ErrorCode = "invite_already_exists"
 
+	// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+	// off first.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails] details.
+	ErrorCodeBetaIPAllowlistCannotRemoveLastRange ErrorCode = "ip_allowlist_cannot_remove_last_range"
+
+	// Two elements of `ip_ranges` are the same network.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistDuplicateRangeErrorDetails] details.
+	ErrorCodeBetaIPAllowlistDuplicateRange ErrorCode = "ip_allowlist_duplicate_range"
+
+	// A range the request adds is broader than the API accepts.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistRangeTooBroadErrorDetails] details.
+	ErrorCodeBetaIPAllowlistRangeTooBroad ErrorCode = "ip_allowlist_range_too_broad"
+
+	// The request adds and removes more ranges than one request can. Make the change
+	// over several requests.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistTooManyChangesErrorDetails] details.
+	ErrorCodeBetaIPAllowlistTooManyChanges ErrorCode = "ip_allowlist_too_many_changes"
+
+	// The list would grow past the most ranges it can hold.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistTooManyRangesErrorDetails] details.
+	ErrorCodeBetaIPAllowlistTooManyRanges ErrorCode = "ip_allowlist_too_many_ranges"
+
+	// The list is enforced, and the new list leaves out the address the request came
+	// from.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaIPAllowlistWouldLockOutErrorDetails] details.
+	ErrorCodeBetaIPAllowlistWouldLockOut ErrorCode = "ip_allowlist_would_lock_out"
+
 	// After this request, the External Key and the Workspace would not have the same
 	// user profile. A key and its Workspace must have the same user profile, or both
 	// have none.
@@ -1123,6 +1162,20 @@ const (
 	// [shared.BetaEnvironmentUpdateDisabledErrorDetails] details.
 	ErrorCodeBetaEnvironmentUpdateDisabled ErrorCode = "environment_update_disabled"
 
+	// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+	// change it.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaIPAllowlistChangesDisabledErrorDetails] details.
+	ErrorCodeBetaIPAllowlistChangesDisabled ErrorCode = "ip_allowlist_changes_disabled"
+
+	// The organization's IP allowlist is enforced, and the request came from an
+	// address outside it or from an unknown address.
+	//
+	// Returned with HTTP status 403 and [shared.BetaIPNotInAllowedRangeErrorDetails]
+	// details.
+	ErrorCodeBetaIPNotInAllowedRange ErrorCode = "ip_not_in_allowed_range"
+
 	// The organization can only send requests that are billed to a customer through
 	// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
 	// customer's user profile in the `anthropic-user-profile-id` header.
@@ -1248,6 +1301,20 @@ const (
 	// Returned with HTTP status 409 and
 	// [shared.BetaGCPProjectControlledByAnotherOrganizationErrorDetails] details.
 	ErrorCodeBetaGCPProjectControlledByAnotherOrganization ErrorCode = "gcp_project_controlled_by_another_organization"
+
+	// Other changes to the organization were in progress, so nothing was saved. Repeat
+	// the request.
+	//
+	// Returned with HTTP status 409 and [shared.BetaIPAllowlistBusyErrorDetails]
+	// details.
+	ErrorCodeBetaIPAllowlistBusy ErrorCode = "ip_allowlist_busy"
+
+	// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+	// Read the list again.
+	//
+	// Returned with HTTP status 409 and
+	// [shared.BetaIPAllowlistVersionMismatchErrorDetails] details.
+	ErrorCodeBetaIPAllowlistVersionMismatch ErrorCode = "ip_allowlist_version_mismatch"
 
 	// The marketplace already holds this name. `plugin_id` is the Plugin that holds
 	// it, and can be absent.

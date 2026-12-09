@@ -67,6 +67,7 @@ type AlwaysAsk string                                              // Always "al
 type AlwaysAwake string                                            // Always "always_awake"
 type Anthropic string                                              // Always "anthropic"
 type Any string                                                    // Always "any"
+type AnyAddress string                                             // Always "any_address"
 type APIActor string                                               // Always "api_actor"
 type APIError string                                               // Always "api_error"
 type APIKey string                                                 // Always "api_key"
@@ -356,6 +357,17 @@ type BetaInvalidStorageARNErrorCode string                         // Always "in
 type Invite string                                                 // Always "invite"
 type InviteAlreadyExistsErrorCode string                           // Always "invite_already_exists"
 type InviteDeleted string                                          // Always "invite_deleted"
+type IPAllowlist string                                            // Always "ip_allowlist"
+type BetaIPAllowlistBusyErrorCode string                           // Always "ip_allowlist_busy"
+type BetaIPAllowlistCannotRemoveLastRangeErrorCode string          // Always "ip_allowlist_cannot_remove_last_range"
+type BetaIPAllowlistChangesDisabledErrorCode string                // Always "ip_allowlist_changes_disabled"
+type BetaIPAllowlistDuplicateRangeErrorCode string                 // Always "ip_allowlist_duplicate_range"
+type BetaIPAllowlistRangeTooBroadErrorCode string                  // Always "ip_allowlist_range_too_broad"
+type BetaIPAllowlistTooManyChangesErrorCode string                 // Always "ip_allowlist_too_many_changes"
+type BetaIPAllowlistTooManyRangesErrorCode string                  // Always "ip_allowlist_too_many_ranges"
+type BetaIPAllowlistVersionMismatchErrorCode string                // Always "ip_allowlist_version_mismatch"
+type BetaIPAllowlistWouldLockOutErrorCode string                   // Always "ip_allowlist_would_lock_out"
+type BetaIPNotInAllowedRangeErrorCode string                       // Always "ip_not_in_allowed_range"
 type JavascriptExec string                                         // Always "javascript_exec"
 type JSONSchema string                                             // Always "json_schema"
 type Key string                                                    // Always "key"
@@ -372,6 +384,7 @@ type LinkedOrganizationBillingUnavailableErrorCode string          // Always "li
 type LinkedOrganizationSpendLimitReachedErrorCode string           // Always "linked_organization_spend_limit_reached"
 type List string                                                   // Always "list"
 type ListTabs string                                               // Always "list_tabs"
+type ListedAddressesOnly string                                    // Always "listed_addresses_only"
 type Low string                                                    // Always "low"
 type Managed string                                                // Always "managed"
 type Manual string                                                 // Always "manual"
@@ -835,6 +848,7 @@ func (c AlwaysAsk) Default() AlwaysAsk                           { return "alway
 func (c AlwaysAwake) Default() AlwaysAwake                       { return "always_awake" }
 func (c Anthropic) Default() Anthropic                           { return "anthropic" }
 func (c Any) Default() Any                                       { return "any" }
+func (c AnyAddress) Default() AnyAddress                         { return "any_address" }
 func (c APIActor) Default() APIActor                             { return "api_actor" }
 func (c APIError) Default() APIError                             { return "api_error" }
 func (c APIKey) Default() APIKey                                 { return "api_key" }
@@ -1327,7 +1341,38 @@ func (c Invite) Default() Invite { return "invite" }
 func (c InviteAlreadyExistsErrorCode) Default() InviteAlreadyExistsErrorCode {
 	return "invite_already_exists"
 }
-func (c InviteDeleted) Default() InviteDeleted   { return "invite_deleted" }
+func (c InviteDeleted) Default() InviteDeleted { return "invite_deleted" }
+func (c IPAllowlist) Default() IPAllowlist     { return "ip_allowlist" }
+func (c BetaIPAllowlistBusyErrorCode) Default() BetaIPAllowlistBusyErrorCode {
+	return "ip_allowlist_busy"
+}
+func (c BetaIPAllowlistCannotRemoveLastRangeErrorCode) Default() BetaIPAllowlistCannotRemoveLastRangeErrorCode {
+	return "ip_allowlist_cannot_remove_last_range"
+}
+func (c BetaIPAllowlistChangesDisabledErrorCode) Default() BetaIPAllowlistChangesDisabledErrorCode {
+	return "ip_allowlist_changes_disabled"
+}
+func (c BetaIPAllowlistDuplicateRangeErrorCode) Default() BetaIPAllowlistDuplicateRangeErrorCode {
+	return "ip_allowlist_duplicate_range"
+}
+func (c BetaIPAllowlistRangeTooBroadErrorCode) Default() BetaIPAllowlistRangeTooBroadErrorCode {
+	return "ip_allowlist_range_too_broad"
+}
+func (c BetaIPAllowlistTooManyChangesErrorCode) Default() BetaIPAllowlistTooManyChangesErrorCode {
+	return "ip_allowlist_too_many_changes"
+}
+func (c BetaIPAllowlistTooManyRangesErrorCode) Default() BetaIPAllowlistTooManyRangesErrorCode {
+	return "ip_allowlist_too_many_ranges"
+}
+func (c BetaIPAllowlistVersionMismatchErrorCode) Default() BetaIPAllowlistVersionMismatchErrorCode {
+	return "ip_allowlist_version_mismatch"
+}
+func (c BetaIPAllowlistWouldLockOutErrorCode) Default() BetaIPAllowlistWouldLockOutErrorCode {
+	return "ip_allowlist_would_lock_out"
+}
+func (c BetaIPNotInAllowedRangeErrorCode) Default() BetaIPNotInAllowedRangeErrorCode {
+	return "ip_not_in_allowed_range"
+}
 func (c JavascriptExec) Default() JavascriptExec { return "javascript_exec" }
 func (c JSONSchema) Default() JSONSchema         { return "json_schema" }
 func (c Key) Default() Key                       { return "key" }
@@ -1354,6 +1399,7 @@ func (c LinkedOrganizationSpendLimitReachedErrorCode) Default() LinkedOrganizati
 }
 func (c List) Default() List                                 { return "list" }
 func (c ListTabs) Default() ListTabs                         { return "list_tabs" }
+func (c ListedAddressesOnly) Default() ListedAddressesOnly   { return "listed_addresses_only" }
 func (c Low) Default() Low                                   { return "low" }
 func (c Managed) Default() Managed                           { return "managed" }
 func (c Manual) Default() Manual                             { return "manual" }
@@ -2091,6 +2137,7 @@ func (c AlwaysAsk) MarshalJSON() ([]byte, error)                           { ret
 func (c AlwaysAwake) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Anthropic) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Any) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c AnyAddress) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c APIActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c APIError) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c APIKey) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
@@ -2416,24 +2463,45 @@ func (c BetaHumanReviewNotAvailableErrorCode) MarshalJSON() ([]byte, error) { re
 func (c BetaHumanReviewOnWithExternalStorageErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c Image) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
-func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c Include) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
-func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c Inline) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c InputJSONDelta) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c InputTokens) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c Insert) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c Internal) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c InvalidAddress) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c BetaInvalidConfigTypeChangeErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c BetaInvalidMetadataErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c InvalidRequestError) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c BetaInvalidStorageARNErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c Invite) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
-func (c InviteAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c InviteDeleted) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Image) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c Inline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c InputJSONDelta) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c InputTokens) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c Insert) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c Internal) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c InvalidAddress) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c BetaInvalidConfigTypeChangeErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaInvalidMetadataErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c InvalidRequestError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c BetaInvalidStorageARNErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c Invite) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c InviteAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c InviteDeleted) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c IPAllowlist) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c BetaIPAllowlistBusyErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c BetaIPAllowlistCannotRemoveLastRangeErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaIPAllowlistChangesDisabledErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaIPAllowlistDuplicateRangeErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaIPAllowlistRangeTooBroadErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaIPAllowlistTooManyChangesErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaIPAllowlistTooManyRangesErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaIPAllowlistVersionMismatchErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaIPAllowlistWouldLockOutErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c BetaIPNotInAllowedRangeErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
 func (c JavascriptExec) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c JSONSchema) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Key) MarshalJSON() ([]byte, error)                                   { return marshalString(c) }
@@ -2454,6 +2522,7 @@ func (c LinkedOrganizationSpendLimitReachedErrorCode) MarshalJSON() ([]byte, err
 }
 func (c List) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c ListTabs) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c ListedAddressesOnly) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c Low) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Managed) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Manual) MarshalJSON() ([]byte, error)                          { return marshalString(c) }

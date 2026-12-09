@@ -336,6 +336,15 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaStorageProfileStillRequiredErrorDetails],
 // [BetaStorageChangedConcurrentlyErrorDetails],
 // [BetaWorkspaceChangedConcurrentlyErrorDetails],
+// [BetaIPNotInAllowedRangeErrorDetails],
+// [BetaIPAllowlistCannotRemoveLastRangeErrorDetails],
+// [BetaIPAllowlistDuplicateRangeErrorDetails],
+// [BetaIPAllowlistRangeTooBroadErrorDetails],
+// [BetaIPAllowlistTooManyChangesErrorDetails],
+// [BetaIPAllowlistTooManyRangesErrorDetails],
+// [BetaIPAllowlistWouldLockOutErrorDetails],
+// [BetaIPAllowlistChangesDisabledErrorDetails], [BetaIPAllowlistBusyErrorDetails],
+// [BetaIPAllowlistVersionMismatchErrorDetails],
 // [BetaReportPageTooLargeErrorDetails], [BetaTooManyReportGroupsErrorDetails],
 // [BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails],
 // [BetaUnsupportedCharsetErrorDetails], [BetaPluginNameTakenErrorDetails],
@@ -431,12 +440,16 @@ type ErrorDetailsUnion struct {
 	// "storage_not_attachable", "transcripts_storage_required",
 	// "storage_attach_limit_reached", "storage_profile_still_required",
 	// "storage_changed_concurrently", "workspace_changed_concurrently",
-	// "report_page_too_large", "too_many_report_groups",
-	// "spend_limits_admin_api_writes_not_enabled", "unsupported_charset",
-	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
-	// "scan_pending", "too_many_connectors", "too_many_connector_requests",
-	// "connector_previously_removed", "connector_request_denied",
-	// "connector_requires_setup", "connector_unavailable",
+	// "ip_not_in_allowed_range", "ip_allowlist_cannot_remove_last_range",
+	// "ip_allowlist_duplicate_range", "ip_allowlist_range_too_broad",
+	// "ip_allowlist_too_many_changes", "ip_allowlist_too_many_ranges",
+	// "ip_allowlist_would_lock_out", "ip_allowlist_changes_disabled",
+	// "ip_allowlist_busy", "ip_allowlist_version_mismatch", "report_page_too_large",
+	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
+	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
+	// "registration_pending", "scan_failed", "scan_pending", "too_many_connectors",
+	// "too_many_connector_requests", "connector_previously_removed",
+	// "connector_request_denied", "connector_requires_setup", "connector_unavailable",
 	// "legal_attestation_required", "block_not_removed", "connector_request_approved",
 	// "block_not_recorded", "request_body_timeout",
 	// "settings_document_limit_exceeded", "settings_history_limit_exceeded",
@@ -466,7 +479,20 @@ type ErrorDetailsUnion struct {
 	CurrentState BetaWorkLeaseState `json:"current_state"`
 	// This field is from variant [BetaStorageVerificationFailedErrorDetails].
 	FailedChecks []BetaExternalStorageFailedCheck `json:"failed_checks"`
-	PluginID     string                           `json:"plugin_id"`
+	IPRange      string                           `json:"ip_range"`
+	// This field is from variant [BetaIPAllowlistRangeTooBroadErrorDetails].
+	MinPrefixLength int64 `json:"min_prefix_length"`
+	// This field is from variant [BetaIPAllowlistTooManyChangesErrorDetails].
+	Added int64 `json:"added"`
+	// This field is from variant [BetaIPAllowlistTooManyChangesErrorDetails].
+	MaxChanges int64 `json:"max_changes"`
+	// This field is from variant [BetaIPAllowlistTooManyChangesErrorDetails].
+	Removed int64 `json:"removed"`
+	// This field is from variant [BetaIPAllowlistTooManyRangesErrorDetails].
+	MaxRanges int64 `json:"max_ranges"`
+	// This field is from variant [BetaIPAllowlistWouldLockOutErrorDetails].
+	CurrentIP string `json:"current_ip"`
+	PluginID  string `json:"plugin_id"`
 	// This field is from variant [BetaSkillNameTakenErrorDetails].
 	SkillName       string `json:"skill_name"`
 	PluginVersionID string `json:"plugin_version_id"`
@@ -488,6 +514,13 @@ type ErrorDetailsUnion struct {
 		WorkspaceID         respjson.Field
 		CurrentState        respjson.Field
 		FailedChecks        respjson.Field
+		IPRange             respjson.Field
+		MinPrefixLength     respjson.Field
+		Added               respjson.Field
+		MaxChanges          respjson.Field
+		Removed             respjson.Field
+		MaxRanges           respjson.Field
+		CurrentIP           respjson.Field
 		PluginID            respjson.Field
 		SkillName           respjson.Field
 		PluginVersionID     respjson.Field
@@ -633,6 +666,16 @@ type anyErrorDetails interface {
 //	case shared.BetaStorageProfileStillRequiredErrorDetails:
 //	case shared.BetaStorageChangedConcurrentlyErrorDetails:
 //	case shared.BetaWorkspaceChangedConcurrentlyErrorDetails:
+//	case shared.BetaIPNotInAllowedRangeErrorDetails:
+//	case shared.BetaIPAllowlistCannotRemoveLastRangeErrorDetails:
+//	case shared.BetaIPAllowlistDuplicateRangeErrorDetails:
+//	case shared.BetaIPAllowlistRangeTooBroadErrorDetails:
+//	case shared.BetaIPAllowlistTooManyChangesErrorDetails:
+//	case shared.BetaIPAllowlistTooManyRangesErrorDetails:
+//	case shared.BetaIPAllowlistWouldLockOutErrorDetails:
+//	case shared.BetaIPAllowlistChangesDisabledErrorDetails:
+//	case shared.BetaIPAllowlistBusyErrorDetails:
+//	case shared.BetaIPAllowlistVersionMismatchErrorDetails:
 //	case shared.BetaReportPageTooLargeErrorDetails:
 //	case shared.BetaTooManyReportGroupsErrorDetails:
 //	case shared.BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails:
@@ -931,6 +974,26 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsStorageChangedConcurrently()
 	case "workspace_changed_concurrently":
 		return u.AsWorkspaceChangedConcurrently()
+	case "ip_not_in_allowed_range":
+		return u.AsIPNotInAllowedRange()
+	case "ip_allowlist_cannot_remove_last_range":
+		return u.AsIPAllowlistCannotRemoveLastRange()
+	case "ip_allowlist_duplicate_range":
+		return u.AsIPAllowlistDuplicateRange()
+	case "ip_allowlist_range_too_broad":
+		return u.AsIPAllowlistRangeTooBroad()
+	case "ip_allowlist_too_many_changes":
+		return u.AsIPAllowlistTooManyChanges()
+	case "ip_allowlist_too_many_ranges":
+		return u.AsIPAllowlistTooManyRanges()
+	case "ip_allowlist_would_lock_out":
+		return u.AsIPAllowlistWouldLockOut()
+	case "ip_allowlist_changes_disabled":
+		return u.AsIPAllowlistChangesDisabled()
+	case "ip_allowlist_busy":
+		return u.AsIPAllowlistBusy()
+	case "ip_allowlist_version_mismatch":
+		return u.AsIPAllowlistVersionMismatch()
 	case "report_page_too_large":
 		return u.AsReportPageTooLarge()
 	case "too_many_report_groups":
@@ -1641,6 +1704,56 @@ func (u ErrorDetailsUnion) AsStorageChangedConcurrently() (v BetaStorageChangedC
 }
 
 func (u ErrorDetailsUnion) AsWorkspaceChangedConcurrently() (v BetaWorkspaceChangedConcurrentlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPNotInAllowedRange() (v BetaIPNotInAllowedRangeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistCannotRemoveLastRange() (v BetaIPAllowlistCannotRemoveLastRangeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistDuplicateRange() (v BetaIPAllowlistDuplicateRangeErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistRangeTooBroad() (v BetaIPAllowlistRangeTooBroadErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistTooManyChanges() (v BetaIPAllowlistTooManyChangesErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistTooManyRanges() (v BetaIPAllowlistTooManyRangesErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistWouldLockOut() (v BetaIPAllowlistWouldLockOutErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistChangesDisabled() (v BetaIPAllowlistChangesDisabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistBusy() (v BetaIPAllowlistBusyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsIPAllowlistVersionMismatch() (v BetaIPAllowlistVersionMismatchErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -4766,6 +4879,227 @@ type BetaWorkspaceChangedConcurrentlyField string
 const (
 	BetaWorkspaceChangedConcurrentlyFieldInferenceDataPrivacyHumanReview BetaWorkspaceChangedConcurrentlyField = "inference_data_privacy.human_review"
 )
+
+// The organization's IP allowlist is enforced, and the request came from an
+// address outside it or from an unknown address.
+type BetaIPNotInAllowedRangeErrorDetails struct {
+	ErrorCode constant.BetaIPNotInAllowedRangeErrorCode `json:"error_code" default:"ip_not_in_allowed_range"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPNotInAllowedRangeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPNotInAllowedRangeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPNotInAllowedRangeErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list cannot be empty while it is enforced. Add a range, or turn enforcement
+// off first.
+type BetaIPAllowlistCannotRemoveLastRangeErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistCannotRemoveLastRangeErrorCode `json:"error_code" default:"ip_allowlist_cannot_remove_last_range"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistCannotRemoveLastRangeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistCannotRemoveLastRangeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistCannotRemoveLastRangeErrorDetails) ImplErrorDetailsUnion() {}
+
+// Two elements of `ip_ranges` are the same network.
+type BetaIPAllowlistDuplicateRangeErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistDuplicateRangeErrorCode `json:"error_code" default:"ip_allowlist_duplicate_range"`
+	// The network, normalized.
+	IPRange string `json:"ip_range" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		IPRange     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistDuplicateRangeErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistDuplicateRangeErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistDuplicateRangeErrorDetails) ImplErrorDetailsUnion() {}
+
+// A range the request adds is broader than the API accepts.
+type BetaIPAllowlistRangeTooBroadErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistRangeTooBroadErrorCode `json:"error_code" default:"ip_allowlist_range_too_broad"`
+	// The range, normalized.
+	IPRange string `json:"ip_range" api:"required"`
+	// The shortest prefix accepted for the range's IP version.
+	MinPrefixLength int64 `json:"min_prefix_length" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode       respjson.Field
+		IPRange         respjson.Field
+		MinPrefixLength respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistRangeTooBroadErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistRangeTooBroadErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistRangeTooBroadErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request adds and removes more ranges than one request can. Make the change
+// over several requests.
+type BetaIPAllowlistTooManyChangesErrorDetails struct {
+	// The number of ranges the request adds.
+	Added     int64                                           `json:"added" api:"required"`
+	ErrorCode constant.BetaIPAllowlistTooManyChangesErrorCode `json:"error_code" default:"ip_allowlist_too_many_changes"`
+	// The most changes one request can make.
+	MaxChanges int64 `json:"max_changes" api:"required"`
+	// The number of ranges the request removes.
+	Removed int64 `json:"removed" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Added       respjson.Field
+		ErrorCode   respjson.Field
+		MaxChanges  respjson.Field
+		Removed     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistTooManyChangesErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistTooManyChangesErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistTooManyChangesErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list would grow past the most ranges it can hold.
+type BetaIPAllowlistTooManyRangesErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistTooManyRangesErrorCode `json:"error_code" default:"ip_allowlist_too_many_ranges"`
+	// The most ranges the list can hold.
+	MaxRanges int64 `json:"max_ranges" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		MaxRanges   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistTooManyRangesErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistTooManyRangesErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistTooManyRangesErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list is enforced, and the new list leaves out the address the request came
+// from.
+type BetaIPAllowlistWouldLockOutErrorDetails struct {
+	// The address the request came from.
+	CurrentIP string                                        `json:"current_ip" api:"required"`
+	ErrorCode constant.BetaIPAllowlistWouldLockOutErrorCode `json:"error_code" default:"ip_allowlist_would_lock_out"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CurrentIP   respjson.Field
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistWouldLockOutErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistWouldLockOutErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistWouldLockOutErrorDetails) ImplErrorDetailsUnion() {}
+
+// Anthropic sets this organization's IP allowlist, so only Anthropic support can
+// change it.
+type BetaIPAllowlistChangesDisabledErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistChangesDisabledErrorCode `json:"error_code" default:"ip_allowlist_changes_disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistChangesDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistChangesDisabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistChangesDisabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Other changes to the organization were in progress, so nothing was saved. Repeat
+// the request.
+type BetaIPAllowlistBusyErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistBusyErrorCode `json:"error_code" default:"ip_allowlist_busy"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistBusyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistBusyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistBusyErrorDetails) ImplErrorDetailsUnion() {}
+
+// The list has changed since `ip_ranges_version` was read, so nothing was saved.
+// Read the list again.
+type BetaIPAllowlistVersionMismatchErrorDetails struct {
+	ErrorCode constant.BetaIPAllowlistVersionMismatchErrorCode `json:"error_code" default:"ip_allowlist_version_mismatch"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIPAllowlistVersionMismatchErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaIPAllowlistVersionMismatchErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaIPAllowlistVersionMismatchErrorDetails) ImplErrorDetailsUnion() {}
 
 // The requested page of the report has more usage than one page can hold. Send a
 // lower `limit` and page through the rest.

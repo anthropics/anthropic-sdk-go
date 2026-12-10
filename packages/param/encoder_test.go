@@ -217,6 +217,18 @@ func TestExtraFields(t *testing.T) {
 	}
 }
 
+func TestExtraFieldsSortedByKey(t *testing.T) {
+	v := Struct{}
+	v.SetExtraFields(map[string]any{"z": 4, "y": 3, "x": 2, "w": 1})
+	bytes, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("failed to marshal: %v", err)
+	}
+	if exp := `{"a":"","b":0,"w":1,"x":2,"y":3,"z":4}`; string(bytes) != exp {
+		t.Fatalf("expected %s, got %s", exp, bytes)
+	}
+}
+
 func TestExtraFieldsForceOmitted(t *testing.T) {
 	v := Struct{
 		// Testing with the zero value.

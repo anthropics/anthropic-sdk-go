@@ -53,10 +53,15 @@ func TestBetaOrganizationAnalyticsUsageListWithOptionalParams(t *testing.T) {
 		SessionIDs:          []string{"sesn_0187kPDyNCwibNNvfaPEApCJ"},
 		SlackChannelIDs:     []string{"C0123ABCDEF"},
 		Speeds:              []anthropic.BetaAnalyticsSpeed{anthropic.BetaAnalyticsSpeedFast},
-		TimeBucketWidth:     anthropic.BetaAnalyticsTimeBucketWidthDay,
-		UserProfileIDs:      []string{"uprof_01M33NeYUQK2WV9PpYcsPHLi"},
-		WorkspaceIDs:        []string{"wrkspc_01AbCdEfGhJkLmNpQrStUvWx"},
-		Betas:               []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
+		Tags: anthropic.BetaOrganizationAnalyticsUsageListParamsTags{
+			ClaudeProject: map[string][]string{
+				"foo": {"string"},
+			},
+		},
+		TimeBucketWidth: anthropic.BetaAnalyticsTimeBucketWidthDay,
+		UserProfileIDs:  []string{"uprof_01M33NeYUQK2WV9PpYcsPHLi"},
+		WorkspaceIDs:    []string{"wrkspc_01AbCdEfGhJkLmNpQrStUvWx"},
+		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error

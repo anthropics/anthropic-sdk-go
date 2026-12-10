@@ -54,6 +54,7 @@ func NewBetaSkillService(opts ...option.RequestOption) (r BetaSkillService) {
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *BetaSkillService) New(ctx context.Context, params BetaSkillNewParams, opts ...option.RequestOption) (res *BetaSkill, err error) {
 	opts = slices.Clip(opts)

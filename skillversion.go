@@ -51,6 +51,7 @@ func NewSkillVersionService(opts ...option.RequestOption) (r SkillVersionService
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *SkillVersionService) New(ctx context.Context, skillID string, params SkillVersionNewParams, opts ...option.RequestOption) (res *SkillVersion, err error) {
 	opts = slices.Clip(opts)

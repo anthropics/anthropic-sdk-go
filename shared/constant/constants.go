@@ -395,6 +395,7 @@ type MCPAuthenticationFailedError string                           // Always "mc
 type MCPConnectionFailedError string                               // Always "mcp_connection_failed_error"
 type MCPEgressBlockedError string                                  // Always "mcp_egress_blocked_error"
 type MCPOAuth string                                               // Always "mcp_oauth"
+type BetaMCPServerNameInvalidErrorCode string                      // Always "mcp_server_name_invalid"
 type MCPToolListing string                                         // Always "mcp_tool_listing"
 type MCPToolReference string                                       // Always "mcp_tool_reference"
 type MCPToolResult string                                          // Always "mcp_tool_result"
@@ -1428,12 +1429,15 @@ func (c MCPConnectionFailedError) Default() MCPConnectionFailedError {
 }
 func (c MCPEgressBlockedError) Default() MCPEgressBlockedError { return "mcp_egress_blocked_error" }
 func (c MCPOAuth) Default() MCPOAuth                           { return "mcp_oauth" }
-func (c MCPToolListing) Default() MCPToolListing               { return "mcp_tool_listing" }
-func (c MCPToolReference) Default() MCPToolReference           { return "mcp_tool_reference" }
-func (c MCPToolResult) Default() MCPToolResult                 { return "mcp_tool_result" }
-func (c MCPToolUse) Default() MCPToolUse                       { return "mcp_tool_use" }
-func (c MCPToolset) Default() MCPToolset                       { return "mcp_toolset" }
-func (c MCPToolsetReference) Default() MCPToolsetReference     { return "mcp_toolset_reference" }
+func (c BetaMCPServerNameInvalidErrorCode) Default() BetaMCPServerNameInvalidErrorCode {
+	return "mcp_server_name_invalid"
+}
+func (c MCPToolListing) Default() MCPToolListing           { return "mcp_tool_listing" }
+func (c MCPToolReference) Default() MCPToolReference       { return "mcp_tool_reference" }
+func (c MCPToolResult) Default() MCPToolResult             { return "mcp_tool_result" }
+func (c MCPToolUse) Default() MCPToolUse                   { return "mcp_tool_use" }
+func (c MCPToolset) Default() MCPToolset                   { return "mcp_toolset" }
+func (c MCPToolsetReference) Default() MCPToolsetReference { return "mcp_toolset_reference" }
 func (c MediaDownloadFailedErrorCode) Default() MediaDownloadFailedErrorCode {
 	return "media_download_failed"
 }
@@ -2555,77 +2559,78 @@ func (c LinkedOrganizationBillingUnavailableErrorCode) MarshalJSON() ([]byte, er
 func (c LinkedOrganizationSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c List) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c ListTabs) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c ListedAddressesOnly) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c Low) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c Managed) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c Manual) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Max) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c MaxWorkflowRunsError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c MCPAuthenticationFailedError) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c MCPConnectionFailedError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c MCPEgressBlockedError) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c MCPOAuth) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c MCPToolListing) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c MCPToolReference) MarshalJSON() ([]byte, error)                { return marshalString(c) }
-func (c MCPToolResult) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c MCPToolUse) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c MCPToolset) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c MCPToolsetReference) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c MediaDownloadFailedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
-func (c MediaDownloadFailedError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c MediaProcessingFailedErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c MediaProcessingFailedError) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c MediaRejectedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c Medium) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Memory) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c Memory20250818) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c MemoryDeleted) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c MemoryPathConflictError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c MemoryPreconditionFailedError) MarshalJSON() ([]byte, error)   { return marshalString(c) }
-func (c MemoryPrefix) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c MemoryStore) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c MemoryStoreArchivedError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c MemoryStoreDeletedResponseType) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c MemoryStoreArchived) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c MemoryStoreCreated) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c MemoryStoreDeleted) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c MemoryToolset20261030) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c MemoryVersion) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c MentionOnly) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Message) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c MessageBatch) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c MessageBatchDeleted) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c MessageDelta) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c MessageStart) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c MessageStop) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c MessagesChanged) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c MiddleClick) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Model) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c ModelChanged) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c ModelGroup) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c ModelOverloadedError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c ModelRateLimitedError) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c ModelRequestFailedError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
-func (c MountPathConflictError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
-func (c MouseMove) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Multiagent20261001) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c Navigate) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c NewTab) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c None) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c NotApplied) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c NotCaptured) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c NotConfigured) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c NotFoundError) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c Object) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c OIDC) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Only) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Open) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c OrgAPIKeyLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c OrgMemberLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c Organization) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c OrganizationDisabledError) MarshalJSON() ([]byte, error)       { return marshalString(c) }
+func (c List) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c ListTabs) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c ListedAddressesOnly) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c Low) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c Managed) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Manual) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Max) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c MaxWorkflowRunsError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c MCPAuthenticationFailedError) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c MCPConnectionFailedError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c MCPEgressBlockedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c MCPOAuth) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c BetaMCPServerNameInvalidErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c MCPToolListing) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c MCPToolReference) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c MCPToolResult) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c MCPToolUse) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c MCPToolset) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c MCPToolsetReference) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c MediaDownloadFailedErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c MediaDownloadFailedError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c MediaProcessingFailedErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c MediaProcessingFailedError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c MediaRejectedError) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c Medium) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Memory) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c Memory20250818) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c MemoryDeleted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c MemoryPathConflictError) MarshalJSON() ([]byte, error)           { return marshalString(c) }
+func (c MemoryPreconditionFailedError) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c MemoryPrefix) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c MemoryStore) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c MemoryStoreArchivedError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c MemoryStoreDeletedResponseType) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c MemoryStoreArchived) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c MemoryStoreCreated) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c MemoryStoreDeleted) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c MemoryToolset20261030) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c MemoryVersion) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c MentionOnly) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c Message) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c MessageBatch) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c MessageBatchDeleted) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c MessageDelta) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c MessageStart) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c MessageStop) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c MessagesChanged) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c MiddleClick) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c Model) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c ModelChanged) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c ModelGroup) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c ModelOverloadedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c ModelRateLimitedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c ModelRequestFailedError) MarshalJSON() ([]byte, error)           { return marshalString(c) }
+func (c MountPathConflictError) MarshalJSON() ([]byte, error)            { return marshalString(c) }
+func (c MouseMove) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Multiagent20261001) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c Navigate) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c NewTab) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c None) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c NotApplied) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c NotCaptured) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c NotConfigured) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c NotFoundError) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c Object) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c OIDC) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Only) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Open) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c OrgAPIKeyLimitExceededErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c OrgMemberLimitExceededErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c Organization) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c OrganizationDisabledError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c BetaOrganizationLevelScopedAPIKeyRequiredErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

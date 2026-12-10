@@ -660,6 +660,14 @@ const (
 	// [shared.BetaLegalAttestationRequiredErrorDetails] details.
 	ErrorCodeBetaLegalAttestationRequired ErrorCode = "legal_attestation_required"
 
+	// The model does not accept the name of an MCP server that the request names, in
+	// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+	// request names it, then retry.
+	//
+	// Returned with HTTP status 400 and [shared.BetaMCPServerNameInvalidErrorDetails]
+	// details.
+	ErrorCodeBetaMCPServerNameInvalid ErrorCode = "mcp_server_name_invalid"
+
 	// One or more images or documents in the request could not be downloaded from
 	// their URLs, and trying again is not expected to help. Fix the URL of each block
 	// in `paths`, send its content another way, or remove it, then retry.

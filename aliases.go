@@ -475,6 +475,14 @@ const ErrorCodeKeyProfileMismatch = apierror.ErrorCodeKeyProfileMismatch
 // [shared.BetaLegalAttestationRequiredErrorDetails] details.
 const ErrorCodeBetaLegalAttestationRequired = apierror.ErrorCodeBetaLegalAttestationRequired
 
+// The model does not accept the name of an MCP server that the request names, in
+// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+// request names it, then retry.
+//
+// Returned with HTTP status 400 and [shared.BetaMCPServerNameInvalidErrorDetails]
+// details.
+const ErrorCodeBetaMCPServerNameInvalid = apierror.ErrorCodeBetaMCPServerNameInvalid
+
 // One or more images or documents in the request could not be downloaded from
 // their URLs, and trying again is not expected to help. Fix the URL of each block
 // in `paths`, send its content another way, or remove it, then retry.
@@ -1978,6 +1986,13 @@ type ComplianceAPIInUseErrorDetails = shared.ComplianceAPIInUseErrorDetails
 //
 // This is an alias to an internal type.
 type RBACRoleNotFoundErrorDetails = shared.RBACRoleNotFoundErrorDetails
+
+// The model does not accept the name of an MCP server that the request names, in
+// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+// request names it, then retry.
+//
+// This is an alias to an internal type.
+type BetaMCPServerNameInvalidErrorDetails = shared.BetaMCPServerNameInvalidErrorDetails
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.

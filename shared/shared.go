@@ -299,6 +299,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [WorkspaceMemberLimitExceededErrorDetails], [ComplianceAPIInUseErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
+// [BetaMCPServerNameInvalidErrorDetails],
 // [BetaEnvironmentCreateDisabledErrorDetails],
 // [BetaEnvironmentArchivedErrorDetails],
 // [BetaInvalidConfigTypeChangeErrorDetails],
@@ -424,13 +425,13 @@ type ErrorDetailsUnion struct {
 	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
 	// "compliance_api_in_use", "organization_type_not_supported",
 	// "parent_organization_required", "rbac_role_not_found",
-	// "environment_create_disabled", "environment_archived",
-	// "invalid_config_type_change", "environment_update_disabled",
-	// "heartbeat_precondition_failed", "invalid_metadata",
-	// "authorization_check_unavailable", "eligibility_list_not_found",
-	// "eligibility_list_file_retired", "grant_required", "organization_not_eligible",
-	// "provider_not_allowed", "unsupported_region", "storage_already_registered",
-	// "invalid_storage_arn", "external_storage_in_use",
+	// "mcp_server_name_invalid", "environment_create_disabled",
+	// "environment_archived", "invalid_config_type_change",
+	// "environment_update_disabled", "heartbeat_precondition_failed",
+	// "invalid_metadata", "authorization_check_unavailable",
+	// "eligibility_list_not_found", "eligibility_list_file_retired", "grant_required",
+	// "organization_not_eligible", "provider_not_allowed", "unsupported_region",
+	// "storage_already_registered", "invalid_storage_arn", "external_storage_in_use",
 	// "external_storage_in_workspace_policy", "storage_verification_failed",
 	// "cmek_not_approved", "external_key_not_found", "external_key_provider_mismatch",
 	// "gcp_project_not_verified", "region_not_supported", "storage_not_approved",
@@ -629,6 +630,7 @@ type anyErrorDetails interface {
 //	case shared.OrganizationTypeNotSupportedErrorDetails:
 //	case shared.ParentOrganizationRequiredErrorDetails:
 //	case shared.RBACRoleNotFoundErrorDetails:
+//	case shared.BetaMCPServerNameInvalidErrorDetails:
 //	case shared.BetaEnvironmentCreateDisabledErrorDetails:
 //	case shared.BetaEnvironmentArchivedErrorDetails:
 //	case shared.BetaInvalidConfigTypeChangeErrorDetails:
@@ -901,6 +903,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsParentOrganizationRequired()
 	case "rbac_role_not_found":
 		return u.AsRBACRoleNotFound()
+	case "mcp_server_name_invalid":
+		return u.AsMCPServerNameInvalid()
 	case "environment_create_disabled":
 		return u.AsEnvironmentCreateDisabled()
 	case "environment_archived":
@@ -1515,6 +1519,11 @@ func (u ErrorDetailsUnion) AsParentOrganizationRequired() (v ParentOrganizationR
 }
 
 func (u ErrorDetailsUnion) AsRBACRoleNotFound() (v RBACRoleNotFoundErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsMCPServerNameInvalid() (v BetaMCPServerNameInvalidErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3875,6 +3884,27 @@ func (r *RBACRoleNotFoundErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (RBACRoleNotFoundErrorDetails) ImplErrorDetailsUnion() {}
+
+// The model does not accept the name of an MCP server that the request names, in
+// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+// request names it, then retry.
+type BetaMCPServerNameInvalidErrorDetails struct {
+	ErrorCode constant.BetaMCPServerNameInvalidErrorCode `json:"error_code" default:"mcp_server_name_invalid"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaMCPServerNameInvalidErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaMCPServerNameInvalidErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaMCPServerNameInvalidErrorDetails) ImplErrorDetailsUnion() {}
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.

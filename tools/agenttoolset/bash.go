@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"regexp"
@@ -104,6 +105,10 @@ func NewBashSession(dir string, env map[string]string) (*BashSession, error) {
 }
 
 func (s *BashSession) startShell(dir string, env map[string]string) error {
+	return s.startShellWithWatchdog(dir, env, startWatchdog)
+}
+
+func (s *BashSession) startShellWithWatchdog(dir string, env map[string]string, watchdog func(int, ...*os.File) *exec.Cmd) error {
 	cmd := exec.Command("/bin/bash", "--noprofile", "--norc")
 	cmd.Dir = dir
 	// When env is nil, spawn the shell with the runner's environment minus
@@ -135,7 +140,7 @@ func (s *BashSession) startShell(dir string, env map[string]string) error {
 	}
 	_, _ = io.WriteString(stdin, bashSetup)
 
-	sh := &bashShell{cmd: cmd, stdin: stdin, watchdog: startWatchdog(cmd.Process.Pid, stdout, stderr), drained: make(chan struct{}), exited: make(chan struct{})}
+	sh := &bashShell{cmd: cmd, stdin: stdin, watchdog: watchdog(cmd.Process.Pid, stdout, stderr), drained: make(chan struct{}), exited: make(chan struct{})}
 	go s.drain(sh, stdout, stderr)
 	go func() {
 		_ = cmd.Wait()
@@ -150,6 +155,10 @@ func (s *BashSession) startShell(dir string, env map[string]string) error {
 // It keeps the pipes open until then, because SIGPIPE ends a writer and lets its parent go on.
 func startWatchdog(group int, pipes ...*os.File) *exec.Cmd {
 	cmd := exec.Command("/bin/bash", "--noprofile", "--norc", "-c", fmt.Sprint("read; kill -KILL -- -", group))
+	return startWatchdogCommand(cmd, pipes...)
+}
+
+func startWatchdogCommand(cmd *exec.Cmd, pipes ...*os.File) *exec.Cmd {
 	cmd.Dir, cmd.Env, cmd.SysProcAttr = "/", []string{}, newSessionAttr()
 	for _, pipe := range pipes {
 		if copied := duplicate(pipe); copied != nil {
@@ -157,7 +166,15 @@ func startWatchdog(group int, pipes ...*os.File) *exec.Cmd {
 			cmd.ExtraFiles = append(cmd.ExtraFiles, copied)
 		}
 	}
-	if _, err := cmd.StdinPipe(); err != nil || cmd.Start() != nil {
+	stdin, err := cmd.StdinPipe()
+	if err == nil {
+		err = cmd.Start()
+		if err != nil {
+			_ = stdin.Close()
+		}
+	}
+	if err != nil {
+		slog.Default().Warn("Could not start bash watchdog; cleanup on parent-process exit is unavailable", slog.Any("error", err))
 		return nil
 	}
 	return cmd

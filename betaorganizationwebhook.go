@@ -70,6 +70,7 @@ func (r *BetaOrganizationWebhookService) New(ctx context.Context, params BetaOrg
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "webhooks-2026-10-07")}, opts...)
 	path := "v1/organizations/webhooks"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.webhooks.create", "/v1/organizations/webhooks"), requestconfig.WithSpanCreatedID("anthropic.organization.webhook.id", &res, func(created *BetaNewOrganizationWebhookEndpoint) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err

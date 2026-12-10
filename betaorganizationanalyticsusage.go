@@ -68,7 +68,7 @@ func (r *BetaOrganizationAnalyticsUsageService) List(ctx context.Context, params
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "analytics-usage-cost-2026-08-24"), option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/analytics/usage"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.analytics.usage.list", "/v1/organizations/analytics/usage", "actor_ids", "actor_types", "agent_ids", "api_key_ids", "claude_tag_categories", "claude_tag_user_ids", "context_windows", "deployment_ids", "ending_at", "environment_ids", "exclude_deleted_users", "group_by", "inference_geos", "limit", "models", "order", "order_by", "organization_ids", "page", "products", "rbac_group_ids", "service_tiers", "session_ids", "slack_channel_ids", "speeds", "starting_at", "time_bucket_width", "user_profile_ids", "workspace_ids"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.analytics.usage.list", "/v1/organizations/analytics/usage", "actor_ids", "actor_types", "agent_ids", "api_key_ids", "claude_project_ids", "claude_tag_categories", "claude_tag_user_ids", "context_windows", "deployment_ids", "ending_at", "environment_ids", "exclude_deleted_users", "group_by", "inference_geos", "limit", "models", "order", "order_by", "organization_ids", "page", "products", "rbac_group_ids", "service_tiers", "session_ids", "slack_channel_ids", "speeds", "starting_at", "tags", "time_bucket_width", "user_profile_ids", "workspace_ids"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -121,6 +121,22 @@ type BetaAnalyticsUsageGroup struct {
 	// identity `actor` resolves to. Populated only when `api_key_id` is in
 	// `group_by[]`; null for usage not authenticated by an API key.
 	APIKeyID string `json:"api_key_id" api:"required"`
+	// claude.ai Project the usage ran in, as its Project ID (for example
+	// `claude_proj_...` or `chan_...`), never the Project name. Claude Enterprise
+	// organizations only: where the organization can't use this dimension, a request
+	// that groups or filters by it gets a 400. Null unless `claude_project_id` is in
+	// `group_by[]`; also null for usage outside a Project, for products that do not
+	// record a Project, for most usage from before Project IDs were captured, and for
+	// some usage that had no Project assigned when it ran. Grouping by it cannot be
+	// combined with `group_by[]=rbac_group_id` or the `rbac_group_ids[]` filter.
+	// Grouped only by it, by Project tags, or by both (on `/cost`, `cost_type` and
+	// `token_type` don't count as other dimensions), the date range may span at most 3
+	// days with `time_bucket_width` "1h" and at most 6 hours with "1m"; a parent
+	// organization's API key can group by it only with daily buckets or none, and
+	// can't group by a Project tag. Grouping by it or a Project tag with any other
+	// dimension needs daily buckets or none, an `ending_at`, and a date range of at
+	// most 3 days; a parent organization's API key can't group that way.
+	ClaudeProjectID string `json:"claude_project_id" api:"required"`
 	// Claude Tag (Claude in Slack) spend category: `engaged` (a person addressed
 	// Claude in a channel or thread), `proactive` (Claude responded without being
 	// addressed), `scheduled` (a scheduled routine ran), `monitoring` (Claude watching
@@ -206,6 +222,11 @@ type BetaAnalyticsUsageGroup struct {
 	//
 	// Any of "fast", "standard".
 	Speed BetaAnalyticsSpeed `json:"speed" api:"required"`
+	// The row's value for each tag in `group_by[]`, under its namespace, as in
+	// `{"claude_project": {"cost_code": "CC4410"}}`. A value is null for usage with no
+	// value for that key. Project tag keys match ignoring case, so a row's key can
+	// differ in case from the key you sent. Null unless a tag is in `group_by[]`.
+	Tags map[string]map[string]string `json:"tags" api:"required"`
 	// User profile the usage was attributed to, as a tagged `uprof_` ID. Populated
 	// only when `user_profile_id` is in `group_by[]`; null for usage that named no
 	// profile.
@@ -221,6 +242,7 @@ type BetaAnalyticsUsageGroup struct {
 		ActorType         respjson.Field
 		AgentID           respjson.Field
 		APIKeyID          respjson.Field
+		ClaudeProjectID   respjson.Field
 		ClaudeTagCategory respjson.Field
 		ClaudeTagUserID   respjson.Field
 		ContextWindow     respjson.Field
@@ -235,6 +257,7 @@ type BetaAnalyticsUsageGroup struct {
 		SessionID         respjson.Field
 		SlackChannelID    respjson.Field
 		Speed             respjson.Field
+		Tags              respjson.Field
 		UserProfileID     respjson.Field
 		WorkspaceID       respjson.Field
 		ExtraFields       map[string]respjson.Field
@@ -255,6 +278,7 @@ const (
 	BetaAnalyticsUsageGroupByActorType         BetaAnalyticsUsageGroupBy = "actor_type"
 	BetaAnalyticsUsageGroupByAgentID           BetaAnalyticsUsageGroupBy = "agent_id"
 	BetaAnalyticsUsageGroupByAPIKeyID          BetaAnalyticsUsageGroupBy = "api_key_id"
+	BetaAnalyticsUsageGroupByClaudeProjectID   BetaAnalyticsUsageGroupBy = "claude_project_id"
 	BetaAnalyticsUsageGroupByClaudeTagCategory BetaAnalyticsUsageGroupBy = "claude_tag_category"
 	BetaAnalyticsUsageGroupByClaudeTagUserID   BetaAnalyticsUsageGroupBy = "claude_tag_user_id"
 	BetaAnalyticsUsageGroupByContextWindow     BetaAnalyticsUsageGroupBy = "context_window"
@@ -355,12 +379,15 @@ const (
 )
 
 type BetaOrganizationAnalyticsUsageListParams struct {
-	// Start of range, inclusive. RFC 3339 tz-aware. Must be within the last 365 days
-	// and no earlier than 2026-01-01T00:00:00Z.
+	// Start of range, inclusive. RFC 3339 tz-aware. Must be no earlier than
+	// 2026-01-01T00:00:00Z and, on the first page, on a UTC day no more than 456 days
+	// before the current UTC day.
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. Required when `time_bucket_width` is set. Without
 	// `time_bucket_width`, defaults to the earlier of now and `starting_at` + 31 days.
-	// The range may span at most 31 days.
+	// The range may span at most 31 days. With `claude_project_id` or a Project tag in
+	// `group_by[]`, the limit can be lower and `ending_at` can be required: see the
+	// `claude_project_id` row field.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Opaque cursor from a previous response's `next_page` field.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -392,6 +419,10 @@ type BetaOrganizationAnalyticsUsageListParams struct {
 	// `group_by[]=api_key_id` to break out per-key values; usage without a key has a
 	// null `api_key_id`.
 	APIKeyIDs []string `query:"api_key_ids,omitzero" json:"-"`
+	// Filter to usage in specific claude.ai Projects, by Project ID (for example
+	// `claude_proj_...` or `chan_...`), matched exactly. Usage outside a Project never
+	// matches. Use `group_by[]=claude_project_id` to break out per-Project values.
+	ClaudeProjectIDs []string `query:"claude_project_ids,omitzero" json:"-"`
 	// Filter to Claude Tag (Claude in Slack) usage in specific spend categories. Usage
 	// with no category never matches. Use `group_by[]=claude_tag_category` to break
 	// out per-category values.
@@ -415,7 +446,14 @@ type BetaOrganizationAnalyticsUsageListParams struct {
 	// Dimensions to break usage out by (at most 5): one row per combination of their
 	// values with usage in the range (and per time bucket, when `time_bucket_width` is
 	// set), every combination returned across pages rather than a capped top set. When
-	// omitted, a single row aggregates the whole range.
+	// omitted, a single row aggregates the whole range. Also takes up to 5 claude.ai
+	// Project tags, as `tags.claude_project[<key>]`, such as
+	// `tags.claude_project[cost_code]`; these don't count toward the 5 dimensions.
+	// With `time_bucket_width` "1h" or "1m" it takes only 1 tag. Grouping by a tag has
+	// the date-range limits given on the `claude_project_id` row field, and cannot be
+	// combined with `group_by[]=rbac_group_id` or the `rbac_group_ids[]` filter. For a
+	// parent organization's API key, or where the organization can't use Project tags,
+	// a request that groups by one gets a 400.
 	GroupBy []BetaAnalyticsUsageGroupBy `query:"group_by,omitzero" json:"-"`
 	// Filter to specific inference regions. `not_available` matches rows where the
 	// region is unset. Use `group_by[]=inference_geo` to break out per-region values.
@@ -470,13 +508,22 @@ type BetaOrganizationAnalyticsUsageListParams struct {
 	// Any of "output_tokens", "requests", "time", "total_tokens",
 	// "uncached_input_tokens".
 	OrderBy BetaAnalyticsUsageOrderBy `query:"order_by,omitzero" json:"-"`
+	// Filters by the tags of the claude.ai Project the usage ran in, such as
+	// `tags[claude_project][cost_code][]=CC4410`. Values for one key combine with OR,
+	// and different keys combine with AND. An empty value matches usage with no value
+	// for that key. A request may hold at most 20 values across all keys. A filter's
+	// keys and values are part of the URL, so they can appear in request logs. For a
+	// parent organization's API key, or where the organization can't use Project tags,
+	// a request with this filter gets a 400.
+	Tags BetaOrganizationAnalyticsUsageListParamsTags `query:"tags,omitzero" json:"-"`
 	// Time-bucket granularity. When set, rows are returned per time bucket (one per
 	// bucket and dimension combination with usage) and each row's `starting_at` and
 	// `ending_at` are that bucket's bounds; the time bucket counts toward `limit`.
 	// `ending_at` is required when `time_bucket_width` is set, and with
-	// `time_bucket_width="1m"` the range may span at most 24 hours. When omitted, each
-	// row aggregates the requested range with `starting_at` and `ending_at` each
-	// rounded down to the hour.
+	// `time_bucket_width="1m"` the range may span at most 24 hours, or 6 hours when
+	// `group_by[]` has `claude_project_id` or a Project tag. When omitted, each row
+	// aggregates the requested range with `starting_at` and `ending_at` each rounded
+	// down to the hour.
 	//
 	// Any of "1d", "1h", "1m".
 	TimeBucketWidth BetaAnalyticsTimeBucketWidth `query:"time_bucket_width,omitzero" json:"-"`
@@ -489,6 +536,27 @@ type BetaOrganizationAnalyticsUsageListParams struct {
 // URLQuery serializes [BetaOrganizationAnalyticsUsageListParams]'s query
 // parameters as `url.Values`.
 func (r BetaOrganizationAnalyticsUsageListParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+// Filters by the tags of the claude.ai Project the usage ran in, such as
+// `tags[claude_project][cost_code][]=CC4410`. Values for one key combine with OR,
+// and different keys combine with AND. An empty value matches usage with no value
+// for that key. A request may hold at most 20 values across all keys. A filter's
+// keys and values are part of the URL, so they can appear in request logs. For a
+// parent organization's API key, or where the organization can't use Project tags,
+// a request with this filter gets a 400.
+type BetaOrganizationAnalyticsUsageListParamsTags struct {
+	ClaudeProject map[string][]string `query:"claude_project,omitzero" json:"-"`
+	paramObj
+}
+
+// URLQuery serializes [BetaOrganizationAnalyticsUsageListParamsTags]'s query
+// parameters as `url.Values`.
+func (r BetaOrganizationAnalyticsUsageListParamsTags) URLQuery() (v url.Values, err error) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
 		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,

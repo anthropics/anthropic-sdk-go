@@ -589,6 +589,15 @@ const (
 	// details.
 	ErrorCodeBetaInvalidStorageARN ErrorCode = "invalid_storage_arn"
 
+	// A tag value is not a string of 1 to 256 characters with no leading or trailing
+	// whitespace, no `anthropic:` prefix in any letter case, and no control,
+	// line-break, invisible or blank-looking characters. A project's tags also take
+	// `null`, which removes a key's value.
+	//
+	// Returned with HTTP status 400 and [shared.BetaInvalidTagValueErrorDetails]
+	// details.
+	ErrorCodeBetaInvalidTagValue ErrorCode = "invalid_tag_value"
+
 	// A pending invite already exists for the email address. The message names the
 	// invite.
 	//
@@ -930,6 +939,36 @@ const (
 	// [shared.BetaStorageVerificationFailedErrorDetails] details.
 	ErrorCodeBetaStorageVerificationFailed ErrorCode = "storage_verification_failed"
 
+	// The tag key is archived. Values cannot be added to it, and a project's value for
+	// it can only be removed or sent back unchanged.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTagKeyArchivedErrorDetails]
+	// details.
+	ErrorCodeBetaTagKeyArchived ErrorCode = "tag_key_archived"
+
+	// The tag key accepts any value, so this API does not list its values or add
+	// values to it. An owner can switch it to a list in claude.ai's settings.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTagKeyNotListErrorDetails]
+	// details.
+	ErrorCodeBetaTagKeyNotList ErrorCode = "tag_key_not_list"
+
+	// The tag key accepts any value except the archived values on its list, and this
+	// is one of them, so only a project that already has it can keep it. Use another
+	// value.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTagValueArchivedErrorDetails]
+	// details.
+	ErrorCodeBetaTagValueArchived ErrorCode = "tag_value_archived"
+
+	// The tag key accepts only its active listed values, or the value the project
+	// already has. Add the value to the list first; an archived value must be made
+	// active again in claude.ai's settings.
+	//
+	// Returned with HTTP status 400 and [shared.BetaTagValueNotOnListErrorDetails]
+	// details.
+	ErrorCodeBetaTagValueNotOnList ErrorCode = "tag_value_not_on_list"
+
 	// The response that `previous_message_id` names has already been continued, and
 	// each response can be continued only once. Continue from the Thread's most recent
 	// response `id`.
@@ -978,12 +1017,28 @@ const (
 	// details.
 	ErrorCodeBetaTooManyConnectors ErrorCode = "too_many_connectors"
 
+	// The tag key already has the maximum number of active values on its list. Archive
+	// values in claude.ai's settings first.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaTooManyListedTagValuesErrorDetails] details.
+	ErrorCodeBetaTooManyListedTagValues ErrorCode = "too_many_listed_tag_values"
+
 	// A day in the report has usage in more groups than the report can return. The
 	// error message names the endpoint to use instead.
 	//
 	// Returned with HTTP status 400 and [shared.BetaTooManyReportGroupsErrorDetails]
 	// details.
 	ErrorCodeBetaTooManyReportGroups ErrorCode = "too_many_report_groups"
+
+	// The tag key accepts any value and has reached its limit of different values that
+	// are not on its list. Use a value it has had before, use another tag key, or have
+	// an owner switch it to a list in claude.ai's settings and add the value to the
+	// list.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaTooManyUnlistedTagValuesErrorDetails] details.
+	ErrorCodeBetaTooManyUnlistedTagValues ErrorCode = "too_many_unlisted_tag_values"
 
 	// A tool made available in `messages` takes a name that an available tool of
 	// another kind, or of another MCP server, already holds.
@@ -1007,6 +1062,13 @@ const (
 	// Returned with HTTP status 400 and
 	// [shared.BetaTranscriptsStorageRequiredErrorDetails] details.
 	ErrorCodeBetaTranscriptsStorageRequired ErrorCode = "transcripts_storage_required"
+
+	// A key in `tags` does not exactly match the name of one of the organization's tag
+	// keys (case-sensitive).
+	//
+	// Returned with HTTP status 400 and [shared.BetaUnknownTagKeyErrorDetails]
+	// details.
+	ErrorCodeBetaUnknownTagKey ErrorCode = "unknown_tag_key"
 
 	// The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
 	// or US-ASCII. Send the request with no charset, or with one of these.
@@ -1177,8 +1239,10 @@ const (
 	ErrorCodeBetaIPNotInAllowedRange ErrorCode = "ip_not_in_allowed_range"
 
 	// The organization can only send requests that are billed to a customer through
-	// Linked billing. Set `billing_policy.bill_to` to `"user_profile"` and name the
-	// customer's user profile in the `anthropic-user-profile-id` header.
+	// Linked billing. This request doesn't bill a user profile, or it bills one that's
+	// linked to the organization itself. Set `billing_policy.bill_to` to
+	// `"user_profile"` and name the customer's user profile in the
+	// `anthropic-user-profile-id` header.
 	//
 	// Returned with HTTP status 403 and [shared.LinkedBillingRequiredErrorDetails]
 	// details.

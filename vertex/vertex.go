@@ -92,7 +92,8 @@ func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes
 // client constructed with it skips the SDK's first-party credential autoload
 // entirely: environment credentials and profiles from the shared config
 // store (ANTHROPIC_API_KEY, ANTHROPIC_PROFILE, ANTHROPIC_CONFIG_DIR) never
-// apply to Vertex requests.
+// apply to Vertex requests. Nor does a credential option listed before this
+// one, or that of a first-party client whose method this option is passed to.
 func WithCredentials(ctx context.Context, region string, projectID string, creds *google.Credentials) sdkoption.RequestOption {
 	defaultClient, _, err := transport.NewHTTPClient(ctx, option.WithTokenSource(creds.TokenSource))
 	if err != nil {
@@ -112,7 +113,7 @@ func WithCredentials(ctx context.Context, region string, projectID string, creds
 		baseURL = fmt.Sprintf("https://%s-aiplatform.googleapis.com/", region)
 	}
 
-	return sdkoption.Join(sdkoption.WithoutEnvironmentDefaults(), requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
+	return sdkoption.Join(sdkoption.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
 		rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = telemetry.ProviderVertex, "vertex"
 		client := defaultClient
 		if rc.HTTPClient != nil && rc.HTTPClient != http.DefaultClient {

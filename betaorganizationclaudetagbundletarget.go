@@ -76,7 +76,7 @@ func (r *BetaOrganizationClaudeTagBundleTargetService) New(ctx context.Context, 
 	}
 	path := fmt.Sprintf("v1/organizations/claude_tag/bundles/%s/targets", requestconfig.EscapePathSegment(bundleID))
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.claude_tag.bundles.targets.create", "/v1/organizations/claude_tag/bundles/{bundle_id}/targets"), requestconfig.WithSpanAttribute("anthropic.organization.claude_tag.bundle.id", bundleID))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.claude_tag.bundles.targets.create", "/v1/organizations/claude_tag/bundles/{bundle_id}/targets"), requestconfig.WithSpanAttribute("anthropic.organization.claude_tag.bundle.id", bundleID), requestconfig.WithSpanCreatedID("anthropic.organization.claude_tag.bundle.target.id", &res, func(created *BetaClaudeTagBundleTargetUnion) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"go.opentelemetry.io/otel"
 
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
@@ -276,7 +277,7 @@ func CreateClientOptions(ctx context.Context, cfg ClientConfig, params ResolvePa
 		return nil, err
 	}
 
-	var opts []option.RequestOption
+	opts := []option.RequestOption{requestconfig.DropCredentials()}
 
 	if resolved.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(resolved.BaseURL))

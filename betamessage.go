@@ -225,6 +225,7 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 	opts = slices.Concat(r.Options, opts)
 	warnIfThinkingEnabled(params.Model, params.Thinking.OfEnabled != nil)
 	opts = append(opts, option.WithJSONSet("stream", true))
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	path := "v1/messages"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.messages.create", "/v1/messages"), betaMessagesCreateSpan(params, nil))

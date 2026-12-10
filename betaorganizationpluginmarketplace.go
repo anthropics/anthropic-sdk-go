@@ -205,13 +205,12 @@ func (r *BetaOrganizationPluginMarketplaceService) ListAutoPaging(ctx context.Co
 // Repository.
 //
 // The report says whether `marketplace.json` is well-formed, which plugins a
-// synchronization would skip and why, and which plugins would synchronize only in
-// part, with some files left out. An archive that cannot be read as a marketplace
-// is reported, not refused: the response is a report with `valid: false`. Plugin
-// sources outside the marketplace are fetched anonymously from GitHub, so a
-// private one is reported as not found or as needing a GitHub sign-in; a source on
-// any other host is not fetched here, and the report notes that it will be checked
-// when the marketplace actually synchronizes.
+// synchronization would skip and why, and which plugins have warnings. An archive
+// that cannot be read as a marketplace is reported, not refused: the response is a
+// report with `valid: false`. Plugin sources outside the marketplace are fetched
+// anonymously from GitHub, so a private one is reported as not found or as needing
+// a GitHub sign-in; a source on any other host is not fetched here, and the report
+// notes that it will be checked when the marketplace actually synchronizes.
 //
 // Nothing is recorded on the Compliance API activity feed.
 //
@@ -263,13 +262,13 @@ func (r *BetaOrganizationPluginMarketplaceService) ValidateArchive(ctx context.C
 // Marketplace Archive.
 //
 // The report says whether `marketplace.json` is well-formed, which plugins a
-// synchronization would skip and why, and which plugins would synchronize only in
-// part, with some files left out. A repository that is missing, private, or has no
-// such branch or commit is reported, not refused: the response is a report with
-// `valid: false`. Plugin sources outside the marketplace are fetched anonymously
-// from GitHub, so a private one is reported as not found or as needing a GitHub
-// sign-in; a source on any other host is not fetched here, and the report notes
-// that it will be checked when the marketplace actually synchronizes.
+// synchronization would skip and why, and which plugins have warnings. A
+// repository that is missing, private, or has no such branch or commit is
+// reported, not refused: the response is a report with `valid: false`. Plugin
+// sources outside the marketplace are fetched anonymously from GitHub, so a
+// private one is reported as not found or as needing a GitHub sign-in; a source on
+// any other host is not fetched here, and the report notes that it will be checked
+// when the marketplace actually synchronizes.
 //
 // Nothing is recorded on the Compliance API activity feed.
 //
@@ -517,7 +516,7 @@ func (r *BetaPluginMarketplaceValidationPluginErrorObject) UnmarshalJSON(data []
 type BetaPluginMarketplaceValidationPluginWarning struct {
 	// A stable identifier for the kind of warning.
 	ErrorCode string `json:"error_code" api:"required"`
-	// What would be left out, and why.
+	// What the warning is about, such as what would be left out and why.
 	Message string `json:"message" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -537,7 +536,7 @@ func (r *BetaPluginMarketplaceValidationPluginWarning) UnmarshalJSON(data []byte
 type BetaPluginMarketplaceValidationPluginWarnings struct {
 	// The plugin's name, as its entry in marketplace.json declares it.
 	Name string `json:"name" api:"required"`
-	// The parts of the plugin a synchronization would leave out.
+	// The plugin's warnings.
 	Warnings []BetaPluginMarketplaceValidationPluginWarning `json:"warnings" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -569,8 +568,8 @@ type BetaPluginMarketplaceValidationReport struct {
 	// One entry per plugin a synchronization would skip entirely, keyed by the
 	// plugin's name in marketplace.json.
 	PluginErrors []BetaPluginMarketplaceValidationPluginErrorObject `json:"plugin_errors" api:"required"`
-	// One entry per plugin that would synchronize with some of its contents left out,
-	// keyed by the plugin's name in marketplace.json.
+	// One entry per plugin that has warnings, keyed by the plugin's name in
+	// marketplace.json.
 	PluginWarnings []BetaPluginMarketplaceValidationPluginWarnings `json:"plugin_warnings" api:"required"`
 	// For a repository, the branch that was read by name: the one requested, or else
 	// the branch a synchronization of this repository is set to read. Null when no

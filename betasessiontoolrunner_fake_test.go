@@ -1585,6 +1585,7 @@ func (f *fakeSession) client(opts ...option.RequestOption) anthropic.Client {
 		option.WithBaseURL("http://api.test"),
 		option.WithAPIKey("api_key"),
 		option.WithHTTPClient(&http.Client{Transport: f}),
+		option.WithStreamIdleTimeout(0), // the fake sends no keepalives
 		option.WithMaxRetries(0),
 	}, opts...)...)
 }

@@ -99,6 +99,7 @@ func (r *BetaBedrockSessionThreadEventService) StreamEvents(ctx context.Context,
 	}
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "managed-agents-2026-04-01")}, opts...)
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	if params.SessionID == "" {
 		err = errors.New("missing required session_id parameter")
 		return ssestream.NewStream[BetaManagedAgentsStreamBedrockSessionThreadEventsUnion](nil, err)

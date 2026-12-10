@@ -94,8 +94,9 @@ func (r *BetaOrganizationAnalyticsUserUsageReportService) ListAutoPaging(ctx con
 }
 
 type BetaOrganizationAnalyticsUserUsageReportListParams struct {
-	// Start of range, inclusive. RFC 3339 tz-aware. Must be within the last 365 days
-	// and no earlier than 2026-01-01T00:00:00Z.
+	// Start of range, inclusive. RFC 3339 tz-aware. Must be no earlier than
+	// 2026-01-01T00:00:00Z and, on the first page, on a UTC day no more than 456 days
+	// before the current UTC day.
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. When omitted, defaults to the earlier of now and
 	// `starting_at` + 31 days. The range may span at most 31 days.

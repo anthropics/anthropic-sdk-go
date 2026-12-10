@@ -31,6 +31,7 @@ func TestBetaOrganizationAnalyticsCostListWithOptionalParams(t *testing.T) {
 		ActorTypes:          []anthropic.BetaAnalyticsActorType{anthropic.BetaAnalyticsActorTypeServiceAccountActor},
 		AgentIDs:            []string{"agent_01VHd3EAGJ6PLkP9LM7DDu3f"},
 		APIKeyIDs:           []string{"apikey_01BcDeFgHjKmNpQrStUvWxYz"},
+		ClaudeProjectIDs:    []string{"claude_proj_01Nm7PqRsTuVwXyZaBcDeFgH"},
 		ClaudeTagCategories: []anthropic.BetaAnalyticsClaudeTagCategory{anthropic.BetaAnalyticsClaudeTagCategoryEngaged},
 		ClaudeTagUserIDs:    []string{"U0123ABCDEF"},
 		ContextWindows:      []anthropic.BetaAnalyticsContextWindow{anthropic.BetaAnalyticsContextWindowFrom0To200k},
@@ -52,10 +53,15 @@ func TestBetaOrganizationAnalyticsCostListWithOptionalParams(t *testing.T) {
 		SessionIDs:          []string{"sesn_0187kPDyNCwibNNvfaPEApCJ"},
 		SlackChannelIDs:     []string{"C0123ABCDEF"},
 		Speeds:              []anthropic.BetaAnalyticsSpeed{anthropic.BetaAnalyticsSpeedFast},
-		TimeBucketWidth:     anthropic.BetaAnalyticsTimeBucketWidthDay,
-		UserProfileIDs:      []string{"uprof_01M33NeYUQK2WV9PpYcsPHLi"},
-		WorkspaceIDs:        []string{"wrkspc_01AbCdEfGhJkLmNpQrStUvWx"},
-		Betas:               []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
+		Tags: anthropic.BetaOrganizationAnalyticsCostListParamsTags{
+			ClaudeProject: map[string][]string{
+				"foo": {"string"},
+			},
+		},
+		TimeBucketWidth: anthropic.BetaAnalyticsTimeBucketWidthDay,
+		UserProfileIDs:  []string{"uprof_01M33NeYUQK2WV9PpYcsPHLi"},
+		WorkspaceIDs:    []string{"wrkspc_01AbCdEfGhJkLmNpQrStUvWx"},
+		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error

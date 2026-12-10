@@ -41,6 +41,16 @@ type SpendLimit struct {
 	// `currency` (cents for USD): "50000" is $500.00. `null` means no numeric cap is
 	// configured at this scope — see the effective report for whether a limit applies.
 	Amount string `json:"amount" api:"required"`
+	// Read-only. The automatic raise on this limit, or `null` if it has none. Only a
+	// Claude Enterprise member's per-user limit can have one. The raise is set when
+	// the member's spend-limit increase request is approved automatically, and
+	// Anthropic reverts the limit some time after the raise's `expires_at`. Setting
+	// the limit to a different amount before the revert, through this API or in
+	// claude.ai, ends the raise for good: this field becomes `null` and the limit is
+	// not reverted, even if a later write sets the raised amount again. Setting the
+	// same amount leaves the raise in place, and the limit still reverts. A later
+	// period's automatic approval can start a new raise on the same limit.
+	AutoRaise SpendLimitAutoRaise `json:"auto_raise" api:"required"`
 	// RFC 3339 datetime at which the spend limit was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// ISO 4217 code of the organization's billing currency; the unit for `amount`.
@@ -65,6 +75,7 @@ type SpendLimit struct {
 	JSON struct {
 		ID          respjson.Field
 		Amount      respjson.Field
+		AutoRaise   respjson.Field
 		CreatedAt   respjson.Field
 		Currency    respjson.Field
 		IsEnabled   respjson.Field
@@ -205,6 +216,146 @@ func (u SpendLimitScopeUnion) AsUsageTier() (v SpendLimitUsageTierScope) {
 func (u SpendLimitScopeUnion) RawJSON() string { return u.JSON.raw }
 
 func (r *SpendLimitScopeUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// An automatic raise on a per-user limit, set when a member's spend-limit increase
+// request was approved automatically. Anthropic reverts the limit some time after
+// `expires_at`, unless it is set to a different amount first.
+type SpendLimitAutoRaise struct {
+	// RFC 3339 datetime at which the raise expires: the start of the limit's next
+	// period. The limit keeps the raised amount until Anthropic reverts it some time
+	// later, so this can be in the past.
+	ExpiresAt time.Time `json:"expires_at" api:"required" format:"date-time"`
+	// What the revert does: restore the member's earlier per-user amount, or remove
+	// this limit so an inherited one applies again.
+	RevertsTo SpendLimitAutoRaiseRevertsToUnion `json:"reverts_to" api:"required"`
+	// Tagged ID (`slir_...`) of the spend-limit increase request whose automatic
+	// approval set this limit.
+	SpendLimitIncreaseRequestID string `json:"spend_limit_increase_request_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ExpiresAt                   respjson.Field
+		RevertsTo                   respjson.Field
+		SpendLimitIncreaseRequestID respjson.Field
+		ExtraFields                 map[string]respjson.Field
+		raw                         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SpendLimitAutoRaise) RawJSON() string { return r.JSON.raw }
+func (r *SpendLimitAutoRaise) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the revert does: restore the member's earlier per-user amount, or remove
+// this limit so an inherited one applies again.
+//
+// SpendLimitAutoRaiseRevertsToUnion contains all possible properties and values
+// from [SpendLimitAutoRaiseRevertsToAmount],
+// [SpendLimitAutoRaiseRevertsToInherited].
+//
+// Use the [SpendLimitAutoRaiseRevertsToUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type SpendLimitAutoRaiseRevertsToUnion struct {
+	// This field is from variant [SpendLimitAutoRaiseRevertsToAmount].
+	Amount string `json:"amount"`
+	// Any of "amount", "inherited".
+	Type string `json:"type"`
+	JSON struct {
+		Amount respjson.Field
+		Type   respjson.Field
+		raw    string
+	} `json:"-"`
+}
+
+// anySpendLimitAutoRaiseRevertsTo is implemented by each variant of
+// [SpendLimitAutoRaiseRevertsToUnion] to add type safety for the return type of
+// [SpendLimitAutoRaiseRevertsToUnion.AsAny]
+type anySpendLimitAutoRaiseRevertsTo interface {
+	implSpendLimitAutoRaiseRevertsToUnion()
+}
+
+func (SpendLimitAutoRaiseRevertsToAmount) implSpendLimitAutoRaiseRevertsToUnion()    {}
+func (SpendLimitAutoRaiseRevertsToInherited) implSpendLimitAutoRaiseRevertsToUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := SpendLimitAutoRaiseRevertsToUnion.AsAny().(type) {
+//	case anthropic.SpendLimitAutoRaiseRevertsToAmount:
+//	case anthropic.SpendLimitAutoRaiseRevertsToInherited:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u SpendLimitAutoRaiseRevertsToUnion) AsAny() anySpendLimitAutoRaiseRevertsTo {
+	switch u.Type {
+	case "amount":
+		return u.AsAmount()
+	case "inherited":
+		return u.AsInherited()
+	}
+	return nil
+}
+
+func (u SpendLimitAutoRaiseRevertsToUnion) AsAmount() (v SpendLimitAutoRaiseRevertsToAmount) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u SpendLimitAutoRaiseRevertsToUnion) AsInherited() (v SpendLimitAutoRaiseRevertsToInherited) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u SpendLimitAutoRaiseRevertsToUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *SpendLimitAutoRaiseRevertsToUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The member had a per-user limit before the raise. The revert restores this
+// amount.
+type SpendLimitAutoRaiseRevertsToAmount struct {
+	// The per-user limit the member had before the raise, as a non-negative integer
+	// decimal string in the minor unit of the limit's `currency`.
+	Amount string `json:"amount" api:"required"`
+	// Always `amount` for this variant.
+	Type constant.Amount `json:"type" default:"amount"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Amount      respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SpendLimitAutoRaiseRevertsToAmount) RawJSON() string { return r.JSON.raw }
+func (r *SpendLimitAutoRaiseRevertsToAmount) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The member had no per-user limit for this period before the raise. The revert
+// removes this limit, and any inherited limit applies again.
+type SpendLimitAutoRaiseRevertsToInherited struct {
+	// Always `inherited` for this variant.
+	Type constant.Inherited `json:"type" default:"inherited"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SpendLimitAutoRaiseRevertsToInherited) RawJSON() string { return r.JSON.raw }
+func (r *SpendLimitAutoRaiseRevertsToInherited) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -410,6 +561,10 @@ type SpendSummary struct {
 	// `period` — each period resolves independently, so another period may still cap
 	// this member.
 	Amount string `json:"amount" api:"required"`
+	// The `auto_raise` of the limit that `spend_limit_id` identifies: `null` unless
+	// `source` is the member's own per-user limit (type `user`) and that limit has an
+	// automatic raise.
+	AutoRaise SpendLimitAutoRaise `json:"auto_raise" api:"required"`
 	// ISO 4217 code of the organization's billing currency; the unit for `amount` and
 	// `period_to_date_spend`.
 	Currency string `json:"currency" api:"required"`
@@ -430,6 +585,7 @@ type SpendSummary struct {
 	JSON struct {
 		Actor             respjson.Field
 		Amount            respjson.Field
+		AutoRaise         respjson.Field
 		Currency          respjson.Field
 		Period            respjson.Field
 		PeriodToDateSpend respjson.Field

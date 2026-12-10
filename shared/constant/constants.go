@@ -65,6 +65,7 @@ type AlreadyMemberErrorCode string                                 // Always "al
 type AlwaysAllow string                                            // Always "always_allow"
 type AlwaysAsk string                                              // Always "always_ask"
 type AlwaysAwake string                                            // Always "always_awake"
+type Amount string                                                 // Always "amount"
 type Anthropic string                                              // Always "anthropic"
 type Any string                                                    // Always "any"
 type AnyAddress string                                             // Always "any_address"
@@ -82,6 +83,7 @@ type Attached string                                               // Always "at
 type AuthenticationError string                                    // Always "authentication_error"
 type BetaAuthorizationCheckUnavailableErrorCode string             // Always "authorization_check_unavailable"
 type Auto string                                                   // Always "auto"
+type AutoApproval string                                           // Always "auto_approval"
 type Automatic string                                              // Always "automatic"
 type Available string                                              // Always "available"
 type AvailableToolsLimitExceededErrorCode string                   // Always "available_tools_limit_exceeded"
@@ -224,6 +226,7 @@ type CredentialHostUnreachableError string                         // Always "cr
 type Cron string                                                   // Always "cron"
 type CursorPosition string                                         // Always "cursor_position"
 type Custom string                                                 // Always "custom"
+type Decision string                                               // Always "decision"
 type Decline string                                                // Always "decline"
 type Default string                                                // Always "default"
 type Delete string                                                 // Always "delete"
@@ -344,6 +347,7 @@ type ImageDimensionsTooLargeErrorCode string                       // Always "im
 type ImageDimensionsTooLargeError string                           // Always "image_dimensions_too_large_error"
 type Include string                                                // Always "include"
 type InferenceGeoRequiredErrorCode string                          // Always "inference_geo_required"
+type Inherited string                                              // Always "inherited"
 type Inline string                                                 // Always "inline"
 type InputJSONDelta string                                         // Always "input_json_delta"
 type InputTokens string                                            // Always "input_tokens"
@@ -859,6 +863,7 @@ func (c AlreadyMemberErrorCode) Default() AlreadyMemberErrorCode { return "alrea
 func (c AlwaysAllow) Default() AlwaysAllow                       { return "always_allow" }
 func (c AlwaysAsk) Default() AlwaysAsk                           { return "always_ask" }
 func (c AlwaysAwake) Default() AlwaysAwake                       { return "always_awake" }
+func (c Amount) Default() Amount                                 { return "amount" }
 func (c Anthropic) Default() Anthropic                           { return "anthropic" }
 func (c Any) Default() Any                                       { return "any" }
 func (c AnyAddress) Default() AnyAddress                         { return "any_address" }
@@ -883,9 +888,10 @@ func (c AuthenticationError) Default() AuthenticationError { return "authenticat
 func (c BetaAuthorizationCheckUnavailableErrorCode) Default() BetaAuthorizationCheckUnavailableErrorCode {
 	return "authorization_check_unavailable"
 }
-func (c Auto) Default() Auto           { return "auto" }
-func (c Automatic) Default() Automatic { return "automatic" }
-func (c Available) Default() Available { return "available" }
+func (c Auto) Default() Auto                 { return "auto" }
+func (c AutoApproval) Default() AutoApproval { return "auto_approval" }
+func (c Automatic) Default() Automatic       { return "automatic" }
+func (c Available) Default() Available       { return "available" }
 func (c AvailableToolsLimitExceededErrorCode) Default() AvailableToolsLimitExceededErrorCode {
 	return "available_tools_limit_exceeded"
 }
@@ -1142,6 +1148,7 @@ func (c CredentialHostUnreachableError) Default() CredentialHostUnreachableError
 func (c Cron) Default() Cron                                     { return "cron" }
 func (c CursorPosition) Default() CursorPosition                 { return "cursor_position" }
 func (c Custom) Default() Custom                                 { return "custom" }
+func (c Decision) Default() Decision                             { return "decision" }
 func (c Decline) Default() Decline                               { return "decline" }
 func (c Default) Default() Default                               { return "default" }
 func (c Delete) Default() Delete                                 { return "delete" }
@@ -1334,6 +1341,7 @@ func (c Include) Default() Include { return "include" }
 func (c InferenceGeoRequiredErrorCode) Default() InferenceGeoRequiredErrorCode {
 	return "inference_geo_required"
 }
+func (c Inherited) Default() Inherited           { return "inherited" }
 func (c Inline) Default() Inline                 { return "inline" }
 func (c InputJSONDelta) Default() InputJSONDelta { return "input_json_delta" }
 func (c InputTokens) Default() InputTokens       { return "input_tokens" }
@@ -2173,6 +2181,7 @@ func (c AlreadyMemberErrorCode) MarshalJSON() ([]byte, error)              { ret
 func (c AlwaysAllow) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c AlwaysAsk) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c AlwaysAwake) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Amount) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Anthropic) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Any) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
 func (c AnyAddress) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
@@ -2192,6 +2201,7 @@ func (c BetaAuthorizationCheckUnavailableErrorCode) MarshalJSON() ([]byte, error
 	return marshalString(c)
 }
 func (c Auto) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
+func (c AutoApproval) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Automatic) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Available) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c AvailableToolsLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
@@ -2366,6 +2376,7 @@ func (c CredentialHostUnreachableError) MarshalJSON() ([]byte, error)        { r
 func (c Cron) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c CursorPosition) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c Custom) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c Decision) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Decline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Default) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Delete) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
@@ -2506,6 +2517,7 @@ func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { re
 func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c Inherited) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Inline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c InputJSONDelta) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c InputTokens) MarshalJSON() ([]byte, error)                          { return marshalString(c) }

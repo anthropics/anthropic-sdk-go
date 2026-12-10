@@ -13,6 +13,9 @@ import (
 // the mandatory threshold is crossed.
 const advisoryRefreshBackoff = 5 * time.Second
 
+// sharedFetchTimeout bounds a fetch that may outlive all of its callers.
+const sharedFetchTimeout = 30 * time.Second
+
 // TokenCache wraps a [TokenProvider] with two-tier proactive refresh and
 // thread-safe caching.
 //
@@ -129,23 +132,24 @@ func (cache *TokenCache) check(ctx context.Context, baseURL string) (bool, strin
 	return false, ""
 }
 
-// fetch performs a synchronous token fetch. If another goroutine is already
-// fetching for the same baseURL, it waits for that result instead of starting
-// a duplicate. Callers in the mandatory window (the only callers that reach
-// fetch) never receive a stale token: if the refresh fails, the error
-// propagates.
+// fetch shares a token exchange for the same baseURL while letting each
+// caller stop waiting independently.
 func (cache *TokenCache) fetch(ctx context.Context, baseURL string) (string, error) {
-	isFetcher, refresh := cache.getOrStartRefresh(baseURL)
-	if !isFetcher {
-		return awaitRefresh(ctx, refresh)
-	}
-
-	token, err := cache.provider(ctx, baseURL, cache.httpHandler)
-	cache.completeRefresh(refresh, baseURL, token, err, false)
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	return token.Token, nil
+
+	isFetcher, refresh := cache.getOrStartRefresh(baseURL)
+	if isFetcher {
+		go func() {
+			fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedFetchTimeout)
+			defer cancel()
+
+			token, err := cache.provider(fetchCtx, baseURL, cache.httpHandler)
+			cache.completeRefresh(refresh, baseURL, token, err, false)
+		}()
+	}
+	return awaitRefresh(ctx, refresh)
 }
 
 // getOrStartRefresh returns the in-flight refresh for baseURL if one exists, or

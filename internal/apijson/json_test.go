@@ -15,7 +15,7 @@ func P[T any](v T) *T { return &v }
 
 type Primitives struct {
 	A bool    `json:"a"`
-	B int     `json:"b"`
+	B int64   `json:"b"`
 	C uint    `json:"c"`
 	D float64 `json:"d"`
 	E float32 `json:"e"`
@@ -24,7 +24,7 @@ type Primitives struct {
 
 type PrimitivePointers struct {
 	A *bool    `json:"a"`
-	B *int     `json:"b"`
+	B *int64   `json:"b"`
 	C *uint    `json:"c"`
 	D *float64 `json:"d"`
 	E *float32 `json:"e"`
@@ -80,6 +80,14 @@ type EmbeddedStructsJSON struct {
 	A           Field
 	ExtraFields map[string]Field
 	raw         string
+}
+
+type Embed1 struct{ Embed2 }
+type Embed2 struct{ Embed3 }
+type Embed3 struct{ Embed4 }
+type Embed4 struct {
+	A string `json:"a"`
+	B string `json:"b"`
 }
 
 type Recursive struct {
@@ -387,7 +395,7 @@ var tests = map[string]struct {
 		`{"a":false,"b":237628372683,"c":654,"d":9999.43,"e":43.76,"f":[1,2,3,4,5]}`,
 		PrimitivePointers{
 			A: P(false),
-			B: P(237628372683),
+			B: P(int64(237628372683)),
 			C: P(uint(654)),
 			D: P(9999.43),
 			E: P(float32(43.76)),
@@ -456,6 +464,11 @@ var tests = map[string]struct {
 				raw: `{"a":1,"b":"bar"}`,
 			},
 		},
+	},
+
+	"deeply_embedded_struct": {
+		`{"a":"x","b":"y"}`,
+		Embed1{Embed2{Embed3{Embed4{A: "x", B: "y"}}}},
 	},
 
 	"recursive_struct": {

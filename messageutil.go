@@ -11,6 +11,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
+	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 )
 
 // Accumulate builds up the Message incrementally from a MessageStreamEvent. The Message then can be used as
@@ -430,8 +431,13 @@ func (r WebSearchToolResultBlockContentUnion) ToParam() WebSearchToolResultBlock
 		return p
 	}
 
-	p.OfRequestWebSearchToolResultError = &WebSearchToolRequestErrorParam{
-		ErrorCode: WebSearchToolResultErrorCode(r.ErrorCode),
+	switch r.Type {
+	case "web_search_tool_result_error", "":
+		p.OfRequestWebSearchToolResultError = &WebSearchToolRequestErrorParam{
+			ErrorCode: WebSearchToolResultErrorCode(r.ErrorCode),
+		}
+	default:
+		p = param.Override[WebSearchToolResultBlockParamContentUnion](json.RawMessage(r.RawJSON()))
 	}
 	return p
 }
@@ -470,7 +476,7 @@ func (r WebFetchToolResultBlock) ToParam() WebFetchToolResultBlockParam {
 	var p WebFetchToolResultBlockParam
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
-	if r.Content.JSON.ErrorCode.Valid() {
+	if r.Content.Type == "web_fetch_tool_result_error" || isReloadedResult(r.Content.JSON.ErrorCode) {
 		p.Content.OfRequestWebFetchToolResultError = &WebFetchToolResultErrorBlockParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
@@ -495,11 +501,12 @@ func (r BashCodeExecutionToolResultBlock) ToParam() BashCodeExecutionToolResultB
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
 
-	if r.Content.JSON.ErrorCode.Valid() {
+	switch {
+	case r.Content.Type == "bash_code_execution_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfRequestBashCodeExecutionToolResultError = &BashCodeExecutionToolResultErrorParam{
 			ErrorCode: BashCodeExecutionToolResultErrorCode(r.Content.ErrorCode),
 		}
-	} else {
+	case r.Content.Type == "bash_code_execution_result", r.Content.Type == "":
 		requestBashContentResult := &BashCodeExecutionResultBlockParam{
 			// content is required, so send [] rather than omitting it.
 			Content:    make([]BashCodeExecutionOutputBlockParam, 0, len(r.Content.Content)),
@@ -511,6 +518,8 @@ func (r BashCodeExecutionToolResultBlock) ToParam() BashCodeExecutionToolResultB
 			requestBashContentResult.Content = append(requestBashContentResult.Content, block.ToParam())
 		}
 		p.Content.OfRequestBashCodeExecutionResultBlock = requestBashContentResult
+	default:
+		p.Content = param.Override[BashCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 
 	return p
@@ -533,24 +542,26 @@ func (r CodeExecutionToolResultBlock) ToParam() CodeExecutionToolResultBlockPara
 		files = append(files, block.ToParam())
 	}
 	switch {
-	case r.Content.JSON.ErrorCode.Valid():
+	case r.Content.Type == "code_execution_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfRequestCodeExecutionToolResultError = &CodeExecutionToolResultErrorParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
-	case r.Content.JSON.EncryptedStdout.Valid():
+	case r.Content.Type == "encrypted_code_execution_result":
 		p.Content.OfRequestEncryptedCodeExecutionResultBlock = &EncryptedCodeExecutionResultBlockParam{
 			Content:         files,
 			EncryptedStdout: r.Content.EncryptedStdout,
 			ReturnCode:      r.Content.ReturnCode,
 			Stderr:          r.Content.Stderr,
 		}
-	default:
+	case r.Content.Type == "code_execution_result", r.Content.Type == "":
 		p.Content.OfRequestCodeExecutionResultBlock = &CodeExecutionResultBlockParam{
 			Content:    files,
 			ReturnCode: r.Content.ReturnCode,
 			Stderr:     r.Content.Stderr,
 			Stdout:     r.Content.Stdout,
 		}
+	default:
+		p.Content = param.Override[CodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	return p
 }
@@ -566,7 +577,7 @@ func (r TextEditorCodeExecutionToolResultBlock) ToParam() TextEditorCodeExecutio
 	var p TextEditorCodeExecutionToolResultBlockParam
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
-	if r.Content.JSON.ErrorCode.Valid() {
+	if r.Content.Type == "text_editor_code_execution_tool_result_error" || isReloadedResult(r.Content.JSON.ErrorCode) {
 		p.Content.OfRequestTextEditorCodeExecutionToolResultError = &TextEditorCodeExecutionToolResultErrorParam{
 			ErrorCode:    TextEditorCodeExecutionToolResultErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
@@ -581,12 +592,13 @@ func (r ToolSearchToolResultBlock) ToParam() ToolSearchToolResultBlockParam {
 	var p ToolSearchToolResultBlockParam
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
-	if r.Content.JSON.ErrorCode.Valid() {
+	switch {
+	case r.Content.Type == "tool_search_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfRequestToolSearchToolResultError = &ToolSearchToolResultErrorParam{
 			ErrorCode:    ToolSearchToolResultErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
 		}
-	} else {
+	case r.Content.Type == "tool_search_tool_search_result", r.Content.Type == "":
 		p.Content.OfRequestToolSearchToolSearchResultBlock = &ToolSearchToolSearchResultBlockParam{
 			// tool_references is required, so send [] rather than omitting it.
 			ToolReferences: make([]ToolReferenceBlockParam, 0, len(r.Content.ToolReferences)),
@@ -597,6 +609,8 @@ func (r ToolSearchToolResultBlock) ToParam() ToolSearchToolResultBlockParam {
 				block.ToParam(),
 			)
 		}
+	default:
+		p.Content = param.Override[ToolSearchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	return p
 }
@@ -606,4 +620,9 @@ func (r ToolReferenceBlock) ToParam() ToolReferenceBlockParam {
 	p.Type = r.Type
 	p.ToolName = r.ToolName
 	return p
+}
+
+// json.Marshal adds a blank error_code to a result and can lose its output.
+func isReloadedResult(errorCode respjson.Field) bool {
+	return errorCode.Raw() == `""`
 }

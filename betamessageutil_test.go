@@ -170,6 +170,41 @@ func TestBetaContentBlockToParamKeepsUnmodeledBlock(t *testing.T) {
 	}
 }
 
+func TestBetaToolResultToParamKeepsUnmodeledContent(t *testing.T) {
+	block := `{"content":{"type":"some_future_result","error_code":"unavailable"},"tool_use_id":"srvtoolu_1","type":"web_search_tool_result"}`
+
+	sent, err := json.Marshal(unmarshalBetaContentBlockParam(t, block))
+
+	if err != nil || string(sent) != block {
+		t.Errorf("Expected %s, got %s (error: %v)", block, sent, err)
+	}
+}
+
+func TestBetaToolResultToParamConvertsContentWithoutType(t *testing.T) {
+	var block anthropic.BetaBashCodeExecutionToolResultBlock
+	block.Content.Stdout = "x"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "x" {
+		t.Errorf("Expected stdout to survive ToParam, got %s (error: %v)", sent, err)
+	}
+}
+
+func TestBetaToolResultToParamSendsEditedContent(t *testing.T) {
+	var block anthropic.BetaBashCodeExecutionToolResultBlock
+	if err := json.Unmarshal([]byte(`{"content":{"type":"bash_code_execution_result","stdout":"x"}}`), &block); err != nil {
+		t.Fatalf("Failed to unmarshal JSON: %v", err)
+	}
+	block.Content.Stdout = "edited"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "edited" {
+		t.Errorf("Expected the edited stdout, got %s (error: %v)", sent, err)
+	}
+}
+
 func TestBetaAccumulatePreservesWireJSON(t *testing.T) {
 	toolResult := `{"type":"bash_code_execution_tool_result","tool_use_id":"srvtoolu_01","content":{"type":"bash_code_execution_result","stdout":"","stderr":"","return_code":0,"content":[{"type":"bash_code_execution_output","file_id":"file_011ABC"}]}}`
 	events := []string{

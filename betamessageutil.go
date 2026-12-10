@@ -243,20 +243,22 @@ func (r BetaAdvisorToolResultBlock) ToParam() BetaAdvisorToolResultBlockParam {
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
 	switch {
-	case r.Content.JSON.ErrorCode.Valid():
+	case r.Content.Type == "advisor_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfRequestAdvisorToolResultError = &BetaAdvisorToolResultErrorParam{
 			ErrorCode: BetaAdvisorToolResultErrorParamErrorCode(r.Content.ErrorCode),
 		}
-	case r.Content.JSON.EncryptedContent.Valid():
+	case r.Content.Type == "advisor_redacted_result":
 		p.Content.OfRequestAdvisorRedactedResultBlock = &BetaAdvisorRedactedResultBlockParam{
 			EncryptedContent: r.Content.EncryptedContent,
 			StopReason:       paramutil.ToOpt(r.Content.StopReason, r.Content.JSON.StopReason),
 		}
-	default:
+	case r.Content.Type == "advisor_result", r.Content.Type == "":
 		p.Content.OfRequestAdvisorResultBlock = &BetaAdvisorResultBlockParam{
 			Text:       r.Content.Text,
 			StopReason: paramutil.ToOpt(r.Content.StopReason, r.Content.JSON.StopReason),
 		}
+	default:
+		p.Content = param.Override[BetaAdvisorToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	return p
 }
@@ -491,17 +493,20 @@ func (r BetaWebSearchToolResultBlock) ToParam() BetaWebSearchToolResultBlockPara
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
 
-	if r.Content.JSON.OfBetaWebSearchResultBlockArray.Valid() {
+	switch {
+	case r.Content.JSON.OfBetaWebSearchResultBlockArray.Valid():
 		// content is required, so send [] rather than omitting it.
 		p.Content.OfResultBlock = make([]BetaWebSearchResultBlockParam, 0, len(r.Content.OfBetaWebSearchResultBlockArray))
 		for _, block := range r.Content.OfBetaWebSearchResultBlockArray {
 			p.Content.OfResultBlock = append(p.Content.OfResultBlock, block.ToParam())
 		}
-	} else {
+	case r.Content.Type == "web_search_tool_result_error", r.Content.Type == "":
 		p.Content.OfError = &BetaWebSearchToolRequestErrorParam{
 			Type:      r.Content.Type,
 			ErrorCode: r.Content.ErrorCode,
 		}
+	default:
+		p.Content = param.Override[BetaWebSearchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
@@ -513,7 +518,7 @@ func (r BetaWebFetchToolResultBlock) ToParam() BetaWebFetchToolResultBlockParam 
 	var p BetaWebFetchToolResultBlockParam
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
-	if r.Content.JSON.ErrorCode.Valid() {
+	if r.Content.Type == "web_fetch_tool_result_error" || isReloadedResult(r.Content.JSON.ErrorCode) {
 		p.Content.OfRequestWebFetchToolResultError = &BetaWebFetchToolResultErrorBlockParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
@@ -559,7 +564,7 @@ func (r BetaTextEditorCodeExecutionToolResultBlock) ToParam() BetaTextEditorCode
 	var p BetaTextEditorCodeExecutionToolResultBlockParam
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
-	if r.Content.JSON.ErrorCode.Valid() {
+	if r.Content.Type == "text_editor_code_execution_tool_result_error" || isReloadedResult(r.Content.JSON.ErrorCode) {
 		p.Content.OfRequestTextEditorCodeExecutionToolResultError = &BetaTextEditorCodeExecutionToolResultErrorParam{
 			ErrorCode:    BetaTextEditorCodeExecutionToolResultErrorParamErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
@@ -592,11 +597,12 @@ func (r BetaBashCodeExecutionToolResultBlock) ToParam() BetaBashCodeExecutionToo
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
 
-	if r.Content.JSON.ErrorCode.Valid() {
+	switch {
+	case r.Content.Type == "bash_code_execution_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfRequestBashCodeExecutionToolResultError = &BetaBashCodeExecutionToolResultErrorParam{
 			ErrorCode: BetaBashCodeExecutionToolResultErrorParamErrorCode(r.Content.ErrorCode),
 		}
-	} else {
+	case r.Content.Type == "bash_code_execution_result", r.Content.Type == "":
 		requestBashContentResult := &BetaBashCodeExecutionResultBlockParam{
 			// content is required, so send [] rather than omitting it.
 			Content:    make([]BetaBashCodeExecutionOutputBlockParam, 0, len(r.Content.Content)),
@@ -608,6 +614,8 @@ func (r BetaBashCodeExecutionToolResultBlock) ToParam() BetaBashCodeExecutionToo
 			requestBashContentResult.Content = append(requestBashContentResult.Content, block.ToParam())
 		}
 		p.Content.OfRequestBashCodeExecutionResultBlock = requestBashContentResult
+	default:
+		p.Content = param.Override[BetaBashCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 
 	return p
@@ -630,24 +638,26 @@ func (r BetaCodeExecutionToolResultBlock) ToParam() BetaCodeExecutionToolResultB
 		files = append(files, block.ToParam())
 	}
 	switch {
-	case r.Content.JSON.ErrorCode.Valid():
+	case r.Content.Type == "code_execution_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfError = &BetaCodeExecutionToolResultErrorParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
-	case r.Content.JSON.EncryptedStdout.Valid():
+	case r.Content.Type == "encrypted_code_execution_result":
 		p.Content.OfRequestEncryptedCodeExecutionResultBlock = &BetaEncryptedCodeExecutionResultBlockParam{
 			Content:         files,
 			EncryptedStdout: r.Content.EncryptedStdout,
 			ReturnCode:      r.Content.ReturnCode,
 			Stderr:          r.Content.Stderr,
 		}
-	default:
+	case r.Content.Type == "code_execution_result", r.Content.Type == "":
 		p.Content.OfResultBlock = &BetaCodeExecutionResultBlockParam{
 			Content:    files,
 			ReturnCode: r.Content.ReturnCode,
 			Stderr:     r.Content.Stderr,
 			Stdout:     r.Content.Stdout,
 		}
+	default:
+		p.Content = param.Override[BetaCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	return p
 }
@@ -663,12 +673,13 @@ func (r BetaToolSearchToolResultBlock) ToParam() BetaToolSearchToolResultBlockPa
 	var p BetaToolSearchToolResultBlockParam
 	p.Type = r.Type
 	p.ToolUseID = r.ToolUseID
-	if r.Content.JSON.ErrorCode.Valid() {
+	switch {
+	case r.Content.Type == "tool_search_tool_result_error", isReloadedResult(r.Content.JSON.ErrorCode):
 		p.Content.OfRequestToolSearchToolResultError = &BetaToolSearchToolResultErrorParam{
 			ErrorCode:    BetaToolSearchToolResultErrorParamErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
 		}
-	} else {
+	case r.Content.Type == "tool_search_tool_search_result", r.Content.Type == "":
 		p.Content.OfRequestToolSearchToolSearchResultBlock = &BetaToolSearchToolSearchResultBlockParam{
 			// tool_references is required, so send [] rather than omitting it.
 			ToolReferences: make([]BetaToolReferenceBlockParam, 0, len(r.Content.ToolReferences)),
@@ -679,6 +690,8 @@ func (r BetaToolSearchToolResultBlock) ToParam() BetaToolSearchToolResultBlockPa
 				block.ToParam(),
 			)
 		}
+	default:
+		p.Content = param.Override[BetaToolSearchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	return p
 }

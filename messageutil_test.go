@@ -89,6 +89,49 @@ func TestContentBlockToParamKeepsUnmodeledBlock(t *testing.T) {
 	}
 }
 
+func TestToolResultToParamKeepsUnmodeledContent(t *testing.T) {
+	block := `{"content":{"type":"some_future_result","error_code":"unavailable"},"tool_use_id":"srvtoolu_1","type":"web_search_tool_result"}`
+
+	sent, err := json.Marshal(unmarshalContentBlockParam(t, block))
+
+	if err != nil || string(sent) != block {
+		t.Errorf("Expected %s, got %s (error: %v)", block, sent, err)
+	}
+}
+
+func TestToolResultToParamConvertsContentWithoutType(t *testing.T) {
+	var block anthropic.BashCodeExecutionToolResultBlock
+	block.Content.Stdout = "x"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "x" {
+		t.Errorf("Expected stdout to survive ToParam, got %s (error: %v)", sent, err)
+	}
+}
+
+func TestToolResultToParamSendsEditedContent(t *testing.T) {
+	var block anthropic.BashCodeExecutionToolResultBlock
+	if err := json.Unmarshal([]byte(`{"content":{"type":"bash_code_execution_result","stdout":"x"}}`), &block); err != nil {
+		t.Fatalf("Failed to unmarshal JSON: %v", err)
+	}
+	block.Content.Stdout = "edited"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "edited" {
+		t.Errorf("Expected the edited stdout, got %s (error: %v)", sent, err)
+	}
+}
+
+func TestToolResultToParamDoesNotSendReloadedResultAsEmpty(t *testing.T) {
+	block := unmarshalContentBlockParam(t, `{"type":"bash_code_execution_tool_result","content":{"type":"bash_code_execution_result","error_code":""}}`)
+
+	if result := block.OfBashCodeExecutionToolResult.Content.OfRequestBashCodeExecutionResultBlock; result != nil {
+		t.Errorf("Expected no successful result, got %+v", result)
+	}
+}
+
 func TestTextCitationToParamKeepsAllFields(t *testing.T) {
 	t.Run("page_location keeps cited_text", func(t *testing.T) {
 		result := unmarshalContentBlockParam(t, `{"type":"text","text":"x","citations":[{"type":"page_location","cited_text":"quoted","document_index":2,"document_title":"Doc","start_page_number":3,"end_page_number":4}]}`)

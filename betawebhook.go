@@ -75,14 +75,20 @@ func (r *BetaWebhookService) Unwrap(payload []byte, headers http.Header, opts ..
 }
 
 type BetaWebhookAgentArchivedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the agent that triggered the event.
-	ID             string                 `json:"id" api:"required"`
+	AgentID        string                 `json:"agent_id" api:"required"`
 	OrganizationID string                 `json:"organization_id" api:"required"`
 	Type           constant.AgentArchived `json:"type" default:"agent.archived"`
 	WorkspaceID    string                 `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		AgentID        respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -98,14 +104,20 @@ func (r *BetaWebhookAgentArchivedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookAgentCreatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the agent that triggered the event.
-	ID             string                `json:"id" api:"required"`
+	AgentID        string                `json:"agent_id" api:"required"`
 	OrganizationID string                `json:"organization_id" api:"required"`
 	Type           constant.AgentCreated `json:"type" default:"agent.created"`
 	WorkspaceID    string                `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		AgentID        respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -121,14 +133,20 @@ func (r *BetaWebhookAgentCreatedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookAgentDeletedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the agent that triggered the event.
-	ID             string                `json:"id" api:"required"`
+	AgentID        string                `json:"agent_id" api:"required"`
 	OrganizationID string                `json:"organization_id" api:"required"`
 	Type           constant.AgentDeleted `json:"type" default:"agent.deleted"`
 	WorkspaceID    string                `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		AgentID        respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -144,14 +162,20 @@ func (r *BetaWebhookAgentDeletedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookAgentUpdatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the agent that triggered the event.
-	ID             string                `json:"id" api:"required"`
+	AgentID        string                `json:"agent_id" api:"required"`
 	OrganizationID string                `json:"organization_id" api:"required"`
 	Type           constant.AgentUpdated `json:"type" default:"agent.updated"`
 	WorkspaceID    string                `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		AgentID        respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -167,14 +191,20 @@ func (r *BetaWebhookAgentUpdatedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookDeploymentArchivedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	DeploymentID   string                      `json:"deployment_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.DeploymentArchived `json:"type" default:"deployment.archived"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		DeploymentID   respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -190,14 +220,20 @@ func (r *BetaWebhookDeploymentArchivedEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookDeploymentCreatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment that triggered the event.
-	ID             string                     `json:"id" api:"required"`
+	DeploymentID   string                     `json:"deployment_id" api:"required"`
 	OrganizationID string                     `json:"organization_id" api:"required"`
 	Type           constant.DeploymentCreated `json:"type" default:"deployment.created"`
 	WorkspaceID    string                     `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		DeploymentID   respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -213,14 +249,20 @@ func (r *BetaWebhookDeploymentCreatedEventData) UnmarshalJSON(data []byte) error
 }
 
 type BetaWebhookDeploymentDeletedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment that triggered the event.
-	ID             string                     `json:"id" api:"required"`
+	DeploymentID   string                     `json:"deployment_id" api:"required"`
 	OrganizationID string                     `json:"organization_id" api:"required"`
 	Type           constant.DeploymentDeleted `json:"type" default:"deployment.deleted"`
 	WorkspaceID    string                     `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		DeploymentID   respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -236,14 +278,20 @@ func (r *BetaWebhookDeploymentDeletedEventData) UnmarshalJSON(data []byte) error
 }
 
 type BetaWebhookDeploymentPausedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment that triggered the event.
-	ID             string                    `json:"id" api:"required"`
+	DeploymentID   string                    `json:"deployment_id" api:"required"`
 	OrganizationID string                    `json:"organization_id" api:"required"`
 	Type           constant.DeploymentPaused `json:"type" default:"deployment.paused"`
 	WorkspaceID    string                    `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		DeploymentID   respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -259,19 +307,25 @@ func (r *BetaWebhookDeploymentPausedEventData) UnmarshalJSON(data []byte) error 
 }
 
 type BetaWebhookDeploymentRunFailedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment run that triggered the event.
-	ID             string                       `json:"id" api:"required"`
-	OrganizationID string                       `json:"organization_id" api:"required"`
-	Type           constant.DeploymentRunFailed `json:"type" default:"deployment_run.failed"`
-	WorkspaceID    string                       `json:"workspace_id" api:"required"`
+	DeploymentRunID string                       `json:"deployment_run_id" api:"required"`
+	OrganizationID  string                       `json:"organization_id" api:"required"`
+	Type            constant.DeploymentRunFailed `json:"type" default:"deployment_run.failed"`
+	WorkspaceID     string                       `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID              respjson.Field
+		DeploymentRunID respjson.Field
+		OrganizationID  respjson.Field
+		Type            respjson.Field
+		WorkspaceID     respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
@@ -282,19 +336,25 @@ func (r *BetaWebhookDeploymentRunFailedEventData) UnmarshalJSON(data []byte) err
 }
 
 type BetaWebhookDeploymentRunStartedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment run that triggered the event.
-	ID             string                        `json:"id" api:"required"`
-	OrganizationID string                        `json:"organization_id" api:"required"`
-	Type           constant.DeploymentRunStarted `json:"type" default:"deployment_run.started"`
-	WorkspaceID    string                        `json:"workspace_id" api:"required"`
+	DeploymentRunID string                        `json:"deployment_run_id" api:"required"`
+	OrganizationID  string                        `json:"organization_id" api:"required"`
+	Type            constant.DeploymentRunStarted `json:"type" default:"deployment_run.started"`
+	WorkspaceID     string                        `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID              respjson.Field
+		DeploymentRunID respjson.Field
+		OrganizationID  respjson.Field
+		Type            respjson.Field
+		WorkspaceID     respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
@@ -305,19 +365,25 @@ func (r *BetaWebhookDeploymentRunStartedEventData) UnmarshalJSON(data []byte) er
 }
 
 type BetaWebhookDeploymentRunSucceededEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment run that triggered the event.
-	ID             string                          `json:"id" api:"required"`
-	OrganizationID string                          `json:"organization_id" api:"required"`
-	Type           constant.DeploymentRunSucceeded `json:"type" default:"deployment_run.succeeded"`
-	WorkspaceID    string                          `json:"workspace_id" api:"required"`
+	DeploymentRunID string                          `json:"deployment_run_id" api:"required"`
+	OrganizationID  string                          `json:"organization_id" api:"required"`
+	Type            constant.DeploymentRunSucceeded `json:"type" default:"deployment_run.succeeded"`
+	WorkspaceID     string                          `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID              respjson.Field
+		DeploymentRunID respjson.Field
+		OrganizationID  respjson.Field
+		Type            respjson.Field
+		WorkspaceID     respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
 	} `json:"-"`
 }
 
@@ -328,14 +394,20 @@ func (r *BetaWebhookDeploymentRunSucceededEventData) UnmarshalJSON(data []byte) 
 }
 
 type BetaWebhookDeploymentUnpausedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	DeploymentID   string                      `json:"deployment_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.DeploymentUnpaused `json:"type" default:"deployment.unpaused"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		DeploymentID   respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -351,14 +423,20 @@ func (r *BetaWebhookDeploymentUnpausedEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookDeploymentUpdatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the deployment that triggered the event.
-	ID             string                     `json:"id" api:"required"`
+	DeploymentID   string                     `json:"deployment_id" api:"required"`
 	OrganizationID string                     `json:"organization_id" api:"required"`
 	Type           constant.DeploymentUpdated `json:"type" default:"deployment.updated"`
 	WorkspaceID    string                     `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		DeploymentID   respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -374,14 +452,20 @@ func (r *BetaWebhookDeploymentUpdatedEventData) UnmarshalJSON(data []byte) error
 }
 
 type BetaWebhookEnvironmentArchivedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the environment that triggered the event.
-	ID             string                       `json:"id" api:"required"`
+	EnvironmentID  string                       `json:"environment_id" api:"required"`
 	OrganizationID string                       `json:"organization_id" api:"required"`
 	Type           constant.EnvironmentArchived `json:"type" default:"environment.archived"`
 	WorkspaceID    string                       `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		EnvironmentID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -397,14 +481,20 @@ func (r *BetaWebhookEnvironmentArchivedEventData) UnmarshalJSON(data []byte) err
 }
 
 type BetaWebhookEnvironmentCreatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the environment that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	EnvironmentID  string                      `json:"environment_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.EnvironmentCreated `json:"type" default:"environment.created"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		EnvironmentID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -420,14 +510,20 @@ func (r *BetaWebhookEnvironmentCreatedEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookEnvironmentDeletedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the environment that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	EnvironmentID  string                      `json:"environment_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.EnvironmentDeleted `json:"type" default:"environment.deleted"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		EnvironmentID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -443,14 +539,20 @@ func (r *BetaWebhookEnvironmentDeletedEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookEnvironmentUpdatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the environment that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	EnvironmentID  string                      `json:"environment_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.EnvironmentUpdated `json:"type" default:"environment.updated"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		EnvironmentID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -542,6 +644,7 @@ func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) error {
 type BetaWebhookEventDataUnion struct {
 	ID             string `json:"id"`
 	OrganizationID string `json:"organization_id"`
+	SessionID      string `json:"session_id"`
 	// Any of "session.created", "session.pending", "session.running", "session.idled",
 	// "session.requires_action", "session.archived", "session.deleted",
 	// "session.status_rescheduled", "session.status_run_started",
@@ -566,15 +669,34 @@ type BetaWebhookEventDataUnion struct {
 	WorkspaceID         string `json:"workspace_id"`
 	SessionThreadID     string `json:"session_thread_id"`
 	VaultID             string `json:"vault_id"`
+	VaultCredentialID   string `json:"vault_credential_id"`
+	AgentID             string `json:"agent_id"`
+	DeploymentID        string `json:"deployment_id"`
+	DeploymentRunID     string `json:"deployment_run_id"`
+	EnvironmentID       string `json:"environment_id"`
+	MemoryStoreID       string `json:"memory_store_id"`
 	EnforcementActionID string `json:"enforcement_action_id"`
+	UserProfileID       string `json:"user_profile_id"`
+	ExternalKeyID       string `json:"external_key_id"`
+	ExternalStorageID   string `json:"external_storage_id"`
 	JSON                struct {
 		ID                  respjson.Field
 		OrganizationID      respjson.Field
+		SessionID           respjson.Field
 		Type                respjson.Field
 		WorkspaceID         respjson.Field
 		SessionThreadID     respjson.Field
 		VaultID             respjson.Field
+		VaultCredentialID   respjson.Field
+		AgentID             respjson.Field
+		DeploymentID        respjson.Field
+		DeploymentRunID     respjson.Field
+		EnvironmentID       respjson.Field
+		MemoryStoreID       respjson.Field
 		EnforcementActionID respjson.Field
+		UserProfileID       respjson.Field
+		ExternalKeyID       respjson.Field
+		ExternalStorageID   respjson.Field
 		raw                 string
 	} `json:"-"`
 }
@@ -1066,13 +1188,19 @@ func (r *BetaWebhookEventDataUnion) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookExternalKeyFailedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID (`ekey_...`) of the external key that stopped working or works again.
-	ID             string                     `json:"id" api:"required"`
+	ExternalKeyID  string                     `json:"external_key_id" api:"required"`
 	OrganizationID string                     `json:"organization_id" api:"required"`
 	Type           constant.ExternalKeyFailed `json:"type" default:"external_key.failed"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		ExternalKeyID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1087,13 +1215,19 @@ func (r *BetaWebhookExternalKeyFailedEventData) UnmarshalJSON(data []byte) error
 }
 
 type BetaWebhookExternalKeyRecoveredEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID (`ekey_...`) of the external key that stopped working or works again.
-	ID             string                        `json:"id" api:"required"`
+	ExternalKeyID  string                        `json:"external_key_id" api:"required"`
 	OrganizationID string                        `json:"organization_id" api:"required"`
 	Type           constant.ExternalKeyRecovered `json:"type" default:"external_key.recovered"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		ExternalKeyID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1108,18 +1242,24 @@ func (r *BetaWebhookExternalKeyRecoveredEventData) UnmarshalJSON(data []byte) er
 }
 
 type BetaWebhookExternalStorageFailedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check
 	// or passes it again.
-	ID             string                         `json:"id" api:"required"`
-	OrganizationID string                         `json:"organization_id" api:"required"`
-	Type           constant.ExternalStorageFailed `json:"type" default:"external_storage.failed"`
+	ExternalStorageID string                         `json:"external_storage_id" api:"required"`
+	OrganizationID    string                         `json:"organization_id" api:"required"`
+	Type              constant.ExternalStorageFailed `json:"type" default:"external_storage.failed"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID                respjson.Field
+		ExternalStorageID respjson.Field
+		OrganizationID    respjson.Field
+		Type              respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1130,18 +1270,24 @@ func (r *BetaWebhookExternalStorageFailedEventData) UnmarshalJSON(data []byte) e
 }
 
 type BetaWebhookExternalStorageRecoveredEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID (`estrg_...`) of the External Storage whose bucket failed Anthropic's check
 	// or passes it again.
-	ID             string                            `json:"id" api:"required"`
-	OrganizationID string                            `json:"organization_id" api:"required"`
-	Type           constant.ExternalStorageRecovered `json:"type" default:"external_storage.recovered"`
+	ExternalStorageID string                            `json:"external_storage_id" api:"required"`
+	OrganizationID    string                            `json:"organization_id" api:"required"`
+	Type              constant.ExternalStorageRecovered `json:"type" default:"external_storage.recovered"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID                respjson.Field
+		ExternalStorageID respjson.Field
+		OrganizationID    respjson.Field
+		Type              respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1152,14 +1298,20 @@ func (r *BetaWebhookExternalStorageRecoveredEventData) UnmarshalJSON(data []byte
 }
 
 type BetaWebhookMemoryStoreArchivedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the memory store that triggered the event.
-	ID             string                       `json:"id" api:"required"`
+	MemoryStoreID  string                       `json:"memory_store_id" api:"required"`
 	OrganizationID string                       `json:"organization_id" api:"required"`
 	Type           constant.MemoryStoreArchived `json:"type" default:"memory_store.archived"`
 	WorkspaceID    string                       `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		MemoryStoreID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -1175,14 +1327,20 @@ func (r *BetaWebhookMemoryStoreArchivedEventData) UnmarshalJSON(data []byte) err
 }
 
 type BetaWebhookMemoryStoreCreatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the memory store that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	MemoryStoreID  string                      `json:"memory_store_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.MemoryStoreCreated `json:"type" default:"memory_store.created"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		MemoryStoreID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -1198,14 +1356,20 @@ func (r *BetaWebhookMemoryStoreCreatedEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookMemoryStoreDeletedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID string `json:"id" api:"required"`
 	// ID of the memory store that triggered the event.
-	ID             string                      `json:"id" api:"required"`
+	MemoryStoreID  string                      `json:"memory_store_id" api:"required"`
 	OrganizationID string                      `json:"organization_id" api:"required"`
 	Type           constant.MemoryStoreDeleted `json:"type" default:"memory_store.deleted"`
 	WorkspaceID    string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
+		MemoryStoreID  respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
@@ -1221,15 +1385,21 @@ func (r *BetaWebhookMemoryStoreDeletedEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookSessionArchivedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                   `json:"id" api:"required"`
-	OrganizationID string                   `json:"organization_id" api:"required"`
-	Type           constant.SessionArchived `json:"type" default:"session.archived"`
-	WorkspaceID    string                   `json:"workspace_id" api:"required"`
+	SessionID   string                   `json:"session_id" api:"required"`
+	Type        constant.SessionArchived `json:"type" default:"session.archived"`
+	WorkspaceID string                   `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1244,15 +1414,21 @@ func (r *BetaWebhookSessionArchivedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookSessionBudgetReachedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                        `json:"id" api:"required"`
-	OrganizationID string                        `json:"organization_id" api:"required"`
-	Type           constant.SessionBudgetReached `json:"type" default:"session.budget_reached"`
-	WorkspaceID    string                        `json:"workspace_id" api:"required"`
+	SessionID   string                        `json:"session_id" api:"required"`
+	Type        constant.SessionBudgetReached `json:"type" default:"session.budget_reached"`
+	WorkspaceID string                        `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1267,15 +1443,21 @@ func (r *BetaWebhookSessionBudgetReachedEventData) UnmarshalJSON(data []byte) er
 }
 
 type BetaWebhookSessionCreatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                  `json:"id" api:"required"`
-	OrganizationID string                  `json:"organization_id" api:"required"`
-	Type           constant.SessionCreated `json:"type" default:"session.created"`
-	WorkspaceID    string                  `json:"workspace_id" api:"required"`
+	SessionID   string                  `json:"session_id" api:"required"`
+	Type        constant.SessionCreated `json:"type" default:"session.created"`
+	WorkspaceID string                  `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1290,15 +1472,21 @@ func (r *BetaWebhookSessionCreatedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookSessionDeletedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                  `json:"id" api:"required"`
-	OrganizationID string                  `json:"organization_id" api:"required"`
-	Type           constant.SessionDeleted `json:"type" default:"session.deleted"`
-	WorkspaceID    string                  `json:"workspace_id" api:"required"`
+	SessionID   string                  `json:"session_id" api:"required"`
+	Type        constant.SessionDeleted `json:"type" default:"session.deleted"`
+	WorkspaceID string                  `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1313,15 +1501,21 @@ func (r *BetaWebhookSessionDeletedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookSessionIdledEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                `json:"id" api:"required"`
-	OrganizationID string                `json:"organization_id" api:"required"`
-	Type           constant.SessionIdled `json:"type" default:"session.idled"`
-	WorkspaceID    string                `json:"workspace_id" api:"required"`
+	SessionID   string                `json:"session_id" api:"required"`
+	Type        constant.SessionIdled `json:"type" default:"session.idled"`
+	WorkspaceID string                `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1336,15 +1530,21 @@ func (r *BetaWebhookSessionIdledEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookSessionOutcomeEvaluationEndedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                                 `json:"id" api:"required"`
-	OrganizationID string                                 `json:"organization_id" api:"required"`
-	Type           constant.SessionOutcomeEvaluationEnded `json:"type" default:"session.outcome_evaluation_ended"`
-	WorkspaceID    string                                 `json:"workspace_id" api:"required"`
+	SessionID   string                                 `json:"session_id" api:"required"`
+	Type        constant.SessionOutcomeEvaluationEnded `json:"type" default:"session.outcome_evaluation_ended"`
+	WorkspaceID string                                 `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1359,15 +1559,21 @@ func (r *BetaWebhookSessionOutcomeEvaluationEndedEventData) UnmarshalJSON(data [
 }
 
 type BetaWebhookSessionPendingEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                  `json:"id" api:"required"`
-	OrganizationID string                  `json:"organization_id" api:"required"`
-	Type           constant.SessionPending `json:"type" default:"session.pending"`
-	WorkspaceID    string                  `json:"workspace_id" api:"required"`
+	SessionID   string                  `json:"session_id" api:"required"`
+	Type        constant.SessionPending `json:"type" default:"session.pending"`
+	WorkspaceID string                  `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1382,15 +1588,21 @@ func (r *BetaWebhookSessionPendingEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookSessionRequiresActionEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                         `json:"id" api:"required"`
-	OrganizationID string                         `json:"organization_id" api:"required"`
-	Type           constant.SessionRequiresAction `json:"type" default:"session.requires_action"`
-	WorkspaceID    string                         `json:"workspace_id" api:"required"`
+	SessionID   string                         `json:"session_id" api:"required"`
+	Type        constant.SessionRequiresAction `json:"type" default:"session.requires_action"`
+	WorkspaceID string                         `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1405,15 +1617,21 @@ func (r *BetaWebhookSessionRequiresActionEventData) UnmarshalJSON(data []byte) e
 }
 
 type BetaWebhookSessionRunningEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                  `json:"id" api:"required"`
-	OrganizationID string                  `json:"organization_id" api:"required"`
-	Type           constant.SessionRunning `json:"type" default:"session.running"`
-	WorkspaceID    string                  `json:"workspace_id" api:"required"`
+	SessionID   string                  `json:"session_id" api:"required"`
+	Type        constant.SessionRunning `json:"type" default:"session.running"`
+	WorkspaceID string                  `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1428,15 +1646,21 @@ func (r *BetaWebhookSessionRunningEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookSessionStatusIdledEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                      `json:"id" api:"required"`
-	OrganizationID string                      `json:"organization_id" api:"required"`
-	Type           constant.SessionStatusIdled `json:"type" default:"session.status_idled"`
-	WorkspaceID    string                      `json:"workspace_id" api:"required"`
+	SessionID   string                      `json:"session_id" api:"required"`
+	Type        constant.SessionStatusIdled `json:"type" default:"session.status_idled"`
+	WorkspaceID string                      `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1451,15 +1675,21 @@ func (r *BetaWebhookSessionStatusIdledEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookSessionStatusRescheduledEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                            `json:"id" api:"required"`
-	OrganizationID string                            `json:"organization_id" api:"required"`
-	Type           constant.SessionStatusRescheduled `json:"type" default:"session.status_rescheduled"`
-	WorkspaceID    string                            `json:"workspace_id" api:"required"`
+	SessionID   string                            `json:"session_id" api:"required"`
+	Type        constant.SessionStatusRescheduled `json:"type" default:"session.status_rescheduled"`
+	WorkspaceID string                            `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1474,15 +1704,21 @@ func (r *BetaWebhookSessionStatusRescheduledEventData) UnmarshalJSON(data []byte
 }
 
 type BetaWebhookSessionStatusRunStartedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                           `json:"id" api:"required"`
-	OrganizationID string                           `json:"organization_id" api:"required"`
-	Type           constant.SessionStatusRunStarted `json:"type" default:"session.status_run_started"`
-	WorkspaceID    string                           `json:"workspace_id" api:"required"`
+	SessionID   string                           `json:"session_id" api:"required"`
+	Type        constant.SessionStatusRunStarted `json:"type" default:"session.status_run_started"`
+	WorkspaceID string                           `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1497,15 +1733,21 @@ func (r *BetaWebhookSessionStatusRunStartedEventData) UnmarshalJSON(data []byte)
 }
 
 type BetaWebhookSessionStatusTerminatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                           `json:"id" api:"required"`
-	OrganizationID string                           `json:"organization_id" api:"required"`
-	Type           constant.SessionStatusTerminated `json:"type" default:"session.status_terminated"`
-	WorkspaceID    string                           `json:"workspace_id" api:"required"`
+	SessionID   string                           `json:"session_id" api:"required"`
+	Type        constant.SessionStatusTerminated `json:"type" default:"session.status_terminated"`
+	WorkspaceID string                           `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1520,9 +1762,14 @@ func (r *BetaWebhookSessionStatusTerminatedEventData) UnmarshalJSON(data []byte)
 }
 
 type BetaWebhookSessionThreadCreatedEventData struct {
-	// ID of the session that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string `json:"id" api:"required"`
 	OrganizationID string `json:"organization_id" api:"required"`
+	// ID of the session that triggered the event.
+	SessionID string `json:"session_id" api:"required"`
 	// ID of the session thread this event refers to.
 	SessionThreadID string                        `json:"session_thread_id" api:"required"`
 	Type            constant.SessionThreadCreated `json:"type" default:"session.thread_created"`
@@ -1531,6 +1778,7 @@ type BetaWebhookSessionThreadCreatedEventData struct {
 	JSON struct {
 		ID              respjson.Field
 		OrganizationID  respjson.Field
+		SessionID       respjson.Field
 		SessionThreadID respjson.Field
 		Type            respjson.Field
 		WorkspaceID     respjson.Field
@@ -1546,9 +1794,14 @@ func (r *BetaWebhookSessionThreadCreatedEventData) UnmarshalJSON(data []byte) er
 }
 
 type BetaWebhookSessionThreadIdledEventData struct {
-	// ID of the session that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string `json:"id" api:"required"`
 	OrganizationID string `json:"organization_id" api:"required"`
+	// ID of the session that triggered the event.
+	SessionID string `json:"session_id" api:"required"`
 	// ID of the session thread this event refers to.
 	SessionThreadID string                      `json:"session_thread_id" api:"required"`
 	Type            constant.SessionThreadIdled `json:"type" default:"session.thread_idled"`
@@ -1557,6 +1810,7 @@ type BetaWebhookSessionThreadIdledEventData struct {
 	JSON struct {
 		ID              respjson.Field
 		OrganizationID  respjson.Field
+		SessionID       respjson.Field
 		SessionThreadID respjson.Field
 		Type            respjson.Field
 		WorkspaceID     respjson.Field
@@ -1572,9 +1826,14 @@ func (r *BetaWebhookSessionThreadIdledEventData) UnmarshalJSON(data []byte) erro
 }
 
 type BetaWebhookSessionThreadTerminatedEventData struct {
-	// ID of the session that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string `json:"id" api:"required"`
 	OrganizationID string `json:"organization_id" api:"required"`
+	// ID of the session that triggered the event.
+	SessionID string `json:"session_id" api:"required"`
 	// ID of the session thread this event refers to.
 	SessionThreadID string                           `json:"session_thread_id" api:"required"`
 	Type            constant.SessionThreadTerminated `json:"type" default:"session.thread_terminated"`
@@ -1583,6 +1842,7 @@ type BetaWebhookSessionThreadTerminatedEventData struct {
 	JSON struct {
 		ID              respjson.Field
 		OrganizationID  respjson.Field
+		SessionID       respjson.Field
 		SessionThreadID respjson.Field
 		Type            respjson.Field
 		WorkspaceID     respjson.Field
@@ -1598,15 +1858,21 @@ func (r *BetaWebhookSessionThreadTerminatedEventData) UnmarshalJSON(data []byte)
 }
 
 type BetaWebhookSessionUpdatedEventData struct {
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
+	ID             string `json:"id" api:"required"`
+	OrganizationID string `json:"organization_id" api:"required"`
 	// ID of the session that triggered the event.
-	ID             string                  `json:"id" api:"required"`
-	OrganizationID string                  `json:"organization_id" api:"required"`
-	Type           constant.SessionUpdated `json:"type" default:"session.updated"`
-	WorkspaceID    string                  `json:"workspace_id" api:"required"`
+	SessionID   string                  `json:"session_id" api:"required"`
+	Type        constant.SessionUpdated `json:"type" default:"session.updated"`
+	WorkspaceID string                  `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
+		SessionID      respjson.Field
 		Type           respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
@@ -1621,18 +1887,24 @@ func (r *BetaWebhookSessionUpdatedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookUserProfileEnforcementActionOpenedEventData struct {
-	// ID of the user profile the enforcement action is on.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID string `json:"id" api:"required"`
 	// ID (`enac_...`) of the enforcement action that was opened or resolved.
 	EnforcementActionID string                                      `json:"enforcement_action_id" api:"required"`
 	OrganizationID      string                                      `json:"organization_id" api:"required"`
 	Type                constant.UserProfileEnforcementActionOpened `json:"type" default:"user_profile.enforcement_action_opened"`
+	// ID of the user profile the enforcement action is on.
+	UserProfileID string `json:"user_profile_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID                  respjson.Field
 		EnforcementActionID respjson.Field
 		OrganizationID      respjson.Field
 		Type                respjson.Field
+		UserProfileID       respjson.Field
 		ExtraFields         map[string]respjson.Field
 		raw                 string
 	} `json:"-"`
@@ -1645,18 +1917,24 @@ func (r *BetaWebhookUserProfileEnforcementActionOpenedEventData) UnmarshalJSON(d
 }
 
 type BetaWebhookUserProfileEnforcementActionResolvedEventData struct {
-	// ID of the user profile the enforcement action is on.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID string `json:"id" api:"required"`
 	// ID (`enac_...`) of the enforcement action that was opened or resolved.
 	EnforcementActionID string                                        `json:"enforcement_action_id" api:"required"`
 	OrganizationID      string                                        `json:"organization_id" api:"required"`
 	Type                constant.UserProfileEnforcementActionResolved `json:"type" default:"user_profile.enforcement_action_resolved"`
+	// ID of the user profile the enforcement action is on.
+	UserProfileID string `json:"user_profile_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID                  respjson.Field
 		EnforcementActionID respjson.Field
 		OrganizationID      respjson.Field
 		Type                respjson.Field
+		UserProfileID       respjson.Field
 		ExtraFields         map[string]respjson.Field
 		raw                 string
 	} `json:"-"`
@@ -1669,15 +1947,21 @@ func (r *BetaWebhookUserProfileEnforcementActionResolvedEventData) UnmarshalJSON
 }
 
 type BetaWebhookUserProfileProgramStatusUpdatedEventData struct {
-	// ID of the user profile that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                                   `json:"id" api:"required"`
 	OrganizationID string                                   `json:"organization_id" api:"required"`
 	Type           constant.UserProfileProgramStatusUpdated `json:"type" default:"user_profile.program_status_updated"`
+	// ID of the user profile that triggered the event.
+	UserProfileID string `json:"user_profile_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
+		UserProfileID  respjson.Field
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
@@ -1690,16 +1974,22 @@ func (r *BetaWebhookUserProfileProgramStatusUpdatedEventData) UnmarshalJSON(data
 }
 
 type BetaWebhookVaultArchivedEventData struct {
-	// ID of the vault that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                 `json:"id" api:"required"`
 	OrganizationID string                 `json:"organization_id" api:"required"`
 	Type           constant.VaultArchived `json:"type" default:"vault.archived"`
-	WorkspaceID    string                 `json:"workspace_id" api:"required"`
+	// ID of the vault that triggered the event.
+	VaultID     string `json:"vault_id" api:"required"`
+	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
+		VaultID        respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
 		raw            string
@@ -1713,16 +2003,22 @@ func (r *BetaWebhookVaultArchivedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookVaultCreatedEventData struct {
-	// ID of the vault that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                `json:"id" api:"required"`
 	OrganizationID string                `json:"organization_id" api:"required"`
 	Type           constant.VaultCreated `json:"type" default:"vault.created"`
-	WorkspaceID    string                `json:"workspace_id" api:"required"`
+	// ID of the vault that triggered the event.
+	VaultID     string `json:"vault_id" api:"required"`
+	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
+		VaultID        respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
 		raw            string
@@ -1736,22 +2032,28 @@ func (r *BetaWebhookVaultCreatedEventData) UnmarshalJSON(data []byte) error {
 }
 
 type BetaWebhookVaultCredentialArchivedEventData struct {
-	// ID of the vault credential that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                           `json:"id" api:"required"`
 	OrganizationID string                           `json:"organization_id" api:"required"`
 	Type           constant.VaultCredentialArchived `json:"type" default:"vault_credential.archived"`
+	// ID of the vault credential that triggered the event.
+	VaultCredentialID string `json:"vault_credential_id" api:"required"`
 	// ID of the vault that owns this credential.
 	VaultID     string `json:"vault_id" api:"required"`
 	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		VaultID        respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID                respjson.Field
+		OrganizationID    respjson.Field
+		Type              respjson.Field
+		VaultCredentialID respjson.Field
+		VaultID           respjson.Field
+		WorkspaceID       respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1762,22 +2064,28 @@ func (r *BetaWebhookVaultCredentialArchivedEventData) UnmarshalJSON(data []byte)
 }
 
 type BetaWebhookVaultCredentialCreatedEventData struct {
-	// ID of the vault credential that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                          `json:"id" api:"required"`
 	OrganizationID string                          `json:"organization_id" api:"required"`
 	Type           constant.VaultCredentialCreated `json:"type" default:"vault_credential.created"`
+	// ID of the vault credential that triggered the event.
+	VaultCredentialID string `json:"vault_credential_id" api:"required"`
 	// ID of the vault that owns this credential.
 	VaultID     string `json:"vault_id" api:"required"`
 	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		VaultID        respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID                respjson.Field
+		OrganizationID    respjson.Field
+		Type              respjson.Field
+		VaultCredentialID respjson.Field
+		VaultID           respjson.Field
+		WorkspaceID       respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1788,22 +2096,28 @@ func (r *BetaWebhookVaultCredentialCreatedEventData) UnmarshalJSON(data []byte) 
 }
 
 type BetaWebhookVaultCredentialDeletedEventData struct {
-	// ID of the vault credential that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                          `json:"id" api:"required"`
 	OrganizationID string                          `json:"organization_id" api:"required"`
 	Type           constant.VaultCredentialDeleted `json:"type" default:"vault_credential.deleted"`
+	// ID of the vault credential that triggered the event.
+	VaultCredentialID string `json:"vault_credential_id" api:"required"`
 	// ID of the vault that owns this credential.
 	VaultID     string `json:"vault_id" api:"required"`
 	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		VaultID        respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID                respjson.Field
+		OrganizationID    respjson.Field
+		Type              respjson.Field
+		VaultCredentialID respjson.Field
+		VaultID           respjson.Field
+		WorkspaceID       respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1814,22 +2128,28 @@ func (r *BetaWebhookVaultCredentialDeletedEventData) UnmarshalJSON(data []byte) 
 }
 
 type BetaWebhookVaultCredentialRefreshFailedEventData struct {
-	// ID of the vault credential that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                                `json:"id" api:"required"`
 	OrganizationID string                                `json:"organization_id" api:"required"`
 	Type           constant.VaultCredentialRefreshFailed `json:"type" default:"vault_credential.refresh_failed"`
+	// ID of the vault credential that triggered the event.
+	VaultCredentialID string `json:"vault_credential_id" api:"required"`
 	// ID of the vault that owns this credential.
 	VaultID     string `json:"vault_id" api:"required"`
 	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID             respjson.Field
-		OrganizationID respjson.Field
-		Type           respjson.Field
-		VaultID        respjson.Field
-		WorkspaceID    respjson.Field
-		ExtraFields    map[string]respjson.Field
-		raw            string
+		ID                respjson.Field
+		OrganizationID    respjson.Field
+		Type              respjson.Field
+		VaultCredentialID respjson.Field
+		VaultID           respjson.Field
+		WorkspaceID       respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 
@@ -1840,16 +2160,22 @@ func (r *BetaWebhookVaultCredentialRefreshFailedEventData) UnmarshalJSON(data []
 }
 
 type BetaWebhookVaultDeletedEventData struct {
-	// ID of the vault that triggered the event.
+	// ID of the resource named by the prefix of `type`.
+	//
+	// Deprecated: Use the field named for the event's resource instead, such as
+	// `session_id` on a session event.
 	ID             string                `json:"id" api:"required"`
 	OrganizationID string                `json:"organization_id" api:"required"`
 	Type           constant.VaultDeleted `json:"type" default:"vault.deleted"`
-	WorkspaceID    string                `json:"workspace_id" api:"required"`
+	// ID of the vault that triggered the event.
+	VaultID     string `json:"vault_id" api:"required"`
+	WorkspaceID string `json:"workspace_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID             respjson.Field
 		OrganizationID respjson.Field
 		Type           respjson.Field
+		VaultID        respjson.Field
 		WorkspaceID    respjson.Field
 		ExtraFields    map[string]respjson.Field
 		raw            string

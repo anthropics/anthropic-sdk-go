@@ -11,7 +11,19 @@ import (
 // re-run in the advisory window. Without this, a token endpoint that is
 // down during the advisory window would be re-hit at request rate until
 // the mandatory threshold is crossed.
-const advisoryRefreshBackoff = 5 * time.Second
+const (
+	advisoryRefreshBackoff = 5 * time.Second
+	// tokenFetchTimeout bounds a shared token exchange independently of any
+	// one request's deadline. The default SDK HTTP transport uses the same
+	// ten-minute response-header bound.
+	tokenFetchTimeout = 10 * time.Minute
+)
+
+// tokenFetchContext preserves caller values but gives a shared token fetch
+// its own bounded lifetime, independent of the initiating request.
+func tokenFetchContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), tokenFetchTimeout)
+}
 
 // TokenCache wraps a [TokenProvider] with two-tier proactive refresh and
 // thread-safe caching.
@@ -135,17 +147,26 @@ func (cache *TokenCache) check(ctx context.Context, baseURL string) (bool, strin
 // fetch) never receive a stale token: if the refresh fails, the error
 // propagates.
 func (cache *TokenCache) fetch(ctx context.Context, baseURL string) (string, error) {
-	isFetcher, refresh := cache.getOrStartRefresh(baseURL)
-	if !isFetcher {
-		return awaitRefresh(ctx, refresh)
-	}
-
-	token, err := cache.provider(ctx, baseURL, cache.httpHandler)
-	cache.completeRefresh(refresh, baseURL, token, err, false)
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	return token.Token, nil
+
+	isFetcher, refresh := cache.getOrStartRefresh(baseURL)
+	if isFetcher {
+		// The fetch is shared by every caller waiting on this base URL. Do not
+		// bind it to the first caller's cancellation: that caller may leave
+		// while another caller still needs the token.
+		go func() {
+			fetchCtx, cancel := tokenFetchContext(ctx)
+			defer cancel()
+			token, err := cache.provider(fetchCtx, baseURL, cache.httpHandler)
+			cache.completeRefresh(refresh, baseURL, token, err, false)
+		}()
+	}
+
+	// Every caller, including the one that started the fetch, waits with its
+	// own context so cancellation only stops that caller's wait.
+	return awaitRefresh(ctx, refresh)
 }
 
 // getOrStartRefresh returns the in-flight refresh for baseURL if one exists, or
@@ -209,7 +230,9 @@ func (cache *TokenCache) startBackgroundRefresh(ctx context.Context, baseURL str
 	cache.refreshByBaseURL[baseURL] = refresh
 
 	go func() {
-		token, err := cache.provider(context.WithoutCancel(ctx), baseURL, cache.httpHandler)
+		fetchCtx, cancel := tokenFetchContext(ctx)
+		defer cancel()
+		token, err := cache.provider(fetchCtx, baseURL, cache.httpHandler)
 		cache.completeRefresh(refresh, baseURL, token, err, true)
 	}()
 }

@@ -68,7 +68,7 @@ func (r *BetaOrganizationAnalyticsUsageService) List(ctx context.Context, params
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "analytics-usage-cost-2026-08-24"), option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/analytics/usage"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.analytics.usage.list", "/v1/organizations/analytics/usage", "actor_ids", "actor_types", "agent_ids", "api_key_ids", "claude_tag_categories", "claude_tag_user_ids", "context_windows", "deployment_ids", "ending_at", "environment_ids", "exclude_deleted_users", "group_by", "inference_geos", "limit", "models", "order", "order_by", "organization_ids", "page", "products", "rbac_group_ids", "service_tiers", "session_ids", "slack_channel_ids", "speeds", "starting_at", "time_bucket_width", "user_profile_ids", "workspace_ids"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.analytics.usage.list", "/v1/organizations/analytics/usage", "actor_ids", "actor_types", "agent_ids", "api_key_ids", "claude_project_ids", "claude_tag_categories", "claude_tag_user_ids", "context_windows", "deployment_ids", "ending_at", "environment_ids", "exclude_deleted_users", "group_by", "inference_geos", "limit", "models", "order", "order_by", "organization_ids", "page", "products", "rbac_group_ids", "service_tiers", "session_ids", "slack_channel_ids", "speeds", "starting_at", "time_bucket_width", "user_profile_ids", "workspace_ids"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -215,6 +215,21 @@ type BetaAnalyticsUsageGroup struct {
 	// in `group_by[]`; null for usage in a Claude Enterprise organization's default
 	// workspace, which is its only workspace.
 	WorkspaceID string `json:"workspace_id" api:"required"`
+	// claude.ai Project the usage ran in, as its Project ID (for example
+	// `claude_proj_...`), never the Project name. Claude Enterprise organizations
+	// only: where the organization can't use this dimension, rows leave the field out,
+	// and a request that groups or filters by it gets a 400. Null unless
+	// `claude_project_id` is in `group_by[]`; also null for usage outside a Project,
+	// for products that do not record a Project, and for usage from before Project IDs
+	// were captured. Grouping by it cannot be combined with `group_by[]=rbac_group_id`
+	// or the `rbac_group_ids[]` filter. Grouped by it alone (on `/cost`, `cost_type`
+	// and `token_type` don't count as other dimensions), the date range may span at
+	// most 3 days with `time_bucket_width` "1h" and at most 6 hours with "1m"; a
+	// parent organization's API key can group by it only with daily buckets or none.
+	// Grouping by it with any other dimension needs daily buckets or none, an
+	// `ending_at`, and a date range of at most 3 days; a parent organization's API key
+	// can't group that way.
+	ClaudeProjectID string `json:"claude_project_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Actor             respjson.Field
@@ -237,6 +252,7 @@ type BetaAnalyticsUsageGroup struct {
 		Speed             respjson.Field
 		UserProfileID     respjson.Field
 		WorkspaceID       respjson.Field
+		ClaudeProjectID   respjson.Field
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
@@ -255,6 +271,7 @@ const (
 	BetaAnalyticsUsageGroupByActorType         BetaAnalyticsUsageGroupBy = "actor_type"
 	BetaAnalyticsUsageGroupByAgentID           BetaAnalyticsUsageGroupBy = "agent_id"
 	BetaAnalyticsUsageGroupByAPIKeyID          BetaAnalyticsUsageGroupBy = "api_key_id"
+	BetaAnalyticsUsageGroupByClaudeProjectID   BetaAnalyticsUsageGroupBy = "claude_project_id"
 	BetaAnalyticsUsageGroupByClaudeTagCategory BetaAnalyticsUsageGroupBy = "claude_tag_category"
 	BetaAnalyticsUsageGroupByClaudeTagUserID   BetaAnalyticsUsageGroupBy = "claude_tag_user_id"
 	BetaAnalyticsUsageGroupByContextWindow     BetaAnalyticsUsageGroupBy = "context_window"
@@ -393,6 +410,10 @@ type BetaOrganizationAnalyticsUsageListParams struct {
 	// `group_by[]=api_key_id` to break out per-key values; usage without a key has a
 	// null `api_key_id`.
 	APIKeyIDs []string `query:"api_key_ids,omitzero" json:"-"`
+	// Filter to usage in specific claude.ai Projects, by Project ID (for example
+	// `claude_proj_...`), matched exactly. Usage outside a Project never matches. Use
+	// `group_by[]=claude_project_id` to break out per-Project values.
+	ClaudeProjectIDs []string `query:"claude_project_ids,omitzero" json:"-"`
 	// Filter to Claude Tag (Claude in Slack) usage in specific spend categories. Usage
 	// with no category never matches. Use `group_by[]=claude_tag_category` to break
 	// out per-category values.

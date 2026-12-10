@@ -31,6 +31,7 @@ func TestBetaOrganizationAnalyticsUsageListWithOptionalParams(t *testing.T) {
 		ActorTypes:          []anthropic.BetaAnalyticsActorType{anthropic.BetaAnalyticsActorTypeServiceAccountActor},
 		AgentIDs:            []string{"agent_01VHd3EAGJ6PLkP9LM7DDu3f"},
 		APIKeyIDs:           []string{"apikey_01BcDeFgHjKmNpQrStUvWxYz"},
+		ClaudeProjectIDs:    []string{"claude_proj_01Nm7PqRsTuVwXyZaBcDeFgH"},
 		ClaudeTagCategories: []anthropic.BetaAnalyticsClaudeTagCategory{anthropic.BetaAnalyticsClaudeTagCategoryEngaged},
 		ClaudeTagUserIDs:    []string{"U0123ABCDEF"},
 		ContextWindows:      []anthropic.BetaAnalyticsContextWindow{anthropic.BetaAnalyticsContextWindowFrom0To200k},

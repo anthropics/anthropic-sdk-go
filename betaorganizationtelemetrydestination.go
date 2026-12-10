@@ -260,14 +260,20 @@ func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, 
 // Confirmation that a destination was deleted.
 type BetaDeletedTelemetryDestination struct {
 	// ID of the deleted destination (`tdst_...`).
-	ID   string                               `json:"id" api:"required"`
-	Type constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
+	//
+	// Deprecated: Use `telemetry_destination_id` instead; `id` always has the same
+	// value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted destination (`tdst_...`).
+	TelemetryDestinationID string                               `json:"telemetry_destination_id" api:"required"`
+	Type                   constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                     respjson.Field
+		TelemetryDestinationID respjson.Field
+		Type                   respjson.Field
+		ExtraFields            map[string]respjson.Field
+		raw                    string
 	} `json:"-"`
 }
 

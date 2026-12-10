@@ -1,6 +1,7 @@
 package anthropic_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -2007,5 +2008,262 @@ func TestHeaderParamsStayOutOfTheCallersOptions(t *testing.T) {
 
 	if opts[:1][0] != nil {
 		t.Error("the call wrote to the spare capacity of the caller's options")
+	}
+}
+
+type replayableReader interface {
+	io.Reader
+	Len() int
+}
+
+func newRequestBodyReader(t *testing.T, kind, contents string, offset int) replayableReader {
+	t.Helper()
+	var body replayableReader
+	switch kind {
+	case "bytes.Reader":
+		body = bytes.NewReader([]byte(contents))
+	case "strings.Reader":
+		body = strings.NewReader(contents)
+	case "bytes.Buffer":
+		body = bytes.NewBufferString(contents)
+	default:
+		t.Fatalf("unknown reader kind: %s", kind)
+	}
+	if _, err := io.CopyN(io.Discard, body, int64(offset)); err != nil {
+		t.Fatal(err)
+	}
+	return body
+}
+
+func readAndCloseRequestBody(t *testing.T, body io.ReadCloser) string {
+	t.Helper()
+	if body == nil {
+		t.Fatal("request body is nil")
+	}
+	contents, err := io.ReadAll(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := body.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return string(contents)
+}
+
+func TestRequestBodyReaders(t *testing.T) {
+	const contents = "discard:payload"
+	for _, kind := range []string{"bytes.Reader", "strings.Reader", "bytes.Buffer"} {
+		for _, test := range []struct {
+			name     string
+			contents string
+			offset   int
+		}{
+			{"unread", contents, 0},
+			{"partially_read", contents, len("discard:")},
+			{"exhausted", contents, len(contents)},
+			{"empty", "", 0},
+		} {
+			for _, input := range []string{"params", "option"} {
+				t.Run(kind+"/"+test.name+"/"+input, func(t *testing.T) {
+					body := newRequestBodyReader(t, kind, test.contents, test.offset)
+					oracle, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "https://example.com/custom",
+						newRequestBodyReader(t, kind, test.contents, test.offset))
+					if err != nil {
+						t.Fatal(err)
+					}
+					want := readAndCloseRequestBody(t, oracle.Body)
+					wantRemaining := len(want)
+					wantContentType := "application/json"
+					var params any = body
+					opts := []option.RequestOption{option.WithHeader("X-Custom", "reader-value")}
+					if input == "option" {
+						params = nil
+						wantContentType = "application/octet-stream"
+						opts = append(opts, option.WithRequestBody(wantContentType, body))
+					}
+					attempts := 0
+					client := anthropic.NewClient(
+						option.WithoutEnvironmentDefaults(),
+						option.WithAPIKey("fake-api-key"),
+						option.WithBaseURL("https://example.com"),
+						option.WithMaxRetries(0),
+						option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+							attempts++
+							if req.Method != http.MethodPost || req.URL.String() != "https://example.com/custom" {
+								t.Errorf("unexpected request: %s %s", req.Method, req.URL)
+							}
+							if req.Header.Get("Content-Type") != wantContentType || req.Header.Get("X-Custom") != "reader-value" {
+								t.Errorf("request headers were not preserved: %v", req.Header)
+							}
+							if req.ContentLength != oracle.ContentLength {
+								t.Errorf("ContentLength = %d, want %d", req.ContentLength, oracle.ContentLength)
+							}
+							if kind != "bytes.Buffer" && (req.Body == http.NoBody) != (oracle.Body == http.NoBody) {
+								t.Error("empty reader Body does not match net/http's NoBody semantics")
+							}
+							if body.Len() != wantRemaining {
+								t.Errorf("preparing the request changed the original reader: Len() = %d, want %d", body.Len(), wantRemaining)
+							}
+							if got := readAndCloseRequestBody(t, req.Body); got != want {
+								t.Errorf("Body = %q, want %q", got, want)
+							}
+							wantSourceRemaining := 0
+							if kind == "bytes.Buffer" {
+								// Keep the SDK's existing buffer-copy behavior.
+								wantSourceRemaining = wantRemaining
+							}
+							if body.Len() != wantSourceRemaining {
+								t.Errorf("original reader after sending: Len() = %d, want %d", body.Len(), wantSourceRemaining)
+							}
+							if req.GetBody == nil {
+								t.Error("request body cannot be replayed")
+								return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+							}
+							first, err := req.GetBody()
+							if err != nil {
+								t.Fatal(err)
+							}
+							second, err := req.GetBody()
+							if err != nil {
+								t.Fatal(err)
+							}
+							if body.Len() != wantSourceRemaining {
+								t.Errorf("GetBody rewound the original reader: Len() = %d, want %d", body.Len(), wantSourceRemaining)
+							}
+							prefix := make([]byte, min(1, len(want)))
+							if _, err := io.ReadFull(first, prefix); err != nil {
+								t.Fatal(err)
+							}
+							if string(prefix) != want[:len(prefix)] {
+								t.Errorf("first GetBody prefix = %q, want %q", prefix, want[:len(prefix)])
+							}
+							if got := readAndCloseRequestBody(t, second); got != want {
+								t.Errorf("second GetBody = %q, want %q", got, want)
+							}
+							if got := readAndCloseRequestBody(t, first); got != want[len(prefix):] {
+								t.Errorf("first GetBody remainder = %q, want %q", got, want[len(prefix):])
+							}
+							if body.Len() != wantSourceRemaining {
+								t.Errorf("reading GetBody changed the original reader: Len() = %d, want %d", body.Len(), wantSourceRemaining)
+							}
+							return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+						})),
+					)
+					if err := client.Post(context.Background(), "/custom", params, nil, opts...); err != nil {
+						t.Fatal(err)
+					}
+					if attempts != 1 {
+						t.Errorf("attempts = %d, want 1", attempts)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestRequestBodyReadersRetry(t *testing.T) {
+	const contents = "discard:payload"
+	for _, kind := range []string{"bytes.Reader", "strings.Reader", "bytes.Buffer"} {
+		for _, test := range []struct {
+			name     string
+			contents string
+			offset   int
+		}{
+			{"unread", contents, 0},
+			{"partially_read", contents, len("discard:")},
+			{"exhausted", contents, len(contents)},
+			{"empty", "", 0},
+		} {
+			for _, input := range []string{"params", "option"} {
+				t.Run(kind+"/"+test.name+"/"+input, func(t *testing.T) {
+					body := newRequestBodyReader(t, kind, test.contents, test.offset)
+					want := test.contents[test.offset:]
+					var params any = body
+					var opts []option.RequestOption
+					if input == "option" {
+						params = nil
+						opts = append(opts, option.WithRequestBody("application/octet-stream", body))
+					}
+					attempts := 0
+					client := anthropic.NewClient(
+						option.WithoutEnvironmentDefaults(),
+						option.WithAPIKey("fake-api-key"),
+						option.WithBaseURL("https://example.com"),
+						option.WithMaxRetries(2),
+						option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+							if got := req.Header.Get("X-Stainless-Retry-Count"); got != strconv.Itoa(attempts) {
+								t.Errorf("retry count = %q, want %d", got, attempts)
+							}
+							attempts++
+							if req.ContentLength != int64(len(want)) {
+								t.Errorf("attempt %d ContentLength = %d, want %d", attempts, req.ContentLength, len(want))
+							}
+							if got := readAndCloseRequestBody(t, req.Body); got != want {
+								t.Errorf("attempt %d Body = %q, want %q", attempts, got, want)
+							}
+							status := http.StatusTooManyRequests
+							if attempts == 3 {
+								status = http.StatusOK
+							}
+							return &http.Response{
+								StatusCode: status,
+								Header:     http.Header{"Retry-After": []string{"0"}},
+								Body:       http.NoBody,
+							}, nil
+						})),
+					)
+					if err := client.Post(context.Background(), "/custom", params, nil, opts...); err != nil {
+						t.Errorf("Post failed: %v", err)
+					}
+					if attempts != 3 {
+						t.Errorf("attempts = %d, want 3", attempts)
+					}
+					wantRemaining := 0
+					if kind == "bytes.Buffer" {
+						wantRemaining = len(want)
+					}
+					if body.Len() != wantRemaining {
+						t.Errorf("original reader after retries: Len() = %d, want %d", body.Len(), wantRemaining)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestUnreplayableRequestBodyIsNotRetried(t *testing.T) {
+	for _, input := range []string{"params", "option"} {
+		t.Run(input, func(t *testing.T) {
+			body := struct{ io.Reader }{strings.NewReader("payload")}
+			var params any = body
+			var opts []option.RequestOption
+			if input == "option" {
+				params = nil
+				opts = append(opts, option.WithRequestBody("application/octet-stream", body))
+			}
+			attempts := 0
+			client := anthropic.NewClient(
+				option.WithoutEnvironmentDefaults(),
+				option.WithAPIKey("fake-api-key"),
+				option.WithBaseURL("https://example.com"),
+				option.WithMaxRetries(2),
+				option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+					attempts++
+					if req.GetBody != nil {
+						t.Error("unknown reader was made replayable")
+					}
+					if got := readAndCloseRequestBody(t, req.Body); got != "payload" {
+						t.Errorf("Body = %q, want payload", got)
+					}
+					return &http.Response{StatusCode: http.StatusTooManyRequests, Body: http.NoBody}, nil
+				})),
+			)
+			if err := client.Post(context.Background(), "/custom", params, nil, opts...); err == nil {
+				t.Error("expected the unretried 429 error")
+			}
+			if attempts != 1 {
+				t.Errorf("attempts = %d, want 1", attempts)
+			}
+		})
 	}
 }

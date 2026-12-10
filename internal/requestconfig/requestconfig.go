@@ -498,13 +498,15 @@ func (cfg *RequestConfig) prepare() (err error) {
 			cfg.Request.ContentLength = int64(body.Len())
 			cfg.Request.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(b)), nil }
 			cfg.Request.Body, _ = cfg.Request.GetBody()
-		case *bytes.Reader:
-			cfg.Request.ContentLength = int64(body.Len())
-			cfg.Request.GetBody = func() (io.ReadCloser, error) {
-				_, err := body.Seek(0, 0)
-				return io.NopCloser(body), err
+		case *bytes.Reader, *strings.Reader:
+			// Let net/http snapshot the current position and create independent bodies for retries.
+			req, err := http.NewRequestWithContext(cfg.Request.Context(), cfg.Request.Method, cfg.Request.URL.String(), body)
+			if err != nil {
+				return err
 			}
-			cfg.Request.Body, _ = cfg.Request.GetBody()
+			cfg.Request.Body = req.Body
+			cfg.Request.ContentLength = req.ContentLength
+			cfg.Request.GetBody = req.GetBody
 		default:
 			if rc, ok := body.(io.ReadCloser); ok {
 				cfg.Request.Body = rc

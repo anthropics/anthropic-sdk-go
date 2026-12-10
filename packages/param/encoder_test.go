@@ -302,6 +302,10 @@ func TestOverride(t *testing.T) {
 			}),
 			`{"a":"hello","b":12,"c":null}`,
 		},
+		"param_struct_json_number": {
+			param.Override[FieldStruct](map[string]any{"minimum": json.Number("1.5")}),
+			`{"minimum":1.5}`,
+		},
 		"param_struct_primitive": {
 			param.Override[FieldStruct](12),
 			`12`,

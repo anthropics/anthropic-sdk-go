@@ -18,8 +18,7 @@ func main() {
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
 		},
-		Model:         anthropic.ModelClaudeSonnet5_5,
-		StopSequences: []string{"```\n"},
+		Model: anthropic.ModelClaudeSonnet5_5,
 	})
 
 	print("[assistant]: ")
@@ -28,8 +27,6 @@ func main() {
 		event := stream.Current()
 
 		switch eventVariant := event.AsAny().(type) {
-		case anthropic.MessageDeltaEvent:
-			print(eventVariant.Delta.StopSequence)
 		case anthropic.ContentBlockDeltaEvent:
 			switch deltaVariant := eventVariant.Delta.AsAny().(type) {
 			case anthropic.TextDelta:

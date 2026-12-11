@@ -156,6 +156,9 @@ type BetaProjectTagKey struct {
 	// it can be given any valid value except the key's archived listed values. If
 	// `false`, it can be given only the key's active listed values.
 	AllowAnyValue bool `json:"allow_any_value" api:"required"`
+	// Whether the tag key is also allowed on chats and sessions. Always `false` while
+	// the key is archived.
+	AllowOnChatsAndSessions bool `json:"allow_on_chats_and_sessions" api:"required"`
 	// RFC 3339 datetime at which the tag key was archived, or `null` while it is
 	// active.
 	ArchivedAt time.Time `json:"archived_at" api:"required" format:"date-time"`
@@ -167,14 +170,15 @@ type BetaProjectTagKey struct {
 	Type constant.ProjectTagKey `json:"type" default:"project_tag_key"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID            respjson.Field
-		AllowAnyValue respjson.Field
-		ArchivedAt    respjson.Field
-		CreatedAt     respjson.Field
-		Key           respjson.Field
-		Type          respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		ID                      respjson.Field
+		AllowAnyValue           respjson.Field
+		AllowOnChatsAndSessions respjson.Field
+		ArchivedAt              respjson.Field
+		CreatedAt               respjson.Field
+		Key                     respjson.Field
+		Type                    respjson.Field
+		ExtraFields             map[string]respjson.Field
+		raw                     string
 	} `json:"-"`
 }
 

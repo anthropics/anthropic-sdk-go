@@ -97,6 +97,26 @@ func (r *OrganizationAPIKeyService) ListAutoPaging(ctx context.Context, query Or
 	return pagination.NewPageAutoPager(r.List(ctx, query, opts...))
 }
 
+// Only an Admin API key can be deleted. Archive any other API key instead.
+//
+// Requires an API key that acts as a user or service account.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+func (r *OrganizationAPIKeyService) Delete(ctx context.Context, apiKeyID string, opts ...option.RequestOption) (res *DeletedAPIKey, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if apiKeyID == "" {
+		err = errors.New("missing required api_key_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/api_keys/%s", requestconfig.EscapePathSegment(apiKeyID))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.api_keys.delete", "/v1/organizations/api_keys/{api_key_id}"), requestconfig.WithSpanAttribute("anthropic.organization.api_key.id", apiKeyID))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
+	return res, err
+}
+
 type APIKey struct {
 	// ID of the API key.
 	ID string `json:"id" api:"required"`
@@ -427,6 +447,27 @@ type APIKeyWorkspaceScope struct {
 // Returns the unmodified JSON received from the API
 func (r APIKeyWorkspaceScope) RawJSON() string { return r.JSON.raw }
 func (r *APIKeyWorkspaceScope) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// A deleted Admin API key.
+type DeletedAPIKey struct {
+	// ID of the deleted API key.
+	APIKeyID string `json:"api_key_id" api:"required"`
+	// Deleted object type. Always `"api_key_deleted"`.
+	Type constant.APIKeyDeleted `json:"type" default:"api_key_deleted"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		APIKeyID    respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r DeletedAPIKey) RawJSON() string { return r.JSON.raw }
+func (r *DeletedAPIKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

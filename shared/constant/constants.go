@@ -72,6 +72,7 @@ type AnyAddress string                                             // Always "an
 type APIActor string                                               // Always "api_actor"
 type APIError string                                               // Always "api_error"
 type APIKey string                                                 // Always "api_key"
+type APIKeyDeleted string                                          // Always "api_key_deleted"
 type APIKeyRequesterUnconfirmedErrorCode string                    // Always "api_key_requester_unconfirmed"
 type BetaAPIKeyScopeMissingErrorCode string                        // Always "api_key_scope_missing"
 type ApplicationPDF string                                         // Always "application/pdf"
@@ -871,6 +872,7 @@ func (c AnyAddress) Default() AnyAddress                         { return "any_a
 func (c APIActor) Default() APIActor                             { return "api_actor" }
 func (c APIError) Default() APIError                             { return "api_error" }
 func (c APIKey) Default() APIKey                                 { return "api_key" }
+func (c APIKeyDeleted) Default() APIKeyDeleted                   { return "api_key_deleted" }
 func (c APIKeyRequesterUnconfirmedErrorCode) Default() APIKeyRequesterUnconfirmedErrorCode {
 	return "api_key_requester_unconfirmed"
 }
@@ -2192,6 +2194,7 @@ func (c AnyAddress) MarshalJSON() ([]byte, error)                          { ret
 func (c APIActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c APIError) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c APIKey) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c APIKeyDeleted) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c APIKeyRequesterUnconfirmedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BetaAPIKeyScopeMissingErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c ApplicationPDF) MarshalJSON() ([]byte, error)                      { return marshalString(c) }

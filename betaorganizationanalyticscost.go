@@ -228,8 +228,11 @@ type BetaAnalyticsCostGroup struct {
 	Speed BetaAnalyticsSpeed `json:"speed" api:"required"`
 	// The row's value for each tag in `group_by[]`, under its namespace, as in
 	// `{"claude_project": {"cost_code": "CC4410"}}`. A value is null for usage with no
-	// value for that key. Project tag keys match ignoring case, so a row's key can
-	// differ in case from the key you sent. Null unless a tag is in `group_by[]`.
+	// value for that key. Keys match ignoring case, so a row's key can differ in case
+	// from the key you sent. Under `claude_apps`, a value that isn't one of the key's
+	// values shows as `anthropic:unknown:<id>`, where `<id>` is the value's ID, or as
+	// `anthropic:unknown` if it has no ID. You can filter on these labels. Null unless
+	// a tag is in `group_by[]`.
 	Tags map[string]map[string]string `json:"tags" api:"required"`
 	// Token type when `cost_type` is `tokens`; null otherwise.
 	//
@@ -389,9 +392,9 @@ type BetaOrganizationAnalyticsCostListParams struct {
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. Required when `time_bucket_width` is set. Without
 	// `time_bucket_width`, defaults to the earlier of now and `starting_at` + 31 days.
-	// The range may span at most 31 days. With `claude_project_id` or a Project tag in
+	// The range may span at most 31 days. With `claude_project_id` or a tag in
 	// `group_by[]`, the limit can be lower and `ending_at` can be required: see the
-	// `claude_project_id` row field.
+	// `claude_project_id` row field and `group_by[]`.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Opaque cursor from a previous response's `next_page` field.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -458,12 +461,21 @@ type BetaOrganizationAnalyticsCostListParams struct {
 	// web-search, code-execution and session-usage rows. When omitted, a single row
 	// aggregates the whole range. Also takes up to 5 claude.ai Project tags, as
 	// `tags.claude_project[<key>]`, such as `tags.claude_project[cost_code]`; these
-	// don't count toward the 5 dimensions. With `time_bucket_width` "1h" or "1m" it
-	// takes only 1 tag. Grouping by a tag has the date-range limits given on the
-	// `claude_project_id` row field, and cannot be combined with
-	// `group_by[]=rbac_group_id` or the `rbac_group_ids[]` filter. For a parent
-	// organization's API key, or where the organization can't use Project tags, a
-	// request that groups by one gets a 400.
+	// don't count toward the 5 dimensions. `tags.claude_apps[<key>]` tags work the
+	// same way, and the two kinds share the limit of 5. A `tags.claude_apps[<key>]`
+	// tag shows the chat or session's value for usage with no `claude_project_id`, and
+	// otherwise the Project's value. If the Project has no value for the key, it's
+	// null. A value set on a chat or session while it's in that Project may or may not
+	// count. With `time_bucket_width` "1h" or "1m", `group_by[]` takes only 1 tag.
+	// Grouping by a tag has the date-range limits given on the `claude_project_id` row
+	// field, and cannot be combined with `group_by[]=rbac_group_id` or the
+	// `rbac_group_ids[]` filter. For those date-range limits, one
+	// `tags.claude_apps[<key>]` key counts as grouping by Project. Beside
+	// `claude_project_id`, it needs daily buckets or none. Beside a Project tag or
+	// another `tags.claude_apps[<key>]` key, it counts as another dimension for those
+	// limits, though not toward the 5 dimensions. For a parent organization's API key,
+	// or where the organization can't use these tags, a request that groups by one
+	// gets a 400.
 	GroupBy []BetaAnalyticsCostGroupBy `query:"group_by,omitzero" json:"-"`
 	// Filter to specific inference regions. `not_available` matches rows where the
 	// region is unset. Use `group_by[]=inference_geo` to break out per-region values.
@@ -517,22 +529,24 @@ type BetaOrganizationAnalyticsCostListParams struct {
 	//
 	// Any of "amount", "list_amount", "time".
 	OrderBy BetaAnalyticsCostOrderBy `query:"order_by,omitzero" json:"-"`
-	// Filters by the tags of the claude.ai Project the usage ran in, such as
-	// `tags[claude_project][cost_code][]=CC4410`. Values for one key combine with OR,
-	// and different keys combine with AND. An empty value matches usage with no value
-	// for that key. A request may hold at most 20 values across all keys. A filter's
-	// keys and values are part of the URL, so they can appear in request logs. For a
-	// parent organization's API key, or where the organization can't use Project tags,
-	// a request with this filter gets a 400.
+	// Filters by tag value. `tags[claude_project][cost_code][]=CC4410` matches the
+	// tags of the claude.ai Project the usage ran in.
+	// `tags[claude_apps][cost_code][]=CC4410` matches the value that
+	// `tags.claude_apps[cost_code]` shows in `group_by[]`. Values for one key combine
+	// with OR, and different keys combine with AND. An empty value matches usage with
+	// no value for that key. A request may hold at most 20 values across all keys. A
+	// filter's keys and values are part of the URL, so they can appear in request
+	// logs. For a parent organization's API key, or where the organization can't use
+	// these tags, a request with this filter gets a 400.
 	Tags BetaOrganizationAnalyticsCostListParamsTags `query:"tags,omitzero" json:"-"`
 	// Time-bucket granularity. When set, rows are returned per time bucket (one per
 	// bucket and dimension combination with usage) and each row's `starting_at` and
 	// `ending_at` are that bucket's bounds; the time bucket counts toward `limit`.
 	// `ending_at` is required when `time_bucket_width` is set, and with
 	// `time_bucket_width="1m"` the range may span at most 24 hours, or 6 hours when
-	// `group_by[]` has `claude_project_id` or a Project tag. When omitted, each row
-	// aggregates the requested range with `starting_at` and `ending_at` each rounded
-	// down to the hour.
+	// `group_by[]` has `claude_project_id` or a tag. When omitted, each row aggregates
+	// the requested range with `starting_at` and `ending_at` each rounded down to the
+	// hour.
 	//
 	// Any of "1d", "1h", "1m".
 	TimeBucketWidth BetaAnalyticsTimeBucketWidth `query:"time_bucket_width,omitzero" json:"-"`
@@ -551,14 +565,17 @@ func (r BetaOrganizationAnalyticsCostListParams) URLQuery() (v url.Values, err e
 	})
 }
 
-// Filters by the tags of the claude.ai Project the usage ran in, such as
-// `tags[claude_project][cost_code][]=CC4410`. Values for one key combine with OR,
-// and different keys combine with AND. An empty value matches usage with no value
-// for that key. A request may hold at most 20 values across all keys. A filter's
-// keys and values are part of the URL, so they can appear in request logs. For a
-// parent organization's API key, or where the organization can't use Project tags,
-// a request with this filter gets a 400.
+// Filters by tag value. `tags[claude_project][cost_code][]=CC4410` matches the
+// tags of the claude.ai Project the usage ran in.
+// `tags[claude_apps][cost_code][]=CC4410` matches the value that
+// `tags.claude_apps[cost_code]` shows in `group_by[]`. Values for one key combine
+// with OR, and different keys combine with AND. An empty value matches usage with
+// no value for that key. A request may hold at most 20 values across all keys. A
+// filter's keys and values are part of the URL, so they can appear in request
+// logs. For a parent organization's API key, or where the organization can't use
+// these tags, a request with this filter gets a 400.
 type BetaOrganizationAnalyticsCostListParamsTags struct {
+	ClaudeApps    map[string][]string `query:"claude_apps,omitzero" json:"-"`
 	ClaudeProject map[string][]string `query:"claude_project,omitzero" json:"-"`
 	paramObj
 }

@@ -29,7 +29,6 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/awsauth"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/telemetry"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
@@ -209,7 +208,7 @@ func WithLoadDefaultConfig(ctx context.Context, optFns ...func(*config.LoadOptio
 // withPlatform names Amazon Bedrock as the gen_ai.provider.name of the
 // OpenTelemetry spans, and this package in their instrumentation scope.
 var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
-	rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = telemetry.ProviderBedrock, "bedrock"
+	rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = "aws.bedrock", "bedrock"
 	return nil
 })
 

@@ -203,7 +203,11 @@ type BetaDeletedSkill struct {
 	// Unique identifier for the skill.
 	//
 	// The format and length of IDs may change over time.
+	//
+	// Deprecated: Use `skill_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill.
+	SkillID string `json:"skill_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skills, this is always `"skill_deleted"`.
@@ -211,6 +215,7 @@ type BetaDeletedSkill struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		SkillID     respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string

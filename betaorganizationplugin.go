@@ -355,12 +355,17 @@ func (r *BetaOrganizationPluginService) Delete(ctx context.Context, pluginID str
 
 type BetaDeletedPlugin struct {
 	// The deleted Plugin's ID.
+	//
+	// Deprecated: Use `plugin_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// The deleted Plugin's ID.
+	PluginID string `json:"plugin_id" api:"required"`
 	// Always `plugin_deleted`.
 	Type constant.PluginDeleted `json:"type" default:"plugin_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		PluginID    respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string

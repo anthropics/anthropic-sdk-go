@@ -249,17 +249,22 @@ func (r *BetaSkillVersionService) Download(ctx context.Context, version string, 
 type BetaDeletedSkillVersion struct {
 	// Unique identifier for this Skill Version. The id addresses the version in paths
 	// and pins it in references.
+	//
+	// Deprecated: Use `skill_version_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill Version.
+	SkillVersionID string `json:"skill_version_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skill Versions, this is always `"skill_version_deleted"`.
 	Type constant.SkillVersionDeleted `json:"type" default:"skill_version_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		SkillVersionID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 

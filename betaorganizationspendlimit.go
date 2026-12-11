@@ -1173,14 +1173,18 @@ func (r *BetaSpendSummarySourceUnion) UnmarshalJSON(data []byte) error {
 }
 
 type BetaOrganizationSpendLimitDeleteResponse struct {
-	ID   string                     `json:"id" api:"required"`
-	Type constant.SpendLimitDeleted `json:"type" default:"spend_limit_deleted"`
+	// Deprecated: Use `spend_limit_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted spend limit.
+	SpendLimitID string                     `json:"spend_limit_id" api:"required"`
+	Type         constant.SpendLimitDeleted `json:"type" default:"spend_limit_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID           respjson.Field
+		SpendLimitID respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
 	} `json:"-"`
 }
 

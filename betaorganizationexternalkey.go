@@ -581,14 +581,19 @@ func (r *BetaGCPExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
 
 type BetaOrganizationExternalKeyDeleteResponse struct {
 	// ID of the deleted External Key.
-	ID   string                      `json:"id" api:"required"`
-	Type constant.ExternalKeyDeleted `json:"type" default:"external_key_deleted"`
+	//
+	// Deprecated: Use `external_key_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted External Key.
+	ExternalKeyID string                      `json:"external_key_id" api:"required"`
+	Type          constant.ExternalKeyDeleted `json:"type" default:"external_key_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID            respjson.Field
+		ExternalKeyID respjson.Field
+		Type          respjson.Field
+		ExtraFields   map[string]respjson.Field
+		raw           string
 	} `json:"-"`
 }
 

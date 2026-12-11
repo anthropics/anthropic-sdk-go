@@ -147,7 +147,11 @@ func (r *OrganizationRBACGroupService) Delete(ctx context.Context, rbacGroupID s
 
 type DeletedRBACGroup struct {
 	// ID of the RBAC Group.
+	//
+	// Deprecated: Use `rbac_group_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the RBAC Group.
+	RBACGroupID string `json:"rbac_group_id" api:"required"`
 	// Deleted object type.
 	//
 	// For RBAC Groups, this is always `"rbac_group_deleted"`.
@@ -155,6 +159,7 @@ type DeletedRBACGroup struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		RBACGroupID respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string

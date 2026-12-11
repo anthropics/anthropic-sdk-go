@@ -180,7 +180,11 @@ const (
 
 type OrganizationInviteDeleteResponse struct {
 	// ID of the Invite.
+	//
+	// Deprecated: Use `invite_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the Invite.
+	InviteID string `json:"invite_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Invites, this is always `"invite_deleted"`.
@@ -188,6 +192,7 @@ type OrganizationInviteDeleteResponse struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		InviteID    respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string

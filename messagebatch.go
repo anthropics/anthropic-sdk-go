@@ -253,17 +253,22 @@ func (r *MessageBatchService) ResultsStreaming(ctx context.Context, messageBatch
 
 type DeletedMessageBatch struct {
 	// ID of the Message Batch.
+	//
+	// Deprecated: Use `message_batch_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the Message Batch.
+	MessageBatchID string `json:"message_batch_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Message Batches, this is always `"message_batch_deleted"`.
 	Type constant.MessageBatchDeleted `json:"type" default:"message_batch_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		MessageBatchID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 

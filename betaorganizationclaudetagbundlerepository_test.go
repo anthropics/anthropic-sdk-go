@@ -57,8 +57,9 @@ func TestBetaOrganizationClaudeTagBundleRepositoryUpdateWithOptionalParams(t *te
 		context.TODO(),
 		"capp_011CZkZjLP1cWxj5EtMmdgbq",
 		anthropic.BetaOrganizationClaudeTagBundleRepositoryUpdateParams{
-			Repositories: []string{"acme/api", "acme-labs/*"},
-			Betas:        []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
+			ReadOnlyRepositories: []string{"acme/docs"},
+			Repositories:         []string{"acme/api", "acme-labs/*"},
+			Betas:                []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
 	if err != nil {

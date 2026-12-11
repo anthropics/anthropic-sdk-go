@@ -383,7 +383,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaRemoteSessionsNotEnabledErrorDetails],
 // [BetaRepositoryLimitExceededErrorDetails],
 // [BetaRepositoryNotAvailableErrorDetails], [BetaRepositoryReadOnlyErrorDetails],
-// [BetaRepositoryRenamedErrorDetails].
+// [BetaRepositoryRenamedErrorDetails], [BetaRepositoryWritableErrorDetails].
 //
 // Use the [ErrorDetailsUnion.AsAny] method to switch on the variant.
 //
@@ -471,7 +471,7 @@ type ErrorDetailsUnion struct {
 	// "bundle_on_call", "cmek_not_ruled_out", "cmek_operation_unsupported",
 	// "plugin_limit_exceeded", "plugin_not_available", "remote_sessions_not_enabled",
 	// "repository_limit_exceeded", "repository_not_available", "repository_read_only",
-	// "repository_renamed".
+	// "repository_renamed", "repository_writable".
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
 	MaxSideLengthPixels int64    `json:"max_side_length_pixels"`
@@ -738,6 +738,7 @@ type anyErrorDetails interface {
 //	case shared.BetaRepositoryNotAvailableErrorDetails:
 //	case shared.BetaRepositoryReadOnlyErrorDetails:
 //	case shared.BetaRepositoryRenamedErrorDetails:
+//	case shared.BetaRepositoryWritableErrorDetails:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -1119,6 +1120,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsRepositoryReadOnly()
 	case "repository_renamed":
 		return u.AsRepositoryRenamed()
+	case "repository_writable":
+		return u.AsRepositoryWritable()
 	}
 	return nil
 }
@@ -2059,6 +2062,11 @@ func (u ErrorDetailsUnion) AsRepositoryReadOnly() (v BetaRepositoryReadOnlyError
 }
 
 func (u ErrorDetailsUnion) AsRepositoryRenamed() (v BetaRepositoryRenamedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRepositoryWritable() (v BetaRepositoryWritableErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -6298,8 +6306,8 @@ func (r *BetaRepositoryNotAvailableErrorDetails) UnmarshalJSON(data []byte) erro
 
 func (BetaRepositoryNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
 
-// An added entry would raise read-only access that the Bundle grants. Read-only
-// access is changed in claude.ai.
+// An added entry of `repositories` would raise read-only access that the Bundle
+// grants, and the request leaves `read_only_repositories` out.
 type BetaRepositoryReadOnlyErrorDetails struct {
 	ErrorCode constant.BetaRepositoryReadOnlyErrorCode `json:"error_code" default:"repository_read_only"`
 	// Each such entry as sent, in the order sent.
@@ -6343,6 +6351,29 @@ func (r *BetaRepositoryRenamedErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaRepositoryRenamedErrorDetails) ImplErrorDetailsUnion() {}
+
+// An added entry of `read_only_repositories` names a repository that the Bundle
+// grants write access to, and the request leaves `repositories` out.
+type BetaRepositoryWritableErrorDetails struct {
+	ErrorCode constant.BetaRepositoryWritableErrorCode `json:"error_code" default:"repository_writable"`
+	// Each such entry as sent, in the order sent.
+	Repositories []string `json:"repositories" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode    respjson.Field
+		Repositories respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaRepositoryWritableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRepositoryWritableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRepositoryWritableErrorDetails) ImplErrorDetailsUnion() {}
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 type AuthenticationError = AuthenticationErrorObject

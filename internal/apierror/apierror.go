@@ -813,8 +813,8 @@ const (
 	// [shared.BetaRepositoryNotAvailableErrorDetails] details.
 	ErrorCodeBetaRepositoryNotAvailable ErrorCode = "repository_not_available"
 
-	// An added entry would raise read-only access that the Bundle grants. Read-only
-	// access is changed in claude.ai.
+	// An added entry of `repositories` would raise read-only access that the Bundle
+	// grants, and the request leaves `read_only_repositories` out.
 	//
 	// Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
 	// details.
@@ -826,6 +826,13 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
 	// details.
 	ErrorCodeBetaRepositoryRenamed ErrorCode = "repository_renamed"
+
+	// An added entry of `read_only_repositories` names a repository that the Bundle
+	// grants write access to, and the request leaves `repositories` out.
+	//
+	// Returned with HTTP status 400 and [shared.BetaRepositoryWritableErrorDetails]
+	// details.
+	ErrorCodeBetaRepositoryWritable ErrorCode = "repository_writable"
 
 	// The request body is not valid for its `Content-Encoding`.
 	//

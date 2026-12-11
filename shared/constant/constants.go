@@ -533,6 +533,7 @@ type BetaRepositoryNotAvailableErrorCode string                    // Always "re
 type RepositoryNotFoundError string                                // Always "repository_not_found_error"
 type BetaRepositoryReadOnlyErrorCode string                        // Always "repository_read_only"
 type BetaRepositoryRenamedErrorCode string                         // Always "repository_renamed"
+type BetaRepositoryWritableErrorCode string                        // Always "repository_writable"
 type RequestBodyEncodingInvalidErrorCode string                    // Always "request_body_encoding_invalid"
 type RequestBodyEncodingUnsupportedErrorCode string                // Always "request_body_encoding_unsupported"
 type BetaRequestBodyTimeoutErrorCode string                        // Always "request_body_timeout"
@@ -1663,6 +1664,9 @@ func (c BetaRepositoryReadOnlyErrorCode) Default() BetaRepositoryReadOnlyErrorCo
 func (c BetaRepositoryRenamedErrorCode) Default() BetaRepositoryRenamedErrorCode {
 	return "repository_renamed"
 }
+func (c BetaRepositoryWritableErrorCode) Default() BetaRepositoryWritableErrorCode {
+	return "repository_writable"
+}
 func (c RequestBodyEncodingInvalidErrorCode) Default() RequestBodyEncodingInvalidErrorCode {
 	return "request_body_encoding_invalid"
 }
@@ -2727,6 +2731,7 @@ func (c BetaRepositoryNotAvailableErrorCode) MarshalJSON() ([]byte, error)   { r
 func (c RepositoryNotFoundError) MarshalJSON() ([]byte, error)               { return marshalString(c) }
 func (c BetaRepositoryReadOnlyErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c BetaRepositoryRenamedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BetaRepositoryWritableErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c RequestBodyEncodingInvalidErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c RequestBodyEncodingUnsupportedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)

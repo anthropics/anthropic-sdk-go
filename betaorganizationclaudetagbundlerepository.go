@@ -36,10 +36,9 @@ func NewBetaOrganizationClaudeTagBundleRepositoryService(opts ...option.RequestO
 	return
 }
 
-// Get the GitHub repositories a Bundle grants Claude read and write access to, by
-// their current names. Read-only access, access to a personal account's
-// repositories, and access that Claude's GitHub App cannot use now are not
-// returned.
+// Get the GitHub repositories a Bundle grants Claude write access or read-only
+// access to, by their current names. Access to a personal account's repositories
+// and access that Claude's GitHub App cannot use now are not returned.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -73,13 +72,14 @@ func (r *BetaOrganizationClaudeTagBundleRepositoryService) Get(ctx context.Conte
 	return res, err
 }
 
-// Replace the GitHub repositories a Bundle grants Claude read and write access to.
-// `repositories` left out changes nothing, and null or an empty list clears them.
-// An entry the Bundle does not hold must be available to the organization. Access
-// that a read does not return is left as it is, except that adding `owner/*`
-// removes access to a repository that Claude's GitHub App no longer reaches in
-// that GitHub organization. The later of two updates wins. Some Bundles are
-// managed in claude.ai, and an update of one returns 400.
+// Replace the GitHub repositories a Bundle grants Claude write access or read-only
+// access to. A list left out is unchanged, and null or an empty list clears it. To
+// move a repository from one list to the other, send both lists. An entry the list
+// does not hold must be available to the organization. Access that a read does not
+// return is left as it is, except that adding `owner/*` removes access to a
+// repository that Claude's GitHub App no longer reaches in that GitHub
+// organization. The later of two updates wins. Some Bundles are managed in
+// claude.ai, and an update of one returns 400.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -92,6 +92,7 @@ func (r *BetaOrganizationClaudeTagBundleRepositoryService) Get(ctx context.Conte
 //   - [ErrorCodeBetaRepositoryNotAvailable] (HTTP 400)
 //   - [ErrorCodeBetaRepositoryReadOnly] (HTTP 400)
 //   - [ErrorCodeBetaRepositoryRenamed] (HTTP 400)
+//   - [ErrorCodeBetaRepositoryWritable] (HTTP 400)
 //   - [ErrorCodeBetaAPIKeyScopeMissing] (HTTP 403)
 //   - [ErrorCodeBetaClaudeTagWritesNotEnabled] (HTTP 403)
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
@@ -123,23 +124,28 @@ func (r *BetaOrganizationClaudeTagBundleRepositoryService) Update(ctx context.Co
 	return res, err
 }
 
-// The GitHub repositories a Bundle grants Claude read and write access to.
+// The GitHub repositories a Bundle grants Claude write access or read-only access
+// to.
 type BetaClaudeTagBundleRepositories struct {
 	// The Bundle's identifier, starting with `capp_`.
 	BundleID string `json:"bundle_id" api:"required"`
-	// Entries of the form `owner/repo`, or `owner/*` for every repository Claude's
-	// GitHub App reaches in that GitHub organization, with `host/` in front on a
-	// GitHub Enterprise host. Each is spelled as GitHub spells it now, and the list is
-	// sorted by code point after lowercasing.
+	// The repositories with read-only access, spelled and sorted like `repositories`.
+	// A repository with write access is only in `repositories`.
+	ReadOnlyRepositories []string `json:"read_only_repositories" api:"required"`
+	// The repositories with write access. Entries of the form `owner/repo`, or
+	// `owner/*` for every repository Claude's GitHub App reaches in that GitHub
+	// organization, with `host/` in front on a GitHub Enterprise host. Each is spelled
+	// as GitHub spells it now, and the list is sorted by code point after lowercasing.
 	Repositories []string                    `json:"repositories" api:"required"`
 	Type         constant.BundleRepositories `json:"type" default:"bundle_repositories"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		BundleID     respjson.Field
-		Repositories respjson.Field
-		Type         respjson.Field
-		ExtraFields  map[string]respjson.Field
-		raw          string
+		BundleID             respjson.Field
+		ReadOnlyRepositories respjson.Field
+		Repositories         respjson.Field
+		Type                 respjson.Field
+		ExtraFields          map[string]respjson.Field
+		raw                  string
 	} `json:"-"`
 }
 
@@ -157,6 +163,10 @@ type BetaOrganizationClaudeTagBundleRepositoryGetParams struct {
 }
 
 type BetaOrganizationClaudeTagBundleRepositoryUpdateParams struct {
+	// The whole list of repositories with read-only access. Each entry the update adds
+	// has the form `owner/repo`. Order and letter case are ignored. At most 1,000
+	// distinct entries when the update adds one. Null or an empty list clears it.
+	ReadOnlyRepositories []string `json:"read_only_repositories,omitzero"`
 	// The whole list, in the forms a read returns. Order and letter case are ignored.
 	// At most 1,000 distinct entries when the update adds one. Null or an empty list
 	// clears it.

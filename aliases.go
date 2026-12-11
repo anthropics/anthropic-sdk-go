@@ -628,8 +628,8 @@ const ErrorCodeBetaRepositoryLimitExceeded = apierror.ErrorCodeBetaRepositoryLim
 // [shared.BetaRepositoryNotAvailableErrorDetails] details.
 const ErrorCodeBetaRepositoryNotAvailable = apierror.ErrorCodeBetaRepositoryNotAvailable
 
-// An added entry would raise read-only access that the Bundle grants. Read-only
-// access is changed in claude.ai.
+// An added entry of `repositories` would raise read-only access that the Bundle
+// grants, and the request leaves `read_only_repositories` out.
 //
 // Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
 // details.
@@ -641,6 +641,13 @@ const ErrorCodeBetaRepositoryReadOnly = apierror.ErrorCodeBetaRepositoryReadOnly
 // Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
 // details.
 const ErrorCodeBetaRepositoryRenamed = apierror.ErrorCodeBetaRepositoryRenamed
+
+// An added entry of `read_only_repositories` names a repository that the Bundle
+// grants write access to, and the request leaves `repositories` out.
+//
+// Returned with HTTP status 400 and [shared.BetaRepositoryWritableErrorDetails]
+// details.
+const ErrorCodeBetaRepositoryWritable = apierror.ErrorCodeBetaRepositoryWritable
 
 // The request body is not valid for its `Content-Encoding`.
 //
@@ -2861,8 +2868,8 @@ type BetaRepositoryLimitExceededErrorDetails = shared.BetaRepositoryLimitExceede
 // This is an alias to an internal type.
 type BetaRepositoryNotAvailableErrorDetails = shared.BetaRepositoryNotAvailableErrorDetails
 
-// An added entry would raise read-only access that the Bundle grants. Read-only
-// access is changed in claude.ai.
+// An added entry of `repositories` would raise read-only access that the Bundle
+// grants, and the request leaves `read_only_repositories` out.
 //
 // This is an alias to an internal type.
 type BetaRepositoryReadOnlyErrorDetails = shared.BetaRepositoryReadOnlyErrorDetails
@@ -2872,6 +2879,12 @@ type BetaRepositoryReadOnlyErrorDetails = shared.BetaRepositoryReadOnlyErrorDeta
 //
 // This is an alias to an internal type.
 type BetaRepositoryRenamedErrorDetails = shared.BetaRepositoryRenamedErrorDetails
+
+// An added entry of `read_only_repositories` names a repository that the Bundle
+// grants write access to, and the request leaves `repositories` out.
+//
+// This is an alias to an internal type.
+type BetaRepositoryWritableErrorDetails = shared.BetaRepositoryWritableErrorDetails
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 //

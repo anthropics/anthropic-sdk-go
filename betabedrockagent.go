@@ -267,12 +267,11 @@ type BetaManagedAgentsBedrockAgent struct {
 	Version int64 `json:"version" api:"required"`
 	// The IAM role that a session of this agent can take when its create-session
 	// request names no role (see the text of `execution_identity` on create session),
-	// as an object: `{"type": "aws_role", "role_arn": "<role ARN>"}`. It is set when
-	// the agent is created and never changes, so every version returns the same value.
-	// A different role needs a new agent. This field does not limit the roles of the
-	// agent's sessions: a create-session request can name another role. It is not the
-	// execution role of the session's sandbox. This field is null only for an agent
-	// that was stored with no role, which no request can create.
+	// as an object: `{"type": "aws_role", "role_arn": "<role ARN>"}`. This field does
+	// not limit the roles of the agent's sessions: a create-session request can name
+	// another role. It is not the execution role of the session's sandbox. This field
+	// is null only for an agent that was stored with no role, which no request can
+	// create.
 	ExecutionIdentity BetaManagedAgentsBedrockExecutionIdentityUnion `json:"execution_identity" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -2074,12 +2073,10 @@ type BetaBedrockAgentNewParams struct {
 	// create-session request names no role (see the text of `execution_identity` on
 	// create session), as an object: `{"type": "aws_role", "role_arn": "<role ARN>"}`.
 	// This field is required: if a create-agent request names no role, or an empty
-	// one, Amazon Bedrock refuses it with a 400 error. The role cannot be set, changed
-	// or removed after the agent is created: a different role needs a new agent. This
-	// field does not limit the roles of the agent's sessions: a create-session request
-	// can name another role. It is not the execution role of the session's sandbox.
-	// Only a caller that signs in as an IAM role can send a role, so only such a
-	// caller can create an agent.
+	// one, Amazon Bedrock refuses it with a 400 error. This field does not limit the
+	// roles of the agent's sessions: a create-session request can name another role.
+	// It is not the execution role of the session's sandbox. Only a caller that signs
+	// in as an IAM role can send a role, so only such a caller can create an agent.
 	ExecutionIdentity BetaManagedAgentsBedrockExecutionIdentityParamsUnion `json:"execution_identity,omitzero" api:"required"`
 	// Model identifier. Amazon Bedrock takes an inference profile ID, such as
 	// `us.anthropic.claude-sonnet-5-5`. The prefix of the ID, such as `us.`, `eu.` or
@@ -2101,7 +2098,7 @@ type BetaBedrockAgentNewParams struct {
 	// Folders of skills available to the agent. Maximum 20. Null is treated as an
 	// empty array.
 	Skills []BetaManagedAgentsSandboxSkillParamsUnion `json:"skills,omitzero"`
-	// Tool configurations available to the agent. Maximum 128. Null is treated as an
+	// Tool configurations available to the agent. Maximum 256. Null is treated as an
 	// empty array. `web_fetch` and `web_search` are not supported on Amazon Bedrock: a
 	// `configs` entry that names either fails with a 400 error.
 	Tools []BetaManagedAgentsBedrockAgentToolParamsUnion `json:"tools,omitzero"`
@@ -2172,7 +2169,7 @@ type BetaBedrockAgentUpdateParams struct {
 	// to clear. Maximum 20.
 	Skills []BetaManagedAgentsSandboxSkillParamsUnion `json:"skills,omitzero"`
 	// Tool configurations available to the agent. Full replacement. Omit to preserve;
-	// send empty array or null to clear. Maximum 128. `web_fetch` and `web_search` are
+	// send empty array or null to clear. Maximum 256. `web_fetch` and `web_search` are
 	// not supported on Amazon Bedrock: a `configs` entry that names either fails with
 	// a 400 error.
 	Tools []BetaManagedAgentsBedrockAgentToolParamsUnion `json:"tools,omitzero"`

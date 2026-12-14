@@ -240,7 +240,7 @@ type BetaManagedAgentsBedrockAgentWithOverridesParams struct {
 	Skills []BetaManagedAgentsSandboxSkillParamsUnion `json:"skills,omitzero"`
 	// Replacement tool list. Full replacement: the provided array becomes the tool
 	// configuration. Send an empty array or null to clear; omit to preserve the
-	// agent's tools. Maximum 128. `web_fetch` and `web_search` are not supported on
+	// agent's tools. Maximum 256. `web_fetch` and `web_search` are not supported on
 	// Amazon Bedrock: a `configs` entry that names either fails with a 400 error.
 	Tools []BetaManagedAgentsBedrockAgentToolParamsUnion `json:"tools,omitzero"`
 	// Replacement model. Amazon Bedrock takes an inference profile ID, such as
@@ -1696,9 +1696,9 @@ type BetaBedrockSessionNewParams struct {
 	// Every model the session can run (the agent's model and the model of each agent
 	// in its `multiagent` roster) must have a list price, or the request fails with a
 	// 400 error. If the service does not support this field, the request fails with a
-	// 400 error that says `budget` is an unknown field, and the session is not
-	// created. A retry does not help. A session created without this field has no
-	// spend ceiling, so send the request again without it only if you accept that.
+	// 400 error that names `budget`, and the session is not created. A retry does not
+	// help. A session created without this field has no spend ceiling, so send the
+	// request again without it only if you accept that.
 	Budget BetaManagedAgentsBudgetLimitParam `json:"budget,omitzero"`
 	// The IAM role that the session runs as, in your account, as an object:
 	// `{"type": "aws_role", "role_arn": "<role ARN>"}`. It is not the execution role
@@ -1848,7 +1848,7 @@ type BetaBedrockSessionGetParams struct {
 }
 
 type BetaBedrockSessionUpdateParams struct {
-	// Human-readable session title.
+	// Human-readable session title. Null leaves the title unchanged.
 	Title param.Opt[string] `json:"title,omitzero"`
 	// Changes to the metadata. Set a key to a string to add or replace it, or to null
 	// to delete it. Omit this field to keep the metadata as it is. Do not set the
@@ -1872,10 +1872,10 @@ type BetaBedrockSessionUpdateParams struct {
 	// running. If the sandbox does not start, the update still succeeds. In such a
 	// session, `session.error` events report a failed mount or copy, or a
 	// `working_directory` that cannot be created, and can report other causes. If the
-	// service does not support this field, the request fails, even with `null`, with a
-	// 400 error that says `budget` is an unknown field, and nothing is saved. A retry
-	// does not help. To make the other changes, send the request again without this
-	// field. The session's budget then stays as it was.
+	// service does not support this field, the request fails with a 400 error that
+	// names `budget`, even with `null`, and nothing is saved. A retry does not help.
+	// To make the other changes, send the request again without this field. The
+	// session's budget then stays as it was.
 	Budget BetaManagedAgentsBudgetLimitParam `json:"budget,omitzero"`
 	// This endpoint is in beta: requests must send `managed-agents-2026-04-01` in this
 	// header.

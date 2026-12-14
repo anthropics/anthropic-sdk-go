@@ -1,5 +1,74 @@
 # Changelog
 
+## [2.22.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.21.0...v2.22.0) (2026-12-14)
+
+### Features
+
+* **api:** add `skill_id`, `message_batch_id` and similar fields to delete responses and deprecate their `id`
+* **api:** add allow_on_chats_and_sessions to Project tag keys
+* **api:** add chat and session tags to the usage and cost reports
+* **api:** add Claude Meetings to the product filter of the usage and cost reports
+* **api:** add named resource IDs such as session_id to webhook event data and deprecate data.id
+* **api:** add read-only repositories to Claude Tag Bundles
+* **api:** add support for plugins and plugin marketplaces outside beta
+
+  The beta plugins methods and commands no longer send the
+  ce-plugins-2026-09-01 beta header, which the API no longer needs.
+
+  In the SDK libraries, for beta callers: the errors and details types for
+  plugin_name_taken, registration_pending, scan_failed, scan_pending,
+  skill_name_taken and unsupported_charset lose their Beta prefix and move out of
+  the beta namespace. Plugin types that were nested under each use are now shared
+  named types. An installation setting's target no longer has an
+  organization_member variant. Names for the gitlab
+  marketplace source and the cli component type now follow each language's
+  spelling of GitLab and CLI.
+
+  content_scan.reason is now an enum, and its values change from kebab-case to
+  snake_case: credential-exposure becomes credential_exposure. Code that
+  compares the old strings stops matching, with no error.
+
+  In the SDK libraries and the CLI, the beta method and command that write a
+  plugin's installation setting are renamed from set to update, the name they
+  have outside beta.
+
+  Names with the word sha now follow each language's spelling of SHA: commit_sha
+  and last_sync_read_sha on plugin marketplaces, and sha on the beta Managed
+  Agents commit checkout.
+
+* **api:** add telemetry_destination_id to the telemetry destination delete response and deprecate id
+* **api:** add the mcp_server_name_invalid error code
+* **api:** filter the API key list by type and principal, list Admin API keys, and add `key_type`
+* **api:** read, update and delete Admin API keys
+* **api:** report automatic approvals of spend-limit increases
+* **client:** add the refusal category to OpenTelemetry spans
+
+
+### Bug Fixes
+
+* **api:** document the storage_quota_exceeded error on Skills uploads
+* **client:** don't retry a deployment's run when it may have started
+* **client:** encode extra JSON fields in a stable order
+* **client:** encode json.Number values as numbers instead of strings
+* **client:** keep tool result content of an unknown type in ToParam
+* **client:** keep unknown fields when converting content blocks with ToParam
+
+
+### Performance Improvements
+
+* **client:** decode response objects with fewer allocations
+
+
+### Chores
+
+* **api:** deprecate three delivery_health fields on telemetry destinations
+* **docs:** clarify when thinking deltas include estimated_tokens
+* **internal:** change how the dev container sets TLS for Node.js
+* **internal:** fix embedded struct encoding and tests on 32-bit platforms
+* **internal:** generate the Bedrock clients
+* **internal:** keep sq out of the dev container
+* **internal:** use newer TLS settings in the dev container
+
 ## [2.21.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.20.0...v2.21.0) (2026-12-10)
 
 ### Features

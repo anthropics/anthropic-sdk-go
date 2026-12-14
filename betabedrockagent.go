@@ -1281,10 +1281,12 @@ func (u BetaManagedAgentsBedrockMultiagentRosterEntryParamsUnion) GetType() *str
 	return nil
 }
 
-// The caller that made a request: a person or an IAM role.
+// The caller that made a request: a person, an IAM role, an IAM user or an AWS
+// account's root user. Treat a `type` you don't know as an unknown caller.
 //
 // BetaManagedAgentsCallerIdentityUnion contains all possible properties and values
-// from [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor].
+// from [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor],
+// [BetaManagedAgentsIAMUserActor], [BetaManagedAgentsRootUserActor].
 //
 // Use the [BetaManagedAgentsCallerIdentityUnion.AsAny] method to switch on the
 // variant.
@@ -1295,19 +1297,21 @@ type BetaManagedAgentsCallerIdentityUnion struct {
 	Issuer string `json:"issuer"`
 	// This field is from variant [BetaManagedAgentsPersonActor].
 	Subject string `json:"subject"`
-	// Any of "person_actor", "role_actor".
+	// Any of "person_actor", "role_actor", "iam_user_actor", "root_user_actor".
 	Type string `json:"type"`
-	// This field is from variant [BetaManagedAgentsRoleActor].
-	ARN string `json:"arn"`
+	ARN  string `json:"arn"`
 	// This field is from variant [BetaManagedAgentsRoleActor].
 	RoleID string `json:"role_id"`
-	JSON   struct {
-		Issuer  respjson.Field
-		Subject respjson.Field
-		Type    respjson.Field
-		ARN     respjson.Field
-		RoleID  respjson.Field
-		raw     string
+	// This field is from variant [BetaManagedAgentsIAMUserActor].
+	IAMUserID string `json:"iam_user_id"`
+	JSON      struct {
+		Issuer    respjson.Field
+		Subject   respjson.Field
+		Type      respjson.Field
+		ARN       respjson.Field
+		RoleID    respjson.Field
+		IAMUserID respjson.Field
+		raw       string
 	} `json:"-"`
 }
 
@@ -1318,14 +1322,18 @@ type anyBetaManagedAgentsCallerIdentity interface {
 	implBetaManagedAgentsCallerIdentityUnion()
 }
 
-func (BetaManagedAgentsPersonActor) implBetaManagedAgentsCallerIdentityUnion() {}
-func (BetaManagedAgentsRoleActor) implBetaManagedAgentsCallerIdentityUnion()   {}
+func (BetaManagedAgentsPersonActor) implBetaManagedAgentsCallerIdentityUnion()   {}
+func (BetaManagedAgentsRoleActor) implBetaManagedAgentsCallerIdentityUnion()     {}
+func (BetaManagedAgentsIAMUserActor) implBetaManagedAgentsCallerIdentityUnion()  {}
+func (BetaManagedAgentsRootUserActor) implBetaManagedAgentsCallerIdentityUnion() {}
 
 // Use the following switch statement to find the correct variant
 //
 //	switch variant := BetaManagedAgentsCallerIdentityUnion.AsAny().(type) {
 //	case anthropic.BetaManagedAgentsPersonActor:
 //	case anthropic.BetaManagedAgentsRoleActor:
+//	case anthropic.BetaManagedAgentsIAMUserActor:
+//	case anthropic.BetaManagedAgentsRootUserActor:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -1335,6 +1343,10 @@ func (u BetaManagedAgentsCallerIdentityUnion) AsAny() anyBetaManagedAgentsCaller
 		return u.AsPersonActor()
 	case "role_actor":
 		return u.AsRoleActor()
+	case "iam_user_actor":
+		return u.AsIAMUserActor()
+	case "root_user_actor":
+		return u.AsRootUserActor()
 	}
 	return nil
 }
@@ -1345,6 +1357,16 @@ func (u BetaManagedAgentsCallerIdentityUnion) AsPersonActor() (v BetaManagedAgen
 }
 
 func (u BetaManagedAgentsCallerIdentityUnion) AsRoleActor() (v BetaManagedAgentsRoleActor) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsCallerIdentityUnion) AsIAMUserActor() (v BetaManagedAgentsIAMUserActor) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsCallerIdentityUnion) AsRootUserActor() (v BetaManagedAgentsRootUserActor) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1476,6 +1498,30 @@ func init() {
 		"type",
 		apijson.Discriminator[BetaManagedAgentsAWSAgentCoreGatewayMCPServerParams]("aws_agentcore_gateway"),
 	)
+}
+
+// An IAM user.
+type BetaManagedAgentsIAMUserActor struct {
+	// The IAM user's ARN at the time of the request. Renaming the user changes its ARN
+	// and not its ID.
+	ARN string `json:"arn" api:"required"`
+	// The IAM user's unique ID.
+	IAMUserID string                `json:"iam_user_id" api:"required"`
+	Type      constant.IAMUserActor `json:"type" default:"iam_user_actor"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ARN         respjson.Field
+		IAMUserID   respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsIAMUserActor) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsIAMUserActor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration for a specific memory tool, with every default filled in.
@@ -1777,6 +1823,26 @@ type BetaManagedAgentsRoleActor struct {
 // Returns the unmodified JSON received from the API
 func (r BetaManagedAgentsRoleActor) RawJSON() string { return r.JSON.raw }
 func (r *BetaManagedAgentsRoleActor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The root user of an AWS account.
+type BetaManagedAgentsRootUserActor struct {
+	// The root user's ARN.
+	ARN  string                 `json:"arn" api:"required"`
+	Type constant.RootUserActor `json:"type" default:"root_user_actor"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ARN         respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaManagedAgentsRootUserActor) RawJSON() string { return r.JSON.raw }
+func (r *BetaManagedAgentsRootUserActor) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

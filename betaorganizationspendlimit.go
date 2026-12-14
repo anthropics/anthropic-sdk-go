@@ -193,6 +193,16 @@ type BetaSpendLimit struct {
 	// `currency` (cents for USD): "50000" is $500.00. `null` means no numeric cap is
 	// configured at this scope — see the effective report for whether a limit applies.
 	Amount string `json:"amount" api:"required"`
+	// Read-only. The automatic raise on this limit, or `null` if it has none. Only a
+	// Claude Enterprise member's per-user limit can have one. The raise is set when
+	// the member's spend-limit increase request is approved automatically, and
+	// Anthropic reverts the limit some time after the raise's `expires_at`. Setting
+	// the limit to a different amount before the revert, through this API or in
+	// claude.ai, ends the raise for good: this field becomes `null` and the limit is
+	// not reverted, even if a later write sets the raised amount again. Setting the
+	// same amount leaves the raise in place, and the limit still reverts. A later
+	// period's automatic approval can start a new raise on the same limit.
+	AutoRaise BetaSpendLimitAutoRaise `json:"auto_raise" api:"required"`
 	// RFC 3339 datetime at which the spend limit was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// ISO 4217 code of the organization's billing currency; the unit for `amount`.
@@ -217,6 +227,7 @@ type BetaSpendLimit struct {
 	JSON struct {
 		ID          respjson.Field
 		Amount      respjson.Field
+		AutoRaise   respjson.Field
 		CreatedAt   respjson.Field
 		Currency    respjson.Field
 		IsEnabled   respjson.Field
@@ -359,6 +370,146 @@ func (u BetaSpendLimitScopeUnion) AsUsageTier() (v BetaSpendLimitUsageTierScope)
 func (u BetaSpendLimitScopeUnion) RawJSON() string { return u.JSON.raw }
 
 func (r *BetaSpendLimitScopeUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// An automatic raise on a per-user limit, set when a member's spend-limit increase
+// request was approved automatically. Anthropic reverts the limit some time after
+// `expires_at`, unless it is set to a different amount first.
+type BetaSpendLimitAutoRaise struct {
+	// RFC 3339 datetime at which the raise expires: the start of the limit's next
+	// period. The limit keeps the raised amount until Anthropic reverts it some time
+	// later, so this can be in the past.
+	ExpiresAt time.Time `json:"expires_at" api:"required" format:"date-time"`
+	// What the revert does: restore the member's earlier per-user amount, or remove
+	// this limit so an inherited one applies again.
+	RevertsTo BetaSpendLimitAutoRaiseRevertsToUnion `json:"reverts_to" api:"required"`
+	// Tagged ID (`slir_...`) of the spend-limit increase request whose automatic
+	// approval set this limit.
+	SpendLimitIncreaseRequestID string `json:"spend_limit_increase_request_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ExpiresAt                   respjson.Field
+		RevertsTo                   respjson.Field
+		SpendLimitIncreaseRequestID respjson.Field
+		ExtraFields                 map[string]respjson.Field
+		raw                         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaSpendLimitAutoRaise) RawJSON() string { return r.JSON.raw }
+func (r *BetaSpendLimitAutoRaise) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// What the revert does: restore the member's earlier per-user amount, or remove
+// this limit so an inherited one applies again.
+//
+// BetaSpendLimitAutoRaiseRevertsToUnion contains all possible properties and
+// values from [BetaSpendLimitAutoRaiseRevertsToAmount],
+// [BetaSpendLimitAutoRaiseRevertsToInherited].
+//
+// Use the [BetaSpendLimitAutoRaiseRevertsToUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaSpendLimitAutoRaiseRevertsToUnion struct {
+	// This field is from variant [BetaSpendLimitAutoRaiseRevertsToAmount].
+	Amount string `json:"amount"`
+	// Any of "amount", "inherited".
+	Type string `json:"type"`
+	JSON struct {
+		Amount respjson.Field
+		Type   respjson.Field
+		raw    string
+	} `json:"-"`
+}
+
+// anyBetaSpendLimitAutoRaiseRevertsTo is implemented by each variant of
+// [BetaSpendLimitAutoRaiseRevertsToUnion] to add type safety for the return type
+// of [BetaSpendLimitAutoRaiseRevertsToUnion.AsAny]
+type anyBetaSpendLimitAutoRaiseRevertsTo interface {
+	implBetaSpendLimitAutoRaiseRevertsToUnion()
+}
+
+func (BetaSpendLimitAutoRaiseRevertsToAmount) implBetaSpendLimitAutoRaiseRevertsToUnion()    {}
+func (BetaSpendLimitAutoRaiseRevertsToInherited) implBetaSpendLimitAutoRaiseRevertsToUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaSpendLimitAutoRaiseRevertsToUnion.AsAny().(type) {
+//	case anthropic.BetaSpendLimitAutoRaiseRevertsToAmount:
+//	case anthropic.BetaSpendLimitAutoRaiseRevertsToInherited:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaSpendLimitAutoRaiseRevertsToUnion) AsAny() anyBetaSpendLimitAutoRaiseRevertsTo {
+	switch u.Type {
+	case "amount":
+		return u.AsAmount()
+	case "inherited":
+		return u.AsInherited()
+	}
+	return nil
+}
+
+func (u BetaSpendLimitAutoRaiseRevertsToUnion) AsAmount() (v BetaSpendLimitAutoRaiseRevertsToAmount) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaSpendLimitAutoRaiseRevertsToUnion) AsInherited() (v BetaSpendLimitAutoRaiseRevertsToInherited) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaSpendLimitAutoRaiseRevertsToUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaSpendLimitAutoRaiseRevertsToUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The member had a per-user limit before the raise. The revert restores this
+// amount.
+type BetaSpendLimitAutoRaiseRevertsToAmount struct {
+	// The per-user limit the member had before the raise, as a non-negative integer
+	// decimal string in the minor unit of the limit's `currency`.
+	Amount string `json:"amount" api:"required"`
+	// Always `amount` for this variant.
+	Type constant.Amount `json:"type" default:"amount"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Amount      respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaSpendLimitAutoRaiseRevertsToAmount) RawJSON() string { return r.JSON.raw }
+func (r *BetaSpendLimitAutoRaiseRevertsToAmount) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The member had no per-user limit for this period before the raise. The revert
+// removes this limit, and any inherited limit applies again.
+type BetaSpendLimitAutoRaiseRevertsToInherited struct {
+	// Always `inherited` for this variant.
+	Type constant.Inherited `json:"type" default:"inherited"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaSpendLimitAutoRaiseRevertsToInherited) RawJSON() string { return r.JSON.raw }
+func (r *BetaSpendLimitAutoRaiseRevertsToInherited) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -656,6 +807,10 @@ type BetaSpendSummary struct {
 	// `period` — each period resolves independently, so another period may still cap
 	// this member.
 	Amount string `json:"amount" api:"required"`
+	// The `auto_raise` of the limit that `spend_limit_id` identifies: `null` unless
+	// `source` is the member's own per-user limit (type `user`) and that limit has an
+	// automatic raise.
+	AutoRaise BetaSpendLimitAutoRaise `json:"auto_raise" api:"required"`
 	// ISO 4217 code of the organization's billing currency; the unit for `amount` and
 	// `period_to_date_spend`.
 	Currency string `json:"currency" api:"required"`
@@ -676,6 +831,7 @@ type BetaSpendSummary struct {
 	JSON struct {
 		Actor             respjson.Field
 		Amount            respjson.Field
+		AutoRaise         respjson.Field
 		Currency          respjson.Field
 		Period            respjson.Field
 		PeriodToDateSpend respjson.Field
@@ -1017,14 +1173,18 @@ func (r *BetaSpendSummarySourceUnion) UnmarshalJSON(data []byte) error {
 }
 
 type BetaOrganizationSpendLimitDeleteResponse struct {
-	ID   string                     `json:"id" api:"required"`
-	Type constant.SpendLimitDeleted `json:"type" default:"spend_limit_deleted"`
+	// Deprecated: Use `spend_limit_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted spend limit.
+	SpendLimitID string                     `json:"spend_limit_id" api:"required"`
+	Type         constant.SpendLimitDeleted `json:"type" default:"spend_limit_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID           respjson.Field
+		SpendLimitID respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
 	} `json:"-"`
 }
 

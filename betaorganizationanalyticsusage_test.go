@@ -54,6 +54,9 @@ func TestBetaOrganizationAnalyticsUsageListWithOptionalParams(t *testing.T) {
 		SlackChannelIDs:     []string{"C0123ABCDEF"},
 		Speeds:              []anthropic.BetaAnalyticsSpeed{anthropic.BetaAnalyticsSpeedFast},
 		Tags: anthropic.BetaOrganizationAnalyticsUsageListParamsTags{
+			ClaudeApps: map[string][]string{
+				"foo": {"string"},
+			},
 			ClaudeProject: map[string][]string{
 				"foo": {"string"},
 			},

@@ -660,6 +660,14 @@ const (
 	// [shared.BetaLegalAttestationRequiredErrorDetails] details.
 	ErrorCodeBetaLegalAttestationRequired ErrorCode = "legal_attestation_required"
 
+	// The model does not accept the name of an MCP server that the request names, in
+	// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+	// request names it, then retry.
+	//
+	// Returned with HTTP status 400 and [shared.BetaMCPServerNameInvalidErrorDetails]
+	// details.
+	ErrorCodeBetaMCPServerNameInvalid ErrorCode = "mcp_server_name_invalid"
+
 	// One or more images or documents in the request could not be downloaded from
 	// their URLs, and trying again is not expected to help. Fix the URL of each block
 	// in `paths`, send its content another way, or remove it, then retry.
@@ -805,8 +813,8 @@ const (
 	// [shared.BetaRepositoryNotAvailableErrorDetails] details.
 	ErrorCodeBetaRepositoryNotAvailable ErrorCode = "repository_not_available"
 
-	// An added entry would raise read-only access that the Bundle grants. Read-only
-	// access is changed in claude.ai.
+	// An added entry of `repositories` would raise read-only access that the Bundle
+	// grants, and the request leaves `read_only_repositories` out.
 	//
 	// Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
 	// details.
@@ -818,6 +826,13 @@ const (
 	// Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
 	// details.
 	ErrorCodeBetaRepositoryRenamed ErrorCode = "repository_renamed"
+
+	// An added entry of `read_only_repositories` names a repository that the Bundle
+	// grants write access to, and the request leaves `repositories` out.
+	//
+	// Returned with HTTP status 400 and [shared.BetaRepositoryWritableErrorDetails]
+	// details.
+	ErrorCodeBetaRepositoryWritable ErrorCode = "repository_writable"
 
 	// The request body is not valid for its `Content-Encoding`.
 	//
@@ -849,8 +864,8 @@ const (
 	// The version in `plugin_version_id` did not pass its content scan, so it cannot
 	// be served.
 	//
-	// Returned with HTTP status 400 and [shared.BetaScanFailedErrorDetails] details.
-	ErrorCodeBetaScanFailed ErrorCode = "scan_failed"
+	// Returned with HTTP status 400 and [shared.ScanFailedErrorDetails] details.
+	ErrorCodeScanFailed ErrorCode = "scan_failed"
 
 	// The organization has reached its limit of settings documents, counting unused
 	// ones. An owner can remove unused documents in claude.ai. Deleting a group's
@@ -1073,9 +1088,9 @@ const (
 	// The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
 	// or US-ASCII. Send the request with no charset, or with one of these.
 	//
-	// Returned with HTTP status 400 and [shared.BetaUnsupportedCharsetErrorDetails]
+	// Returned with HTTP status 400 and [shared.UnsupportedCharsetErrorDetails]
 	// details.
-	ErrorCodeBetaUnsupportedCharset ErrorCode = "unsupported_charset"
+	ErrorCodeUnsupportedCharset ErrorCode = "unsupported_charset"
 
 	// `provider_config.region` is not a region where External Storage is available.
 	//
@@ -1383,22 +1398,20 @@ const (
 	// The marketplace already holds this name. `plugin_id` is the Plugin that holds
 	// it, and can be absent.
 	//
-	// Returned with HTTP status 409 and [shared.BetaPluginNameTakenErrorDetails]
-	// details.
-	ErrorCodeBetaPluginNameTaken ErrorCode = "plugin_name_taken"
+	// Returned with HTTP status 409 and [shared.PluginNameTakenErrorDetails] details.
+	ErrorCodePluginNameTaken ErrorCode = "plugin_name_taken"
 
 	// The content scan of the version in `plugin_version_id` is still running. Retry
 	// once the scan finishes.
 	//
-	// Returned with HTTP status 409 and [shared.BetaScanPendingErrorDetails] details.
-	ErrorCodeBetaScanPending ErrorCode = "scan_pending"
+	// Returned with HTTP status 409 and [shared.ScanPendingErrorDetails] details.
+	ErrorCodeScanPending ErrorCode = "scan_pending"
 
 	// One of the Plugin's skills has the name of an organization skill that this API
 	// does not list. `skill_name` is that name.
 	//
-	// Returned with HTTP status 409 and [shared.BetaSkillNameTakenErrorDetails]
-	// details.
-	ErrorCodeBetaSkillNameTaken ErrorCode = "skill_name_taken"
+	// Returned with HTTP status 409 and [shared.SkillNameTakenErrorDetails] details.
+	ErrorCodeSkillNameTaken ErrorCode = "skill_name_taken"
 
 	// A custom skill the request names is stored under an encryption key state the
 	// workspace cannot currently decrypt.
@@ -1531,9 +1544,9 @@ const (
 	// The Plugin version was stored but is not yet usable in claude.ai. `plugin_id`
 	// and `plugin_version_id` identify what was stored.
 	//
-	// Returned with HTTP status 503 and [shared.BetaRegistrationPendingErrorDetails]
+	// Returned with HTTP status 503 and [shared.RegistrationPendingErrorDetails]
 	// details.
-	ErrorCodeBetaRegistrationPending ErrorCode = "registration_pending"
+	ErrorCodeRegistrationPending ErrorCode = "registration_pending"
 
 	// This workspace's storage isn't ready. Try again in a minute. If it still isn't
 	// ready after 10 minutes, check its status under Storage destinations in the

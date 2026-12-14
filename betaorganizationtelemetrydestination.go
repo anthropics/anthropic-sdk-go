@@ -260,14 +260,20 @@ func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, 
 // Confirmation that a destination was deleted.
 type BetaDeletedTelemetryDestination struct {
 	// ID of the deleted destination (`tdst_...`).
-	ID   string                               `json:"id" api:"required"`
-	Type constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
+	//
+	// Deprecated: Use `telemetry_destination_id` instead; `id` always has the same
+	// value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted destination (`tdst_...`).
+	TelemetryDestinationID string                               `json:"telemetry_destination_id" api:"required"`
+	Type                   constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                     respjson.Field
+		TelemetryDestinationID respjson.Field
+		Type                   respjson.Field
+		ExtraFields            map[string]respjson.Field
+		raw                    string
 	} `json:"-"`
 }
 
@@ -368,8 +374,6 @@ const (
 // [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn how the API delivers spans and when it disables a destination.
 type BetaTelemetryDestinationDeliveryHealth struct {
-	// Deprecated: read `delivery_health.traces.last_error` instead.
-	//
 	// A message that describes the most recent failed delivery to the destination, or
 	// `null` if no delivery has failed yet.
 	//
@@ -387,16 +391,18 @@ type BetaTelemetryDestinationDeliveryHealth struct {
 	// See the
 	// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors)
 	// to learn the likely cause of each error.
-	LastError string `json:"last_error" api:"required"`
-	// Deprecated: read `delivery_health.traces.last_error_at` instead.
 	//
+	// Deprecated: Read `delivery_health.traces.last_error` instead.
+	LastError string `json:"last_error" api:"required"`
 	// Time of the failure that `last_error` describes. Changes together with
 	// `last_error`. Null until a delivery first fails.
-	LastErrorAt time.Time `json:"last_error_at" api:"required" format:"date-time"`
-	// Deprecated: read `delivery_health.traces.last_success_at` instead.
 	//
+	// Deprecated: Read `delivery_health.traces.last_error_at` instead.
+	LastErrorAt time.Time `json:"last_error_at" api:"required" format:"date-time"`
 	// Time of the most recent successful delivery to the destination, or `null` if no
 	// delivery has succeeded yet.
+	//
+	// Deprecated: Read `delivery_health.traces.last_success_at` instead.
 	LastSuccessAt time.Time `json:"last_success_at" api:"required" format:"date-time"`
 	// The most recent results of the deliveries of spans to this destination.
 	Traces BetaTelemetryDestinationSignalDeliveryHealth `json:"traces" api:"required"`

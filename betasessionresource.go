@@ -303,11 +303,11 @@ type BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion struct {
 	// Any of "branch", "commit".
 	Type string `json:"type"`
 	// This field is from variant [BetaManagedAgentsCommitCheckout].
-	Sha  string `json:"sha"`
+	SHA  string `json:"sha"`
 	JSON struct {
 		Name respjson.Field
 		Type respjson.Field
-		Sha  respjson.Field
+		SHA  respjson.Field
 		raw  string
 	} `json:"-"`
 }

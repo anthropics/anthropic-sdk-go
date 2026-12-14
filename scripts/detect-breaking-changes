@@ -45,6 +45,11 @@ TEST_PATHS=(
 	organizationrbacgroupmember_test.go
 	organizationrbacrole_test.go
 	organizationrbacrolepermission_test.go
+	organizationplugin_test.go
+	organizationpluginversion_test.go
+	organizationplugininstallationsetting_test.go
+	organizationpluginshare_test.go
+	organizationpluginmarketplace_test.go
 	betamodel_test.go
 	betamessage_test.go
 	betamessagebatch_test.go

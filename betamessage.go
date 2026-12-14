@@ -67,6 +67,7 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeImageDimensionsTooLarge] (HTTP 400)
 //   - [ErrorCodeInferenceGeoRequired] (HTTP 400)
+//   - [ErrorCodeBetaMCPServerNameInvalid] (HTTP 400)
 //   - [ErrorCodeMediaDownloadFailed] (HTTP 400)
 //   - [ErrorCodeMediaProcessingFailed] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
@@ -169,6 +170,7 @@ func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParam
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeImageDimensionsTooLarge] (HTTP 400)
 //   - [ErrorCodeInferenceGeoRequired] (HTTP 400)
+//   - [ErrorCodeBetaMCPServerNameInvalid] (HTTP 400)
 //   - [ErrorCodeMediaDownloadFailed] (HTTP 400)
 //   - [ErrorCodeMediaProcessingFailed] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
@@ -253,6 +255,7 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 //   - [ErrorCodeCompactionSignatureInvalid] (HTTP 400)
 //   - [ErrorCodeCompactionToolChangesMismatch] (HTTP 400)
 //   - [ErrorCodeDocumentTextLimitExceeded] (HTTP 400)
+//   - [ErrorCodeBetaMCPServerNameInvalid] (HTTP 400)
 //   - [ErrorCodeMediaProcessingFailed] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 //   - [ErrorCodeOrganizationURLFetchDisabled] (HTTP 400)
@@ -19395,13 +19398,13 @@ func init() {
 }
 
 type BetaThinkingDelta struct {
-	// Per-frame increment of a coarse, running estimate of the tokens this thinking
-	// block has produced so far. Present whenever the
-	// `thinking-token-count-2026-05-13` beta is set; `null` unless `thinking.display`
-	// resolves to `"omitted"` and a count is due this frame. Sum the increments across
-	// `thinking_delta` frames on this block for a progress indicator. Each increment
-	// is a non-negative multiple of a fixed quantum and the cadence is rate-limited,
-	// so this is a deliberately lossy display hint, not a billable count;
+	// Estimated number of thinking tokens generated since the previous count in this
+	// response. Sum the values across the response's `thinking_delta` events for a
+	// progress indicator. Present whenever the `thinking-token-count-2026-05-13` beta
+	// is set; `null` unless thinking text is being withheld (for example, when
+	// `thinking.display` is `"omitted"`) and a count is due. Each count is a
+	// non-negative multiple of a fixed quantum and the cadence is rate-limited, so
+	// this is a deliberately lossy display hint, not a billable count;
 	// `usage.output_tokens` remains authoritative.
 	EstimatedTokens int64 `json:"estimated_tokens" api:"required"`
 	// The incremental `thinking` text for this content block. Concatenate the

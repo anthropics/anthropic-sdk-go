@@ -230,7 +230,7 @@ func (s *synthesizer) structShapes(typ reflect.Type, param *reflect.StructField,
 		shape
 	}
 	paramStruct := s.paramStruct(typ, param)
-	populated := map[string]any{}
+	populated := map[string]any{"unmodeled_field": "value"}
 	var variations []variation
 	for i := 0; i < typ.NumField(); i++ {
 		key := wireKey(typ.Field(i))

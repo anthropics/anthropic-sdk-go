@@ -3,7 +3,6 @@ package anthropic
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -50,12 +49,11 @@ func NewBetaOrganizationPluginMarketplaceService(opts ...option.RequestOption) (
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginMarketplaceService) Get(ctx context.Context, marketplaceID string, params BetaOrganizationPluginMarketplaceGetParams, opts ...option.RequestOption) (res *BetaPluginMarketplace, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -69,7 +67,6 @@ func (r *BetaOrganizationPluginMarketplaceService) Get(ctx context.Context, mark
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if marketplaceID == "" {
 		err = errors.New("missing required marketplace_id parameter")
 		return nil, err
@@ -90,12 +87,11 @@ func (r *BetaOrganizationPluginMarketplaceService) Get(ctx context.Context, mark
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -114,7 +110,6 @@ func (r *BetaOrganizationPluginMarketplaceService) Update(ctx context.Context, m
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if marketplaceID == "" {
 		err = errors.New("missing required marketplace_id parameter")
 		return nil, err
@@ -139,12 +134,11 @@ func (r *BetaOrganizationPluginMarketplaceService) Update(ctx context.Context, m
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginMarketplaceService) List(ctx context.Context, params BetaOrganizationPluginMarketplaceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPluginMarketplace], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -159,7 +153,7 @@ func (r *BetaOrganizationPluginMarketplaceService) List(ctx context.Context, par
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/plugin_marketplaces"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugin_marketplaces.list", "/v1/organizations/plugin_marketplaces", "limit", "organization_id", "owner_type", "page", "source"))
@@ -188,12 +182,11 @@ func (r *BetaOrganizationPluginMarketplaceService) List(ctx context.Context, par
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginMarketplaceService) ListAutoPaging(ctx context.Context, params BetaOrganizationPluginMarketplaceListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaPluginMarketplace] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, params, opts...))
 }
@@ -222,17 +215,16 @@ func (r *BetaOrganizationPluginMarketplaceService) ListAutoPaging(ctx context.Co
 // `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
 // grant it.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
-//   - [ErrorCodeBetaUnsupportedCharset] (HTTP 400)
+//   - [ErrorCodeUnsupportedCharset] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationPluginMarketplaceService) ValidateArchive(ctx context.Context, params BetaOrganizationPluginMarketplaceValidateArchiveParams, opts ...option.RequestOption) (res *BetaPluginMarketplaceValidationReport, err error) {
 	opts = slices.Clip(opts)
@@ -247,7 +239,6 @@ func (r *BetaOrganizationPluginMarketplaceService) ValidateArchive(ctx context.C
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	path := "v1/organizations/plugin_marketplaces/validate_archive"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugin_marketplaces.validate_archive", "/v1/organizations/plugin_marketplaces/validate_archive"))
@@ -280,12 +271,11 @@ func (r *BetaOrganizationPluginMarketplaceService) ValidateArchive(ctx context.C
 // `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
 // grant it.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -304,7 +294,6 @@ func (r *BetaOrganizationPluginMarketplaceService) ValidateRepository(ctx contex
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	path := "v1/organizations/plugin_marketplaces/validate_repository"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugin_marketplaces.validate_repository", "/v1/organizations/plugin_marketplaces/validate_repository"))
@@ -323,7 +312,7 @@ type BetaPluginMarketplace struct {
 	// value this API does not yet name is returned as stored.
 	//
 	// Any of "auto_install", "available", "not_available", "required".
-	DefaultInstallationPreference BetaPluginMarketplaceDefaultInstallationPreference `json:"default_installation_preference" api:"required"`
+	DefaultInstallationPreference BetaPluginInstallationPreference `json:"default_installation_preference" api:"required"`
 	// RFC 3339. When the most recent synchronization attempt to finish did so,
 	// whatever its outcome; for a repository plugin marketplace no synchronization has
 	// run on yet, when it was created. Null for a plugin marketplace that is not
@@ -334,11 +323,11 @@ type BetaPluginMarketplace struct {
 	// that ends `failed_auth` or `failed_transient` leaves it unchanged. Null until an
 	// attempt has first read the repository, and for a plugin marketplace that is not
 	// synchronized from a repository.
-	LastSyncReadSha string `json:"last_sync_read_sha" api:"required"`
+	LastSyncReadSHA string `json:"last_sync_read_sha" api:"required"`
 	// Fixed for the plugin marketplace's lifetime.
 	Name string `json:"name" api:"required"`
 	// The organization, or the member whose personal plugin marketplace it is.
-	Owner BetaPluginMarketplaceOwnerUnion `json:"owner" api:"required"`
+	Owner BetaPluginOwnerUnion `json:"owner" api:"required"`
 	// Where the plugin marketplace's Plugins come from: `manual` when they are
 	// uploaded; `github`, `gitlab` or `public_git` when they are synchronized from the
 	// Git repository the owner connected, into which nothing can be uploaded;
@@ -364,7 +353,7 @@ type BetaPluginMarketplace struct {
 		CreatedAt                     respjson.Field
 		DefaultInstallationPreference respjson.Field
 		LastSyncEndedAt               respjson.Field
-		LastSyncReadSha               respjson.Field
+		LastSyncReadSHA               respjson.Field
 		Name                          respjson.Field
 		Owner                         respjson.Field
 		Source                        respjson.Field
@@ -381,99 +370,6 @@ func (r *BetaPluginMarketplace) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Organization plugin marketplace: the organization-wide setting every Plugin in
-// it with no setting of its own gets. Null for a member's personal plugin
-// marketplace. One of `required`, `auto_install`, `available`, `not_available`; a
-// value this API does not yet name is returned as stored.
-type BetaPluginMarketplaceDefaultInstallationPreference string
-
-const (
-	BetaPluginMarketplaceDefaultInstallationPreferenceAutoInstall  BetaPluginMarketplaceDefaultInstallationPreference = "auto_install"
-	BetaPluginMarketplaceDefaultInstallationPreferenceAvailable    BetaPluginMarketplaceDefaultInstallationPreference = "available"
-	BetaPluginMarketplaceDefaultInstallationPreferenceNotAvailable BetaPluginMarketplaceDefaultInstallationPreference = "not_available"
-	BetaPluginMarketplaceDefaultInstallationPreferenceRequired     BetaPluginMarketplaceDefaultInstallationPreference = "required"
-)
-
-// The organization, or the member whose personal plugin marketplace it is.
-//
-// BetaPluginMarketplaceOwnerUnion contains all possible properties and values from
-// [BetaPluginOwnerOrganization], [BetaPluginOwnerUser].
-//
-// Use the [BetaPluginMarketplaceOwnerUnion.AsAny] method to switch on the variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaPluginMarketplaceOwnerUnion struct {
-	// Any of "organization", "user".
-	Type string `json:"type"`
-	// This field is from variant [BetaPluginOwnerUser].
-	UserID string `json:"user_id"`
-	JSON   struct {
-		Type   respjson.Field
-		UserID respjson.Field
-		raw    string
-	} `json:"-"`
-}
-
-// anyBetaPluginMarketplaceOwner is implemented by each variant of
-// [BetaPluginMarketplaceOwnerUnion] to add type safety for the return type of
-// [BetaPluginMarketplaceOwnerUnion.AsAny]
-type anyBetaPluginMarketplaceOwner interface {
-	implBetaPluginMarketplaceOwnerUnion()
-}
-
-func (BetaPluginOwnerOrganization) implBetaPluginMarketplaceOwnerUnion() {}
-func (BetaPluginOwnerUser) implBetaPluginMarketplaceOwnerUnion()         {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginMarketplaceOwnerUnion.AsAny().(type) {
-//	case anthropic.BetaPluginOwnerOrganization:
-//	case anthropic.BetaPluginOwnerUser:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginMarketplaceOwnerUnion) AsAny() anyBetaPluginMarketplaceOwner {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "user":
-		return u.AsUser()
-	}
-	return nil
-}
-
-func (u BetaPluginMarketplaceOwnerUnion) AsOrganization() (v BetaPluginOwnerOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginMarketplaceOwnerUnion) AsUser() (v BetaPluginOwnerUser) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginMarketplaceOwnerUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginMarketplaceOwnerUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Where the plugin marketplace's Plugins come from: `manual` when they are
-// uploaded; `github`, `gitlab` or `public_git` when they are synchronized from the
-// Git repository the owner connected, into which nothing can be uploaded;
-// `directory` is Anthropic's own catalog, which this API does not list. A value
-// this API does not yet name is returned as stored.
-type BetaPluginMarketplaceSource string
-
-const (
-	BetaPluginMarketplaceSourceDirectory BetaPluginMarketplaceSource = "directory"
-	BetaPluginMarketplaceSourceGitHub    BetaPluginMarketplaceSource = "github"
-	BetaPluginMarketplaceSourceGitlab    BetaPluginMarketplaceSource = "gitlab"
-	BetaPluginMarketplaceSourceManual    BetaPluginMarketplaceSource = "manual"
-	BetaPluginMarketplaceSourcePublicGit BetaPluginMarketplaceSource = "public_git"
-)
-
 // Outcome of the plugin marketplace's most recent synchronization: one of
 // `success`, `in_progress`, `failed_content`, `failed_transient`, `failed_auth`,
 // `failed_limits`; a value this API does not yet name is returned as stored. Null
@@ -488,6 +384,16 @@ const (
 	BetaPluginMarketplaceSyncStatusFailedTransient BetaPluginMarketplaceSyncStatus = "failed_transient"
 	BetaPluginMarketplaceSyncStatusInProgress      BetaPluginMarketplaceSyncStatus = "in_progress"
 	BetaPluginMarketplaceSyncStatusSuccess         BetaPluginMarketplaceSyncStatus = "success"
+)
+
+type BetaPluginMarketplaceSource string
+
+const (
+	BetaPluginMarketplaceSourceDirectory BetaPluginMarketplaceSource = "directory"
+	BetaPluginMarketplaceSourceGitHub    BetaPluginMarketplaceSource = "github"
+	BetaPluginMarketplaceSourceGitLab    BetaPluginMarketplaceSource = "gitlab"
+	BetaPluginMarketplaceSourceManual    BetaPluginMarketplaceSource = "manual"
+	BetaPluginMarketplaceSourcePublicGit BetaPluginMarketplaceSource = "public_git"
 )
 
 type BetaPluginMarketplaceValidationPluginErrorObject struct {
@@ -559,7 +465,7 @@ type BetaPluginMarketplaceValidationReport struct {
 	// The full SHA of the commit that was validated: for a repository, the commit that
 	// was read; for an uploaded archive, the commit recorded in the archive's comment
 	// (as a Git host's download writes it; not verified), else null.
-	CommitSha string `json:"commit_sha" api:"required"`
+	CommitSHA string `json:"commit_sha" api:"required"`
 	// Set when nothing could be validated: the repository or archive could not be
 	// read, or marketplace.json is missing, malformed or over a limit. Null otherwise.
 	ManifestError string `json:"manifest_error" api:"required"`
@@ -585,7 +491,7 @@ type BetaPluginMarketplaceValidationReport struct {
 	Valid bool `json:"valid" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		CommitSha         respjson.Field
+		CommitSHA         respjson.Field
 		ManifestError     respjson.Field
 		ManifestErrorCode respjson.Field
 		PluginErrors      respjson.Field
@@ -619,8 +525,7 @@ type BetaOrganizationPluginMarketplaceGetParams struct {
 	// organization's ID here; another organization returns a 404. A key with no
 	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -640,9 +545,8 @@ type BetaOrganizationPluginMarketplaceUpdateParams struct {
 	// `not_available`. Once set it can be changed but not removed.
 	//
 	// Any of "auto_install", "available", "not_available", "required".
-	DefaultInstallationPreference BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreference `json:"default_installation_preference,omitzero" api:"required"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	DefaultInstallationPreference BetaPluginInstallationPreference `json:"default_installation_preference,omitzero" api:"required"`
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -654,18 +558,6 @@ func (r BetaOrganizationPluginMarketplaceUpdateParams) MarshalJSON() (data []byt
 func (r *BetaOrganizationPluginMarketplaceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
-
-// The organization-wide installation setting every Plugin in the marketplace
-// without one of its own gets: one of `required`, `auto_install`, `available`,
-// `not_available`. Once set it can be changed but not removed.
-type BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreference string
-
-const (
-	BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreferenceAutoInstall  BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreference = "auto_install"
-	BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreferenceAvailable    BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreference = "available"
-	BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreferenceNotAvailable BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreference = "not_available"
-	BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreferenceRequired     BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreference = "required"
-)
 
 type BetaOrganizationPluginMarketplaceListParams struct {
 	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
@@ -687,15 +579,14 @@ type BetaOrganizationPluginMarketplaceListParams struct {
 	// personal plugin marketplaces.
 	//
 	// Any of "organization", "user".
-	OwnerType BetaOrganizationPluginMarketplaceListParamsOwnerType `query:"owner_type,omitzero" json:"-"`
+	OwnerType BetaPluginOwnerType `query:"owner_type,omitzero" json:"-"`
 	// Only plugin marketplaces with this `source`: `manual` for those whose Plugins
 	// are uploaded; `github`, `gitlab` or `public_git` for those synchronized from a
 	// Git repository. `directory` (Anthropic's catalog) is never listed here.
 	//
 	// Any of "directory", "github", "gitlab", "manual", "public_git".
-	Source BetaOrganizationPluginMarketplaceListParamsSource `query:"source,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	Source BetaPluginMarketplaceSource `query:"source,omitzero" json:"-"`
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -709,28 +600,6 @@ func (r BetaOrganizationPluginMarketplaceListParams) URLQuery() (v url.Values, e
 	})
 }
 
-// `organization` for the organization's plugin marketplaces, `user` for members'
-// personal plugin marketplaces.
-type BetaOrganizationPluginMarketplaceListParamsOwnerType string
-
-const (
-	BetaOrganizationPluginMarketplaceListParamsOwnerTypeOrganization BetaOrganizationPluginMarketplaceListParamsOwnerType = "organization"
-	BetaOrganizationPluginMarketplaceListParamsOwnerTypeUser         BetaOrganizationPluginMarketplaceListParamsOwnerType = "user"
-)
-
-// Only plugin marketplaces with this `source`: `manual` for those whose Plugins
-// are uploaded; `github`, `gitlab` or `public_git` for those synchronized from a
-// Git repository. `directory` (Anthropic's catalog) is never listed here.
-type BetaOrganizationPluginMarketplaceListParamsSource string
-
-const (
-	BetaOrganizationPluginMarketplaceListParamsSourceDirectory BetaOrganizationPluginMarketplaceListParamsSource = "directory"
-	BetaOrganizationPluginMarketplaceListParamsSourceGitHub    BetaOrganizationPluginMarketplaceListParamsSource = "github"
-	BetaOrganizationPluginMarketplaceListParamsSourceGitlab    BetaOrganizationPluginMarketplaceListParamsSource = "gitlab"
-	BetaOrganizationPluginMarketplaceListParamsSourceManual    BetaOrganizationPluginMarketplaceListParamsSource = "manual"
-	BetaOrganizationPluginMarketplaceListParamsSourcePublicGit BetaOrganizationPluginMarketplaceListParamsSource = "public_git"
-)
-
 type BetaOrganizationPluginMarketplaceValidateArchiveParams struct {
 	// A .zip of the marketplace directory (its contents at the root, or wrapped in one
 	// folder as a Git host's download produces), sent as a file part with a filename;
@@ -738,8 +607,7 @@ type BetaOrganizationPluginMarketplaceValidateArchiveParams struct {
 	// second archive part, or any other form field is a 400; a larger archive is
 	// a 413.
 	Archive io.Reader `json:"archive,omitzero" api:"required" format:"binary"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -778,8 +646,7 @@ type BetaOrganizationPluginMarketplaceValidateRepositoryParams struct {
 	// 40-character SHA is read as a branch name; if the repository has no such branch,
 	// the response is a report with `valid: false`, not a 400.
 	Ref param.Opt[string] `json:"ref,omitzero"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

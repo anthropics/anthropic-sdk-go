@@ -246,6 +246,7 @@ func (r *BetaDeploymentService) Run(ctx context.Context, deploymentID string, bo
 	}
 	path := fmt.Sprintf("v1/deployments/%s/run", requestconfig.EscapePathSegment(deploymentID))
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.deployments.run", "/v1/deployments/{deployment_id}/run"), requestconfig.WithSpanAttribute("anthropic.deployment.id", deploymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
@@ -1326,11 +1327,11 @@ type BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion struct {
 	// Any of "branch", "commit".
 	Type string `json:"type"`
 	// This field is from variant [BetaManagedAgentsCommitCheckout].
-	Sha  string `json:"sha"`
+	SHA  string `json:"sha"`
 	JSON struct {
 		Name respjson.Field
 		Type respjson.Field
-		Sha  respjson.Field
+		SHA  respjson.Field
 		raw  string
 	} `json:"-"`
 }

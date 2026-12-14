@@ -589,15 +589,20 @@ const (
 // Response after deleting an environment.
 type BetaEnvironmentDeleteResponse struct {
 	// Environment identifier
+	//
+	// Deprecated: Use `environment_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// Environment identifier
+	EnvironmentID string `json:"environment_id" api:"required"`
 	// The type of response
 	Type constant.EnvironmentDeletedResponseType `json:"type" default:"environment_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID            respjson.Field
+		EnvironmentID respjson.Field
+		Type          respjson.Field
+		ExtraFields   map[string]respjson.Field
+		raw           string
 	} `json:"-"`
 }
 

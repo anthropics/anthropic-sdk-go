@@ -475,6 +475,14 @@ const ErrorCodeKeyProfileMismatch = apierror.ErrorCodeKeyProfileMismatch
 // [shared.BetaLegalAttestationRequiredErrorDetails] details.
 const ErrorCodeBetaLegalAttestationRequired = apierror.ErrorCodeBetaLegalAttestationRequired
 
+// The model does not accept the name of an MCP server that the request names, in
+// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+// request names it, then retry.
+//
+// Returned with HTTP status 400 and [shared.BetaMCPServerNameInvalidErrorDetails]
+// details.
+const ErrorCodeBetaMCPServerNameInvalid = apierror.ErrorCodeBetaMCPServerNameInvalid
+
 // One or more images or documents in the request could not be downloaded from
 // their URLs, and trying again is not expected to help. Fix the URL of each block
 // in `paths`, send its content another way, or remove it, then retry.
@@ -620,8 +628,8 @@ const ErrorCodeBetaRepositoryLimitExceeded = apierror.ErrorCodeBetaRepositoryLim
 // [shared.BetaRepositoryNotAvailableErrorDetails] details.
 const ErrorCodeBetaRepositoryNotAvailable = apierror.ErrorCodeBetaRepositoryNotAvailable
 
-// An added entry would raise read-only access that the Bundle grants. Read-only
-// access is changed in claude.ai.
+// An added entry of `repositories` would raise read-only access that the Bundle
+// grants, and the request leaves `read_only_repositories` out.
 //
 // Returned with HTTP status 400 and [shared.BetaRepositoryReadOnlyErrorDetails]
 // details.
@@ -633,6 +641,13 @@ const ErrorCodeBetaRepositoryReadOnly = apierror.ErrorCodeBetaRepositoryReadOnly
 // Returned with HTTP status 400 and [shared.BetaRepositoryRenamedErrorDetails]
 // details.
 const ErrorCodeBetaRepositoryRenamed = apierror.ErrorCodeBetaRepositoryRenamed
+
+// An added entry of `read_only_repositories` names a repository that the Bundle
+// grants write access to, and the request leaves `repositories` out.
+//
+// Returned with HTTP status 400 and [shared.BetaRepositoryWritableErrorDetails]
+// details.
+const ErrorCodeBetaRepositoryWritable = apierror.ErrorCodeBetaRepositoryWritable
 
 // The request body is not valid for its `Content-Encoding`.
 //
@@ -664,8 +679,8 @@ const ErrorCodeRequestJSONValuesLimitExceeded = apierror.ErrorCodeRequestJSONVal
 // The version in `plugin_version_id` did not pass its content scan, so it cannot
 // be served.
 //
-// Returned with HTTP status 400 and [shared.BetaScanFailedErrorDetails] details.
-const ErrorCodeBetaScanFailed = apierror.ErrorCodeBetaScanFailed
+// Returned with HTTP status 400 and [shared.ScanFailedErrorDetails] details.
+const ErrorCodeScanFailed = apierror.ErrorCodeScanFailed
 
 // The organization has reached its limit of settings documents, counting unused
 // ones. An owner can remove unused documents in claude.ai. Deleting a group's
@@ -888,9 +903,9 @@ const ErrorCodeBetaUnknownTagKey = apierror.ErrorCodeBetaUnknownTagKey
 // The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
 // or US-ASCII. Send the request with no charset, or with one of these.
 //
-// Returned with HTTP status 400 and [shared.BetaUnsupportedCharsetErrorDetails]
+// Returned with HTTP status 400 and [shared.UnsupportedCharsetErrorDetails]
 // details.
-const ErrorCodeBetaUnsupportedCharset = apierror.ErrorCodeBetaUnsupportedCharset
+const ErrorCodeUnsupportedCharset = apierror.ErrorCodeUnsupportedCharset
 
 // `provider_config.region` is not a region where External Storage is available.
 //
@@ -1198,22 +1213,20 @@ const ErrorCodeBetaIPAllowlistVersionMismatch = apierror.ErrorCodeBetaIPAllowlis
 // The marketplace already holds this name. `plugin_id` is the Plugin that holds
 // it, and can be absent.
 //
-// Returned with HTTP status 409 and [shared.BetaPluginNameTakenErrorDetails]
-// details.
-const ErrorCodeBetaPluginNameTaken = apierror.ErrorCodeBetaPluginNameTaken
+// Returned with HTTP status 409 and [shared.PluginNameTakenErrorDetails] details.
+const ErrorCodePluginNameTaken = apierror.ErrorCodePluginNameTaken
 
 // The content scan of the version in `plugin_version_id` is still running. Retry
 // once the scan finishes.
 //
-// Returned with HTTP status 409 and [shared.BetaScanPendingErrorDetails] details.
-const ErrorCodeBetaScanPending = apierror.ErrorCodeBetaScanPending
+// Returned with HTTP status 409 and [shared.ScanPendingErrorDetails] details.
+const ErrorCodeScanPending = apierror.ErrorCodeScanPending
 
 // One of the Plugin's skills has the name of an organization skill that this API
 // does not list. `skill_name` is that name.
 //
-// Returned with HTTP status 409 and [shared.BetaSkillNameTakenErrorDetails]
-// details.
-const ErrorCodeBetaSkillNameTaken = apierror.ErrorCodeBetaSkillNameTaken
+// Returned with HTTP status 409 and [shared.SkillNameTakenErrorDetails] details.
+const ErrorCodeSkillNameTaken = apierror.ErrorCodeSkillNameTaken
 
 // A custom skill the request names is stored under an encryption key state the
 // workspace cannot currently decrypt.
@@ -1346,9 +1359,9 @@ const ErrorCodeCMEKKeyUnreachable = apierror.ErrorCodeCMEKKeyUnreachable
 // The Plugin version was stored but is not yet usable in claude.ai. `plugin_id`
 // and `plugin_version_id` identify what was stored.
 //
-// Returned with HTTP status 503 and [shared.BetaRegistrationPendingErrorDetails]
+// Returned with HTTP status 503 and [shared.RegistrationPendingErrorDetails]
 // details.
-const ErrorCodeBetaRegistrationPending = apierror.ErrorCodeBetaRegistrationPending
+const ErrorCodeRegistrationPending = apierror.ErrorCodeRegistrationPending
 
 // This workspace's storage isn't ready. Try again in a minute. If it still isn't
 // ready after 10 minutes, check its status under Storage destinations in the
@@ -1584,12 +1597,24 @@ type RequestJSONValuesLimitExceededErrorDetails = shared.RequestJSONValuesLimitE
 // This is an alias to an internal type.
 type SandboxEgressRestrictedErrorDetails = shared.SandboxEgressRestrictedErrorDetails
 
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
+//
+// This is an alias to an internal type.
+type SkillNameTakenErrorDetails = shared.SkillNameTakenErrorDetails
+
 // This workspace's storage isn't ready. Try again in a minute. If it still isn't
 // ready after 10 minutes, check its status under Storage destinations in the
 // Claude Console, then contact your Anthropic account team.
 //
 // This is an alias to an internal type.
 type StorageNotReadyErrorDetails = shared.StorageNotReadyErrorDetails
+
+// The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
+// or US-ASCII. Send the request with no charset, or with one of these.
+//
+// This is an alias to an internal type.
+type UnsupportedCharsetErrorDetails = shared.UnsupportedCharsetErrorDetails
 
 // The request's Workspace has Human Review turned off, and this operation is not
 // available there. Use a Workspace with Human Review on.
@@ -1978,6 +2003,37 @@ type ComplianceAPIInUseErrorDetails = shared.ComplianceAPIInUseErrorDetails
 //
 // This is an alias to an internal type.
 type RBACRoleNotFoundErrorDetails = shared.RBACRoleNotFoundErrorDetails
+
+// The marketplace already holds this name. `plugin_id` is the Plugin that holds
+// it, and can be absent.
+//
+// This is an alias to an internal type.
+type PluginNameTakenErrorDetails = shared.PluginNameTakenErrorDetails
+
+// The Plugin version was stored but is not yet usable in claude.ai. `plugin_id`
+// and `plugin_version_id` identify what was stored.
+//
+// This is an alias to an internal type.
+type RegistrationPendingErrorDetails = shared.RegistrationPendingErrorDetails
+
+// The version in `plugin_version_id` did not pass its content scan, so it cannot
+// be served.
+//
+// This is an alias to an internal type.
+type ScanFailedErrorDetails = shared.ScanFailedErrorDetails
+
+// The content scan of the version in `plugin_version_id` is still running. Retry
+// once the scan finishes.
+//
+// This is an alias to an internal type.
+type ScanPendingErrorDetails = shared.ScanPendingErrorDetails
+
+// The model does not accept the name of an MCP server that the request names, in
+// `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
+// request names it, then retry.
+//
+// This is an alias to an internal type.
+type BetaMCPServerNameInvalidErrorDetails = shared.BetaMCPServerNameInvalidErrorDetails
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.
@@ -2515,42 +2571,6 @@ type BetaTooManyReportGroupsErrorDetails = shared.BetaTooManyReportGroupsErrorDe
 // This is an alias to an internal type.
 type BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails = shared.BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails
 
-// The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
-// or US-ASCII. Send the request with no charset, or with one of these.
-//
-// This is an alias to an internal type.
-type BetaUnsupportedCharsetErrorDetails = shared.BetaUnsupportedCharsetErrorDetails
-
-// The marketplace already holds this name. `plugin_id` is the Plugin that holds
-// it, and can be absent.
-//
-// This is an alias to an internal type.
-type BetaPluginNameTakenErrorDetails = shared.BetaPluginNameTakenErrorDetails
-
-// One of the Plugin's skills has the name of an organization skill that this API
-// does not list. `skill_name` is that name.
-//
-// This is an alias to an internal type.
-type BetaSkillNameTakenErrorDetails = shared.BetaSkillNameTakenErrorDetails
-
-// The Plugin version was stored but is not yet usable in claude.ai. `plugin_id`
-// and `plugin_version_id` identify what was stored.
-//
-// This is an alias to an internal type.
-type BetaRegistrationPendingErrorDetails = shared.BetaRegistrationPendingErrorDetails
-
-// The version in `plugin_version_id` did not pass its content scan, so it cannot
-// be served.
-//
-// This is an alias to an internal type.
-type BetaScanFailedErrorDetails = shared.BetaScanFailedErrorDetails
-
-// The content scan of the version in `plugin_version_id` is still running. Retry
-// once the scan finishes.
-//
-// This is an alias to an internal type.
-type BetaScanPendingErrorDetails = shared.BetaScanPendingErrorDetails
-
 // The organization has more connectors than this endpoint can list or, with the
 // `enabled` filter, more connector tool restrictions than it can filter by, and
 // retrying will not help. The message says whether listing without `enabled` will.
@@ -2846,8 +2866,8 @@ type BetaRepositoryLimitExceededErrorDetails = shared.BetaRepositoryLimitExceede
 // This is an alias to an internal type.
 type BetaRepositoryNotAvailableErrorDetails = shared.BetaRepositoryNotAvailableErrorDetails
 
-// An added entry would raise read-only access that the Bundle grants. Read-only
-// access is changed in claude.ai.
+// An added entry of `repositories` would raise read-only access that the Bundle
+// grants, and the request leaves `read_only_repositories` out.
 //
 // This is an alias to an internal type.
 type BetaRepositoryReadOnlyErrorDetails = shared.BetaRepositoryReadOnlyErrorDetails
@@ -2857,6 +2877,12 @@ type BetaRepositoryReadOnlyErrorDetails = shared.BetaRepositoryReadOnlyErrorDeta
 //
 // This is an alias to an internal type.
 type BetaRepositoryRenamedErrorDetails = shared.BetaRepositoryRenamedErrorDetails
+
+// An added entry of `read_only_repositories` names a repository that the Bundle
+// grants write access to, and the request leaves `repositories` out.
+//
+// This is an alias to an internal type.
+type BetaRepositoryWritableErrorDetails = shared.BetaRepositoryWritableErrorDetails
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 //

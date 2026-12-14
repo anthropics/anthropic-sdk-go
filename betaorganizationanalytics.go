@@ -1027,14 +1027,19 @@ type BetaAnalyticsCostBucketedResult struct {
 	// Product surface that produced the usage or cost. Null unless product is in
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
 	// attributed to a known surface. Values include `chat`, `claude_code`, `cowork`,
-	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`, and
-	// `chat_cowork_unified`. `claude-tag` is Claude Tag, the Claude product in Slack.
-	// `chat_cowork_unified` is Chat and Cowork unified, Cowork's features inside
-	// claude.ai chat: chat and Cowork usage by a member who has it turned on is
-	// reported under this value instead of `chat` or `cowork`. It is accepted as a
-	// filter only where Chat and Cowork unified is available. `cc_security_autopatch`
-	// is work that Claude Security runs for the organization. Some unattributed usage
-	// is reported as "other".
+	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`,
+	// `chat_cowork_unified`, and `claude_meetings`. `claude-tag` is Claude Tag, the
+	// Claude product in Slack. `chat_cowork_unified` is Chat and Cowork unified,
+	// Cowork's features inside claude.ai chat: chat and Cowork usage by a member who
+	// has it turned on is reported under this value instead of `chat` or `cowork`. It
+	// is accepted as a filter only where Chat and Cowork unified is available.
+	// `claude_meetings` is work that Claude Meetings runs for the organization rather
+	// than for a user account. Some of that work is reported under `claude_code`
+	// instead, including work from before the organization's reports began to show
+	// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
+	// connectors in a meeting, is reported as a member's own usage and not under
+	// `claude_meetings`. `cc_security_autopatch` is work that Claude Security runs for
+	// the organization. Some unattributed usage is reported as "other".
 	Product string `json:"product" api:"required"`
 	// RBAC group (team) the usage is attributed to, in the public tagged
 	// `rbac_group_...` spelling — the same spelling the activity resources use for
@@ -1201,14 +1206,19 @@ type BetaAnalyticsCostUsersItem struct {
 	// Product surface that produced the usage or cost. Null unless product is in
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
 	// attributed to a known surface. Values include `chat`, `claude_code`, `cowork`,
-	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`, and
-	// `chat_cowork_unified`. `claude-tag` is Claude Tag, the Claude product in Slack.
-	// `chat_cowork_unified` is Chat and Cowork unified, Cowork's features inside
-	// claude.ai chat: chat and Cowork usage by a member who has it turned on is
-	// reported under this value instead of `chat` or `cowork`. It is accepted as a
-	// filter only where Chat and Cowork unified is available. `cc_security_autopatch`
-	// is work that Claude Security runs for the organization. Some unattributed usage
-	// is reported as "other".
+	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`,
+	// `chat_cowork_unified`, and `claude_meetings`. `claude-tag` is Claude Tag, the
+	// Claude product in Slack. `chat_cowork_unified` is Chat and Cowork unified,
+	// Cowork's features inside claude.ai chat: chat and Cowork usage by a member who
+	// has it turned on is reported under this value instead of `chat` or `cowork`. It
+	// is accepted as a filter only where Chat and Cowork unified is available.
+	// `claude_meetings` is work that Claude Meetings runs for the organization rather
+	// than for a user account. Some of that work is reported under `claude_code`
+	// instead, including work from before the organization's reports began to show
+	// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
+	// connectors in a meeting, is reported as a member's own usage and not under
+	// `claude_meetings`. `cc_security_autopatch` is work that Claude Security runs for
+	// the organization. Some unattributed usage is reported as "other".
 	Product string `json:"product" api:"required"`
 	// RBAC group (team) the usage is attributed to, in the public tagged
 	// `rbac_group_...` spelling — the same spelling the activity resources use for
@@ -1957,6 +1967,12 @@ const (
 // features inside claude.ai chat: chat and Cowork usage by a member who has it
 // turned on is reported under this value instead of `chat` or `cowork`. It is
 // accepted as a filter only where Chat and Cowork unified is available.
+// `claude_meetings` is work that Claude Meetings runs for the organization rather
+// than for a user account. Some of that work is reported under `claude_code`
+// instead, including work from before the organization's reports began to show
+// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
+// connectors in a meeting, is reported as a member's own usage and not under
+// `claude_meetings`.
 type BetaAnalyticsProductFilter string
 
 const (
@@ -1966,6 +1982,7 @@ const (
 	BetaAnalyticsProductFilterClaudeCode        BetaAnalyticsProductFilter = "claude_code"
 	BetaAnalyticsProductFilterClaudeDesign      BetaAnalyticsProductFilter = "claude_design"
 	BetaAnalyticsProductFilterClaudeInChrome    BetaAnalyticsProductFilter = "claude_in_chrome"
+	BetaAnalyticsProductFilterClaudeMeetings    BetaAnalyticsProductFilter = "claude_meetings"
 	BetaAnalyticsProductFilterCowork            BetaAnalyticsProductFilter = "cowork"
 	BetaAnalyticsProductFilterOfficeAgent       BetaAnalyticsProductFilter = "office_agent"
 )
@@ -2993,14 +3010,19 @@ type BetaAnalyticsUsageBucketedResult struct {
 	// Product surface that produced the usage or cost. Null unless product is in
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
 	// attributed to a known surface. Values include `chat`, `claude_code`, `cowork`,
-	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`, and
-	// `chat_cowork_unified`. `claude-tag` is Claude Tag, the Claude product in Slack.
-	// `chat_cowork_unified` is Chat and Cowork unified, Cowork's features inside
-	// claude.ai chat: chat and Cowork usage by a member who has it turned on is
-	// reported under this value instead of `chat` or `cowork`. It is accepted as a
-	// filter only where Chat and Cowork unified is available. `cc_security_autopatch`
-	// is work that Claude Security runs for the organization. Some unattributed usage
-	// is reported as "other".
+	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`,
+	// `chat_cowork_unified`, and `claude_meetings`. `claude-tag` is Claude Tag, the
+	// Claude product in Slack. `chat_cowork_unified` is Chat and Cowork unified,
+	// Cowork's features inside claude.ai chat: chat and Cowork usage by a member who
+	// has it turned on is reported under this value instead of `chat` or `cowork`. It
+	// is accepted as a filter only where Chat and Cowork unified is available.
+	// `claude_meetings` is work that Claude Meetings runs for the organization rather
+	// than for a user account. Some of that work is reported under `claude_code`
+	// instead, including work from before the organization's reports began to show
+	// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
+	// connectors in a meeting, is reported as a member's own usage and not under
+	// `claude_meetings`. `cc_security_autopatch` is work that Claude Security runs for
+	// the organization. Some unattributed usage is reported as "other".
 	Product string `json:"product" api:"required"`
 	// RBAC group (team) the usage is attributed to, in the public tagged
 	// `rbac_group_...` spelling — the same spelling the activity resources use for
@@ -3089,6 +3111,12 @@ const (
 // features inside claude.ai chat: chat and Cowork usage by a member who has it
 // turned on is reported under this value instead of `chat` or `cowork`. It is
 // accepted as a filter only where Chat and Cowork unified is available.
+// `claude_meetings` is work that Claude Meetings runs for the organization rather
+// than for a user account. Some of that work is reported under `claude_code`
+// instead, including work from before the organization's reports began to show
+// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
+// connectors in a meeting, is reported as a member's own usage and not under
+// `claude_meetings`.
 type BetaAnalyticsUsageCostProductFilter string
 
 const (
@@ -3098,6 +3126,7 @@ const (
 	BetaAnalyticsUsageCostProductFilterClaudeConsole     BetaAnalyticsUsageCostProductFilter = "claude_console"
 	BetaAnalyticsUsageCostProductFilterClaudeDesign      BetaAnalyticsUsageCostProductFilter = "claude_design"
 	BetaAnalyticsUsageCostProductFilterClaudeInChrome    BetaAnalyticsUsageCostProductFilter = "claude_in_chrome"
+	BetaAnalyticsUsageCostProductFilterClaudeMeetings    BetaAnalyticsUsageCostProductFilter = "claude_meetings"
 	BetaAnalyticsUsageCostProductFilterClaudeTag         BetaAnalyticsUsageCostProductFilter = "claude_tag"
 	BetaAnalyticsUsageCostProductFilterCowork            BetaAnalyticsUsageCostProductFilter = "cowork"
 	BetaAnalyticsUsageCostProductFilterManagedAgentsAPI  BetaAnalyticsUsageCostProductFilter = "managed_agents_api"
@@ -3187,14 +3216,19 @@ type BetaAnalyticsUsageUsersItem struct {
 	// Product surface that produced the usage or cost. Null unless product is in
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
 	// attributed to a known surface. Values include `chat`, `claude_code`, `cowork`,
-	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`, and
-	// `chat_cowork_unified`. `claude-tag` is Claude Tag, the Claude product in Slack.
-	// `chat_cowork_unified` is Chat and Cowork unified, Cowork's features inside
-	// claude.ai chat: chat and Cowork usage by a member who has it turned on is
-	// reported under this value instead of `chat` or `cowork`. It is accepted as a
-	// filter only where Chat and Cowork unified is available. `cc_security_autopatch`
-	// is work that Claude Security runs for the organization. Some unattributed usage
-	// is reported as "other".
+	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude-tag`,
+	// `chat_cowork_unified`, and `claude_meetings`. `claude-tag` is Claude Tag, the
+	// Claude product in Slack. `chat_cowork_unified` is Chat and Cowork unified,
+	// Cowork's features inside claude.ai chat: chat and Cowork usage by a member who
+	// has it turned on is reported under this value instead of `chat` or `cowork`. It
+	// is accepted as a filter only where Chat and Cowork unified is available.
+	// `claude_meetings` is work that Claude Meetings runs for the organization rather
+	// than for a user account. Some of that work is reported under `claude_code`
+	// instead, including work from before the organization's reports began to show
+	// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
+	// connectors in a meeting, is reported as a member's own usage and not under
+	// `claude_meetings`. `cc_security_autopatch` is work that Claude Security runs for
+	// the organization. Some unattributed usage is reported as "other".
 	Product string `json:"product" api:"required"`
 	// RBAC group (team) the usage is attributed to, in the public tagged
 	// `rbac_group_...` spelling — the same spelling the activity resources use for

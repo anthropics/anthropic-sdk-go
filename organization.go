@@ -33,6 +33,8 @@ type OrganizationService struct {
 	SpendLimits        OrganizationSpendLimitService
 	RBACGroups         OrganizationRBACGroupService
 	RBACRoles          OrganizationRBACRoleService
+	Plugins            OrganizationPluginService
+	PluginMarketplaces OrganizationPluginMarketplaceService
 }
 
 // NewOrganizationService generates a new service that applies the given options to
@@ -54,6 +56,8 @@ func NewOrganizationService(opts ...option.RequestOption) (r OrganizationService
 	r.SpendLimits = NewOrganizationSpendLimitService(opts...)
 	r.RBACGroups = NewOrganizationRBACGroupService(opts...)
 	r.RBACRoles = NewOrganizationRBACRoleService(opts...)
+	r.Plugins = NewOrganizationPluginService(opts...)
+	r.PluginMarketplaces = NewOrganizationPluginMarketplaceService(opts...)
 	return
 }
 

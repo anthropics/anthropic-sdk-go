@@ -76,6 +76,7 @@ var spanAttributes = map[string]spanTable{
 			{key: "gen_ai.usage.output_tokens", property: "usage", path: "output_tokens", typ: integerType},
 			{key: "gen_ai.usage.reasoning.output_tokens", property: "usage", path: "output_tokens_details.thinking_tokens", typ: integerType},
 			{key: "anthropic.message.stop_reason", property: "stop_reason", typ: stringType},
+			{key: "anthropic.message.stop_details.category", property: "stop_details", path: "category", typ: stringType},
 		},
 	},
 	"anthropic.messages.count_tokens": {

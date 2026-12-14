@@ -2,7 +2,6 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -41,6 +40,60 @@ func NewBetaOrganizationPluginInstallationSettingService(opts ...option.RequestO
 	return
 }
 
+// Set or change an organization-owned Plugin's installation setting for the whole
+// organization or for one RBAC Group.
+//
+// Writing the value a target already holds of its own changes nothing.
+//
+// A member-owned Plugin has shares instead of installation settings, so this path
+// returns 404 for one.
+//
+// Send a Plugin's installation-setting writes one at a time. If several writes for
+// the same Plugin arrive at the same time, the server handles them one after
+// another and can answer some of them with `503` instead of applying them. That
+// `503` carries `x-should-retry: true`, and the write is safe to repeat: wait a
+// second or two, then send it again.
+//
+// **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+func (r *BetaOrganizationPluginInstallationSettingService) Update(ctx context.Context, target string, params BetaOrganizationPluginInstallationSettingUpdateParams, opts ...option.RequestOption) (res *BetaPluginInstallationSetting, err error) {
+	opts = slices.Clip(opts)
+	if len(params.Betas) > 0 {
+		headerValues := make([]string, len(params.Betas))
+		for i, v := range params.Betas {
+			headerValues[i] = fmt.Sprintf("%v", v)
+		}
+		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
+			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
+			return nil
+		}))
+	}
+	opts = slices.Concat(r.Options, opts)
+	if params.PluginID == "" {
+		err = errors.New("missing required plugin_id parameter")
+		return nil, err
+	}
+	if target == "" {
+		err = errors.New("missing required target parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/plugins/%s/installation_settings/%s", requestconfig.EscapePathSegment(params.PluginID), requestconfig.EscapePathSegment(target))
+	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.installation_settings.update", "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}"), requestconfig.WithSpanAttribute("anthropic.organization.plugin.id", params.PluginID), requestconfig.WithSpanAttribute("anthropic.organization.plugin.installation_setting.id", target))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
+	return res, err
+}
+
 // List an organization-owned Plugin's installation settings, which say which
 // members it is for, most recently created first.
 //
@@ -52,12 +105,11 @@ func NewBetaOrganizationPluginInstallationSettingService(opts ...option.RequestO
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginInstallationSettingService) List(ctx context.Context, pluginID string, params BetaOrganizationPluginInstallationSettingListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPluginInstallationSetting], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -72,7 +124,7 @@ func (r *BetaOrganizationPluginInstallationSettingService) List(ctx context.Cont
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -103,12 +155,11 @@ func (r *BetaOrganizationPluginInstallationSettingService) List(ctx context.Cont
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginInstallationSettingService) ListAutoPaging(ctx context.Context, pluginID string, params BetaOrganizationPluginInstallationSettingListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaPluginInstallationSetting] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, pluginID, params, opts...))
 }
@@ -134,12 +185,11 @@ func (r *BetaOrganizationPluginInstallationSettingService) ListAutoPaging(ctx co
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -158,7 +208,6 @@ func (r *BetaOrganizationPluginInstallationSettingService) Remove(ctx context.Co
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if params.PluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -174,69 +223,13 @@ func (r *BetaOrganizationPluginInstallationSettingService) Remove(ctx context.Co
 	return res, err
 }
 
-// Set or change an organization-owned Plugin's installation setting for the whole
-// organization or for one RBAC Group.
-//
-// Writing the value a target already holds of its own changes nothing.
-//
-// A member-owned Plugin has shares instead of installation settings, so this path
-// returns 404 for one.
-//
-// Send a Plugin's installation-setting writes one at a time. If several writes for
-// the same Plugin arrive at the same time, the server handles them one after
-// another and can answer some of them with `503` instead of applying them. That
-// `503` carries `x-should-retry: true`, and the write is safe to repeat: wait a
-// second or two, then send it again.
-//
-// **Accepted credentials:** an Admin API key with the `write:plugins` scope.
-//
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
-//
-// When the returned error is an [*apierror.Error], compare the
-// [apierror.Error.ErrorCode] against these values.
-//
-//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
-func (r *BetaOrganizationPluginInstallationSettingService) Set(ctx context.Context, target string, params BetaOrganizationPluginInstallationSettingSetParams, opts ...option.RequestOption) (res *BetaPluginInstallationSetting, err error) {
-	opts = slices.Clip(opts)
-	if len(params.Betas) > 0 {
-		headerValues := make([]string, len(params.Betas))
-		for i, v := range params.Betas {
-			headerValues[i] = fmt.Sprintf("%v", v)
-		}
-		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
-			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
-			return nil
-		}))
-	}
-	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
-	if params.PluginID == "" {
-		err = errors.New("missing required plugin_id parameter")
-		return nil, err
-	}
-	if target == "" {
-		err = errors.New("missing required target parameter")
-		return nil, err
-	}
-	path := fmt.Sprintf("v1/organizations/plugins/%s/installation_settings/%s", requestconfig.EscapePathSegment(params.PluginID), requestconfig.EscapePathSegment(target))
-	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.installation_settings.set", "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}"), requestconfig.WithSpanAttribute("anthropic.organization.plugin.id", params.PluginID), requestconfig.WithSpanAttribute("anthropic.organization.plugin.installation_setting.id", target))
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
-	return res, err
-}
-
 // Confirmation that one target's installation setting was removed, naming the
 // Plugin and the target in place of an ID.
 type BetaDeletedPluginInstallationSetting struct {
 	// The Plugin's ID.
 	PluginID string `json:"plugin_id" api:"required"`
 	// Whose setting was removed.
-	Target BetaDeletedPluginInstallationSettingTargetUnion `json:"target" api:"required"`
+	Target BetaPluginInstallationTargetUnion `json:"target" api:"required"`
 	// Always `plugin_installation_setting_deleted`.
 	Type constant.PluginInstallationSettingDeleted `json:"type" default:"plugin_installation_setting_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -255,85 +248,6 @@ func (r *BetaDeletedPluginInstallationSetting) UnmarshalJSON(data []byte) error 
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Whose setting was removed.
-//
-// BetaDeletedPluginInstallationSettingTargetUnion contains all possible properties
-// and values from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
-// [BetaPluginTargetOrganizationMember].
-//
-// Use the [BetaDeletedPluginInstallationSettingTargetUnion.AsAny] method to switch
-// on the variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaDeletedPluginInstallationSettingTargetUnion struct {
-	// Any of "organization", "rbac_group", "organization_member".
-	Type string `json:"type"`
-	// This field is from variant [BetaPluginTargetRBACGroup].
-	RBACGroupID string `json:"rbac_group_id"`
-	// This field is from variant [BetaPluginTargetOrganizationMember].
-	UserID string `json:"user_id"`
-	JSON   struct {
-		Type        respjson.Field
-		RBACGroupID respjson.Field
-		UserID      respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// anyBetaDeletedPluginInstallationSettingTarget is implemented by each variant of
-// [BetaDeletedPluginInstallationSettingTargetUnion] to add type safety for the
-// return type of [BetaDeletedPluginInstallationSettingTargetUnion.AsAny]
-type anyBetaDeletedPluginInstallationSettingTarget interface {
-	implBetaDeletedPluginInstallationSettingTargetUnion()
-}
-
-func (BetaPluginTargetOrganization) implBetaDeletedPluginInstallationSettingTargetUnion()       {}
-func (BetaPluginTargetRBACGroup) implBetaDeletedPluginInstallationSettingTargetUnion()          {}
-func (BetaPluginTargetOrganizationMember) implBetaDeletedPluginInstallationSettingTargetUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaDeletedPluginInstallationSettingTargetUnion.AsAny().(type) {
-//	case anthropic.BetaPluginTargetOrganization:
-//	case anthropic.BetaPluginTargetRBACGroup:
-//	case anthropic.BetaPluginTargetOrganizationMember:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaDeletedPluginInstallationSettingTargetUnion) AsAny() anyBetaDeletedPluginInstallationSettingTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_member":
-		return u.AsOrganizationMember()
-	}
-	return nil
-}
-
-func (u BetaDeletedPluginInstallationSettingTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaDeletedPluginInstallationSettingTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaDeletedPluginInstallationSettingTargetUnion) AsOrganizationMember() (v BetaPluginTargetOrganizationMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaDeletedPluginInstallationSettingTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaDeletedPluginInstallationSettingTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The installation setting an organization-owned Plugin holds for one target. It
 // has no ID of its own: it is addressed by the Plugin's ID and the target.
 type BetaPluginInstallationSetting struct {
@@ -344,13 +258,12 @@ type BetaPluginInstallationSetting struct {
 	// stored.
 	//
 	// Any of "auto_install", "available", "not_available", "required".
-	InstallationPreference BetaPluginInstallationSettingInstallationPreference `json:"installation_preference" api:"required"`
+	InstallationPreference BetaPluginInstallationPreference `json:"installation_preference" api:"required"`
 	// The Plugin's ID.
 	PluginID string `json:"plugin_id" api:"required"`
 	// Whose setting this is: `organization` (the Plugin's own organization-wide
-	// setting) or `rbac_group` (one RBAC Group's own setting); `organization_member`
-	// does not occur here.
-	Target BetaPluginInstallationSettingTargetUnion `json:"target" api:"required"`
+	// setting) or `rbac_group` (one RBAC Group's own setting).
+	Target BetaPluginInstallationTargetUnion `json:"target" api:"required"`
 	// Always `plugin_installation_setting`.
 	Type constant.PluginInstallationSetting `json:"type" default:"plugin_installation_setting"`
 	// When its setting last changed.
@@ -374,96 +287,24 @@ func (r *BetaPluginInstallationSetting) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// The setting the target holds for this Plugin. One of `required`, `auto_install`,
-// `available`, `not_available`; a value this API does not yet name is returned as
-// stored.
-type BetaPluginInstallationSettingInstallationPreference string
-
-const (
-	BetaPluginInstallationSettingInstallationPreferenceAutoInstall  BetaPluginInstallationSettingInstallationPreference = "auto_install"
-	BetaPluginInstallationSettingInstallationPreferenceAvailable    BetaPluginInstallationSettingInstallationPreference = "available"
-	BetaPluginInstallationSettingInstallationPreferenceNotAvailable BetaPluginInstallationSettingInstallationPreference = "not_available"
-	BetaPluginInstallationSettingInstallationPreferenceRequired     BetaPluginInstallationSettingInstallationPreference = "required"
-)
-
-// Whose setting this is: `organization` (the Plugin's own organization-wide
-// setting) or `rbac_group` (one RBAC Group's own setting); `organization_member`
-// does not occur here.
-//
-// BetaPluginInstallationSettingTargetUnion contains all possible properties and
-// values from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
-// [BetaPluginTargetOrganizationMember].
-//
-// Use the [BetaPluginInstallationSettingTargetUnion.AsAny] method to switch on the
-// variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaPluginInstallationSettingTargetUnion struct {
-	// Any of "organization", "rbac_group", "organization_member".
-	Type string `json:"type"`
-	// This field is from variant [BetaPluginTargetRBACGroup].
-	RBACGroupID string `json:"rbac_group_id"`
-	// This field is from variant [BetaPluginTargetOrganizationMember].
-	UserID string `json:"user_id"`
-	JSON   struct {
-		Type        respjson.Field
-		RBACGroupID respjson.Field
-		UserID      respjson.Field
-		raw         string
-	} `json:"-"`
+type BetaOrganizationPluginInstallationSettingUpdateParams struct {
+	// ID of the Plugin (prefixed `plugin_`).
+	PluginID string `path:"plugin_id" api:"required" json:"-"`
+	// The installation setting the target is to hold for this Plugin: one of
+	// `required`, `auto_install`, `available`, `not_available`.
+	//
+	// Any of "auto_install", "available", "not_available", "required".
+	InstallationPreference BetaPluginInstallationPreference `json:"installation_preference,omitzero" api:"required"`
+	// Optional header to specify the beta version(s) you want to use.
+	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
+	paramObj
 }
 
-// anyBetaPluginInstallationSettingTarget is implemented by each variant of
-// [BetaPluginInstallationSettingTargetUnion] to add type safety for the return
-// type of [BetaPluginInstallationSettingTargetUnion.AsAny]
-type anyBetaPluginInstallationSettingTarget interface {
-	implBetaPluginInstallationSettingTargetUnion()
+func (r BetaOrganizationPluginInstallationSettingUpdateParams) MarshalJSON() (data []byte, err error) {
+	type shadow BetaOrganizationPluginInstallationSettingUpdateParams
+	return param.MarshalObject(r, (*shadow)(&r))
 }
-
-func (BetaPluginTargetOrganization) implBetaPluginInstallationSettingTargetUnion()       {}
-func (BetaPluginTargetRBACGroup) implBetaPluginInstallationSettingTargetUnion()          {}
-func (BetaPluginTargetOrganizationMember) implBetaPluginInstallationSettingTargetUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginInstallationSettingTargetUnion.AsAny().(type) {
-//	case anthropic.BetaPluginTargetOrganization:
-//	case anthropic.BetaPluginTargetRBACGroup:
-//	case anthropic.BetaPluginTargetOrganizationMember:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginInstallationSettingTargetUnion) AsAny() anyBetaPluginInstallationSettingTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_member":
-		return u.AsOrganizationMember()
-	}
-	return nil
-}
-
-func (u BetaPluginInstallationSettingTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginInstallationSettingTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginInstallationSettingTargetUnion) AsOrganizationMember() (v BetaPluginTargetOrganizationMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginInstallationSettingTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginInstallationSettingTargetUnion) UnmarshalJSON(data []byte) error {
+func (r *BetaOrganizationPluginInstallationSettingUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -488,8 +329,7 @@ type BetaOrganizationPluginInstallationSettingListParams struct {
 	//
 	// Any of "organization", "rbac_group".
 	TargetType BetaOrganizationPluginInstallationSettingListParamsTargetType `query:"target_type,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -515,41 +355,7 @@ const (
 type BetaOrganizationPluginInstallationSettingRemoveParams struct {
 	// ID of the Plugin (prefixed `plugin_`).
 	PluginID string `path:"plugin_id" api:"required" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
-
-type BetaOrganizationPluginInstallationSettingSetParams struct {
-	// ID of the Plugin (prefixed `plugin_`).
-	PluginID string `path:"plugin_id" api:"required" json:"-"`
-	// The installation setting the target is to hold for this Plugin: one of
-	// `required`, `auto_install`, `available`, `not_available`.
-	//
-	// Any of "auto_install", "available", "not_available", "required".
-	InstallationPreference BetaOrganizationPluginInstallationSettingSetParamsInstallationPreference `json:"installation_preference,omitzero" api:"required"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
-	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
-	paramObj
-}
-
-func (r BetaOrganizationPluginInstallationSettingSetParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationPluginInstallationSettingSetParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationPluginInstallationSettingSetParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// The installation setting the target is to hold for this Plugin: one of
-// `required`, `auto_install`, `available`, `not_available`.
-type BetaOrganizationPluginInstallationSettingSetParamsInstallationPreference string
-
-const (
-	BetaOrganizationPluginInstallationSettingSetParamsInstallationPreferenceAutoInstall  BetaOrganizationPluginInstallationSettingSetParamsInstallationPreference = "auto_install"
-	BetaOrganizationPluginInstallationSettingSetParamsInstallationPreferenceAvailable    BetaOrganizationPluginInstallationSettingSetParamsInstallationPreference = "available"
-	BetaOrganizationPluginInstallationSettingSetParamsInstallationPreferenceNotAvailable BetaOrganizationPluginInstallationSettingSetParamsInstallationPreference = "not_available"
-	BetaOrganizationPluginInstallationSettingSetParamsInstallationPreferenceRequired     BetaOrganizationPluginInstallationSettingSetParamsInstallationPreference = "required"
-)

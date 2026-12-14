@@ -280,15 +280,20 @@ func (r *BetaOrganizationWebhookService) RegenerateSigningSecret(ctx context.Con
 // A deleted organization webhook endpoint.
 type BetaDeletedOrganizationWebhookEndpoint struct {
 	// ID of the deleted webhook endpoint.
+	//
+	// Deprecated: Use `webhook_endpoint_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Always `webhook_endpoint_deleted`.
 	Type constant.WebhookEndpointDeleted `json:"type" default:"webhook_endpoint_deleted"`
+	// ID of the deleted webhook endpoint.
+	WebhookEndpointID string `json:"webhook_endpoint_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                respjson.Field
+		Type              respjson.Field
+		WebhookEndpointID respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 

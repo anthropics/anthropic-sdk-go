@@ -153,15 +153,20 @@ func (r *OrganizationUser) UnmarshalJSON(data []byte) error {
 
 type OrganizationUserRemoveResponse struct {
 	// ID of the User.
+	//
+	// Deprecated: Use `user_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Deleted object type.
 	//
 	// For Users, this is always `"user_deleted"`.
 	Type constant.UserDeleted `json:"type" default:"user_deleted"`
+	// ID of the User.
+	UserID string `json:"user_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
 		Type        respjson.Field
+		UserID      respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`

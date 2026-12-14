@@ -3,7 +3,9 @@ package param
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,7 +50,8 @@ func MarshalWithExtras[T ParamStruct, R any](f T, underlying any, extras map[str
 		if err != nil {
 			return nil, err
 		}
-		for k, v := range extras {
+		for _, k := range slices.Sorted(maps.Keys(extras)) {
+			v := extras[k]
 			var a any = v
 			if a == Omit {
 				// Errors when handling ForceOmitted are ignored.

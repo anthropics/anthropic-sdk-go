@@ -135,8 +135,10 @@ type SpendLimitIncreaseRequest struct {
 	Actor     SpendLimitIncreaseRequestActorUnion `json:"actor" api:"required"`
 	CreatedAt time.Time                           `json:"created_at" api:"required" format:"date-time"`
 	// Any of "daily", "monthly", "weekly".
-	Period     SpendLimitPeriod `json:"period" api:"required"`
-	ResolvedAt time.Time        `json:"resolved_at" api:"required" format:"date-time"`
+	Period SpendLimitPeriod `json:"period" api:"required"`
+	// How the request was resolved, or `null` while it is pending.
+	Resolution SpendLimitIncreaseRequestResolutionUnion `json:"resolution" api:"required"`
+	ResolvedAt time.Time                                `json:"resolved_at" api:"required" format:"date-time"`
 	// Who approved or denied the increase request.
 	ResolvedBy SpendLimitIncreaseRequestResolvedByUnion `json:"resolved_by" api:"required"`
 	// Per-member effective-limit report row (`GET /spend_limits/effective`).
@@ -150,6 +152,7 @@ type SpendLimitIncreaseRequest struct {
 		Actor        respjson.Field
 		CreatedAt    respjson.Field
 		Period       respjson.Field
+		Resolution   respjson.Field
 		ResolvedAt   respjson.Field
 		ResolvedBy   respjson.Field
 		SpendSummary respjson.Field
@@ -241,6 +244,135 @@ func (u SpendLimitIncreaseRequestActorUnion) AsScopedAPIKeyActor() (v SpendLimit
 func (u SpendLimitIncreaseRequestActorUnion) RawJSON() string { return u.JSON.raw }
 
 func (r *SpendLimitIncreaseRequestActorUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The request was approved automatically under the organization's auto-approval
+// setting. The member's per-user limit for the request's `period` was raised by a
+// fixed amount for the rest of that period. While the raise is in place, that
+// limit's `auto_raise` field says when it expires.
+type SpendLimitIncreaseRequestAutoApprovalResolution struct {
+	// The per-user limit the approval set, as a non-negative integer decimal string in
+	// the minor unit of `currency`.
+	Amount string `json:"amount" api:"required"`
+	// ISO 4217 code of the currency of `amount` and `increase_amount`.
+	Currency string `json:"currency" api:"required"`
+	// What the approval added to the limit that stopped the member, as a non-negative
+	// integer decimal string in the minor unit of `currency`.
+	IncreaseAmount string `json:"increase_amount" api:"required"`
+	// Always `auto_approval` for this variant.
+	Type constant.AutoApproval `json:"type" default:"auto_approval"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Amount         respjson.Field
+		Currency       respjson.Field
+		IncreaseAmount respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SpendLimitIncreaseRequestAutoApprovalResolution) RawJSON() string { return r.JSON.raw }
+func (r *SpendLimitIncreaseRequestAutoApprovalResolution) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The request was resolved in some way other than automatic approval: an approve
+// or deny call to this API, an admin's action in claude.ai, or an action by
+// Anthropic.
+type SpendLimitIncreaseRequestDecisionResolution struct {
+	// Always `decision` for this variant.
+	Type constant.Decision `json:"type" default:"decision"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SpendLimitIncreaseRequestDecisionResolution) RawJSON() string { return r.JSON.raw }
+func (r *SpendLimitIncreaseRequestDecisionResolution) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// How the request was resolved: `auto_approval` when it was approved automatically
+// under the organization's auto-approval setting, and `decision` for every other
+// resolution (an approve or deny call to this API, an admin's action in claude.ai,
+// or an action by Anthropic).
+//
+// SpendLimitIncreaseRequestResolutionUnion contains all possible properties and
+// values from [SpendLimitIncreaseRequestDecisionResolution],
+// [SpendLimitIncreaseRequestAutoApprovalResolution].
+//
+// Use the [SpendLimitIncreaseRequestResolutionUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type SpendLimitIncreaseRequestResolutionUnion struct {
+	// Any of "decision", "auto_approval".
+	Type string `json:"type"`
+	// This field is from variant [SpendLimitIncreaseRequestAutoApprovalResolution].
+	Amount string `json:"amount"`
+	// This field is from variant [SpendLimitIncreaseRequestAutoApprovalResolution].
+	Currency string `json:"currency"`
+	// This field is from variant [SpendLimitIncreaseRequestAutoApprovalResolution].
+	IncreaseAmount string `json:"increase_amount"`
+	JSON           struct {
+		Type           respjson.Field
+		Amount         respjson.Field
+		Currency       respjson.Field
+		IncreaseAmount respjson.Field
+		raw            string
+	} `json:"-"`
+}
+
+// anySpendLimitIncreaseRequestResolution is implemented by each variant of
+// [SpendLimitIncreaseRequestResolutionUnion] to add type safety for the return
+// type of [SpendLimitIncreaseRequestResolutionUnion.AsAny]
+type anySpendLimitIncreaseRequestResolution interface {
+	implSpendLimitIncreaseRequestResolutionUnion()
+}
+
+func (SpendLimitIncreaseRequestDecisionResolution) implSpendLimitIncreaseRequestResolutionUnion() {}
+func (SpendLimitIncreaseRequestAutoApprovalResolution) implSpendLimitIncreaseRequestResolutionUnion() {
+}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := SpendLimitIncreaseRequestResolutionUnion.AsAny().(type) {
+//	case anthropic.SpendLimitIncreaseRequestDecisionResolution:
+//	case anthropic.SpendLimitIncreaseRequestAutoApprovalResolution:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u SpendLimitIncreaseRequestResolutionUnion) AsAny() anySpendLimitIncreaseRequestResolution {
+	switch u.Type {
+	case "decision":
+		return u.AsDecision()
+	case "auto_approval":
+		return u.AsAutoApproval()
+	}
+	return nil
+}
+
+func (u SpendLimitIncreaseRequestResolutionUnion) AsDecision() (v SpendLimitIncreaseRequestDecisionResolution) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u SpendLimitIncreaseRequestResolutionUnion) AsAutoApproval() (v SpendLimitIncreaseRequestAutoApprovalResolution) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u SpendLimitIncreaseRequestResolutionUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *SpendLimitIncreaseRequestResolutionUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -336,8 +468,10 @@ type OrganizationSpendLimitIncreaseRequestApproveResponse struct {
 	Actor     SpendLimitIncreaseRequestActorUnion `json:"actor" api:"required"`
 	CreatedAt time.Time                           `json:"created_at" api:"required" format:"date-time"`
 	// Any of "daily", "monthly", "weekly".
-	Period     SpendLimitPeriod `json:"period" api:"required"`
-	ResolvedAt time.Time        `json:"resolved_at" api:"required" format:"date-time"`
+	Period SpendLimitPeriod `json:"period" api:"required"`
+	// How the request was resolved, or `null` while it is pending.
+	Resolution SpendLimitIncreaseRequestResolutionUnion `json:"resolution" api:"required"`
+	ResolvedAt time.Time                                `json:"resolved_at" api:"required" format:"date-time"`
 	// Who approved or denied the increase request.
 	ResolvedBy SpendLimitIncreaseRequestResolvedByUnion `json:"resolved_by" api:"required"`
 	// A configured spend limit: a cap on metered spend for one scope and period.
@@ -353,6 +487,7 @@ type OrganizationSpendLimitIncreaseRequestApproveResponse struct {
 		Actor        respjson.Field
 		CreatedAt    respjson.Field
 		Period       respjson.Field
+		Resolution   respjson.Field
 		ResolvedAt   respjson.Field
 		ResolvedBy   respjson.Field
 		SpendLimit   respjson.Field

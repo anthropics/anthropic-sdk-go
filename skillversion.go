@@ -51,6 +51,7 @@ func NewSkillVersionService(opts ...option.RequestOption) (r SkillVersionService
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *SkillVersionService) New(ctx context.Context, skillID string, params SkillVersionNewParams, opts ...option.RequestOption) (res *SkillVersion, err error) {
 	opts = slices.Clip(opts)
@@ -170,17 +171,22 @@ func (r *SkillVersionService) Delete(ctx context.Context, version string, params
 type DeletedSkillVersion struct {
 	// Unique identifier for this Skill Version. The id addresses the version in paths
 	// and pins it in references.
+	//
+	// Deprecated: Use `skill_version_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill Version.
+	SkillVersionID string `json:"skill_version_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skill Versions, this is always `"skill_version_deleted"`.
 	Type constant.SkillVersionDeleted `json:"type" default:"skill_version_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		SkillVersionID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 

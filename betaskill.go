@@ -54,6 +54,7 @@ func NewBetaSkillService(opts ...option.RequestOption) (r BetaSkillService) {
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *BetaSkillService) New(ctx context.Context, params BetaSkillNewParams, opts ...option.RequestOption) (res *BetaSkill, err error) {
 	opts = slices.Clip(opts)
@@ -202,7 +203,11 @@ type BetaDeletedSkill struct {
 	// Unique identifier for the skill.
 	//
 	// The format and length of IDs may change over time.
+	//
+	// Deprecated: Use `skill_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill.
+	SkillID string `json:"skill_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skills, this is always `"skill_deleted"`.
@@ -210,6 +215,7 @@ type BetaDeletedSkill struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		SkillID     respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string

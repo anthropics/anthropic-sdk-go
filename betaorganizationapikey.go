@@ -82,7 +82,7 @@ func (r *BetaOrganizationAPIKeyService) List(ctx context.Context, query BetaOrga
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/api_keys"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.api_keys.list", "/v1/organizations/api_keys", "after_id", "before_id", "created_by_user_id", "limit", "status", "workspace_id"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.api_keys.list", "/v1/organizations/api_keys", "after_id", "before_id", "created_by_user_id", "key_types", "limit", "principal_ids", "status", "workspace_id"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -100,6 +100,27 @@ func (r *BetaOrganizationAPIKeyService) ListAutoPaging(ctx context.Context, quer
 	return pagination.NewPageAutoPager(r.List(ctx, query, opts...))
 }
 
+// Only an Admin API key can be deleted. Archive any other API key instead.
+//
+// Requires an API key that acts as a user or service account.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+func (r *BetaOrganizationAPIKeyService) Delete(ctx context.Context, apiKeyID string, opts ...option.RequestOption) (res *BetaDeletedAPIKey, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if apiKeyID == "" {
+		err = errors.New("missing required api_key_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/api_keys/%s", requestconfig.EscapePathSegment(apiKeyID))
+	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.api_keys.delete", "/v1/organizations/api_keys/{api_key_id}"), requestconfig.WithSpanAttribute("anthropic.organization.api_key.id", apiKeyID))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
+	return res, err
+}
+
 type BetaAPIKey struct {
 	// ID of the API key.
 	ID string `json:"id" api:"required"`
@@ -112,6 +133,17 @@ type BetaAPIKey struct {
 	// RFC 3339 datetime string indicating when the API Key expires, or `null` if it
 	// never expires.
 	ExpiresAt time.Time `json:"expires_at" api:"required" format:"date-time"`
+	// Type of the API key.
+	//
+	//   - `"user"` or `"service_account"`: acts as the user or service account in
+	//     `principal`.
+	//   - `"legacy_workspace"`: has a Workspace and no `principal`.
+	//   - `"legacy_admin"`: an Admin API key, which has no Workspace and no `principal`.
+	//
+	// No type will ever need more data, because `principal` and `scope` hold it.
+	//
+	// Any of "legacy_admin", "legacy_workspace", "service_account", "user".
+	KeyType BetaAPIKeyType `json:"key_type" api:"required"`
 	// Name of the API key.
 	Name string `json:"name" api:"required"`
 	// Partially redacted hint for the API key.
@@ -122,8 +154,8 @@ type BetaAPIKey struct {
 	// Where the API key belongs: its Workspace
 	// (`{"type": "workspace", "workspace_id": "wrkspc_..."}`, with the Workspace's
 	// real ID even when it is the organization's default Workspace), or the
-	// organization (`{"type": "organization"}`) for a principal-bound API key that has
-	// no Workspace.
+	// organization (`{"type": "organization"}`) for an Admin API key or a
+	// principal-bound API key that has no Workspace.
 	Scope BetaAPIKeyScopeUnion `json:"scope" api:"required"`
 	// Status of the API key.
 	//
@@ -139,6 +171,7 @@ type BetaAPIKey struct {
 		CreatedAt      respjson.Field
 		CreatedBy      respjson.Field
 		ExpiresAt      respjson.Field
+		KeyType        respjson.Field
 		Name           respjson.Field
 		PartialKeyHint respjson.Field
 		Principal      respjson.Field
@@ -228,8 +261,8 @@ func (r *BetaAPIKeyPrincipalUnion) UnmarshalJSON(data []byte) error {
 // Where the API key belongs: its Workspace
 // (`{"type": "workspace", "workspace_id": "wrkspc_..."}`, with the Workspace's
 // real ID even when it is the organization's default Workspace), or the
-// organization (`{"type": "organization"}`) for a principal-bound API key that has
-// no Workspace.
+// organization (`{"type": "organization"}`) for an Admin API key or a
+// principal-bound API key that has no Workspace.
 //
 // BetaAPIKeyScopeUnion contains all possible properties and values from
 // [BetaAPIKeyOrganizationScope], [BetaAPIKeyWorkspaceScope].
@@ -335,7 +368,7 @@ const (
 
 type BetaAPIKeyOrganizationScope struct {
 	// Scope type. Always `"organization"`: the API key has no Workspace. Only a
-	// principal-bound API key can have this scope.
+	// principal-bound API key or an Admin API key can have this scope.
 	Type constant.Organization `json:"type" default:"organization"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -370,6 +403,16 @@ func (r BetaAPIKeyServiceAccountActor) RawJSON() string { return r.JSON.raw }
 func (r *BetaAPIKeyServiceAccountActor) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
+
+// Type of an API key.
+type BetaAPIKeyType string
+
+const (
+	BetaAPIKeyTypeLegacyAdmin     BetaAPIKeyType = "legacy_admin"
+	BetaAPIKeyTypeLegacyWorkspace BetaAPIKeyType = "legacy_workspace"
+	BetaAPIKeyTypeServiceAccount  BetaAPIKeyType = "service_account"
+	BetaAPIKeyTypeUser            BetaAPIKeyType = "user"
+)
 
 type BetaAPIKeyUserActor struct {
 	// Principal type. Always `"user_actor"` for a User.
@@ -409,6 +452,27 @@ type BetaAPIKeyWorkspaceScope struct {
 // Returns the unmodified JSON received from the API
 func (r BetaAPIKeyWorkspaceScope) RawJSON() string { return r.JSON.raw }
 func (r *BetaAPIKeyWorkspaceScope) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// A deleted Admin API key.
+type BetaDeletedAPIKey struct {
+	// ID of the deleted API key.
+	APIKeyID string `json:"api_key_id" api:"required"`
+	// Deleted object type. Always `"api_key_deleted"`.
+	Type constant.APIKeyDeleted `json:"type" default:"api_key_deleted"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		APIKeyID    respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDeletedAPIKey) RawJSON() string { return r.JSON.raw }
+func (r *BetaDeletedAPIKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -458,6 +522,11 @@ type BetaOrganizationAPIKeyListParams struct {
 	//
 	// Any of "active", "archived", "expired", "inactive".
 	Status BetaOrganizationAPIKeyListParamsStatus `query:"status,omitzero" json:"-"`
+	// Filter by type of API key. Admin API keys are listed only if you ask for them.
+	KeyTypes []BetaAPIKeyType `query:"key_types,omitzero" json:"-"`
+	// Filter by the ID of the user or service account that the API key acts as. An
+	// empty value matches the API keys that act as neither.
+	PrincipalIDs []string `query:"principal_ids,omitzero" json:"-"`
 	paramObj
 }
 

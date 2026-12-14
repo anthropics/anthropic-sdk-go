@@ -86,9 +86,6 @@ func sendTestMantleRequest(t *testing.T, client *MantleClient) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
@@ -352,9 +349,6 @@ func TestNewMantleClientBetaMessages(t *testing.T) {
 	_, err = client.Beta.Messages.New(context.Background(), anthropic.BetaMessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages: []anthropic.BetaMessageParam{
-			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("beta messages request failed: %v", err)
@@ -407,9 +401,6 @@ func TestMantleClientPerRequestOptionsOverrideClientOptions(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	}, option.WithHeader("X-Custom-Header", "request-level"))
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
@@ -582,8 +573,6 @@ func TestMantleUserProfileID(t *testing.T) {
 	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
 	t.Setenv("ANTHROPIC_AWS_API_KEY", "")
 
-	messages := []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))}
-	betaMessages := []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("hi"))}
 	const model = "claude-sonnet-4-6-20250514"
 
 	tests := []struct {
@@ -597,7 +586,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "messages",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},
@@ -608,7 +597,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "beta messages",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-					Model: model, MaxTokens: 1, Messages: betaMessages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},
@@ -619,7 +608,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "streaming",
 			send: func(ctx context.Context, client *MantleClient) error {
 				stream := client.Messages.NewStreaming(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				})
 				for stream.Next() {
 				}
@@ -632,7 +621,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "beta streaming",
 			send: func(ctx context.Context, client *MantleClient) error {
 				stream := client.Beta.Messages.NewStreaming(ctx, anthropic.BetaMessageNewParams{
-					Model: model, MaxTokens: 1, Messages: betaMessages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				})
 				for stream.Next() {
 				}
@@ -645,7 +634,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "header set by the caller",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages,
+					Model: model, MaxTokens: 1,
 				}, option.WithHeader("anthropic-user-profile-id", "uprof_1"))
 				return err
 			},
@@ -656,7 +645,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "body value set by the caller wins",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				}, option.WithJSONSet("user_profile_id", "uprof_caller"))
 				return err
 			},
@@ -667,7 +656,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "no profile ID",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages,
+					Model: model, MaxTokens: 1,
 				})
 				return err
 			},
@@ -677,7 +666,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "body that is not a JSON object",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				}, option.WithRequestBody("application/json", []byte(`["not an object"]`)))
 				return err
 			},
@@ -688,7 +677,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "count tokens",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Messages.CountTokens(ctx, anthropic.MessageCountTokensParams{
-					Model: model, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},
@@ -699,7 +688,7 @@ func TestMantleUserProfileID(t *testing.T) {
 			name: "beta count tokens",
 			send: func(ctx context.Context, client *MantleClient) error {
 				_, err := client.Beta.Messages.CountTokens(ctx, anthropic.BetaMessageCountTokensParams{
-					Model: model, Messages: betaMessages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},
@@ -712,7 +701,7 @@ func TestMantleUserProfileID(t *testing.T) {
 				_, err := client.Messages.Batches.New(ctx, anthropic.MessageBatchNewParams{
 					Requests: []anthropic.MessageBatchNewParamsRequest{{
 						CustomID: "request-1",
-						Params:   anthropic.MessageBatchNewParamsRequestParams{Model: model, MaxTokens: 1, Messages: messages},
+						Params:   anthropic.MessageBatchNewParamsRequestParams{Model: model, MaxTokens: 1},
 					}},
 					UserProfileID: anthropic.String("uprof_1"),
 				})
@@ -776,7 +765,6 @@ func TestMantleUserProfileIDIsSigned(t *testing.T) {
 	_, err = client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-6-20250514",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {

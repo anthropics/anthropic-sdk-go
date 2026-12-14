@@ -287,7 +287,6 @@ func TestBedrockClientModelInRequestPath(t *testing.T) {
 				params := anthropic.MessageNewParams{
 					Model:     anthropic.Model(model),
 					MaxTokens: 1,
-					Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 				}
 				var err error
 				method := "invoke"
@@ -434,9 +433,6 @@ func TestBedrockBetaHeaderValuesSplitIntoBody(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			}, opts...)
 			if err != nil {
 				t.Fatalf("Request failed: %v", err)
@@ -582,9 +578,6 @@ func TestBedrockAuthModeResolution(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			})
 			if err != nil {
 				t.Fatalf("request failed: %v", err)
@@ -618,9 +611,6 @@ func TestBedrockWithConfigRequiresCredentials(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 
 	if err == nil || !strings.Contains(err.Error(), "expected AWS credentials to be set") {
@@ -835,9 +825,6 @@ func TestBedrockUserMiddlewareObservesAnthropicShape(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -908,9 +895,6 @@ func TestBedrockBodyAPIVersion(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			})
 			if err != nil {
 				t.Fatalf("Request failed: %v", err)
@@ -959,9 +943,6 @@ func TestBedrockStreamingEndToEnd(t *testing.T) {
 	stream := client.Messages.NewStreaming(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 
 	var gotTypes []string
@@ -1012,9 +993,6 @@ func TestBedrockStreamingExceptionEndToEnd(t *testing.T) {
 	stream := client.Messages.NewStreaming(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 
 	var gotTypes []string
@@ -1029,8 +1007,8 @@ func TestBedrockStreamingExceptionEndToEnd(t *testing.T) {
 	if !errors.As(stream.Err(), &apiErr) {
 		t.Fatalf("Expected *anthropic.Error, got %T: %v", stream.Err(), stream.Err())
 	}
-	if apiErr.Type() != "throttlingException" {
-		t.Errorf("Expected error type %q, got %q", "throttlingException", apiErr.Type())
+	if errorType := gjson.Get(apiErr.RawJSON(), "error.type").String(); errorType != "throttlingException" {
+		t.Errorf("Expected error type %q, got %q", "throttlingException", errorType)
 	}
 	if message := gjson.Get(apiErr.RawJSON(), "error.message").String(); message != "Too many requests" {
 		t.Errorf("Expected error message %q, got %q", "Too many requests", message)
@@ -1070,9 +1048,6 @@ func TestBedrockClientIgnoresConfigStore(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -1321,7 +1296,6 @@ func TestBedrockSendsUserProfileIDInBody(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-6-20250514",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {
@@ -1346,7 +1320,6 @@ func TestBedrockOmitsUnsetUserProfileID(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
@@ -1605,7 +1578,13 @@ func TestBedrockServiceRequests(t *testing.T) {
 }
 
 func TestWithLoadDefaultConfigReadsTheBaseURLFromTheEnvironment(t *testing.T) {
-	setStaticAWSEnvironment(t)
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	t.Setenv("AWS_ACCESS_KEY_ID", "test-access-key")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
+	t.Setenv("AWS_REGION", "us-east-1")
+	t.Setenv("AWS_CONFIG_FILE", t.TempDir()+"/config")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", t.TempDir()+"/credentials")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
 	t.Setenv("ANTHROPIC_BEDROCK_BASE_URL", "https://bedrock.example.com")
 	var gotURL string
 	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {

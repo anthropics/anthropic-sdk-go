@@ -483,7 +483,7 @@ type PluginInstallationSettingDeleted string                       // Always "pl
 type BetaPluginLimitExceededErrorCode string                       // Always "plugin_limit_exceeded"
 type PluginMarketplace string                                      // Always "plugin_marketplace"
 type PluginMarketplaceValidationReport string                      // Always "plugin_marketplace_validation_report"
-type BetaPluginNameTakenErrorCode string                           // Always "plugin_name_taken"
+type PluginNameTakenErrorCode string                               // Always "plugin_name_taken"
 type BetaPluginNotAvailableErrorCode string                        // Always "plugin_not_available"
 type PluginShare string                                            // Always "plugin_share"
 type PluginVersion string                                          // Always "plugin_version"
@@ -521,7 +521,7 @@ type Redirect string                                               // Always "re
 type Ref string                                                    // Always "ref"
 type Refusal string                                                // Always "refusal"
 type BetaRegionNotSupportedErrorCode string                        // Always "region_not_supported"
-type BetaRegistrationPendingErrorCode string                       // Always "registration_pending"
+type RegistrationPendingErrorCode string                           // Always "registration_pending"
 type BetaRemoteSessionsNotEnabledErrorCode string                  // Always "remote_sessions_not_enabled"
 type Rename string                                                 // Always "rename"
 type BetaReportPageTooLargeErrorCode string                        // Always "report_page_too_large"
@@ -556,8 +556,8 @@ type S3Object string                                               // Always "s3
 type SafeguardsReview string                                       // Always "safeguards_review"
 type SandboxEgressRestrictedErrorCode string                       // Always "sandbox_egress_restricted"
 type SandboxPath string                                            // Always "sandbox_path"
-type BetaScanFailedErrorCode string                                // Always "scan_failed"
-type BetaScanPendingErrorCode string                               // Always "scan_pending"
+type ScanFailedErrorCode string                                    // Always "scan_failed"
+type ScanPendingErrorCode string                                   // Always "scan_pending"
 type Schedule string                                               // Always "schedule"
 type ScopedAPIKeyActor string                                      // Always "scoped_api_key_actor"
 type Screenshot string                                             // Always "screenshot"
@@ -613,7 +613,7 @@ type BetaSettingsHistoryLimitExceededErrorCode string              // Always "se
 type SignatureDelta string                                         // Always "signature_delta"
 type Skill string                                                  // Always "skill"
 type SkillDeleted string                                           // Always "skill_deleted"
-type BetaSkillNameTakenErrorCode string                            // Always "skill_name_taken"
+type SkillNameTakenErrorCode string                                // Always "skill_name_taken"
 type SkillNotFoundError string                                     // Always "skill_not_found_error"
 type SkillReadBlockedUndecryptableErrorCode string                 // Always "skill_read_blocked_undecryptable"
 type SkillVersion string                                           // Always "skill_version"
@@ -739,7 +739,7 @@ type UnknownError string                                           // Always "un
 type BetaUnknownTagKeyErrorCode string                             // Always "unknown_tag_key"
 type Unrestricted string                                           // Always "unrestricted"
 type Unspecified string                                            // Always "unspecified"
-type BetaUnsupportedCharsetErrorCode string                        // Always "unsupported_charset"
+type UnsupportedCharsetErrorCode string                            // Always "unsupported_charset"
 type BetaUnsupportedRegionErrorCode string                         // Always "unsupported_region"
 type UpdateExisting string                                         // Always "update_existing"
 type URL string                                                    // Always "url"
@@ -1571,9 +1571,7 @@ func (c PluginMarketplace) Default() PluginMarketplace { return "plugin_marketpl
 func (c PluginMarketplaceValidationReport) Default() PluginMarketplaceValidationReport {
 	return "plugin_marketplace_validation_report"
 }
-func (c BetaPluginNameTakenErrorCode) Default() BetaPluginNameTakenErrorCode {
-	return "plugin_name_taken"
-}
+func (c PluginNameTakenErrorCode) Default() PluginNameTakenErrorCode { return "plugin_name_taken" }
 func (c BetaPluginNotAvailableErrorCode) Default() BetaPluginNotAvailableErrorCode {
 	return "plugin_not_available"
 }
@@ -1631,7 +1629,7 @@ func (c Refusal) Default() Refusal                                     { return 
 func (c BetaRegionNotSupportedErrorCode) Default() BetaRegionNotSupportedErrorCode {
 	return "region_not_supported"
 }
-func (c BetaRegistrationPendingErrorCode) Default() BetaRegistrationPendingErrorCode {
+func (c RegistrationPendingErrorCode) Default() RegistrationPendingErrorCode {
 	return "registration_pending"
 }
 func (c BetaRemoteSessionsNotEnabledErrorCode) Default() BetaRemoteSessionsNotEnabledErrorCode {
@@ -1701,19 +1699,19 @@ func (c SafeguardsReview) Default() SafeguardsReview       { return "safeguards_
 func (c SandboxEgressRestrictedErrorCode) Default() SandboxEgressRestrictedErrorCode {
 	return "sandbox_egress_restricted"
 }
-func (c SandboxPath) Default() SandboxPath                           { return "sandbox_path" }
-func (c BetaScanFailedErrorCode) Default() BetaScanFailedErrorCode   { return "scan_failed" }
-func (c BetaScanPendingErrorCode) Default() BetaScanPendingErrorCode { return "scan_pending" }
-func (c Schedule) Default() Schedule                                 { return "schedule" }
-func (c ScopedAPIKeyActor) Default() ScopedAPIKeyActor               { return "scoped_api_key_actor" }
-func (c Screenshot) Default() Screenshot                             { return "screenshot" }
-func (c Scroll) Default() Scroll                                     { return "scroll" }
-func (c ScrollTo) Default() ScrollTo                                 { return "scroll_to" }
-func (c SearchResult) Default() SearchResult                         { return "search_result" }
-func (c SearchResultLocation) Default() SearchResultLocation         { return "search_result_location" }
-func (c SeatTier) Default() SeatTier                                 { return "seat_tier" }
-func (c Self) Default() Self                                         { return "self" }
-func (c SelfHosted) Default() SelfHosted                             { return "self_hosted" }
+func (c SandboxPath) Default() SandboxPath                   { return "sandbox_path" }
+func (c ScanFailedErrorCode) Default() ScanFailedErrorCode   { return "scan_failed" }
+func (c ScanPendingErrorCode) Default() ScanPendingErrorCode { return "scan_pending" }
+func (c Schedule) Default() Schedule                         { return "schedule" }
+func (c ScopedAPIKeyActor) Default() ScopedAPIKeyActor       { return "scoped_api_key_actor" }
+func (c Screenshot) Default() Screenshot                     { return "screenshot" }
+func (c Scroll) Default() Scroll                             { return "scroll" }
+func (c ScrollTo) Default() ScrollTo                         { return "scroll_to" }
+func (c SearchResult) Default() SearchResult                 { return "search_result" }
+func (c SearchResultLocation) Default() SearchResultLocation { return "search_result_location" }
+func (c SeatTier) Default() SeatTier                         { return "seat_tier" }
+func (c Self) Default() Self                                 { return "self" }
+func (c SelfHosted) Default() SelfHosted                     { return "self_hosted" }
 func (c SelfHostedResourcesUnsupportedError) Default() SelfHostedResourcesUnsupportedError {
 	return "self_hosted_resources_unsupported_error"
 }
@@ -1790,11 +1788,11 @@ func (c BetaSettingsDocumentLimitExceededErrorCode) Default() BetaSettingsDocume
 func (c BetaSettingsHistoryLimitExceededErrorCode) Default() BetaSettingsHistoryLimitExceededErrorCode {
 	return "settings_history_limit_exceeded"
 }
-func (c SignatureDelta) Default() SignatureDelta                           { return "signature_delta" }
-func (c Skill) Default() Skill                                             { return "skill" }
-func (c SkillDeleted) Default() SkillDeleted                               { return "skill_deleted" }
-func (c BetaSkillNameTakenErrorCode) Default() BetaSkillNameTakenErrorCode { return "skill_name_taken" }
-func (c SkillNotFoundError) Default() SkillNotFoundError                   { return "skill_not_found_error" }
+func (c SignatureDelta) Default() SignatureDelta                   { return "signature_delta" }
+func (c Skill) Default() Skill                                     { return "skill" }
+func (c SkillDeleted) Default() SkillDeleted                       { return "skill_deleted" }
+func (c SkillNameTakenErrorCode) Default() SkillNameTakenErrorCode { return "skill_name_taken" }
+func (c SkillNotFoundError) Default() SkillNotFoundError           { return "skill_not_found_error" }
 func (c SkillReadBlockedUndecryptableErrorCode) Default() SkillReadBlockedUndecryptableErrorCode {
 	return "skill_read_blocked_undecryptable"
 }
@@ -2013,7 +2011,7 @@ func (c UnknownError) Default() UnknownError                             { retur
 func (c BetaUnknownTagKeyErrorCode) Default() BetaUnknownTagKeyErrorCode { return "unknown_tag_key" }
 func (c Unrestricted) Default() Unrestricted                             { return "unrestricted" }
 func (c Unspecified) Default() Unspecified                               { return "unspecified" }
-func (c BetaUnsupportedCharsetErrorCode) Default() BetaUnsupportedCharsetErrorCode {
+func (c UnsupportedCharsetErrorCode) Default() UnsupportedCharsetErrorCode {
 	return "unsupported_charset"
 }
 func (c BetaUnsupportedRegionErrorCode) Default() BetaUnsupportedRegionErrorCode {
@@ -2677,7 +2675,7 @@ func (c PluginInstallationSettingDeleted) MarshalJSON() ([]byte, error)      { r
 func (c BetaPluginLimitExceededErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
 func (c PluginMarketplace) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c PluginMarketplaceValidationReport) MarshalJSON() ([]byte, error)     { return marshalString(c) }
-func (c BetaPluginNameTakenErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c PluginNameTakenErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c BetaPluginNotAvailableErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c PluginShare) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c PluginVersion) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
@@ -2721,7 +2719,7 @@ func (c Redirect) MarshalJSON() ([]byte, error)                              { r
 func (c Ref) MarshalJSON() ([]byte, error)                                   { return marshalString(c) }
 func (c Refusal) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c BetaRegionNotSupportedErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
-func (c BetaRegistrationPendingErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c RegistrationPendingErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c BetaRemoteSessionsNotEnabledErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c Rename) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c BetaReportPageTooLargeErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
@@ -2762,8 +2760,8 @@ func (c S3Object) MarshalJSON() ([]byte, error)                             { re
 func (c SafeguardsReview) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c SandboxEgressRestrictedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c SandboxPath) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c BetaScanFailedErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c BetaScanPendingErrorCode) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c ScanFailedErrorCode) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c ScanPendingErrorCode) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
 func (c Schedule) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c ScopedAPIKeyActor) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Screenshot) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
@@ -2820,11 +2818,11 @@ func (c BetaSettingsDocumentLimitExceededErrorCode) MarshalJSON() ([]byte, error
 func (c BetaSettingsHistoryLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c SignatureDelta) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c Skill) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c SkillDeleted) MarshalJSON() ([]byte, error)                { return marshalString(c) }
-func (c BetaSkillNameTakenErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c SkillNotFoundError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c SignatureDelta) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c Skill) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c SkillDeleted) MarshalJSON() ([]byte, error)            { return marshalString(c) }
+func (c SkillNameTakenErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c SkillNotFoundError) MarshalJSON() ([]byte, error)      { return marshalString(c) }
 func (c SkillReadBlockedUndecryptableErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2961,28 +2959,28 @@ func (c ToolsChanged) MarshalJSON() ([]byte, error)                          { r
 func (c BetaTranscriptsStorageRequiredErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c TripleClick) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Tunnel) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c TunnelCertificate) MarshalJSON() ([]byte, error)               { return marshalString(c) }
-func (c TunnelToken) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Type) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c Unattached) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c Unavailable) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Unknown) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c UnknownError) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c BetaUnknownTagKeyErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
-func (c Unrestricted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c Unspecified) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c BetaUnsupportedCharsetErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c BetaUnsupportedRegionErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
-func (c UpdateExisting) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c URL) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c UsageTier) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c User) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c UserActor) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c UserDeleted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c UserProfile) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c UserProfileActionURL) MarshalJSON() ([]byte, error)            { return marshalString(c) }
+func (c TripleClick) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Tunnel) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c TunnelCertificate) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c TunnelToken) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Type) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Unattached) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c Unavailable) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c Unknown) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c UnknownError) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c BetaUnknownTagKeyErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c Unrestricted) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c Unspecified) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c UnsupportedCharsetErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c BetaUnsupportedRegionErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c UpdateExisting) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c URL) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c UsageTier) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c User) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c UserActor) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c UserDeleted) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c UserProfile) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c UserProfileActionURL) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c UserProfileBillingNotAuthorizedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

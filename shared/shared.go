@@ -299,6 +299,9 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [WorkspaceMemberLimitExceededErrorDetails], [ComplianceAPIInUseErrorDetails],
 // [OrganizationTypeNotSupportedErrorDetails],
 // [ParentOrganizationRequiredErrorDetails], [RBACRoleNotFoundErrorDetails],
+// [UnsupportedCharsetErrorDetails], [PluginNameTakenErrorDetails],
+// [SkillNameTakenErrorDetails], [RegistrationPendingErrorDetails],
+// [ScanFailedErrorDetails], [ScanPendingErrorDetails],
 // [BetaMCPServerNameInvalidErrorDetails],
 // [BetaEnvironmentCreateDisabledErrorDetails],
 // [BetaEnvironmentArchivedErrorDetails],
@@ -348,9 +351,6 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [BetaIPAllowlistVersionMismatchErrorDetails],
 // [BetaReportPageTooLargeErrorDetails], [BetaTooManyReportGroupsErrorDetails],
 // [BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails],
-// [BetaUnsupportedCharsetErrorDetails], [BetaPluginNameTakenErrorDetails],
-// [BetaSkillNameTakenErrorDetails], [BetaRegistrationPendingErrorDetails],
-// [BetaScanFailedErrorDetails], [BetaScanPendingErrorDetails],
 // [BetaTooManyConnectorsErrorDetails], [BetaTooManyConnectorRequestsErrorDetails],
 // [BetaConnectorPreviouslyRemovedErrorDetails],
 // [BetaConnectorRequestDeniedErrorDetails],
@@ -424,8 +424,9 @@ type ErrorDetailsUnion struct {
 	// "storage_profile_mismatch", "user_profile_cleared", "change_outcome_unknown",
 	// "storage_attached_during_archive", "workspace_member_limit_exceeded",
 	// "compliance_api_in_use", "organization_type_not_supported",
-	// "parent_organization_required", "rbac_role_not_found",
-	// "mcp_server_name_invalid", "environment_create_disabled",
+	// "parent_organization_required", "rbac_role_not_found", "unsupported_charset",
+	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
+	// "scan_pending", "mcp_server_name_invalid", "environment_create_disabled",
 	// "environment_archived", "invalid_config_type_change",
 	// "environment_update_disabled", "heartbeat_precondition_failed",
 	// "invalid_metadata", "authorization_check_unavailable",
@@ -451,10 +452,9 @@ type ErrorDetailsUnion struct {
 	// "ip_allowlist_would_lock_out", "ip_allowlist_changes_disabled",
 	// "ip_allowlist_busy", "ip_allowlist_version_mismatch", "report_page_too_large",
 	// "too_many_report_groups", "spend_limits_admin_api_writes_not_enabled",
-	// "unsupported_charset", "plugin_name_taken", "skill_name_taken",
-	// "registration_pending", "scan_failed", "scan_pending", "too_many_connectors",
-	// "too_many_connector_requests", "connector_previously_removed",
-	// "connector_request_denied", "connector_requires_setup", "connector_unavailable",
+	// "too_many_connectors", "too_many_connector_requests",
+	// "connector_previously_removed", "connector_request_denied",
+	// "connector_requires_setup", "connector_unavailable",
 	// "legal_attestation_required", "block_not_removed", "connector_request_approved",
 	// "block_not_recorded", "tag_key_not_list", "invalid_tag_value",
 	// "tag_key_archived", "too_many_listed_tag_values", "tag_value_archived",
@@ -483,6 +483,10 @@ type ErrorDetailsUnion struct {
 	Field       string                         `json:"field"`
 	// This field is from variant [WorkspaceCreatedIncompleteErrorDetails].
 	WorkspaceID string `json:"workspace_id"`
+	PluginID    string `json:"plugin_id"`
+	// This field is from variant [SkillNameTakenErrorDetails].
+	SkillName       string `json:"skill_name"`
+	PluginVersionID string `json:"plugin_version_id"`
 	// This field is from variant [BetaHeartbeatPreconditionFailedErrorDetails].
 	CurrentState BetaWorkLeaseState `json:"current_state"`
 	// This field is from variant [BetaStorageVerificationFailedErrorDetails].
@@ -500,10 +504,6 @@ type ErrorDetailsUnion struct {
 	MaxRanges int64 `json:"max_ranges"`
 	// This field is from variant [BetaIPAllowlistWouldLockOutErrorDetails].
 	CurrentIP string `json:"current_ip"`
-	PluginID  string `json:"plugin_id"`
-	// This field is from variant [BetaSkillNameTakenErrorDetails].
-	SkillName       string `json:"skill_name"`
-	PluginVersionID string `json:"plugin_version_id"`
 	// This field is from variant [BetaConnectorRequiresSetupErrorDetails].
 	Setup          BetaConnectorRequiresSetupErrorDetailsSetup `json:"setup"`
 	SlackChannelID string                                      `json:"slack_channel_id"`
@@ -520,6 +520,9 @@ type ErrorDetailsUnion struct {
 		Unsupported         respjson.Field
 		Field               respjson.Field
 		WorkspaceID         respjson.Field
+		PluginID            respjson.Field
+		SkillName           respjson.Field
+		PluginVersionID     respjson.Field
 		CurrentState        respjson.Field
 		FailedChecks        respjson.Field
 		IPRange             respjson.Field
@@ -529,9 +532,6 @@ type ErrorDetailsUnion struct {
 		Removed             respjson.Field
 		MaxRanges           respjson.Field
 		CurrentIP           respjson.Field
-		PluginID            respjson.Field
-		SkillName           respjson.Field
-		PluginVersionID     respjson.Field
 		Setup               respjson.Field
 		SlackChannelID      respjson.Field
 		PluginIDs           respjson.Field
@@ -630,6 +630,12 @@ type anyErrorDetails interface {
 //	case shared.OrganizationTypeNotSupportedErrorDetails:
 //	case shared.ParentOrganizationRequiredErrorDetails:
 //	case shared.RBACRoleNotFoundErrorDetails:
+//	case shared.UnsupportedCharsetErrorDetails:
+//	case shared.PluginNameTakenErrorDetails:
+//	case shared.SkillNameTakenErrorDetails:
+//	case shared.RegistrationPendingErrorDetails:
+//	case shared.ScanFailedErrorDetails:
+//	case shared.ScanPendingErrorDetails:
 //	case shared.BetaMCPServerNameInvalidErrorDetails:
 //	case shared.BetaEnvironmentCreateDisabledErrorDetails:
 //	case shared.BetaEnvironmentArchivedErrorDetails:
@@ -688,12 +694,6 @@ type anyErrorDetails interface {
 //	case shared.BetaReportPageTooLargeErrorDetails:
 //	case shared.BetaTooManyReportGroupsErrorDetails:
 //	case shared.BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails:
-//	case shared.BetaUnsupportedCharsetErrorDetails:
-//	case shared.BetaPluginNameTakenErrorDetails:
-//	case shared.BetaSkillNameTakenErrorDetails:
-//	case shared.BetaRegistrationPendingErrorDetails:
-//	case shared.BetaScanFailedErrorDetails:
-//	case shared.BetaScanPendingErrorDetails:
 //	case shared.BetaTooManyConnectorsErrorDetails:
 //	case shared.BetaTooManyConnectorRequestsErrorDetails:
 //	case shared.BetaConnectorPreviouslyRemovedErrorDetails:
@@ -904,6 +904,18 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsParentOrganizationRequired()
 	case "rbac_role_not_found":
 		return u.AsRBACRoleNotFound()
+	case "unsupported_charset":
+		return u.AsUnsupportedCharset()
+	case "plugin_name_taken":
+		return u.AsPluginNameTaken()
+	case "skill_name_taken":
+		return u.AsSkillNameTaken()
+	case "registration_pending":
+		return u.AsRegistrationPending()
+	case "scan_failed":
+		return u.AsScanFailed()
+	case "scan_pending":
+		return u.AsScanPending()
 	case "mcp_server_name_invalid":
 		return u.AsMCPServerNameInvalid()
 	case "environment_create_disabled":
@@ -1020,18 +1032,6 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsTooManyReportGroups()
 	case "spend_limits_admin_api_writes_not_enabled":
 		return u.AsSpendLimitsAdminAPIWritesNotEnabled()
-	case "unsupported_charset":
-		return u.AsUnsupportedCharset()
-	case "plugin_name_taken":
-		return u.AsPluginNameTaken()
-	case "skill_name_taken":
-		return u.AsSkillNameTaken()
-	case "registration_pending":
-		return u.AsRegistrationPending()
-	case "scan_failed":
-		return u.AsScanFailed()
-	case "scan_pending":
-		return u.AsScanPending()
 	case "too_many_connectors":
 		return u.AsTooManyConnectors()
 	case "too_many_connector_requests":
@@ -1526,6 +1526,36 @@ func (u ErrorDetailsUnion) AsRBACRoleNotFound() (v RBACRoleNotFoundErrorDetails)
 	return
 }
 
+func (u ErrorDetailsUnion) AsUnsupportedCharset() (v UnsupportedCharsetErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsPluginNameTaken() (v PluginNameTakenErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsSkillNameTaken() (v SkillNameTakenErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsRegistrationPending() (v RegistrationPendingErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsScanFailed() (v ScanFailedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsScanPending() (v ScanPendingErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsMCPServerNameInvalid() (v BetaMCPServerNameInvalidErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -1812,36 +1842,6 @@ func (u ErrorDetailsUnion) AsTooManyReportGroups() (v BetaTooManyReportGroupsErr
 }
 
 func (u ErrorDetailsUnion) AsSpendLimitsAdminAPIWritesNotEnabled() (v BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsUnsupportedCharset() (v BetaUnsupportedCharsetErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsPluginNameTaken() (v BetaPluginNameTakenErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsSkillNameTaken() (v BetaSkillNameTakenErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsRegistrationPending() (v BetaRegistrationPendingErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsScanFailed() (v BetaScanFailedErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsScanPending() (v BetaScanPendingErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2659,6 +2659,28 @@ func (r *SandboxEgressRestrictedErrorDetails) UnmarshalJSON(data []byte) error {
 
 func (SandboxEgressRestrictedErrorDetails) ImplErrorDetailsUnion() {}
 
+// One of the Plugin's skills has the name of an organization skill that this API
+// does not list. `skill_name` is that name.
+type SkillNameTakenErrorDetails struct {
+	ErrorCode constant.SkillNameTakenErrorCode `json:"error_code" default:"skill_name_taken"`
+	SkillName string                           `json:"skill_name" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		SkillName   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SkillNameTakenErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *SkillNameTakenErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (SkillNameTakenErrorDetails) ImplErrorDetailsUnion() {}
+
 // This workspace's storage isn't ready. Try again in a minute. If it still isn't
 // ready after 10 minutes, check its status under Storage destinations in the
 // Claude Console, then contact your Anthropic account team.
@@ -2679,6 +2701,26 @@ func (r *StorageNotReadyErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (StorageNotReadyErrorDetails) ImplErrorDetailsUnion() {}
+
+// The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
+// or US-ASCII. Send the request with no charset, or with one of these.
+type UnsupportedCharsetErrorDetails struct {
+	ErrorCode constant.UnsupportedCharsetErrorCode `json:"error_code" default:"unsupported_charset"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r UnsupportedCharsetErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *UnsupportedCharsetErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (UnsupportedCharsetErrorDetails) ImplErrorDetailsUnion() {}
 
 // The request's Workspace has Human Review turned off, and this operation is not
 // available there. Use a Workspace with Human Review on.
@@ -3892,6 +3934,96 @@ func (r *RBACRoleNotFoundErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (RBACRoleNotFoundErrorDetails) ImplErrorDetailsUnion() {}
+
+// The marketplace already holds this name. `plugin_id` is the Plugin that holds
+// it, and can be absent.
+type PluginNameTakenErrorDetails struct {
+	ErrorCode constant.PluginNameTakenErrorCode `json:"error_code" default:"plugin_name_taken"`
+	PluginID  string                            `json:"plugin_id" api:"nullable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		PluginID    respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r PluginNameTakenErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *PluginNameTakenErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (PluginNameTakenErrorDetails) ImplErrorDetailsUnion() {}
+
+// The Plugin version was stored but is not yet usable in claude.ai. `plugin_id`
+// and `plugin_version_id` identify what was stored.
+type RegistrationPendingErrorDetails struct {
+	ErrorCode       constant.RegistrationPendingErrorCode `json:"error_code" default:"registration_pending"`
+	PluginID        string                                `json:"plugin_id" api:"required"`
+	PluginVersionID string                                `json:"plugin_version_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode       respjson.Field
+		PluginID        respjson.Field
+		PluginVersionID respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r RegistrationPendingErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *RegistrationPendingErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (RegistrationPendingErrorDetails) ImplErrorDetailsUnion() {}
+
+// The version in `plugin_version_id` did not pass its content scan, so it cannot
+// be served.
+type ScanFailedErrorDetails struct {
+	ErrorCode       constant.ScanFailedErrorCode `json:"error_code" default:"scan_failed"`
+	PluginVersionID string                       `json:"plugin_version_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode       respjson.Field
+		PluginVersionID respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ScanFailedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *ScanFailedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (ScanFailedErrorDetails) ImplErrorDetailsUnion() {}
+
+// The content scan of the version in `plugin_version_id` is still running. Retry
+// once the scan finishes.
+type ScanPendingErrorDetails struct {
+	ErrorCode       constant.ScanPendingErrorCode `json:"error_code" default:"scan_pending"`
+	PluginVersionID string                        `json:"plugin_version_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode       respjson.Field
+		PluginVersionID respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r ScanPendingErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *ScanPendingErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (ScanPendingErrorDetails) ImplErrorDetailsUnion() {}
 
 // The model does not accept the name of an MCP server that the request names, in
 // `mcp_servers` or in an `mcp_tool_use` block. Rename the server everywhere the
@@ -5271,138 +5403,6 @@ func (r *BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails) UnmarshalJSON(data
 }
 
 func (BetaSpendLimitsAdminAPIWritesNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
-
-// The request's `Content-Type` header names a charset other than UTF-8, ISO-8859-1
-// or US-ASCII. Send the request with no charset, or with one of these.
-type BetaUnsupportedCharsetErrorDetails struct {
-	ErrorCode constant.BetaUnsupportedCharsetErrorCode `json:"error_code" default:"unsupported_charset"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUnsupportedCharsetErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaUnsupportedCharsetErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaUnsupportedCharsetErrorDetails) ImplErrorDetailsUnion() {}
-
-// The marketplace already holds this name. `plugin_id` is the Plugin that holds
-// it, and can be absent.
-type BetaPluginNameTakenErrorDetails struct {
-	ErrorCode constant.BetaPluginNameTakenErrorCode `json:"error_code" default:"plugin_name_taken"`
-	PluginID  string                                `json:"plugin_id" api:"nullable"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
-		PluginID    respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginNameTakenErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginNameTakenErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaPluginNameTakenErrorDetails) ImplErrorDetailsUnion() {}
-
-// One of the Plugin's skills has the name of an organization skill that this API
-// does not list. `skill_name` is that name.
-type BetaSkillNameTakenErrorDetails struct {
-	ErrorCode constant.BetaSkillNameTakenErrorCode `json:"error_code" default:"skill_name_taken"`
-	SkillName string                               `json:"skill_name" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
-		SkillName   respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSkillNameTakenErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaSkillNameTakenErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaSkillNameTakenErrorDetails) ImplErrorDetailsUnion() {}
-
-// The Plugin version was stored but is not yet usable in claude.ai. `plugin_id`
-// and `plugin_version_id` identify what was stored.
-type BetaRegistrationPendingErrorDetails struct {
-	ErrorCode       constant.BetaRegistrationPendingErrorCode `json:"error_code" default:"registration_pending"`
-	PluginID        string                                    `json:"plugin_id" api:"required"`
-	PluginVersionID string                                    `json:"plugin_version_id" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode       respjson.Field
-		PluginID        respjson.Field
-		PluginVersionID respjson.Field
-		ExtraFields     map[string]respjson.Field
-		raw             string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaRegistrationPendingErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaRegistrationPendingErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaRegistrationPendingErrorDetails) ImplErrorDetailsUnion() {}
-
-// The version in `plugin_version_id` did not pass its content scan, so it cannot
-// be served.
-type BetaScanFailedErrorDetails struct {
-	ErrorCode       constant.BetaScanFailedErrorCode `json:"error_code" default:"scan_failed"`
-	PluginVersionID string                           `json:"plugin_version_id" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode       respjson.Field
-		PluginVersionID respjson.Field
-		ExtraFields     map[string]respjson.Field
-		raw             string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaScanFailedErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaScanFailedErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaScanFailedErrorDetails) ImplErrorDetailsUnion() {}
-
-// The content scan of the version in `plugin_version_id` is still running. Retry
-// once the scan finishes.
-type BetaScanPendingErrorDetails struct {
-	ErrorCode       constant.BetaScanPendingErrorCode `json:"error_code" default:"scan_pending"`
-	PluginVersionID string                            `json:"plugin_version_id" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode       respjson.Field
-		PluginVersionID respjson.Field
-		ExtraFields     map[string]respjson.Field
-		raw             string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaScanPendingErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaScanPendingErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaScanPendingErrorDetails) ImplErrorDetailsUnion() {}
 
 // The organization has more connectors than this endpoint can list or, with the
 // `enabled` filter, more connector tool restrictions than it can filter by, and

@@ -669,11 +669,11 @@ func (r *BetaManagedAgentsCacheCreationUsage) UnmarshalJSON(data []byte) error {
 
 type BetaManagedAgentsCommitCheckout struct {
 	// Full commit SHA to check out.
-	Sha  string          `json:"sha" api:"required"`
+	SHA  string          `json:"sha" api:"required"`
 	Type constant.Commit `json:"type" default:"commit"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Sha         respjson.Field
+		SHA         respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
@@ -696,10 +696,10 @@ func (r BetaManagedAgentsCommitCheckout) ToParam() BetaManagedAgentsCommitChecko
 	return param.Override[BetaManagedAgentsCommitCheckoutParam](json.RawMessage(r.RawJSON()))
 }
 
-// The properties Sha, Type are required.
+// The properties SHA, Type are required.
 type BetaManagedAgentsCommitCheckoutParam struct {
 	// Full commit SHA to check out.
-	Sha string `json:"sha" api:"required"`
+	SHA string `json:"sha" api:"required"`
 	// This field can be elided, and will marshal its zero value as "commit".
 	Type constant.Commit `json:"type" default:"commit"`
 	paramObj
@@ -879,9 +879,9 @@ func (u BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion) GetName() 
 }
 
 // Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion) GetSha() *string {
+func (u BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion) GetSHA() *string {
 	if vt := u.OfCommit; vt != nil {
-		return &vt.Sha
+		return &vt.SHA
 	}
 	return nil
 }

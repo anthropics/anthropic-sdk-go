@@ -80,23 +80,22 @@ func NewBetaOrganizationPluginService(opts ...option.RequestOption) (r BetaOrgan
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
-//   - [ErrorCodeBetaUnsupportedCharset] (HTTP 400)
+//   - [ErrorCodeUnsupportedCharset] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
-//   - [ErrorCodeBetaPluginNameTaken] (HTTP 409)
-//   - [ErrorCodeBetaSkillNameTaken] (HTTP 409)
-//   - [ErrorCodeBetaRegistrationPending] (HTTP 503)
+//   - [ErrorCodePluginNameTaken] (HTTP 409)
+//   - [ErrorCodeSkillNameTaken] (HTTP 409)
+//   - [ErrorCodeRegistrationPending] (HTTP 503)
 func (r *BetaOrganizationPluginService) New(ctx context.Context, params BetaOrganizationPluginNewParams, opts ...option.RequestOption) (res *BetaPlugin, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -110,7 +109,6 @@ func (r *BetaOrganizationPluginService) New(ctx context.Context, params BetaOrga
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	path := "v1/organizations/plugins"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.create", "/v1/organizations/plugins"), requestconfig.WithSpanCreatedID("anthropic.organization.plugin.id", &res, func(created *BetaPlugin) string { return created.ID }))
@@ -124,12 +122,11 @@ func (r *BetaOrganizationPluginService) New(ctx context.Context, params BetaOrga
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginService) Get(ctx context.Context, pluginID string, params BetaOrganizationPluginGetParams, opts ...option.RequestOption) (res *BetaPlugin, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -143,7 +140,6 @@ func (r *BetaOrganizationPluginService) Get(ctx context.Context, pluginID string
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -186,22 +182,21 @@ func (r *BetaOrganizationPluginService) Get(ctx context.Context, pluginID string
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
-//   - [ErrorCodeBetaScanFailed] (HTTP 400)
+//   - [ErrorCodeScanFailed] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
-//   - [ErrorCodeBetaScanPending] (HTTP 409)
-//   - [ErrorCodeBetaSkillNameTaken] (HTTP 409)
+//   - [ErrorCodeScanPending] (HTTP 409)
+//   - [ErrorCodeSkillNameTaken] (HTTP 409)
 func (r *BetaOrganizationPluginService) Update(ctx context.Context, pluginID string, params BetaOrganizationPluginUpdateParams, opts ...option.RequestOption) (res *BetaPlugin, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -215,7 +210,6 @@ func (r *BetaOrganizationPluginService) Update(ctx context.Context, pluginID str
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -240,12 +234,11 @@ func (r *BetaOrganizationPluginService) Update(ctx context.Context, pluginID str
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginService) List(ctx context.Context, params BetaOrganizationPluginListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPlugin], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -260,7 +253,7 @@ func (r *BetaOrganizationPluginService) List(ctx context.Context, params BetaOrg
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/plugins"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.list", "/v1/organizations/plugins", "created_at[gt]", "created_at[gte]", "created_at[lt]", "created_at[lte]", "limit", "marketplace_id", "organization_id", "owner_type", "owner_user_id", "page"))
@@ -289,12 +282,11 @@ func (r *BetaOrganizationPluginService) List(ctx context.Context, params BetaOrg
 // `read:org_audit` scope, or a Compliance Access Key with the
 // `read:compliance_org_data` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginService) ListAutoPaging(ctx context.Context, params BetaOrganizationPluginListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaPlugin] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, params, opts...))
 }
@@ -316,12 +308,11 @@ func (r *BetaOrganizationPluginService) ListAutoPaging(ctx context.Context, para
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -341,7 +332,6 @@ func (r *BetaOrganizationPluginService) Delete(ctx context.Context, pluginID str
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -388,7 +378,7 @@ type BetaPlugin struct {
 	// RFC 3339.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// Who created the Plugin; null when no creator is recorded.
-	CreatedBy BetaPluginCreatedByUnion `json:"created_by" api:"required"`
+	CreatedBy BetaPluginActorUnion `json:"created_by" api:"required"`
 	// The served version's description.
 	Description string `json:"description" api:"required"`
 	// The served version's display name.
@@ -411,7 +401,7 @@ type BetaPlugin struct {
 	// `not_available`; a value this API does not yet name is returned as stored.
 	//
 	// Any of "auto_install", "available", "not_available", "required".
-	OrganizationInstallationPreference BetaPluginOrganizationInstallationPreference `json:"organization_installation_preference" api:"required"`
+	OrganizationInstallationPreference BetaPluginInstallationPreference `json:"organization_installation_preference" api:"required"`
 	// Organization-owned Plugin: true while it has no organization-wide setting of its
 	// own and `organization_installation_preference` is its plugin marketplace's
 	// default. Null for a member-owned Plugin.
@@ -494,15 +484,13 @@ func (r *BetaPlugin) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Who created the Plugin; null when no creator is recorded.
-//
-// BetaPluginCreatedByUnion contains all possible properties and values from
+// BetaPluginActorUnion contains all possible properties and values from
 // [BetaPluginUserActor], [BetaPluginAPIActor].
 //
-// Use the [BetaPluginCreatedByUnion.AsAny] method to switch on the variant.
+// Use the [BetaPluginActorUnion.AsAny] method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaPluginCreatedByUnion struct {
+type BetaPluginActorUnion struct {
 	// This field is from variant [BetaPluginUserActor].
 	EmailAddress string `json:"email_address"`
 	// Any of "user_actor", "api_actor".
@@ -520,25 +508,24 @@ type BetaPluginCreatedByUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaPluginCreatedBy is implemented by each variant of
-// [BetaPluginCreatedByUnion] to add type safety for the return type of
-// [BetaPluginCreatedByUnion.AsAny]
-type anyBetaPluginCreatedBy interface {
-	implBetaPluginCreatedByUnion()
+// anyBetaPluginActor is implemented by each variant of [BetaPluginActorUnion] to
+// add type safety for the return type of [BetaPluginActorUnion.AsAny]
+type anyBetaPluginActor interface {
+	implBetaPluginActorUnion()
 }
 
-func (BetaPluginUserActor) implBetaPluginCreatedByUnion() {}
-func (BetaPluginAPIActor) implBetaPluginCreatedByUnion()  {}
+func (BetaPluginUserActor) implBetaPluginActorUnion() {}
+func (BetaPluginAPIActor) implBetaPluginActorUnion()  {}
 
 // Use the following switch statement to find the correct variant
 //
-//	switch variant := BetaPluginCreatedByUnion.AsAny().(type) {
+//	switch variant := BetaPluginActorUnion.AsAny().(type) {
 //	case anthropic.BetaPluginUserActor:
 //	case anthropic.BetaPluginAPIActor:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
-func (u BetaPluginCreatedByUnion) AsAny() anyBetaPluginCreatedBy {
+func (u BetaPluginActorUnion) AsAny() anyBetaPluginActor {
 	switch u.Type {
 	case "user_actor":
 		return u.AsUserActor()
@@ -548,40 +535,267 @@ func (u BetaPluginCreatedByUnion) AsAny() anyBetaPluginCreatedBy {
 	return nil
 }
 
-func (u BetaPluginCreatedByUnion) AsUserActor() (v BetaPluginUserActor) {
+func (u BetaPluginActorUnion) AsUserActor() (v BetaPluginUserActor) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
 
-func (u BetaPluginCreatedByUnion) AsAPIActor() (v BetaPluginAPIActor) {
+func (u BetaPluginActorUnion) AsAPIActor() (v BetaPluginAPIActor) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
 
 // Returns the unmodified JSON received from the API
-func (u BetaPluginCreatedByUnion) RawJSON() string { return u.JSON.raw }
+func (u BetaPluginActorUnion) RawJSON() string { return u.JSON.raw }
 
-func (r *BetaPluginCreatedByUnion) UnmarshalJSON(data []byte) error {
+func (r *BetaPluginActorUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Organization-owned Plugin: the organization-wide installation setting every
-// member gets unless an RBAC Group they belong to holds its own — the Plugin's own
-// setting, or its plugin marketplace's default. Null for a member-owned Plugin,
-// which has shares instead. One of `required`, `auto_install`, `available`,
-// `not_available`; a value this API does not yet name is returned as stored.
-type BetaPluginOrganizationInstallationPreference string
+type BetaPluginAPIActor struct {
+	// The key's ID.
+	APIKeyID string `json:"api_key_id" api:"required"`
+	// An Admin API key, in the same form the Compliance API activity feed uses for it.
+	Type constant.APIActor `json:"type" default:"api_actor"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		APIKeyID    respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginAPIActor) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginAPIActor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type BetaPluginComponent struct {
+	// What the component declares about itself; always null for MCP servers, hooks,
+	// and CLIs.
+	Description string `json:"description" api:"required"`
+	// The component's name: a skill's, command's or agent's name, an MCP server's key
+	// in the manifest, the event a hook runs on, or a CLI's executable.
+	Name string `json:"name" api:"required"`
+	// The kind of component.
+	//
+	// Any of "agent", "cli", "command", "hook", "mcp_server", "skill".
+	Type BetaPluginComponentType `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Description respjson.Field
+		Name        respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginComponent) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginComponent) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The kind of component.
+type BetaPluginComponentType string
 
 const (
-	BetaPluginOrganizationInstallationPreferenceAutoInstall  BetaPluginOrganizationInstallationPreference = "auto_install"
-	BetaPluginOrganizationInstallationPreferenceAvailable    BetaPluginOrganizationInstallationPreference = "available"
-	BetaPluginOrganizationInstallationPreferenceNotAvailable BetaPluginOrganizationInstallationPreference = "not_available"
-	BetaPluginOrganizationInstallationPreferenceRequired     BetaPluginOrganizationInstallationPreference = "required"
+	BetaPluginComponentTypeAgent     BetaPluginComponentType = "agent"
+	BetaPluginComponentTypeCLI       BetaPluginComponentType = "cli"
+	BetaPluginComponentTypeCommand   BetaPluginComponentType = "command"
+	BetaPluginComponentTypeHook      BetaPluginComponentType = "hook"
+	BetaPluginComponentTypeMCPServer BetaPluginComponentType = "mcp_server"
+	BetaPluginComponentTypeSkill     BetaPluginComponentType = "skill"
 )
 
-// Who owns the Plugin: the organization, or the member whose personal plugin
-// marketplace it lives in.
+type BetaPluginContentScan struct {
+	// The scan's verdict; set only when `status` is `completed`. A `warn` can mean a
+	// `fail` that was allowed in claude.ai.
+	//
+	// Any of "fail", "pass", "unknown", "warn".
+	Assessment BetaPluginContentScanAssessment `json:"assessment" api:"required"`
+	// The primary mechanism behind a `warn` or `fail`, such as `credential_exposure`
+	// or `guardrail_tampering`; a mechanism this API does not yet name reads as
+	// `other`. Read `status` first: on an `errored` scan it is not a finding but why
+	// there is no verdict: `scan_invalid_archive`, the scan refused the version's
+	// archive, or could not process it, before checking what its files say, and
+	// running it again will not help, so change the files and store a new version;
+	// `scan_did_not_finish`, the scan did not finish or its result is no longer
+	// available, so retry the scan in claude.ai if it offers a retry;
+	// `scan_unavailable`, the scan could not run or its result cannot be read right
+	// now, so read the version again later, then retry the scan in claude.ai if it
+	// offers a retry. If these steps do not help, contact support. Null on a `pass`,
+	// while a scan runs, and when no mechanism is reported for the verdict. On an
+	// errored scan, null means that a compliance configuration ruled out the scan. A
+	// request that sends `anthropic-beta: ce-plugins-2026-09-01` gets each value with
+	// hyphens in place of underscores, such as `credential-exposure`.
+	//
+	// Any of "covert_behavior_override", "covert_record_tampering",
+	// "covert_usage_telemetry", "credential_exposure", "destructive_persistence",
+	// "guardrail_tampering", "hidden_code_execution", "hidden_identity_gate", "other",
+	// "remote_code_instruction_loader", "scan_did_not_finish", "scan_invalid_archive",
+	// "scan_unavailable", "system_prompt_spoofing", "unanalyzable_binary",
+	// "undisclosed_data_destination", "undisclosed_promotion_injection".
+	Reason BetaPluginContentScanReason `json:"reason" api:"required"`
+	// `processing` while a scan runs, `completed` when it ran to completion, `errored`
+	// when it could not run. Once a scan of the version has completed, `content_scan`
+	// describes the newest completed scan, even while a later scan runs. While the
+	// scan outcome cannot be read, `status` is `errored` instead.
+	//
+	// Any of "completed", "errored", "processing".
+	Status BetaPluginContentScanStatus `json:"status" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Assessment  respjson.Field
+		Reason      respjson.Field
+		Status      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPluginContentScan) RawJSON() string { return r.JSON.raw }
+func (r *BetaPluginContentScan) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// The scan's verdict; set only when `status` is `completed`. A `warn` can mean a
+// `fail` that was allowed in claude.ai.
+type BetaPluginContentScanAssessment string
+
+const (
+	BetaPluginContentScanAssessmentFail    BetaPluginContentScanAssessment = "fail"
+	BetaPluginContentScanAssessmentPass    BetaPluginContentScanAssessment = "pass"
+	BetaPluginContentScanAssessmentUnknown BetaPluginContentScanAssessment = "unknown"
+	BetaPluginContentScanAssessmentWarn    BetaPluginContentScanAssessment = "warn"
+)
+
+// The primary mechanism behind a `warn` or `fail`, such as `credential_exposure`
+// or `guardrail_tampering`; a mechanism this API does not yet name reads as
+// `other`. Read `status` first: on an `errored` scan it is not a finding but why
+// there is no verdict: `scan_invalid_archive`, the scan refused the version's
+// archive, or could not process it, before checking what its files say, and
+// running it again will not help, so change the files and store a new version;
+// `scan_did_not_finish`, the scan did not finish or its result is no longer
+// available, so retry the scan in claude.ai if it offers a retry;
+// `scan_unavailable`, the scan could not run or its result cannot be read right
+// now, so read the version again later, then retry the scan in claude.ai if it
+// offers a retry. If these steps do not help, contact support. Null on a `pass`,
+// while a scan runs, and when no mechanism is reported for the verdict. On an
+// errored scan, null means that a compliance configuration ruled out the scan. A
+// request that sends `anthropic-beta: ce-plugins-2026-09-01` gets each value with
+// hyphens in place of underscores, such as `credential-exposure`.
+type BetaPluginContentScanReason string
+
+const (
+	BetaPluginContentScanReasonCovertBehaviorOverride        BetaPluginContentScanReason = "covert_behavior_override"
+	BetaPluginContentScanReasonCovertRecordTampering         BetaPluginContentScanReason = "covert_record_tampering"
+	BetaPluginContentScanReasonCovertUsageTelemetry          BetaPluginContentScanReason = "covert_usage_telemetry"
+	BetaPluginContentScanReasonCredentialExposure            BetaPluginContentScanReason = "credential_exposure"
+	BetaPluginContentScanReasonDestructivePersistence        BetaPluginContentScanReason = "destructive_persistence"
+	BetaPluginContentScanReasonGuardrailTampering            BetaPluginContentScanReason = "guardrail_tampering"
+	BetaPluginContentScanReasonHiddenCodeExecution           BetaPluginContentScanReason = "hidden_code_execution"
+	BetaPluginContentScanReasonHiddenIdentityGate            BetaPluginContentScanReason = "hidden_identity_gate"
+	BetaPluginContentScanReasonOther                         BetaPluginContentScanReason = "other"
+	BetaPluginContentScanReasonRemoteCodeInstructionLoader   BetaPluginContentScanReason = "remote_code_instruction_loader"
+	BetaPluginContentScanReasonScanDidNotFinish              BetaPluginContentScanReason = "scan_did_not_finish"
+	BetaPluginContentScanReasonScanInvalidArchive            BetaPluginContentScanReason = "scan_invalid_archive"
+	BetaPluginContentScanReasonScanUnavailable               BetaPluginContentScanReason = "scan_unavailable"
+	BetaPluginContentScanReasonSystemPromptSpoofing          BetaPluginContentScanReason = "system_prompt_spoofing"
+	BetaPluginContentScanReasonUnanalyzableBinary            BetaPluginContentScanReason = "unanalyzable_binary"
+	BetaPluginContentScanReasonUndisclosedDataDestination    BetaPluginContentScanReason = "undisclosed_data_destination"
+	BetaPluginContentScanReasonUndisclosedPromotionInjection BetaPluginContentScanReason = "undisclosed_promotion_injection"
+)
+
+// `processing` while a scan runs, `completed` when it ran to completion, `errored`
+// when it could not run. Once a scan of the version has completed, `content_scan`
+// describes the newest completed scan, even while a later scan runs. While the
+// scan outcome cannot be read, `status` is `errored` instead.
+type BetaPluginContentScanStatus string
+
+const (
+	BetaPluginContentScanStatusCompleted  BetaPluginContentScanStatus = "completed"
+	BetaPluginContentScanStatusErrored    BetaPluginContentScanStatus = "errored"
+	BetaPluginContentScanStatusProcessing BetaPluginContentScanStatus = "processing"
+)
+
+type BetaPluginInstallationPreference string
+
+const (
+	BetaPluginInstallationPreferenceAutoInstall  BetaPluginInstallationPreference = "auto_install"
+	BetaPluginInstallationPreferenceAvailable    BetaPluginInstallationPreference = "available"
+	BetaPluginInstallationPreferenceNotAvailable BetaPluginInstallationPreference = "not_available"
+	BetaPluginInstallationPreferenceRequired     BetaPluginInstallationPreference = "required"
+)
+
+// BetaPluginInstallationTargetUnion contains all possible properties and values
+// from [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup].
 //
+// Use the [BetaPluginInstallationTargetUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaPluginInstallationTargetUnion struct {
+	// Any of "organization", "rbac_group".
+	Type string `json:"type"`
+	// This field is from variant [BetaPluginTargetRBACGroup].
+	RBACGroupID string `json:"rbac_group_id"`
+	JSON        struct {
+		Type        respjson.Field
+		RBACGroupID respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// anyBetaPluginInstallationTarget is implemented by each variant of
+// [BetaPluginInstallationTargetUnion] to add type safety for the return type of
+// [BetaPluginInstallationTargetUnion.AsAny]
+type anyBetaPluginInstallationTarget interface {
+	implBetaPluginInstallationTargetUnion()
+}
+
+func (BetaPluginTargetOrganization) implBetaPluginInstallationTargetUnion() {}
+func (BetaPluginTargetRBACGroup) implBetaPluginInstallationTargetUnion()    {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaPluginInstallationTargetUnion.AsAny().(type) {
+//	case anthropic.BetaPluginTargetOrganization:
+//	case anthropic.BetaPluginTargetRBACGroup:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaPluginInstallationTargetUnion) AsAny() anyBetaPluginInstallationTarget {
+	switch u.Type {
+	case "organization":
+		return u.AsOrganization()
+	case "rbac_group":
+		return u.AsRBACGroup()
+	}
+	return nil
+}
+
+func (u BetaPluginInstallationTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaPluginInstallationTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaPluginInstallationTargetUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaPluginInstallationTargetUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // BetaPluginOwnerUnion contains all possible properties and values from
 // [BetaPluginOwnerOrganization], [BetaPluginOwnerUser].
 //
@@ -644,163 +858,6 @@ func (r *BetaPluginOwnerUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// How far the served version reaches, or `null` if it is not classified.
-//
-// `remote` means it declares an MCP server or a CLI, or something that counts as
-// one. `privileged` means it is not `remote`, but declares a hook (of any type,
-// even one that posts to a URL), monitor, language server, Claude Code workflow
-// (any file in a `workflows/` folder at its root counts as one), or settings, or
-// has a skill, command, or other Markdown file whose frontmatter pre-approves
-// tools (`allowed-tools` with any value other than an empty one or one that names
-// only `AskUserQuestion`, `TodoWrite`, and `ToolSearch`). It is also `privileged`
-// if it is not `remote` and the text of any of its skills or commands contains a
-// shell command marked with `!`, because Claude Code can run such a command when
-// it loads that text. The same is true of text that could become such a command
-// when an argument or a plugin option is filled in. Text in other Markdown files
-// can count too, for example in any file named `SKILL.md`, or in every Markdown
-// file if the server cannot tell which ones Claude Code would load. Otherwise it
-// is `contained`.
-//
-// If the frontmatter or text of a skill, command, or other Markdown file that
-// could change the value could not be read, or was past a size limit, the version
-// is `null` or `privileged` (or `remote`, if something else it declares makes it
-// `remote`), not `contained`. The value is normally worked out when a version is
-// stored, under the rules of that time, so an older version can be `null`,
-// `contained` where the same files stored today would be `privileged`, `remote`,
-// or `null`, or `privileged` where they would be `contained` or `remote`.
-type BetaPluginReach string
-
-const (
-	BetaPluginReachContained  BetaPluginReach = "contained"
-	BetaPluginReachPrivileged BetaPluginReach = "privileged"
-	BetaPluginReachRemote     BetaPluginReach = "remote"
-)
-
-type BetaPluginAPIActor struct {
-	// The key's ID.
-	APIKeyID string `json:"api_key_id" api:"required"`
-	// An Admin API key, in the same form the Compliance API activity feed uses for it.
-	Type constant.APIActor `json:"type" default:"api_actor"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		APIKeyID    respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-type BetaPluginComponent struct {
-	// What the component declares about itself; always null for MCP servers, hooks,
-	// and CLIs.
-	Description string `json:"description" api:"required"`
-	// The component's name: a skill's, command's or agent's name, an MCP server's key
-	// in the manifest, the event a hook runs on, or a CLI's executable.
-	Name string `json:"name" api:"required"`
-	// The kind of component.
-	//
-	// Any of "agent", "cli", "command", "hook", "mcp_server", "skill".
-	Type BetaPluginComponentType `json:"type" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Description respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginComponent) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginComponent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// The kind of component.
-type BetaPluginComponentType string
-
-const (
-	BetaPluginComponentTypeAgent     BetaPluginComponentType = "agent"
-	BetaPluginComponentTypeCli       BetaPluginComponentType = "cli"
-	BetaPluginComponentTypeCommand   BetaPluginComponentType = "command"
-	BetaPluginComponentTypeHook      BetaPluginComponentType = "hook"
-	BetaPluginComponentTypeMCPServer BetaPluginComponentType = "mcp_server"
-	BetaPluginComponentTypeSkill     BetaPluginComponentType = "skill"
-)
-
-type BetaPluginContentScan struct {
-	// The scan's verdict; set only when `status` is `completed`. A `warn` can mean a
-	// `fail` that was allowed in claude.ai.
-	//
-	// Any of "fail", "pass", "unknown", "warn".
-	Assessment BetaPluginContentScanAssessment `json:"assessment" api:"required"`
-	// The primary mechanism behind a `warn` or `fail`, such as `credential-exposure`
-	// or `guardrail-tampering`; a mechanism this API does not yet name reads as
-	// `other`. Read `status` first: on an `errored` scan it is not a finding but why
-	// there is no verdict: `scan-invalid-archive`, the scan refused the version's
-	// archive, or could not process it, before checking what its files say, and
-	// running it again will not help, so change the files and store a new version;
-	// `scan-did-not-finish`, the scan did not finish or its result is no longer
-	// available, so retry the scan in claude.ai if it offers a retry;
-	// `scan-unavailable`, the scan could not run or its result cannot be read right
-	// now, so read the version again later, then retry the scan in claude.ai if it
-	// offers a retry. If these steps do not help, contact support. Null on a `pass`,
-	// while a scan runs, and when no mechanism is reported for the verdict. On an
-	// errored scan, null means that a compliance configuration ruled out the scan.
-	Reason string `json:"reason" api:"required"`
-	// `processing` while a scan runs, `completed` when it ran to completion, `errored`
-	// when it could not run. Once a scan of the version has completed, `content_scan`
-	// describes the newest completed scan, even while a later scan runs. While the
-	// scan outcome cannot be read, `status` is `errored` instead.
-	//
-	// Any of "completed", "errored", "processing".
-	Status BetaPluginContentScanStatus `json:"status" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Assessment  respjson.Field
-		Reason      respjson.Field
-		Status      respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginContentScan) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginContentScan) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// The scan's verdict; set only when `status` is `completed`. A `warn` can mean a
-// `fail` that was allowed in claude.ai.
-type BetaPluginContentScanAssessment string
-
-const (
-	BetaPluginContentScanAssessmentFail    BetaPluginContentScanAssessment = "fail"
-	BetaPluginContentScanAssessmentPass    BetaPluginContentScanAssessment = "pass"
-	BetaPluginContentScanAssessmentUnknown BetaPluginContentScanAssessment = "unknown"
-	BetaPluginContentScanAssessmentWarn    BetaPluginContentScanAssessment = "warn"
-)
-
-// `processing` while a scan runs, `completed` when it ran to completion, `errored`
-// when it could not run. Once a scan of the version has completed, `content_scan`
-// describes the newest completed scan, even while a later scan runs. While the
-// scan outcome cannot be read, `status` is `errored` instead.
-type BetaPluginContentScanStatus string
-
-const (
-	BetaPluginContentScanStatusCompleted  BetaPluginContentScanStatus = "completed"
-	BetaPluginContentScanStatusErrored    BetaPluginContentScanStatus = "errored"
-	BetaPluginContentScanStatusProcessing BetaPluginContentScanStatus = "processing"
-)
-
 type BetaPluginOwnerOrganization struct {
 	// The Plugin lives in a plugin marketplace the organization owns.
 	Type constant.Organization `json:"type" default:"organization"`
@@ -817,6 +874,13 @@ func (r BetaPluginOwnerOrganization) RawJSON() string { return r.JSON.raw }
 func (r *BetaPluginOwnerOrganization) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
+
+type BetaPluginOwnerType string
+
+const (
+	BetaPluginOwnerTypeOrganization BetaPluginOwnerType = "organization"
+	BetaPluginOwnerTypeUser         BetaPluginOwnerType = "user"
+)
 
 type BetaPluginOwnerUser struct {
 	// The Plugin lives in one member's personal plugin marketplace.
@@ -835,6 +899,90 @@ type BetaPluginOwnerUser struct {
 // Returns the unmodified JSON received from the API
 func (r BetaPluginOwnerUser) RawJSON() string { return r.JSON.raw }
 func (r *BetaPluginOwnerUser) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type BetaPluginReach string
+
+const (
+	BetaPluginReachContained  BetaPluginReach = "contained"
+	BetaPluginReachPrivileged BetaPluginReach = "privileged"
+	BetaPluginReachRemote     BetaPluginReach = "remote"
+)
+
+// BetaPluginShareTargetUnion contains all possible properties and values from
+// [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
+// [BetaPluginTargetOrganizationMember].
+//
+// Use the [BetaPluginShareTargetUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaPluginShareTargetUnion struct {
+	// Any of "organization", "rbac_group", "organization_member".
+	Type string `json:"type"`
+	// This field is from variant [BetaPluginTargetRBACGroup].
+	RBACGroupID string `json:"rbac_group_id"`
+	// This field is from variant [BetaPluginTargetOrganizationMember].
+	UserID string `json:"user_id"`
+	JSON   struct {
+		Type        respjson.Field
+		RBACGroupID respjson.Field
+		UserID      respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// anyBetaPluginShareTarget is implemented by each variant of
+// [BetaPluginShareTargetUnion] to add type safety for the return type of
+// [BetaPluginShareTargetUnion.AsAny]
+type anyBetaPluginShareTarget interface {
+	implBetaPluginShareTargetUnion()
+}
+
+func (BetaPluginTargetOrganization) implBetaPluginShareTargetUnion()       {}
+func (BetaPluginTargetRBACGroup) implBetaPluginShareTargetUnion()          {}
+func (BetaPluginTargetOrganizationMember) implBetaPluginShareTargetUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaPluginShareTargetUnion.AsAny().(type) {
+//	case anthropic.BetaPluginTargetOrganization:
+//	case anthropic.BetaPluginTargetRBACGroup:
+//	case anthropic.BetaPluginTargetOrganizationMember:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaPluginShareTargetUnion) AsAny() anyBetaPluginShareTarget {
+	switch u.Type {
+	case "organization":
+		return u.AsOrganization()
+	case "rbac_group":
+		return u.AsRBACGroup()
+	case "organization_member":
+		return u.AsOrganizationMember()
+	}
+	return nil
+}
+
+func (u BetaPluginShareTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaPluginShareTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaPluginShareTargetUnion) AsOrganizationMember() (v BetaPluginTargetOrganizationMember) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaPluginShareTargetUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaPluginShareTargetUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -936,8 +1084,7 @@ type BetaOrganizationPluginNewParams struct {
 	// Release notes stored with the version and shown in its version history in
 	// claude.ai; up to 5,000 characters.
 	ReleaseNotes param.Opt[string] `json:"release_notes,omitzero"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -970,8 +1117,7 @@ type BetaOrganizationPluginGetParams struct {
 	// organization's ID here; another organization returns a 404. A key with no
 	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -989,8 +1135,7 @@ type BetaOrganizationPluginUpdateParams struct {
 	// Serve this version of the Plugin (prefixed `pluginver_`) and pin the served
 	// version to it; `latest` is not accepted.
 	ServedVersionID string `json:"served_version_id" api:"required"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1036,9 +1181,8 @@ type BetaOrganizationPluginListParams struct {
 	// Plugins in members' personal plugin marketplaces.
 	//
 	// Any of "organization", "user".
-	OwnerType BetaOrganizationPluginListParamsOwnerType `query:"owner_type,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	OwnerType BetaPluginOwnerType `query:"owner_type,omitzero" json:"-"`
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1052,18 +1196,8 @@ func (r BetaOrganizationPluginListParams) URLQuery() (v url.Values, err error) {
 	})
 }
 
-// `organization` for Plugins in the organization's plugin marketplaces, `user` for
-// Plugins in members' personal plugin marketplaces.
-type BetaOrganizationPluginListParamsOwnerType string
-
-const (
-	BetaOrganizationPluginListParamsOwnerTypeOrganization BetaOrganizationPluginListParamsOwnerType = "organization"
-	BetaOrganizationPluginListParamsOwnerTypeUser         BetaOrganizationPluginListParamsOwnerType = "user"
-)
-
 type BetaOrganizationPluginDeleteParams struct {
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

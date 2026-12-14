@@ -249,6 +249,7 @@ func (r RedactedThinkingBlock) ToParam() RedactedThinkingBlockParam {
 	var p RedactedThinkingBlockParam
 	p.Type = r.Type
 	p.Data = r.Data
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -262,6 +263,7 @@ func (r ToolUseBlock) ToParam() ToolUseBlockParam {
 	if r.JSON.Caller.Valid() {
 		toolUse.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&toolUse, r.JSON.ExtraFields)
 	return toolUse
 }
 
@@ -305,6 +307,7 @@ func (citationVariant CitationCharLocation) toParamUnion() TextCitationParamUnio
 	citationParam.DocumentIndex = citationVariant.DocumentIndex
 	citationParam.EndCharIndex = citationVariant.EndCharIndex
 	citationParam.StartCharIndex = citationVariant.StartCharIndex
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return TextCitationParamUnion{OfCharLocation: &citationParam}
 }
 
@@ -316,6 +319,7 @@ func (citationVariant CitationPageLocation) toParamUnion() TextCitationParamUnio
 	citationParam.DocumentIndex = citationVariant.DocumentIndex
 	citationParam.EndPageNumber = citationVariant.EndPageNumber
 	citationParam.StartPageNumber = citationVariant.StartPageNumber
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return TextCitationParamUnion{OfPageLocation: &citationParam}
 }
 
@@ -327,6 +331,7 @@ func (citationVariant CitationContentBlockLocation) toParamUnion() TextCitationP
 	citationParam.DocumentIndex = citationVariant.DocumentIndex
 	citationParam.EndBlockIndex = citationVariant.EndBlockIndex
 	citationParam.StartBlockIndex = citationVariant.StartBlockIndex
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return TextCitationParamUnion{OfContentBlockLocation: &citationParam}
 }
 
@@ -339,6 +344,7 @@ func (citationVariant CitationsSearchResultLocation) toParamUnion() TextCitation
 	citationParam.SearchResultIndex = citationVariant.SearchResultIndex
 	citationParam.Source = citationVariant.Source
 	citationParam.StartBlockIndex = citationVariant.StartBlockIndex
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return TextCitationParamUnion{OfSearchResultLocation: &citationParam}
 }
 
@@ -349,6 +355,7 @@ func (citationVariant CitationsWebSearchResultLocation) toParamUnion() TextCitat
 	citationParam.Title = paramutil.ToOpt(citationVariant.Title, citationVariant.JSON.Title)
 	citationParam.EncryptedIndex = citationVariant.EncryptedIndex
 	citationParam.URL = citationVariant.URL
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return TextCitationParamUnion{OfWebSearchResultLocation: &citationParam}
 }
 
@@ -367,6 +374,7 @@ func (r TextBlock) ToParam() TextBlockParam {
 		p.Citations = append(p.Citations, citation.toParam())
 	}
 
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -383,6 +391,7 @@ func (r ThinkingBlock) ToParam() ThinkingBlockParam {
 	p.Type = r.Type
 	p.Signature = r.Signature
 	p.Thinking = r.Thinking
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -395,6 +404,7 @@ func (r ServerToolUseBlock) ToParam() ServerToolUseBlockParam {
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -406,6 +416,7 @@ func (r WebSearchToolResultBlock) ToParam() WebSearchToolResultBlockParam {
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -416,6 +427,7 @@ func (r WebSearchResultBlock) ToParam() WebSearchResultBlockParam {
 	p.Title = r.Title
 	p.URL = r.URL
 	p.PageAge = paramutil.ToOpt(r.PageAge, r.JSON.PageAge)
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -436,6 +448,7 @@ func (r WebSearchToolResultBlockContentUnion) ToParam() WebSearchToolResultBlock
 		p.OfRequestWebSearchToolResultError = &WebSearchToolRequestErrorParam{
 			ErrorCode: WebSearchToolResultErrorCode(r.ErrorCode),
 		}
+		setExtraFields(p.OfRequestWebSearchToolResultError, r.AsResponseWebSearchToolResultError().JSON.ExtraFields)
 	default:
 		p = param.Override[WebSearchToolResultBlockParamContentUnion](json.RawMessage(r.RawJSON()))
 	}
@@ -480,12 +493,14 @@ func (r WebFetchToolResultBlock) ToParam() WebFetchToolResultBlockParam {
 		p.Content.OfRequestWebFetchToolResultError = &WebFetchToolResultErrorBlockParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
+		setExtraFields(p.Content.OfRequestWebFetchToolResultError, r.Content.AsResponseWebFetchToolResultError().JSON.ExtraFields)
 	} else {
 		p.Content = param.Override[WebFetchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -493,6 +508,7 @@ func (r ContainerUploadBlock) ToParam() ContainerUploadBlockParam {
 	var p ContainerUploadBlockParam
 	p.Type = r.Type
 	p.FileID = r.FileID
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -506,6 +522,7 @@ func (r BashCodeExecutionToolResultBlock) ToParam() BashCodeExecutionToolResultB
 		p.Content.OfRequestBashCodeExecutionToolResultError = &BashCodeExecutionToolResultErrorParam{
 			ErrorCode: BashCodeExecutionToolResultErrorCode(r.Content.ErrorCode),
 		}
+		setExtraFields(p.Content.OfRequestBashCodeExecutionToolResultError, r.Content.AsResponseBashCodeExecutionToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "bash_code_execution_result", r.Content.Type == "":
 		requestBashContentResult := &BashCodeExecutionResultBlockParam{
 			// content is required, so send [] rather than omitting it.
@@ -517,11 +534,13 @@ func (r BashCodeExecutionToolResultBlock) ToParam() BashCodeExecutionToolResultB
 		for _, block := range r.Content.Content {
 			requestBashContentResult.Content = append(requestBashContentResult.Content, block.ToParam())
 		}
+		setExtraFields(requestBashContentResult, r.Content.AsResponseBashCodeExecutionResultBlock().JSON.ExtraFields)
 		p.Content.OfRequestBashCodeExecutionResultBlock = requestBashContentResult
 	default:
 		p.Content = param.Override[BashCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -529,6 +548,7 @@ func (r BashCodeExecutionOutputBlock) ToParam() BashCodeExecutionOutputBlockPara
 	var p BashCodeExecutionOutputBlockParam
 	p.Type = r.Type
 	p.FileID = r.FileID
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -546,6 +566,7 @@ func (r CodeExecutionToolResultBlock) ToParam() CodeExecutionToolResultBlockPara
 		p.Content.OfRequestCodeExecutionToolResultError = &CodeExecutionToolResultErrorParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
+		setExtraFields(p.Content.OfRequestCodeExecutionToolResultError, r.Content.AsResponseCodeExecutionToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "encrypted_code_execution_result":
 		p.Content.OfRequestEncryptedCodeExecutionResultBlock = &EncryptedCodeExecutionResultBlockParam{
 			Content:         files,
@@ -553,6 +574,7 @@ func (r CodeExecutionToolResultBlock) ToParam() CodeExecutionToolResultBlockPara
 			ReturnCode:      r.Content.ReturnCode,
 			Stderr:          r.Content.Stderr,
 		}
+		setExtraFields(p.Content.OfRequestEncryptedCodeExecutionResultBlock, r.Content.AsResponseEncryptedCodeExecutionResultBlock().JSON.ExtraFields)
 	case r.Content.Type == "code_execution_result", r.Content.Type == "":
 		p.Content.OfRequestCodeExecutionResultBlock = &CodeExecutionResultBlockParam{
 			Content:    files,
@@ -560,9 +582,11 @@ func (r CodeExecutionToolResultBlock) ToParam() CodeExecutionToolResultBlockPara
 			Stderr:     r.Content.Stderr,
 			Stdout:     r.Content.Stdout,
 		}
+		setExtraFields(p.Content.OfRequestCodeExecutionResultBlock, r.Content.AsResponseCodeExecutionResultBlock().JSON.ExtraFields)
 	default:
 		p.Content = param.Override[CodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -570,6 +594,7 @@ func (r CodeExecutionOutputBlock) ToParam() CodeExecutionOutputBlockParam {
 	var p CodeExecutionOutputBlockParam
 	p.Type = r.Type
 	p.FileID = r.FileID
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -582,9 +607,11 @@ func (r TextEditorCodeExecutionToolResultBlock) ToParam() TextEditorCodeExecutio
 			ErrorCode:    TextEditorCodeExecutionToolResultErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
 		}
+		setExtraFields(p.Content.OfRequestTextEditorCodeExecutionToolResultError, r.Content.AsResponseTextEditorCodeExecutionToolResultError().JSON.ExtraFields)
 	} else {
 		p.Content = param.Override[TextEditorCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -598,6 +625,7 @@ func (r ToolSearchToolResultBlock) ToParam() ToolSearchToolResultBlockParam {
 			ErrorCode:    ToolSearchToolResultErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
 		}
+		setExtraFields(p.Content.OfRequestToolSearchToolResultError, r.Content.AsResponseToolSearchToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "tool_search_tool_search_result", r.Content.Type == "":
 		p.Content.OfRequestToolSearchToolSearchResultBlock = &ToolSearchToolSearchResultBlockParam{
 			// tool_references is required, so send [] rather than omitting it.
@@ -609,9 +637,11 @@ func (r ToolSearchToolResultBlock) ToParam() ToolSearchToolResultBlockParam {
 				block.ToParam(),
 			)
 		}
+		setExtraFields(p.Content.OfRequestToolSearchToolSearchResultBlock, r.Content.AsResponseToolSearchToolSearchResultBlock().JSON.ExtraFields)
 	default:
 		p.Content = param.Override[ToolSearchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -619,10 +649,34 @@ func (r ToolReferenceBlock) ToParam() ToolReferenceBlockParam {
 	var p ToolReferenceBlockParam
 	p.Type = r.Type
 	p.ToolName = r.ToolName
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
 // json.Marshal adds a blank error_code to a result and can lose its output.
 func isReloadedResult(errorCode respjson.Field) bool {
 	return errorCode.Raw() == `""`
+}
+
+func setExtraFields(p interface{ SetExtraFields(map[string]any) }, fields map[string]respjson.Field) {
+	if len(fields) == 0 || isReloadedUnion(fields) {
+		return
+	}
+	extras := make(map[string]any, len(fields))
+	for key, field := range fields {
+		extras[key] = json.RawMessage(field.Raw())
+	}
+	p.SetExtraFields(extras)
+}
+
+// json.Marshal writes every variant's fields on a union. The API never sends
+// blank IDs or Go field names.
+func isReloadedUnion(extras map[string]respjson.Field) bool {
+	for key, field := range extras {
+		isID := key == "id" || key == "tool_use_id" || key == "file_id" || key == "encrypted_index"
+		if (isID && field.Raw() == `""`) || strings.HasPrefix(key, "Of") {
+			return true
+		}
+	}
+	return false
 }

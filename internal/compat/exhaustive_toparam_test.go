@@ -78,6 +78,17 @@ func TestToParamExhaustive(t *testing.T) {
 						if sendsRawContent(param) && !slices.Contains(rawContent, strings.TrimPrefix(v.Type.Name(), "Beta")) {
 							t.Errorf("known content is sent as raw JSON, which drops edits: add a case to %s.ToParam", v.Type.Name())
 						}
+
+						block := reflect.New(tt.response).Interface()
+						_ = json.Unmarshal(wire, block)
+						saved, _ := json.Marshal(block)
+						reloaded, err := tt.toParam(saved)
+						if err != nil {
+							t.Fatalf("Failed to reload %s: %v", saved, err)
+						}
+						if keys := extraFieldKeys(reflect.ValueOf(reloaded)); len(keys) > 0 {
+							t.Errorf("a saved and reloaded block sends %q: make isReloadedUnion recognize one of them", keys)
+						}
 					})
 				}
 			}
@@ -90,6 +101,25 @@ func TestToParamExhaustive(t *testing.T) {
 			}
 		})
 	}
+}
+
+func extraFieldKeys(v reflect.Value) (keys []string) {
+	switch v = reflect.Indirect(v); v.Kind() {
+	case reflect.Slice:
+		for i := range v.Len() {
+			keys = append(keys, extraFieldKeys(v.Index(i))...)
+		}
+	case reflect.Struct:
+		if p, ok := v.Interface().(interface{ ExtraFields() map[string]any }); ok {
+			keys = slices.Sorted(maps.Keys(p.ExtraFields()))
+		}
+		for i := range v.NumField() {
+			if v.Field(i).CanInterface() {
+				keys = append(keys, extraFieldKeys(v.Field(i))...)
+			}
+		}
+	}
+	return keys
 }
 
 func sendsRawContent(block any) bool {

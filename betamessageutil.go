@@ -247,19 +247,23 @@ func (r BetaAdvisorToolResultBlock) ToParam() BetaAdvisorToolResultBlockParam {
 		p.Content.OfRequestAdvisorToolResultError = &BetaAdvisorToolResultErrorParam{
 			ErrorCode: BetaAdvisorToolResultErrorParamErrorCode(r.Content.ErrorCode),
 		}
+		setExtraFields(p.Content.OfRequestAdvisorToolResultError, r.Content.AsResponseAdvisorToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "advisor_redacted_result":
 		p.Content.OfRequestAdvisorRedactedResultBlock = &BetaAdvisorRedactedResultBlockParam{
 			EncryptedContent: r.Content.EncryptedContent,
 			StopReason:       paramutil.ToOpt(r.Content.StopReason, r.Content.JSON.StopReason),
 		}
+		setExtraFields(p.Content.OfRequestAdvisorRedactedResultBlock, r.Content.AsResponseAdvisorRedactedResultBlock().JSON.ExtraFields)
 	case r.Content.Type == "advisor_result", r.Content.Type == "":
 		p.Content.OfRequestAdvisorResultBlock = &BetaAdvisorResultBlockParam{
 			Text:       r.Content.Text,
 			StopReason: paramutil.ToOpt(r.Content.StopReason, r.Content.JSON.StopReason),
 		}
+		setExtraFields(p.Content.OfRequestAdvisorResultBlock, r.Content.AsResponseAdvisorResultBlock().JSON.ExtraFields)
 	default:
 		p.Content = param.Override[BetaAdvisorToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -343,6 +347,7 @@ func (r BetaRedactedThinkingBlock) ToParam() BetaRedactedThinkingBlockParam {
 	var p BetaRedactedThinkingBlockParam
 	p.Type = r.Type
 	p.Data = r.Data
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -359,6 +364,7 @@ func (r BetaTextBlock) ToParam() BetaTextBlockParam {
 	for _, citation := range r.Citations {
 		p.Citations = append(p.Citations, citation.toParam())
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -378,6 +384,7 @@ func (r BetaCitationCharLocation) toParamUnion() BetaTextCitationParamUnion {
 	citationParam.DocumentIndex = r.DocumentIndex
 	citationParam.EndCharIndex = r.EndCharIndex
 	citationParam.StartCharIndex = r.StartCharIndex
+	setExtraFields(&citationParam, r.JSON.ExtraFields)
 	return BetaTextCitationParamUnion{OfCharLocation: &citationParam}
 }
 
@@ -389,6 +396,7 @@ func (citationVariant BetaCitationPageLocation) toParamUnion() BetaTextCitationP
 	citationParam.DocumentIndex = citationVariant.DocumentIndex
 	citationParam.EndPageNumber = citationVariant.EndPageNumber
 	citationParam.StartPageNumber = citationVariant.StartPageNumber
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return BetaTextCitationParamUnion{OfPageLocation: &citationParam}
 }
 
@@ -400,6 +408,7 @@ func (citationVariant BetaCitationContentBlockLocation) toParamUnion() BetaTextC
 	citationParam.DocumentIndex = citationVariant.DocumentIndex
 	citationParam.EndBlockIndex = citationVariant.EndBlockIndex
 	citationParam.StartBlockIndex = citationVariant.StartBlockIndex
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return BetaTextCitationParamUnion{OfContentBlockLocation: &citationParam}
 }
 
@@ -410,6 +419,7 @@ func (citationVariant BetaCitationsWebSearchResultLocation) toParamUnion() BetaT
 	citationParam.Title = paramutil.ToOpt(citationVariant.Title, citationVariant.JSON.Title)
 	citationParam.EncryptedIndex = citationVariant.EncryptedIndex
 	citationParam.URL = citationVariant.URL
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return BetaTextCitationParamUnion{OfWebSearchResultLocation: &citationParam}
 }
 
@@ -422,6 +432,7 @@ func (citationVariant BetaCitationSearchResultLocation) toParamUnion() BetaTextC
 	citationParam.SearchResultIndex = citationVariant.SearchResultIndex
 	citationParam.Source = citationVariant.Source
 	citationParam.StartBlockIndex = citationVariant.StartBlockIndex
+	setExtraFields(&citationParam, citationVariant.JSON.ExtraFields)
 	return BetaTextCitationParamUnion{OfSearchResultLocation: &citationParam}
 }
 
@@ -430,6 +441,7 @@ func (r BetaThinkingBlock) ToParam() BetaThinkingBlockParam {
 	p.Type = r.Type
 	p.Signature = r.Signature
 	p.Thinking = r.Thinking
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -443,6 +455,7 @@ func (r BetaToolUseBlock) ToParam() BetaToolUseBlockParam {
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -485,6 +498,7 @@ func (r BetaWebSearchResultBlock) ToParam() BetaWebSearchResultBlockParam {
 	p.Title = r.Title
 	p.URL = r.URL
 	p.PageAge = paramutil.ToOpt(r.PageAge, r.JSON.PageAge)
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -505,12 +519,14 @@ func (r BetaWebSearchToolResultBlock) ToParam() BetaWebSearchToolResultBlockPara
 			Type:      r.Content.Type,
 			ErrorCode: r.Content.ErrorCode,
 		}
+		setExtraFields(p.Content.OfError, r.Content.AsResponseWebSearchToolResultError().JSON.ExtraFields)
 	default:
 		p.Content = param.Override[BetaWebSearchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -522,12 +538,14 @@ func (r BetaWebFetchToolResultBlock) ToParam() BetaWebFetchToolResultBlockParam 
 		p.Content.OfRequestWebFetchToolResultError = &BetaWebFetchToolResultErrorBlockParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
+		setExtraFields(p.Content.OfRequestWebFetchToolResultError, r.Content.AsResponseWebFetchToolResultError().JSON.ExtraFields)
 	} else {
 		p.Content = param.Override[BetaWebFetchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -538,6 +556,7 @@ func (r BetaMCPToolUseBlock) ToParam() BetaMCPToolUseBlockParam {
 	p.Input = r.Input
 	p.Name = r.Name
 	p.ServerName = r.ServerName
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -545,6 +564,7 @@ func (r BetaContainerUploadBlock) ToParam() BetaContainerUploadBlockParam {
 	var p BetaContainerUploadBlockParam
 	p.Type = r.Type
 	p.FileID = r.FileID
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -557,6 +577,7 @@ func (r BetaServerToolUseBlock) ToParam() BetaServerToolUseBlockParam {
 	if r.JSON.Caller.Valid() {
 		p.Caller = r.Caller.toParam()
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -569,9 +590,11 @@ func (r BetaTextEditorCodeExecutionToolResultBlock) ToParam() BetaTextEditorCode
 			ErrorCode:    BetaTextEditorCodeExecutionToolResultErrorParamErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
 		}
+		setExtraFields(p.Content.OfRequestTextEditorCodeExecutionToolResultError, r.Content.AsResponseTextEditorCodeExecutionToolResultError().JSON.ExtraFields)
 	} else {
 		p.Content = param.Override[BetaTextEditorCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -589,6 +612,7 @@ func (r BetaMCPToolResultBlock) ToParam() BetaRequestMCPToolResultBlockParam {
 			p.Content.OfBetaMCPToolResultBlockContent = append(p.Content.OfBetaMCPToolResultBlockContent, block.ToParam())
 		}
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -602,6 +626,7 @@ func (r BetaBashCodeExecutionToolResultBlock) ToParam() BetaBashCodeExecutionToo
 		p.Content.OfRequestBashCodeExecutionToolResultError = &BetaBashCodeExecutionToolResultErrorParam{
 			ErrorCode: BetaBashCodeExecutionToolResultErrorParamErrorCode(r.Content.ErrorCode),
 		}
+		setExtraFields(p.Content.OfRequestBashCodeExecutionToolResultError, r.Content.AsResponseBashCodeExecutionToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "bash_code_execution_result", r.Content.Type == "":
 		requestBashContentResult := &BetaBashCodeExecutionResultBlockParam{
 			// content is required, so send [] rather than omitting it.
@@ -613,11 +638,13 @@ func (r BetaBashCodeExecutionToolResultBlock) ToParam() BetaBashCodeExecutionToo
 		for _, block := range r.Content.Content {
 			requestBashContentResult.Content = append(requestBashContentResult.Content, block.ToParam())
 		}
+		setExtraFields(requestBashContentResult, r.Content.AsResponseBashCodeExecutionResultBlock().JSON.ExtraFields)
 		p.Content.OfRequestBashCodeExecutionResultBlock = requestBashContentResult
 	default:
 		p.Content = param.Override[BetaBashCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
 
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -625,6 +652,7 @@ func (r BetaBashCodeExecutionOutputBlock) ToParam() BetaBashCodeExecutionOutputB
 	var p BetaBashCodeExecutionOutputBlockParam
 	p.Type = r.Type
 	p.FileID = r.FileID
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -642,6 +670,7 @@ func (r BetaCodeExecutionToolResultBlock) ToParam() BetaCodeExecutionToolResultB
 		p.Content.OfError = &BetaCodeExecutionToolResultErrorParam{
 			ErrorCode: r.Content.ErrorCode,
 		}
+		setExtraFields(p.Content.OfError, r.Content.AsResponseCodeExecutionToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "encrypted_code_execution_result":
 		p.Content.OfRequestEncryptedCodeExecutionResultBlock = &BetaEncryptedCodeExecutionResultBlockParam{
 			Content:         files,
@@ -649,6 +678,7 @@ func (r BetaCodeExecutionToolResultBlock) ToParam() BetaCodeExecutionToolResultB
 			ReturnCode:      r.Content.ReturnCode,
 			Stderr:          r.Content.Stderr,
 		}
+		setExtraFields(p.Content.OfRequestEncryptedCodeExecutionResultBlock, r.Content.AsResponseEncryptedCodeExecutionResultBlock().JSON.ExtraFields)
 	case r.Content.Type == "code_execution_result", r.Content.Type == "":
 		p.Content.OfResultBlock = &BetaCodeExecutionResultBlockParam{
 			Content:    files,
@@ -656,9 +686,11 @@ func (r BetaCodeExecutionToolResultBlock) ToParam() BetaCodeExecutionToolResultB
 			Stderr:     r.Content.Stderr,
 			Stdout:     r.Content.Stdout,
 		}
+		setExtraFields(p.Content.OfResultBlock, r.Content.AsResponseCodeExecutionResultBlock().JSON.ExtraFields)
 	default:
 		p.Content = param.Override[BetaCodeExecutionToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -666,6 +698,7 @@ func (r BetaCodeExecutionOutputBlock) ToParam() BetaCodeExecutionOutputBlockPara
 	var p BetaCodeExecutionOutputBlockParam
 	p.Type = r.Type
 	p.FileID = r.FileID
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -679,6 +712,7 @@ func (r BetaToolSearchToolResultBlock) ToParam() BetaToolSearchToolResultBlockPa
 			ErrorCode:    BetaToolSearchToolResultErrorParamErrorCode(r.Content.ErrorCode),
 			ErrorMessage: paramutil.ToOpt(r.Content.ErrorMessage, r.Content.JSON.ErrorMessage),
 		}
+		setExtraFields(p.Content.OfRequestToolSearchToolResultError, r.Content.AsResponseToolSearchToolResultError().JSON.ExtraFields)
 	case r.Content.Type == "tool_search_tool_search_result", r.Content.Type == "":
 		p.Content.OfRequestToolSearchToolSearchResultBlock = &BetaToolSearchToolSearchResultBlockParam{
 			// tool_references is required, so send [] rather than omitting it.
@@ -690,9 +724,11 @@ func (r BetaToolSearchToolResultBlock) ToParam() BetaToolSearchToolResultBlockPa
 				block.ToParam(),
 			)
 		}
+		setExtraFields(p.Content.OfRequestToolSearchToolSearchResultBlock, r.Content.AsResponseToolSearchToolSearchResultBlock().JSON.ExtraFields)
 	default:
 		p.Content = param.Override[BetaToolSearchToolResultBlockParamContentUnion](json.RawMessage(r.Content.RawJSON()))
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -700,6 +736,7 @@ func (r BetaToolReferenceBlock) ToParam() BetaToolReferenceBlockParam {
 	var p BetaToolReferenceBlockParam
 	p.Type = r.Type
 	p.ToolName = r.ToolName
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -718,6 +755,7 @@ func (r BetaCompactionBlock) ToParam() BetaCompactionBlockParam {
 			p.ToolChanges[i] = change.ToParam()
 		}
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }
 
@@ -741,8 +779,11 @@ func (r BetaFallbackBlock) ToParam() BetaFallbackBlockParam {
 	p.Type = r.Type
 	p.From = BetaFallbackInfoParam{Model: r.From.Model}
 	p.To = BetaFallbackInfoParam{Model: r.To.Model}
+	setExtraFields(&p.From, r.From.JSON.ExtraFields)
+	setExtraFields(&p.To, r.To.JSON.ExtraFields)
 	if r.JSON.Trigger.Valid() {
 		p.Trigger = json.RawMessage(r.Trigger.RawJSON())
 	}
+	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
 }

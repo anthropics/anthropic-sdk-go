@@ -163,3 +163,8 @@ func (r BetaOrganizationWebhookNewParams) Format(s fmt.State, verb rune) {
 	type BetaOrganizationWebhookNewParams struct{ EnabledEvents, URL, Description, Name, Betas any }
 	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaOrganizationWebhookNewParams{r.EnabledEvents, redacted{}, r.Description, r.Name, r.Betas})
 }
+
+func (r BetaOrganizationWebhookUpdateParams) Format(s fmt.State, verb rune) {
+	type BetaOrganizationWebhookUpdateParams struct{ Description, Name, URL, EnabledEvents, State, Betas any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaOrganizationWebhookUpdateParams{r.Description, r.Name, redacted{}, r.EnabledEvents, r.State, r.Betas})
+}

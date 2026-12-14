@@ -131,7 +131,7 @@ func (d *messageStreamRecorder) record(event ssestream.Event, decoded any) {
 
 // messageDeltaFields are the paths, in the JSON of a Message, of the values that
 // only message_delta ends, among those that the span reads there.
-var messageDeltaFields = []string{"stop_reason", "usage.output_tokens", "usage.output_tokens_details"}
+var messageDeltaFields = []string{"stop_reason", "stop_details", "usage.output_tokens", "usage.output_tokens_details"}
 
 // withoutDeltaFields returns message, the JSON of a Message that message_start
 // began, without [messageDeltaFields]: message_start has output tokens too, of a

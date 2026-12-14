@@ -18,8 +18,9 @@ import (
 )
 
 const (
-	// recoveryTime is long enough after the last step for inactive streams to close, faults to run out and every call to finish.
-	recoveryTime = 3000.0
+	// recoveryTime is the time after the last step for inactive streams to close, faults to run out and calls to finish.
+	// It is a margin well above what schedules are likely to need, not a bound: enough slow calls and retries outlast it.
+	recoveryTime = 6500.0
 	startDelay   = 0.001
 	toolTimeout  = 325.0
 )

@@ -351,7 +351,7 @@ func TestEveryGeneratedRouteFamilyIsAssignedAnEndpoint(t *testing.T) {
 
 	generated := generatedRequestPathsByFamily(t)
 
-	if len(generated) < 10 || generated["messages"] == nil || generated["compliance"] == nil {
+	if generated["messages"] == nil || generated["compliance"] == nil {
 		t.Fatalf("generatedRequestPathsByFamily found only the route families %v, so it no longer reads the generated services' request paths", slices.Sorted(maps.Keys(generated)))
 	}
 	for _, family := range slices.Sorted(maps.Keys(generated)) {
@@ -360,12 +360,12 @@ func TestEveryGeneratedRouteFamilyIsAssignedAnEndpoint(t *testing.T) {
 			if organization == slices.Contains(workspaceFamilies, family) {
 				t.Fatalf("/v1/%s must be in exactly one of organizationFamilies and workspaceFamilies. "+
 					"Find out whether Google Cloud serves it at the organization endpoint or the workspace endpoint. "+
-					"If it is the organization endpoint, add it to isOrganizationPath in googlecloud/auth.go. "+
-					"Then add it to the matching list in this test.", family)
+					"If it is the organization endpoint, add it to the google_cloud client's organization host in the SDK generator's config. "+
+					"Then add it to the matching list in the generator's template of this test.", family)
 			}
 			for _, path := range generated[family] {
 				if got := isOrganizationPath(path); got != organization {
-					t.Errorf("isOrganizationPath(%q) = %v, want %v: isOrganizationPath in googlecloud/auth.go and the lists in this test disagree on /v1/%s", path, got, organization, family)
+					t.Errorf("isOrganizationPath(%q) = %v, want %v: the SDK generator's config and the lists in this test disagree on /v1/%s", path, got, organization, family)
 				}
 			}
 		})

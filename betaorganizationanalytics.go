@@ -1022,7 +1022,7 @@ type BetaAnalyticsCostBucketedResult struct {
 	// Model that produced the usage or cost, as a model name in the form the
 	// `models[]` filter accepts (for example, `claude-opus-5-5`). Null unless `model`
 	// is in `group_by[]`; it can also be null on grouped rows whose usage or cost is
-	// not attributed to a specific model, such as code execution.
+	// not attributed to a specific model, such as code execution or some flat fees.
 	Model string `json:"model" api:"required"`
 	// Product surface that produced the usage or cost. Null unless product is in
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
@@ -1201,7 +1201,7 @@ type BetaAnalyticsCostUsersItem struct {
 	// Model that produced the usage or cost, as a model name in the form the
 	// `models[]` filter accepts (for example, `claude-opus-5-5`). Null unless `model`
 	// is in `group_by[]`; it can also be null on grouped rows whose usage or cost is
-	// not attributed to a specific model, such as code execution.
+	// not attributed to a specific model, such as code execution or some flat fees.
 	Model string `json:"model" api:"required"`
 	// Product surface that produced the usage or cost. Null unless product is in
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
@@ -1837,12 +1837,18 @@ type BetaAnalyticsPluginActivity struct {
 	InstallCount int64 `json:"install_count" api:"required"`
 	// Number of plugin invocations on the requested day
 	InvocationCount int64 `json:"invocation_count" api:"required"`
-	// Stable plugin identifier when available (e.g. `serena@claude-plugins-official`).
-	// Null for third-party Claude Code plugins (redacted at the source) and Cowork
-	// slash commands that carry only a hashed id.
+	// ID of the organization's own plugin, as the Plugins API returns it. Null for
+	// other plugins, and if the ID isn't known. A future API version will return it as
+	// `plugin_id` instead.
+	OrganizationPluginID string `json:"organization_plugin_id" api:"required"`
+	// Same as `qualified_plugin_name`. A future API version will return the plugin's
+	// ID here instead.
 	PluginID string `json:"plugin_id" api:"required"`
 	// Name of the plugin
 	PluginName string `json:"plugin_name" api:"required"`
+	// Plugin and marketplace name (e.g. `serena@claude-plugins-official`). Null if it
+	// isn't known.
+	QualifiedPluginName string `json:"qualified_plugin_name" api:"required"`
 	// Plugin use recorded while members had Chat and Cowork unified (Cowork's features
 	// inside claude.ai chat) turned on. A count is null in date-range mode where it
 	// cannot be computed. Omitted from the response where Chat and Cowork unified is
@@ -1876,8 +1882,10 @@ type BetaAnalyticsPluginActivity struct {
 		DistinctUserCount        respjson.Field
 		InstallCount             respjson.Field
 		InvocationCount          respjson.Field
+		OrganizationPluginID     respjson.Field
 		PluginID                 respjson.Field
 		PluginName               respjson.Field
+		QualifiedPluginName      respjson.Field
 		ChatCoworkUnifiedMetrics respjson.Field
 		Product                  respjson.Field
 		RBACGroupID              respjson.Field
@@ -2574,20 +2582,8 @@ type BetaAnalyticsSkillActivity struct {
 	// Office Agent activity metrics for a single skill on a given day, broken out by
 	// Office product.
 	OfficeMetrics BetaAnalyticsSkillOfficeMetrics `json:"office_metrics" api:"required"`
-	// ID of the plugin recorded as having delivered the skill (for example
-	// `plugin_01JyHfbRkZvD1gW7oTqXc3Ne`): the `id` that the Plugins API
-	// (`/v1/organizations/plugins`) returns for that plugin, so that a skill's usage
-	// can be matched to its plugin. The value is the same on every `group_by[]` and
-	// `filter[]` cut of the skill. In date-range rollup mode
-	// (`starting_date`/`ending_date`) it is the one ID recorded in the range, or null
-	// if more than one was. Null when `skill_name` is a name rather than an opaque
-	// skill id, when no plugin is recorded as having delivered the skill, for skills
-	// from plugins that Anthropic publishes, and when plugin IDs are not enabled for
-	// this organization. One skill's usage can be split between a row keyed by its id
-	// and a row keyed by its name, so a sum by `plugin_id` can under-count a plugin's
-	// use. The plugin may since have been deleted, so a lookup of the ID can
-	// return 404. This is not the `plugin_id` of
-	// `/v1/organizations/analytics/plugins`, which is a `name@marketplace` identifier.
+	// ID of the plugin that the skill came from, as the Plugins API returns it. Null
+	// if that isn't known, and for Anthropic's plugins.
 	PluginID string `json:"plugin_id" api:"required"`
 	// Skill share status (claude.ai only): one of `private`, `organization`, or
 	// `public`. Null for skills used only in Claude Code or Office (no per-skill
@@ -3003,7 +2999,7 @@ type BetaAnalyticsUsageBucketedResult struct {
 	// Model that produced the usage or cost, as a model name in the form the
 	// `models[]` filter accepts (for example, `claude-opus-5-5`). Null unless `model`
 	// is in `group_by[]`; it can also be null on grouped rows whose usage or cost is
-	// not attributed to a specific model, such as code execution.
+	// not attributed to a specific model, such as code execution or some flat fees.
 	Model string `json:"model" api:"required"`
 	// The number of output tokens generated.
 	OutputTokens int64 `json:"output_tokens" api:"required"`
@@ -3209,7 +3205,7 @@ type BetaAnalyticsUsageUsersItem struct {
 	// Model that produced the usage or cost, as a model name in the form the
 	// `models[]` filter accepts (for example, `claude-opus-5-5`). Null unless `model`
 	// is in `group_by[]`; it can also be null on grouped rows whose usage or cost is
-	// not attributed to a specific model, such as code execution.
+	// not attributed to a specific model, such as code execution or some flat fees.
 	Model string `json:"model" api:"required"`
 	// The number of output tokens generated.
 	OutputTokens int64 `json:"output_tokens" api:"required"`

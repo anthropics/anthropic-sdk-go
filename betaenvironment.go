@@ -385,8 +385,7 @@ type BetaCloudConfigParams struct {
 }
 
 func (r BetaCloudConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaCloudConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaCloudConfigParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -398,13 +397,13 @@ func (r *BetaCloudConfigParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaCloudConfigParamsNetworkingUnion struct {
-	OfUnrestricted *BetaUnrestrictedNetworkParam `json:",omitzero,inline"`
-	OfLimited      *BetaLimitedNetworkParams     `json:",omitzero,inline"`
-	paramUnion
+	OfUnrestricted *BetaUnrestrictedNetworkParam `json:",omitzero,inline" variant:"unrestricted"`
+	OfLimited      *BetaLimitedNetworkParams     `json:",omitzero,inline" variant:"limited"`
+	paramUnion     `discriminator:"type"`
 }
 
 func (u BetaCloudConfigParamsNetworkingUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUnrestricted, u.OfLimited)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUnrestricted, u.OfLimited)
 }
 func (u *BetaCloudConfigParamsNetworkingUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -451,14 +450,6 @@ func (u BetaCloudConfigParamsNetworkingUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaCloudConfigParamsNetworkingUnion](
-		"type",
-		apijson.Discriminator[BetaUnrestrictedNetworkParam]("unrestricted"),
-		apijson.Discriminator[BetaLimitedNetworkParams]("limited"),
-	)
 }
 
 // Unified Environment resource for both cloud and self-hosted environments.
@@ -664,8 +655,7 @@ type BetaLimitedNetworkParams struct {
 }
 
 func (r BetaLimitedNetworkParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaLimitedNetworkParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaLimitedNetworkParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -745,8 +735,7 @@ type BetaPackagesParams struct {
 }
 
 func (r BetaPackagesParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaPackagesParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaPackagesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -794,8 +783,7 @@ type BetaSelfHostedConfigParams struct {
 }
 
 func (r BetaSelfHostedConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSelfHostedConfigParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -845,8 +833,7 @@ type BetaUnrestrictedNetworkParam struct {
 }
 
 func (r BetaUnrestrictedNetworkParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUnrestrictedNetworkParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaUnrestrictedNetworkParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -881,8 +868,7 @@ type BetaEnvironmentNewParams struct {
 }
 
 func (r BetaEnvironmentNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaEnvironmentNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaEnvironmentNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -894,13 +880,13 @@ func (r *BetaEnvironmentNewParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaEnvironmentNewParamsConfigUnion struct {
-	OfCloud      *BetaCloudConfigParams      `json:",omitzero,inline"`
-	OfSelfHosted *BetaSelfHostedConfigParams `json:",omitzero,inline"`
-	paramUnion
+	OfCloud      *BetaCloudConfigParams      `json:",omitzero,inline" variant:"cloud"`
+	OfSelfHosted *BetaSelfHostedConfigParams `json:",omitzero,inline" variant:"self_hosted"`
+	paramUnion   `discriminator:"type"`
 }
 
 func (u BetaEnvironmentNewParamsConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfCloud, u.OfSelfHosted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfCloud, u.OfSelfHosted)
 }
 func (u *BetaEnvironmentNewParamsConfigUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -939,14 +925,6 @@ func (u BetaEnvironmentNewParamsConfigUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaEnvironmentNewParamsConfigUnion](
-		"type",
-		apijson.Discriminator[BetaCloudConfigParams]("cloud"),
-		apijson.Discriminator[BetaSelfHostedConfigParams]("self_hosted"),
-	)
 }
 
 // The visibility scope for this environment. 'organization' makes the environment
@@ -1003,8 +981,7 @@ type BetaEnvironmentUpdateParams struct {
 }
 
 func (r BetaEnvironmentUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaEnvironmentUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaEnvironmentUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1016,13 +993,13 @@ func (r *BetaEnvironmentUpdateParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaEnvironmentUpdateParamsConfigUnion struct {
-	OfCloud      *BetaCloudConfigParams      `json:",omitzero,inline"`
-	OfSelfHosted *BetaSelfHostedConfigParams `json:",omitzero,inline"`
-	paramUnion
+	OfCloud      *BetaCloudConfigParams      `json:",omitzero,inline" variant:"cloud"`
+	OfSelfHosted *BetaSelfHostedConfigParams `json:",omitzero,inline" variant:"self_hosted"`
+	paramUnion   `discriminator:"type"`
 }
 
 func (u BetaEnvironmentUpdateParamsConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfCloud, u.OfSelfHosted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfCloud, u.OfSelfHosted)
 }
 func (u *BetaEnvironmentUpdateParamsConfigUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1061,14 +1038,6 @@ func (u BetaEnvironmentUpdateParamsConfigUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaEnvironmentUpdateParamsConfigUnion](
-		"type",
-		apijson.Discriminator[BetaCloudConfigParams]("cloud"),
-		apijson.Discriminator[BetaSelfHostedConfigParams]("self_hosted"),
-	)
 }
 
 // The visibility scope for this environment. 'organization' makes the environment

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 
 	"golang.org/x/oauth2"
@@ -28,29 +29,22 @@ const (
 // cloudPlatformScope is the OAuth2 scope required to call the gateway.
 const cloudPlatformScope = "https://www.googleapis.com/auth/cloud-platform"
 
-// locationURLTemplate is the gateway URL of a location, which both base URLs
-// extend. %[1]s is the project, %[2]s the location.
-const locationURLTemplate = "https://claude.googleapis.com/v1/projects/%[1]s/locations/%[2]s"
-
-// baseURLTemplate is the gateway base URL; override via BaseURL if needed.
-// %[3]s is the workspace ID. Both base URLs end in "/": option.WithBaseURL adds
-// a missing one to the decoded path only, and Go then drops the escaped path.
-const baseURLTemplate = locationURLTemplate + "/workspaces/%[3]s/invoke/"
+// baseURLTemplate is the gateway base URL; override via BaseURL if needed. It
+// takes the project, the location and the workspace ID. Both base URLs end in "/":
+// option.WithBaseURL adds a missing one to the decoded path only, and Go then drops
+// the escaped path.
+const baseURLTemplate = "https://claude.googleapis.com/v1/projects/%s/locations/%s/workspaces/%s/invoke/"
 
 // organizationBaseURLTemplate is the gateway base URL of organization-level
 // routes, which are served outside any workspace.
-const organizationBaseURLTemplate = locationURLTemplate + "/claudeOrganization/invoke/"
+const organizationBaseURLTemplate = "https://claude.googleapis.com/v1/projects/%s/locations/%s/claudeOrganization/invoke/"
 
-// organizationPathPrefix is the path prefix of organization-level routes.
-const organizationPathPrefix = "/v1/organizations/"
+// organizationPaths are the organization-level routes at the root of a resource.
+var organizationPaths = []string{"/v1/user_profiles"}
 
-// userProfilesPath is the root of the User Profiles routes, which are
-// organization-level too.
-const userProfilesPath = "/v1/user_profiles"
-
-// compliancePathPrefix is the path prefix of the Compliance API's routes, which
-// are organization-level too.
-const compliancePathPrefix = "/v1/compliance/"
+// organizationPathPrefixes are what the paths of organization-level routes start
+// with.
+var organizationPathPrefixes = []string{"/v1/compliance/", "/v1/organizations/", "/v1/user_profiles/"}
 
 // defaultLocation is the location used when none is configured; the gateway
 // should always be addressed via the global region.
@@ -189,10 +183,8 @@ func withDerivedBaseURL(project, location, workspaceID string) option.RequestOpt
 // Request paths are relative to the base URL, so they carry no leading slash.
 func isOrganizationPath(path string) bool {
 	path = "/" + strings.TrimLeft(path, "/")
-	return strings.HasPrefix(path, organizationPathPrefix) ||
-		strings.HasPrefix(path, compliancePathPrefix) ||
-		path == userProfilesPath ||
-		strings.HasPrefix(path, userProfilesPath+"/")
+	return slices.Contains(organizationPaths, path) ||
+		slices.ContainsFunc(organizationPathPrefixes, func(prefix string) bool { return strings.HasPrefix(path, prefix) })
 }
 
 func deriveBaseURL(project, location, workspaceID string) string {

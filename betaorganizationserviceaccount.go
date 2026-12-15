@@ -360,8 +360,7 @@ type BetaOrganizationServiceAccountNewParams struct {
 }
 
 func (r BetaOrganizationServiceAccountNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationServiceAccountNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationServiceAccountNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -395,8 +394,7 @@ type BetaOrganizationServiceAccountUpdateParams struct {
 }
 
 func (r BetaOrganizationServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationServiceAccountUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -247,8 +247,7 @@ type BetaComplianceSettingsStateDisabledParam struct {
 }
 
 func (r BetaComplianceSettingsStateDisabledParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaComplianceSettingsStateDisabledParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaComplianceSettingsStateDisabledParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -284,8 +283,7 @@ type BetaComplianceSettingsStateEnabledParam struct {
 }
 
 func (r BetaComplianceSettingsStateEnabledParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaComplianceSettingsStateEnabledParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaComplianceSettingsStateEnabledParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -295,13 +293,13 @@ func (r *BetaComplianceSettingsStateEnabledParam) UnmarshalJSON(data []byte) err
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaComplianceSettingsStateParamUnion struct {
-	OfEnabled  *BetaComplianceSettingsStateEnabledParam  `json:",omitzero,inline"`
-	OfDisabled *BetaComplianceSettingsStateDisabledParam `json:",omitzero,inline"`
-	paramUnion
+	OfEnabled  *BetaComplianceSettingsStateEnabledParam  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaComplianceSettingsStateDisabledParam `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaComplianceSettingsStateParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
 }
 func (u *BetaComplianceSettingsStateParamUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -326,14 +324,6 @@ func (u BetaComplianceSettingsStateParamUnion) GetType() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaComplianceSettingsStateParamUnion](
-		"type",
-		apijson.Discriminator[BetaComplianceSettingsStateEnabledParam]("enabled"),
-		apijson.Discriminator[BetaComplianceSettingsStateDisabledParam]("disabled"),
-	)
-}
-
 type BetaOrganizationComplianceSettingGetParams struct {
 	// Optional. Send `efs-2026-10-01` in this header to use this endpoint's beta
 	// features: additional parameters, accepted values and response fields.
@@ -352,8 +342,7 @@ type BetaOrganizationComplianceSettingUpdateParams struct {
 }
 
 func (r BetaOrganizationComplianceSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationComplianceSettingUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationComplianceSettingUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

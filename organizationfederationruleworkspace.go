@@ -196,8 +196,7 @@ type OrganizationFederationRuleWorkspaceAddParams struct {
 }
 
 func (r OrganizationFederationRuleWorkspaceAddParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationRuleWorkspaceAddParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationFederationRuleWorkspaceAddParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

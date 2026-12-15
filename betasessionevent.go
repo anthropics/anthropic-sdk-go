@@ -1459,8 +1459,7 @@ type BetaManagedAgentsBase64DocumentSourceParam struct {
 }
 
 func (r BetaManagedAgentsBase64DocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBase64DocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBase64DocumentSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1515,8 +1514,7 @@ type BetaManagedAgentsBase64ImageSourceParam struct {
 }
 
 func (r BetaManagedAgentsBase64ImageSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBase64ImageSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBase64ImageSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1991,8 +1989,7 @@ type BetaManagedAgentsDocumentBlockParam struct {
 }
 
 func (r BetaManagedAgentsDocumentBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsDocumentBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsDocumentBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -2004,15 +2001,15 @@ func (r *BetaManagedAgentsDocumentBlockParam) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsDocumentBlockSourceUnionParam struct {
-	OfBase64 *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline"`
-	OfText   *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline"`
-	OfURL    *BetaManagedAgentsURLDocumentSourceParam       `json:",omitzero,inline"`
-	OfFile   *BetaManagedAgentsFileDocumentSourceParam      `json:",omitzero,inline"`
-	paramUnion
+	OfBase64   *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline" variant:"base64"`
+	OfText     *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline" variant:"text"`
+	OfURL      *BetaManagedAgentsURLDocumentSourceParam       `json:",omitzero,inline" variant:"url"`
+	OfFile     *BetaManagedAgentsFileDocumentSourceParam      `json:",omitzero,inline" variant:"file"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsDocumentBlockSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBase64, u.OfText, u.OfURL, u.OfFile)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64, u.OfText, u.OfURL, u.OfFile)
 }
 func (u *BetaManagedAgentsDocumentBlockSourceUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -2081,16 +2078,6 @@ func (u BetaManagedAgentsDocumentBlockSourceUnionParam) GetType() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsDocumentBlockSourceUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBase64DocumentSourceParam]("base64"),
-		apijson.Discriminator[BetaManagedAgentsPlainTextDocumentSourceParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsURLDocumentSourceParam]("url"),
-		apijson.Discriminator[BetaManagedAgentsFileDocumentSourceParam]("file"),
-	)
-}
-
 func BetaManagedAgentsEventParamsOfUserMessage(content []BetaManagedAgentsUserMessageEventParamsContentUnion) BetaManagedAgentsEventParamsUnion {
 	var userMessage BetaManagedAgentsUserMessageEventParams
 	userMessage.Content = content
@@ -2142,18 +2129,18 @@ func BetaManagedAgentsEventParamsOfSystemMessage(content []BetaManagedAgentsSyst
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsEventParamsUnion struct {
-	OfUserMessage          *BetaManagedAgentsUserMessageEventParams          `json:",omitzero,inline"`
-	OfUserInterrupt        *BetaManagedAgentsUserInterruptEventParams        `json:",omitzero,inline"`
-	OfUserToolConfirmation *BetaManagedAgentsUserToolConfirmationEventParams `json:",omitzero,inline"`
-	OfUserCustomToolResult *BetaManagedAgentsUserCustomToolResultEventParams `json:",omitzero,inline"`
-	OfUserDefineOutcome    *BetaManagedAgentsUserDefineOutcomeEventParams    `json:",omitzero,inline"`
-	OfUserToolResult       *BetaManagedAgentsUserToolResultEventParams       `json:",omitzero,inline"`
-	OfSystemMessage        *BetaManagedAgentsSystemMessageEventParams        `json:",omitzero,inline"`
-	paramUnion
+	OfUserMessage          *BetaManagedAgentsUserMessageEventParams          `json:",omitzero,inline" variant:"user.message"`
+	OfUserInterrupt        *BetaManagedAgentsUserInterruptEventParams        `json:",omitzero,inline" variant:"user.interrupt"`
+	OfUserToolConfirmation *BetaManagedAgentsUserToolConfirmationEventParams `json:",omitzero,inline" variant:"user.tool_confirmation"`
+	OfUserCustomToolResult *BetaManagedAgentsUserCustomToolResultEventParams `json:",omitzero,inline" variant:"user.custom_tool_result"`
+	OfUserDefineOutcome    *BetaManagedAgentsUserDefineOutcomeEventParams    `json:",omitzero,inline" variant:"user.define_outcome"`
+	OfUserToolResult       *BetaManagedAgentsUserToolResultEventParams       `json:",omitzero,inline" variant:"user.tool_result"`
+	OfSystemMessage        *BetaManagedAgentsSystemMessageEventParams        `json:",omitzero,inline" variant:"system.message"`
+	paramUnion             `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUserMessage,
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage,
 		u.OfUserInterrupt,
 		u.OfUserToolConfirmation,
 		u.OfUserCustomToolResult,
@@ -2315,19 +2302,6 @@ type betaManagedAgentsEventParamsUnionContent struct{ any }
 //	}
 func (u betaManagedAgentsEventParamsUnionContent) AsAny() any { return u.any }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsEventParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsUserMessageEventParams]("user.message"),
-		apijson.Discriminator[BetaManagedAgentsUserInterruptEventParams]("user.interrupt"),
-		apijson.Discriminator[BetaManagedAgentsUserToolConfirmationEventParams]("user.tool_confirmation"),
-		apijson.Discriminator[BetaManagedAgentsUserCustomToolResultEventParams]("user.custom_tool_result"),
-		apijson.Discriminator[BetaManagedAgentsUserDefineOutcomeEventParams]("user.define_outcome"),
-		apijson.Discriminator[BetaManagedAgentsUserToolResultEventParams]("user.tool_result"),
-		apijson.Discriminator[BetaManagedAgentsSystemMessageEventParams]("system.message"),
-	)
-}
-
 // Document referenced by file ID.
 type BetaManagedAgentsFileDocumentSource struct {
 	// ID of a previously uploaded file.
@@ -2370,8 +2344,7 @@ type BetaManagedAgentsFileDocumentSourceParam struct {
 }
 
 func (r BetaManagedAgentsFileDocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileDocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsFileDocumentSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -2419,8 +2392,7 @@ type BetaManagedAgentsFileImageSourceParam struct {
 }
 
 func (r BetaManagedAgentsFileImageSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileImageSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsFileImageSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -2569,8 +2541,7 @@ type BetaManagedAgentsFileRubricParams struct {
 }
 
 func (r BetaManagedAgentsFileRubricParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileRubricParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsFileRubricParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -2703,8 +2674,7 @@ type BetaManagedAgentsImageBlockParam struct {
 }
 
 func (r BetaManagedAgentsImageBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsImageBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsImageBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -2716,14 +2686,14 @@ func (r *BetaManagedAgentsImageBlockParam) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsImageBlockSourceUnionParam struct {
-	OfBase64 *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline"`
-	OfURL    *BetaManagedAgentsURLImageSourceParam    `json:",omitzero,inline"`
-	OfFile   *BetaManagedAgentsFileImageSourceParam   `json:",omitzero,inline"`
-	paramUnion
+	OfBase64   *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline" variant:"base64"`
+	OfURL      *BetaManagedAgentsURLImageSourceParam    `json:",omitzero,inline" variant:"url"`
+	OfFile     *BetaManagedAgentsFileImageSourceParam   `json:",omitzero,inline" variant:"file"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsImageBlockSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBase64, u.OfURL, u.OfFile)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64, u.OfURL, u.OfFile)
 }
 func (u *BetaManagedAgentsImageBlockSourceUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -2782,15 +2752,6 @@ func (u BetaManagedAgentsImageBlockSourceUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsImageBlockSourceUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBase64ImageSourceParam]("base64"),
-		apijson.Discriminator[BetaManagedAgentsURLImageSourceParam]("url"),
-		apijson.Discriminator[BetaManagedAgentsFileImageSourceParam]("file"),
-	)
 }
 
 // The agent went on without an image, because its width or height is over the
@@ -3842,8 +3803,7 @@ type BetaManagedAgentsPlainTextDocumentSourceParam struct {
 }
 
 func (r BetaManagedAgentsPlainTextDocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsPlainTextDocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsPlainTextDocumentSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -3913,8 +3873,7 @@ type BetaManagedAgentsRedactedBlockParam struct {
 }
 
 func (r BetaManagedAgentsRedactedBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsRedactedBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsRedactedBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -4580,8 +4539,7 @@ type BetaManagedAgentsSearchResultBlockParam struct {
 }
 
 func (r BetaManagedAgentsSearchResultBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSearchResultBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSearchResultBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -4625,8 +4583,7 @@ type BetaManagedAgentsSearchResultCitationsParam struct {
 }
 
 func (r BetaManagedAgentsSearchResultCitationsParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSearchResultCitationsParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSearchResultCitationsParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -4674,8 +4631,7 @@ type BetaManagedAgentsSearchResultContentParam struct {
 }
 
 func (r BetaManagedAgentsSearchResultContentParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSearchResultContentParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSearchResultContentParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -7900,8 +7856,7 @@ type BetaManagedAgentsSystemMessageEventParams struct {
 }
 
 func (r BetaManagedAgentsSystemMessageEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSystemMessageEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSystemMessageEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -7949,8 +7904,7 @@ type BetaManagedAgentsTextBlockParam struct {
 }
 
 func (r BetaManagedAgentsTextBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTextBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTextBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -7989,8 +7943,7 @@ type BetaManagedAgentsTextRubricParams struct {
 }
 
 func (r BetaManagedAgentsTextRubricParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTextRubricParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTextRubricParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -8314,8 +8267,7 @@ type BetaManagedAgentsURLDocumentSourceParam struct {
 }
 
 func (r BetaManagedAgentsURLDocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsURLDocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsURLDocumentSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -8363,8 +8315,7 @@ type BetaManagedAgentsURLImageSourceParam struct {
 }
 
 func (r BetaManagedAgentsURLImageSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsURLImageSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsURLImageSourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -8568,8 +8519,7 @@ type BetaManagedAgentsUserCustomToolResultEventParams struct {
 }
 
 func (r BetaManagedAgentsUserCustomToolResultEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserCustomToolResultEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserCustomToolResultEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -8582,15 +8532,15 @@ func (r *BetaManagedAgentsUserCustomToolResultEventParams) UnmarshalJSON(data []
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserCustomToolResultEventParamsContentUnion struct {
-	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline"`
-	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline"`
-	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline"`
-	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline"`
-	paramUnion
+	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline" variant:"text"`
+	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline" variant:"image"`
+	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline" variant:"document"`
+	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline" variant:"search_result"`
+	paramUnion     `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument, u.OfSearchResult)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfText, u.OfImage, u.OfDocument, u.OfSearchResult)
 }
 func (u *BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -8759,16 +8709,6 @@ func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) GetF
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserCustomToolResultEventParamsContentUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsDocumentBlockParam]("document"),
-		apijson.Discriminator[BetaManagedAgentsSearchResultBlockParam]("search_result"),
-	)
-}
-
 // Echo of a `user.define_outcome` input event. Carries the server-generated
 // `outcome_id` that subsequent `span.outcome_evaluation_*` events reference.
 type BetaManagedAgentsUserDefineOutcomeEvent struct {
@@ -8896,8 +8836,7 @@ type BetaManagedAgentsUserDefineOutcomeEventParams struct {
 }
 
 func (r BetaManagedAgentsUserDefineOutcomeEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserDefineOutcomeEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserDefineOutcomeEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -8909,13 +8848,13 @@ func (r *BetaManagedAgentsUserDefineOutcomeEventParams) UnmarshalJSON(data []byt
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion struct {
-	OfFile *BetaManagedAgentsFileRubricParams `json:",omitzero,inline"`
-	OfText *BetaManagedAgentsTextRubricParams `json:",omitzero,inline"`
-	paramUnion
+	OfFile     *BetaManagedAgentsFileRubricParams `json:",omitzero,inline" variant:"file"`
+	OfText     *BetaManagedAgentsTextRubricParams `json:",omitzero,inline" variant:"text"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfFile, u.OfText)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfFile, u.OfText)
 }
 func (u *BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -8954,14 +8893,6 @@ func (u BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) GetType() *str
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsFileRubricParams]("file"),
-		apijson.Discriminator[BetaManagedAgentsTextRubricParams]("text"),
-	)
 }
 
 // An interrupt event that pauses agent execution and returns control to the user.
@@ -9006,8 +8937,7 @@ type BetaManagedAgentsUserInterruptEventParams struct {
 }
 
 func (r BetaManagedAgentsUserInterruptEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserInterruptEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserInterruptEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -9173,8 +9103,7 @@ type BetaManagedAgentsUserMessageEventParams struct {
 }
 
 func (r BetaManagedAgentsUserMessageEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserMessageEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserMessageEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -9186,15 +9115,15 @@ func (r *BetaManagedAgentsUserMessageEventParams) UnmarshalJSON(data []byte) err
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserMessageEventParamsContentUnion struct {
-	OfText     *BetaManagedAgentsTextBlockParam     `json:",omitzero,inline"`
-	OfImage    *BetaManagedAgentsImageBlockParam    `json:",omitzero,inline"`
-	OfDocument *BetaManagedAgentsDocumentBlockParam `json:",omitzero,inline"`
-	OfRedacted *BetaManagedAgentsRedactedBlockParam `json:",omitzero,inline"`
-	paramUnion
+	OfText     *BetaManagedAgentsTextBlockParam     `json:",omitzero,inline" variant:"text"`
+	OfImage    *BetaManagedAgentsImageBlockParam    `json:",omitzero,inline" variant:"image"`
+	OfDocument *BetaManagedAgentsDocumentBlockParam `json:",omitzero,inline" variant:"document"`
+	OfRedacted *BetaManagedAgentsRedactedBlockParam `json:",omitzero,inline" variant:"redacted"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsUserMessageEventParamsContentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument, u.OfRedacted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfText, u.OfImage, u.OfDocument, u.OfRedacted)
 }
 func (u *BetaManagedAgentsUserMessageEventParamsContentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -9342,16 +9271,6 @@ func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) GetFileID() *
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserMessageEventParamsContentUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsDocumentBlockParam]("document"),
-		apijson.Discriminator[BetaManagedAgentsRedactedBlockParam]("redacted"),
-	)
-}
-
 // A tool confirmation event that approves or denies a pending tool execution.
 type BetaManagedAgentsUserToolConfirmationEvent struct {
 	// Unique identifier for this event.
@@ -9429,8 +9348,7 @@ type BetaManagedAgentsUserToolConfirmationEventParams struct {
 }
 
 func (r BetaManagedAgentsUserToolConfirmationEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserToolConfirmationEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserToolConfirmationEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -9468,8 +9386,7 @@ type BetaManagedAgentsUserToolResultEventParams struct {
 }
 
 func (r BetaManagedAgentsUserToolResultEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserToolResultEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserToolResultEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -9482,15 +9399,15 @@ func (r *BetaManagedAgentsUserToolResultEventParams) UnmarshalJSON(data []byte) 
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserToolResultEventParamsContentUnion struct {
-	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline"`
-	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline"`
-	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline"`
-	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline"`
-	paramUnion
+	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline" variant:"text"`
+	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline" variant:"image"`
+	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline" variant:"document"`
+	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline" variant:"search_result"`
+	paramUnion     `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument, u.OfSearchResult)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfText, u.OfImage, u.OfDocument, u.OfSearchResult)
 }
 func (u *BetaManagedAgentsUserToolResultEventParamsContentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -9657,16 +9574,6 @@ func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) GetFileID(
 		return vt.GetFileID()
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserToolResultEventParamsContentUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsDocumentBlockParam]("document"),
-		apijson.Discriminator[BetaManagedAgentsSearchResultBlockParam]("search_result"),
-	)
 }
 
 // A workflow run was created. A workflow run is background work that the session's
@@ -10383,8 +10290,7 @@ type BetaSessionEventSendParams struct {
 }
 
 func (r BetaSessionEventSendParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSessionEventSendParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSessionEventSendParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

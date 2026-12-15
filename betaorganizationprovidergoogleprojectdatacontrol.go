@@ -132,8 +132,7 @@ type BetaGoogleManagedProjectBucketReferenceParam struct {
 }
 
 func (r BetaGoogleManagedProjectBucketReferenceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedProjectBucketReferenceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGoogleManagedProjectBucketReferenceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -220,13 +219,13 @@ func (r *BetaGoogleManagedProjectCMEKControlUnion) UnmarshalJSON(data []byte) er
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaGoogleManagedProjectCMEKControlParamsUnion struct {
-	OfDisabled *BetaGoogleManagedProjectCMEKDisabledParams `json:",omitzero,inline"`
-	OfEnabled  *BetaGoogleManagedProjectCMEKEnabledParams  `json:",omitzero,inline"`
-	paramUnion
+	OfDisabled *BetaGoogleManagedProjectCMEKDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	OfEnabled  *BetaGoogleManagedProjectCMEKEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaGoogleManagedProjectCMEKControlParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDisabled, u.OfEnabled)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfDisabled, u.OfEnabled)
 }
 func (u *BetaGoogleManagedProjectCMEKControlParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -257,14 +256,6 @@ func (u BetaGoogleManagedProjectCMEKControlParamsUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaGoogleManagedProjectCMEKControlParamsUnion](
-		"type",
-		apijson.Discriminator[BetaGoogleManagedProjectCMEKDisabledParams]("disabled"),
-		apijson.Discriminator[BetaGoogleManagedProjectCMEKEnabledParams]("enabled"),
-	)
 }
 
 // The control is off and has no keys.
@@ -303,8 +294,7 @@ type BetaGoogleManagedProjectCMEKDisabledParams struct {
 }
 
 func (r BetaGoogleManagedProjectCMEKDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedProjectCMEKDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGoogleManagedProjectCMEKDisabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -353,8 +343,7 @@ type BetaGoogleManagedProjectCMEKEnabledParams struct {
 }
 
 func (r BetaGoogleManagedProjectCMEKEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedProjectCMEKEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGoogleManagedProjectCMEKEnabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -829,13 +818,13 @@ func (r *BetaGoogleManagedProjectStorageControlUnion) UnmarshalJSON(data []byte)
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaGoogleManagedProjectStorageControlParamsUnion struct {
-	OfDisabled *BetaGoogleManagedProjectStorageDisabledParams `json:",omitzero,inline"`
-	OfEnabled  *BetaGoogleManagedProjectStorageEnabledParams  `json:",omitzero,inline"`
-	paramUnion
+	OfDisabled *BetaGoogleManagedProjectStorageDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	OfEnabled  *BetaGoogleManagedProjectStorageEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaGoogleManagedProjectStorageControlParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDisabled, u.OfEnabled)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfDisabled, u.OfEnabled)
 }
 func (u *BetaGoogleManagedProjectStorageControlParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -866,14 +855,6 @@ func (u BetaGoogleManagedProjectStorageControlParamsUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaGoogleManagedProjectStorageControlParamsUnion](
-		"type",
-		apijson.Discriminator[BetaGoogleManagedProjectStorageDisabledParams]("disabled"),
-		apijson.Discriminator[BetaGoogleManagedProjectStorageEnabledParams]("enabled"),
-	)
 }
 
 // The control is off and has no buckets.
@@ -912,8 +893,7 @@ type BetaGoogleManagedProjectStorageDisabledParams struct {
 }
 
 func (r BetaGoogleManagedProjectStorageDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedProjectStorageDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGoogleManagedProjectStorageDisabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -962,8 +942,7 @@ type BetaGoogleManagedProjectStorageEnabledParams struct {
 }
 
 func (r BetaGoogleManagedProjectStorageEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedProjectStorageEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGoogleManagedProjectStorageEnabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1285,8 +1264,7 @@ type BetaOrganizationProviderGoogleProjectDataControlUpdateParams struct {
 }
 
 func (r BetaOrganizationProviderGoogleProjectDataControlUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationProviderGoogleProjectDataControlUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationProviderGoogleProjectDataControlUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

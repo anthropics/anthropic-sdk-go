@@ -556,7 +556,8 @@ func (r *BetaManagedAgentsBedrockAgentToolResultEventContentUnionSource) Unmarsh
 }
 
 // Document content, specified directly as base64 data or as text. Amazon Bedrock
-// does not take a document by URL or by file ID. A base64 document must be a PDF.
+// does not take a document by URL or by file ID. A base64 document must be a PDF,
+// with `media_type` set to `application/pdf`.
 //
 // The properties Source, Type are required.
 type BetaManagedAgentsBedrockDocumentBlockParam struct {
@@ -572,8 +573,7 @@ type BetaManagedAgentsBedrockDocumentBlockParam struct {
 }
 
 func (r BetaManagedAgentsBedrockDocumentBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockDocumentBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockDocumentBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -598,13 +598,13 @@ func BetaManagedAgentsBedrockDocumentSourceParamOfText(data string) BetaManagedA
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockDocumentSourceUnionParam struct {
-	OfBase64 *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline"`
-	OfText   *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline"`
-	paramUnion
+	OfBase64   *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline" variant:"base64"`
+	OfText     *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline" variant:"text"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockDocumentSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBase64, u.OfText)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64, u.OfText)
 }
 func (u *BetaManagedAgentsBedrockDocumentSourceUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -647,14 +647,6 @@ func (u BetaManagedAgentsBedrockDocumentSourceUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockDocumentSourceUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBase64DocumentSourceParam]("base64"),
-		apijson.Discriminator[BetaManagedAgentsPlainTextDocumentSourceParam]("text"),
-	)
 }
 
 func BetaManagedAgentsBedrockEventParamsOfUserMessage(content []BetaManagedAgentsBedrockUserContentBlockUnionParam) BetaManagedAgentsBedrockEventParamsUnion {
@@ -704,17 +696,17 @@ func BetaManagedAgentsBedrockEventParamsOfUserMCPElicitationResponse[
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockEventParamsUnion struct {
-	OfUserMessage                *BetaManagedAgentsBedrockUserMessageEventParams                `json:",omitzero,inline"`
-	OfUserInterrupt              *BetaManagedAgentsUserInterruptEventParams                     `json:",omitzero,inline"`
-	OfUserToolConfirmation       *BetaManagedAgentsUserToolConfirmationEventParams              `json:",omitzero,inline"`
-	OfUserCustomToolResult       *BetaManagedAgentsUserCustomToolResultEventParams              `json:",omitzero,inline"`
-	OfSystemMessage              *BetaManagedAgentsSystemMessageEventParams                     `json:",omitzero,inline"`
-	OfUserMCPElicitationResponse *BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams `json:",omitzero,inline"`
-	paramUnion
+	OfUserMessage                *BetaManagedAgentsBedrockUserMessageEventParams                `json:",omitzero,inline" variant:"user.message"`
+	OfUserInterrupt              *BetaManagedAgentsUserInterruptEventParams                     `json:",omitzero,inline" variant:"user.interrupt"`
+	OfUserToolConfirmation       *BetaManagedAgentsUserToolConfirmationEventParams              `json:",omitzero,inline" variant:"user.tool_confirmation"`
+	OfUserCustomToolResult       *BetaManagedAgentsUserCustomToolResultEventParams              `json:",omitzero,inline" variant:"user.custom_tool_result"`
+	OfSystemMessage              *BetaManagedAgentsSystemMessageEventParams                     `json:",omitzero,inline" variant:"system.message"`
+	OfUserMCPElicitationResponse *BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams `json:",omitzero,inline" variant:"user.mcp_elicitation_response"`
+	paramUnion                   `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUserMessage,
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage,
 		u.OfUserInterrupt,
 		u.OfUserToolConfirmation,
 		u.OfUserCustomToolResult,
@@ -855,18 +847,6 @@ type betaManagedAgentsBedrockEventParamsUnionContent struct{ any }
 //	}
 func (u betaManagedAgentsBedrockEventParamsUnionContent) AsAny() any { return u.any }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockEventParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBedrockUserMessageEventParams]("user.message"),
-		apijson.Discriminator[BetaManagedAgentsUserInterruptEventParams]("user.interrupt"),
-		apijson.Discriminator[BetaManagedAgentsUserToolConfirmationEventParams]("user.tool_confirmation"),
-		apijson.Discriminator[BetaManagedAgentsUserCustomToolResultEventParams]("user.custom_tool_result"),
-		apijson.Discriminator[BetaManagedAgentsSystemMessageEventParams]("system.message"),
-		apijson.Discriminator[BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams]("user.mcp_elicitation_response"),
-	)
-}
-
 // Image content, specified directly as base64 data. Amazon Bedrock does not take
 // an image by URL or by file ID.
 //
@@ -880,8 +860,7 @@ type BetaManagedAgentsBedrockImageBlockParam struct {
 }
 
 func (r BetaManagedAgentsBedrockImageBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockImageBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockImageBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -900,12 +879,12 @@ func BetaManagedAgentsBedrockImageSourceParamOfBase64(data string, mediaType str
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockImageSourceUnionParam struct {
-	OfBase64 *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline"`
-	paramUnion
+	OfBase64   *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline" variant:"base64"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockImageSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBase64)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64)
 }
 func (u *BetaManagedAgentsBedrockImageSourceUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -940,13 +919,6 @@ func (u BetaManagedAgentsBedrockImageSourceUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockImageSourceUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBase64ImageSourceParam]("base64"),
-	)
 }
 
 // Union type for events that can be sent to a session on Amazon Bedrock, as the
@@ -1192,8 +1164,7 @@ type BetaManagedAgentsBedrockMCPElicitationAcceptParam struct {
 }
 
 func (r BetaManagedAgentsBedrockMCPElicitationAcceptParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockMCPElicitationAcceptParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockMCPElicitationAcceptParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1242,8 +1213,7 @@ type BetaManagedAgentsBedrockMCPElicitationCancelParam struct {
 }
 
 func (r BetaManagedAgentsBedrockMCPElicitationCancelParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockMCPElicitationCancelParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockMCPElicitationCancelParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1292,8 +1262,7 @@ type BetaManagedAgentsBedrockMCPElicitationDeclineParam struct {
 }
 
 func (r BetaManagedAgentsBedrockMCPElicitationDeclineParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockMCPElicitationDeclineParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockMCPElicitationDeclineParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1453,14 +1422,14 @@ func (r BetaManagedAgentsBedrockMCPElicitationResponseUnion) ToParam() BetaManag
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockMCPElicitationResponseUnionParam struct {
-	OfAccept  *BetaManagedAgentsBedrockMCPElicitationAcceptParam  `json:",omitzero,inline"`
-	OfDecline *BetaManagedAgentsBedrockMCPElicitationDeclineParam `json:",omitzero,inline"`
-	OfCancel  *BetaManagedAgentsBedrockMCPElicitationCancelParam  `json:",omitzero,inline"`
-	paramUnion
+	OfAccept   *BetaManagedAgentsBedrockMCPElicitationAcceptParam  `json:",omitzero,inline" variant:"accept"`
+	OfDecline  *BetaManagedAgentsBedrockMCPElicitationDeclineParam `json:",omitzero,inline" variant:"decline"`
+	OfCancel   *BetaManagedAgentsBedrockMCPElicitationCancelParam  `json:",omitzero,inline" variant:"cancel"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAccept, u.OfDecline, u.OfCancel)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAccept, u.OfDecline, u.OfCancel)
 }
 func (u *BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1487,15 +1456,6 @@ func (u BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) GetType() *str
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockMCPElicitationResponseUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBedrockMCPElicitationAcceptParam]("accept"),
-		apijson.Discriminator[BetaManagedAgentsBedrockMCPElicitationDeclineParam]("decline"),
-		apijson.Discriminator[BetaManagedAgentsBedrockMCPElicitationCancelParam]("cancel"),
-	)
 }
 
 // A link that the MCP server asks the person to open. The MCP server writes both
@@ -2577,14 +2537,14 @@ func BetaManagedAgentsBedrockUserContentBlockParamOfDocument[
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockUserContentBlockUnionParam struct {
-	OfText     *BetaManagedAgentsTextBlockParam            `json:",omitzero,inline"`
-	OfImage    *BetaManagedAgentsBedrockImageBlockParam    `json:",omitzero,inline"`
-	OfDocument *BetaManagedAgentsBedrockDocumentBlockParam `json:",omitzero,inline"`
-	paramUnion
+	OfText     *BetaManagedAgentsTextBlockParam            `json:",omitzero,inline" variant:"text"`
+	OfImage    *BetaManagedAgentsBedrockImageBlockParam    `json:",omitzero,inline" variant:"image"`
+	OfDocument *BetaManagedAgentsBedrockDocumentBlockParam `json:",omitzero,inline" variant:"document"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfText, u.OfImage, u.OfDocument)
 }
 func (u *BetaManagedAgentsBedrockUserContentBlockUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -2696,15 +2656,6 @@ func (u betaManagedAgentsBedrockUserContentBlockUnionParamSource) GetType() *str
 		return vt.GetType()
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockUserContentBlockUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsBedrockImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsBedrockDocumentBlockParam]("document"),
-	)
 }
 
 // Event sent by the client providing the result of a custom tool execution.
@@ -3129,8 +3080,7 @@ type BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams struct {
 }
 
 func (r BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -3302,8 +3252,7 @@ type BetaManagedAgentsBedrockUserMessageEventParams struct {
 }
 
 func (r BetaManagedAgentsBedrockUserMessageEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockUserMessageEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockUserMessageEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -4874,8 +4823,7 @@ type BetaBedrockSessionEventSendParams struct {
 }
 
 func (r BetaBedrockSessionEventSendParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockSessionEventSendParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaBedrockSessionEventSendParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

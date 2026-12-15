@@ -598,8 +598,7 @@ type MessageBatchNewParams struct {
 }
 
 func (r MessageBatchNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow MessageBatchNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *MessageBatchNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -622,8 +621,7 @@ type MessageBatchNewParamsRequest struct {
 }
 
 func (r MessageBatchNewParamsRequest) MarshalJSON() (data []byte, err error) {
-	type shadow MessageBatchNewParamsRequest
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *MessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -749,7 +747,7 @@ type MessageBatchNewParamsRequestParams struct {
 	// which models.
 	//
 	// Any of "standard", "fast".
-	Speed string `json:"speed,omitzero"`
+	Speed string `json:"speed,omitzero" values:"standard,fast"`
 	// Top-level cache control automatically applies a cache_control marker to the last
 	// cacheable block in the request.
 	CacheControl CacheControlEphemeralParam `json:"cache_control,omitzero"`
@@ -769,7 +767,7 @@ type MessageBatchNewParamsRequestParams struct {
 	// details.
 	//
 	// Any of "auto", "standard_only".
-	ServiceTier string `json:"service_tier,omitzero"`
+	ServiceTier string `json:"service_tier,omitzero" values:"auto,standard_only"`
 	// Custom text sequences that will cause the model to stop generating.
 	//
 	// Our models will normally stop when they have naturally completed their turn,
@@ -882,20 +880,10 @@ type MessageBatchNewParamsRequestParams struct {
 }
 
 func (r MessageBatchNewParamsRequestParams) MarshalJSON() (data []byte, err error) {
-	type shadow MessageBatchNewParamsRequestParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *MessageBatchNewParamsRequestParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[MessageBatchNewParamsRequestParams](
-		"service_tier", "auto", "standard_only",
-	)
-	apijson.RegisterFieldValidator[MessageBatchNewParamsRequestParams](
-		"speed", "standard", "fast",
-	)
 }
 
 type MessageBatchGetParams struct {

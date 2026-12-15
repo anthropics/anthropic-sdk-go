@@ -765,8 +765,7 @@ type BetaTelemetryDestinationStateDisabledParams struct {
 }
 
 func (r BetaTelemetryDestinationStateDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationStateDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTelemetryDestinationStateDisabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -807,8 +806,7 @@ type BetaTelemetryDestinationStateEnabledParams struct {
 }
 
 func (r BetaTelemetryDestinationStateEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationStateEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTelemetryDestinationStateEnabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -822,13 +820,13 @@ func (r *BetaTelemetryDestinationStateEnabledParams) UnmarshalJSON(data []byte) 
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaTelemetryDestinationStateParamsUnion struct {
-	OfEnabled  *BetaTelemetryDestinationStateEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaTelemetryDestinationStateDisabledParams `json:",omitzero,inline"`
-	paramUnion
+	OfEnabled  *BetaTelemetryDestinationStateEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaTelemetryDestinationStateDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaTelemetryDestinationStateParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
 }
 func (u *BetaTelemetryDestinationStateParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -851,14 +849,6 @@ func (u BetaTelemetryDestinationStateParamsUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaTelemetryDestinationStateParamsUnion](
-		"type",
-		apijson.Discriminator[BetaTelemetryDestinationStateEnabledParams]("enabled"),
-		apijson.Discriminator[BetaTelemetryDestinationStateDisabledParams]("disabled"),
-	)
 }
 
 // The test span was not delivered.
@@ -1065,8 +1055,7 @@ type BetaTelemetryDestinationTracesParams struct {
 }
 
 func (r BetaTelemetryDestinationTracesParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationTracesParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTelemetryDestinationTracesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1191,8 +1180,7 @@ type BetaTelemetryDestinationWorkspacesAllParams struct {
 }
 
 func (r BetaTelemetryDestinationWorkspacesAllParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationWorkspacesAllParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTelemetryDestinationWorkspacesAllParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1244,8 +1232,7 @@ type BetaTelemetryDestinationWorkspacesExcludeParams struct {
 }
 
 func (r BetaTelemetryDestinationWorkspacesExcludeParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationWorkspacesExcludeParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTelemetryDestinationWorkspacesExcludeParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1296,8 +1283,7 @@ type BetaTelemetryDestinationWorkspacesIncludeParams struct {
 }
 
 func (r BetaTelemetryDestinationWorkspacesIncludeParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationWorkspacesIncludeParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTelemetryDestinationWorkspacesIncludeParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1310,14 +1296,14 @@ func (r *BetaTelemetryDestinationWorkspacesIncludeParams) UnmarshalJSON(data []b
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaTelemetryDestinationWorkspacesParamsUnion struct {
-	OfAll     *BetaTelemetryDestinationWorkspacesAllParams     `json:",omitzero,inline"`
-	OfInclude *BetaTelemetryDestinationWorkspacesIncludeParams `json:",omitzero,inline"`
-	OfExclude *BetaTelemetryDestinationWorkspacesExcludeParams `json:",omitzero,inline"`
-	paramUnion
+	OfAll      *BetaTelemetryDestinationWorkspacesAllParams     `json:",omitzero,inline" variant:"all"`
+	OfInclude  *BetaTelemetryDestinationWorkspacesIncludeParams `json:",omitzero,inline" variant:"include"`
+	OfExclude  *BetaTelemetryDestinationWorkspacesExcludeParams `json:",omitzero,inline" variant:"exclude"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaTelemetryDestinationWorkspacesParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAll, u.OfInclude, u.OfExclude)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAll, u.OfInclude, u.OfExclude)
 }
 func (u *BetaTelemetryDestinationWorkspacesParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1354,15 +1340,6 @@ func (u BetaTelemetryDestinationWorkspacesParamsUnion) GetWorkspaceIDs() []strin
 		return vt.WorkspaceIDs
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaTelemetryDestinationWorkspacesParamsUnion](
-		"type",
-		apijson.Discriminator[BetaTelemetryDestinationWorkspacesAllParams]("all"),
-		apijson.Discriminator[BetaTelemetryDestinationWorkspacesIncludeParams]("include"),
-		apijson.Discriminator[BetaTelemetryDestinationWorkspacesExcludeParams]("exclude"),
-	)
 }
 
 type BetaOrganizationTelemetryDestinationNewParams struct {
@@ -1404,8 +1381,7 @@ type BetaOrganizationTelemetryDestinationNewParams struct {
 }
 
 func (r BetaOrganizationTelemetryDestinationNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationTelemetryDestinationNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationTelemetryDestinationNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1466,8 +1442,7 @@ type BetaOrganizationTelemetryDestinationUpdateParams struct {
 }
 
 func (r BetaOrganizationTelemetryDestinationUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationTelemetryDestinationUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationTelemetryDestinationUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

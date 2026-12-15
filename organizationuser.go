@@ -193,8 +193,7 @@ type OrganizationUserUpdateParams struct {
 }
 
 func (r OrganizationUserUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationUserUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationUserUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

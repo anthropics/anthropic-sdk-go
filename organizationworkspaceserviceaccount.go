@@ -254,8 +254,7 @@ type OrganizationWorkspaceServiceAccountUpdateParams struct {
 }
 
 func (r OrganizationWorkspaceServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceServiceAccountUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationWorkspaceServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -290,8 +289,7 @@ type OrganizationWorkspaceServiceAccountAddParams struct {
 }
 
 func (r OrganizationWorkspaceServiceAccountAddParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceServiceAccountAddParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationWorkspaceServiceAccountAddParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

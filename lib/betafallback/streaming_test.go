@@ -369,6 +369,34 @@ func TestStreamingHopSuppliedIterationsRideThroughLabeled(t *testing.T) {
 	assert.Equal(t, "fallback_message", iterations[2].Type)
 }
 
+func TestStreamingServingHopIterations(t *testing.T) {
+	cases := map[string]struct {
+		reported string
+		want     []string
+	}{
+		"none":                 {`null`, []string{"fallback_message 7"}},
+		"ends with an advisor": {`[{"type":"message"},{"type":"advisor_message"}]`, []string{"fallback_message 0", "advisor_message 0"}},
+		"only a compaction":    {`[{"type":"compaction"}]`, []string{"compaction 0", "fallback_message 0"}},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			served := strings.NewReplacer(
+				`"output_tokens":1,`, `"output_tokens":1,"cache_creation":{"ephemeral_5m_input_tokens":7},`,
+				`"output_tokens":3,`, `"output_tokens":3,"iterations":`+test.reported+`,`,
+			).Replace(servedStream("fallback-model"))
+			transport := &sseTransport{responses: []string{refusalStream("primary-model", tokenNoClaim), served}}
+			client := streamingFallbackClient(t, transport, []anthropic.BetaFallbackParam{{Model: "fallback-model"}})
+
+			msg, _, _ := collectStream(t, client, context.Background(), fallbackTestParams)
+			var got []string
+			for _, entry := range msg.Usage.Iterations[1:] {
+				got = append(got, fmt.Sprintf("%s %d", entry.Type, entry.CacheCreation.Ephemeral5mInputTokens))
+			}
+			assert.Equal(t, test.want, got)
+		})
+	}
+}
+
 func TestStreaming400OnATokenedAttemptRetriesTheLastEntryTokenless(t *testing.T) {
 	// Blanket retry chain: the 400 never surfaces; the token is dropped and
 	// the same entry retried bare.

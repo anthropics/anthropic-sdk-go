@@ -285,8 +285,7 @@ type BetaAnthropicHumanReviewParam struct {
 }
 
 func (r BetaAnthropicHumanReviewParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAnthropicHumanReviewParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaAnthropicHumanReviewParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -401,8 +400,7 @@ type BetaDataResidencyCreateConfigParam struct {
 }
 
 func (r BetaDataResidencyCreateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDataResidencyCreateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaDataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -423,7 +421,7 @@ type BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam struct {
 }
 
 func (u BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfGeos, u.OfUnrestricted)
 }
 func (u *BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -469,8 +467,7 @@ type BetaDataResidencyUpdateConfigParam struct {
 }
 
 func (r BetaDataResidencyUpdateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDataResidencyUpdateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaDataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -490,7 +487,7 @@ type BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam struct {
 }
 
 func (u BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfGeos, u.OfUnrestricted)
 }
 func (u *BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -552,8 +549,7 @@ type BetaExternalStorageMemberParam struct {
 }
 
 func (r BetaExternalStorageMemberParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaExternalStorageMemberParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaExternalStorageMemberParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -613,8 +609,7 @@ type BetaInferenceDataPrivacyCreateParam struct {
 }
 
 func (r BetaInferenceDataPrivacyCreateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaInferenceDataPrivacyCreateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaInferenceDataPrivacyCreateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -643,8 +638,7 @@ type BetaInferenceDataPrivacyUpdateParam struct {
 }
 
 func (r BetaInferenceDataPrivacyUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaInferenceDataPrivacyUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaInferenceDataPrivacyUpdateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -683,8 +677,7 @@ type BetaInternalStorageParam struct {
 }
 
 func (r BetaInternalStorageParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaInternalStorageParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaInternalStorageParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -771,13 +764,13 @@ func BetaStorageMemberParamOfExternal(externalStorageID string) BetaStorageMembe
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaStorageMemberParamUnion struct {
-	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline"`
-	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline"`
-	paramUnion
+	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline" variant:"internal"`
+	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline" variant:"external"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaStorageMemberParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfInternal, u.OfExternal)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfInternal, u.OfExternal)
 }
 func (u *BetaStorageMemberParamUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -808,14 +801,6 @@ func (u BetaStorageMemberParamUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaStorageMemberParamUnion](
-		"type",
-		apijson.Discriminator[BetaInternalStorageParam]("internal"),
-		apijson.Discriminator[BetaExternalStorageMemberParam]("external"),
-	)
 }
 
 type BetaWorkspace struct {
@@ -982,8 +967,7 @@ type BetaOrganizationWorkspaceNewParams struct {
 }
 
 func (r BetaOrganizationWorkspaceNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWorkspaceNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationWorkspaceNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1041,8 +1025,7 @@ type BetaOrganizationWorkspaceUpdateParams struct {
 }
 
 func (r BetaOrganizationWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -147,7 +147,8 @@ func (r *BetaBedrockMemoryStoreMemoryVersionService) Redact(ctx context.Context,
 //
 // BetaManagedAgentsBedrockMemoryActorUnion contains all possible properties and
 // values from [BetaManagedAgentsBedrockSessionActor],
-// [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor].
+// [BetaManagedAgentsPersonActor], [BetaManagedAgentsRoleActor],
+// [BetaManagedAgentsIAMUserActor], [BetaManagedAgentsRootUserActor].
 //
 // Use the [BetaManagedAgentsBedrockMemoryActorUnion.AsAny] method to switch on the
 // variant.
@@ -160,17 +161,19 @@ type BetaManagedAgentsBedrockMemoryActorUnion struct {
 	SessionThreadID string `json:"session_thread_id"`
 	// This field is from variant [BetaManagedAgentsBedrockSessionActor].
 	ToolUseID string `json:"tool_use_id"`
-	// Any of "session_actor", "person_actor", "role_actor".
+	// Any of "session_actor", "person_actor", "role_actor", "iam_user_actor",
+	// "root_user_actor".
 	Type string `json:"type"`
 	// This field is from variant [BetaManagedAgentsPersonActor].
 	Issuer string `json:"issuer"`
 	// This field is from variant [BetaManagedAgentsPersonActor].
 	Subject string `json:"subject"`
-	// This field is from variant [BetaManagedAgentsRoleActor].
-	ARN string `json:"arn"`
+	ARN     string `json:"arn"`
 	// This field is from variant [BetaManagedAgentsRoleActor].
 	RoleID string `json:"role_id"`
-	JSON   struct {
+	// This field is from variant [BetaManagedAgentsIAMUserActor].
+	IAMUserID string `json:"iam_user_id"`
+	JSON      struct {
 		SessionID       respjson.Field
 		SessionThreadID respjson.Field
 		ToolUseID       respjson.Field
@@ -179,6 +182,7 @@ type BetaManagedAgentsBedrockMemoryActorUnion struct {
 		Subject         respjson.Field
 		ARN             respjson.Field
 		RoleID          respjson.Field
+		IAMUserID       respjson.Field
 		raw             string
 	} `json:"-"`
 }
@@ -193,6 +197,8 @@ type anyBetaManagedAgentsBedrockMemoryActor interface {
 func (BetaManagedAgentsBedrockSessionActor) implBetaManagedAgentsBedrockMemoryActorUnion() {}
 func (BetaManagedAgentsPersonActor) implBetaManagedAgentsBedrockMemoryActorUnion()         {}
 func (BetaManagedAgentsRoleActor) implBetaManagedAgentsBedrockMemoryActorUnion()           {}
+func (BetaManagedAgentsIAMUserActor) implBetaManagedAgentsBedrockMemoryActorUnion()        {}
+func (BetaManagedAgentsRootUserActor) implBetaManagedAgentsBedrockMemoryActorUnion()       {}
 
 // Use the following switch statement to find the correct variant
 //
@@ -200,6 +206,8 @@ func (BetaManagedAgentsRoleActor) implBetaManagedAgentsBedrockMemoryActorUnion()
 //	case anthropic.BetaManagedAgentsBedrockSessionActor:
 //	case anthropic.BetaManagedAgentsPersonActor:
 //	case anthropic.BetaManagedAgentsRoleActor:
+//	case anthropic.BetaManagedAgentsIAMUserActor:
+//	case anthropic.BetaManagedAgentsRootUserActor:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -211,6 +219,10 @@ func (u BetaManagedAgentsBedrockMemoryActorUnion) AsAny() anyBetaManagedAgentsBe
 		return u.AsPersonActor()
 	case "role_actor":
 		return u.AsRoleActor()
+	case "iam_user_actor":
+		return u.AsIAMUserActor()
+	case "root_user_actor":
+		return u.AsRootUserActor()
 	}
 	return nil
 }
@@ -226,6 +238,16 @@ func (u BetaManagedAgentsBedrockMemoryActorUnion) AsPersonActor() (v BetaManaged
 }
 
 func (u BetaManagedAgentsBedrockMemoryActorUnion) AsRoleActor() (v BetaManagedAgentsRoleActor) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsBedrockMemoryActorUnion) AsIAMUserActor() (v BetaManagedAgentsIAMUserActor) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaManagedAgentsBedrockMemoryActorUnion) AsRootUserActor() (v BetaManagedAgentsRootUserActor) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }

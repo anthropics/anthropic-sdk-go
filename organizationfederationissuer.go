@@ -412,8 +412,7 @@ type JWKSDiscoveryParam struct {
 }
 
 func (r JWKSDiscoveryParam) MarshalJSON() (data []byte, err error) {
-	type shadow JWKSDiscoveryParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *JWKSDiscoveryParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -465,8 +464,7 @@ type JWKSExplicitURLParam struct {
 }
 
 func (r JWKSExplicitURLParam) MarshalJSON() (data []byte, err error) {
-	type shadow JWKSExplicitURLParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *JWKSExplicitURLParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -513,8 +511,7 @@ type JWKSInlineParam struct {
 }
 
 func (r JWKSInlineParam) MarshalJSON() (data []byte, err error) {
-	type shadow JWKSInlineParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *JWKSInlineParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -540,8 +537,7 @@ type OrganizationFederationIssuerNewParams struct {
 }
 
 func (r OrganizationFederationIssuerNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationIssuerNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -553,14 +549,14 @@ func (r *OrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) error
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type OrganizationFederationIssuerNewParamsJWKSUnion struct {
-	OfDiscovery   *JWKSDiscoveryParam   `json:",omitzero,inline"`
-	OfExplicitURL *JWKSExplicitURLParam `json:",omitzero,inline"`
-	OfInline      *JWKSInlineParam      `json:",omitzero,inline"`
-	paramUnion
+	OfDiscovery   *JWKSDiscoveryParam   `json:",omitzero,inline" variant:"discovery"`
+	OfExplicitURL *JWKSExplicitURLParam `json:",omitzero,inline" variant:"explicit_url"`
+	OfInline      *JWKSInlineParam      `json:",omitzero,inline" variant:"inline"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u OrganizationFederationIssuerNewParamsJWKSUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
 }
 func (u *OrganizationFederationIssuerNewParamsJWKSUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -623,15 +619,6 @@ func (u OrganizationFederationIssuerNewParamsJWKSUnion) GetCACertPEM() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[OrganizationFederationIssuerNewParamsJWKSUnion](
-		"type",
-		apijson.Discriminator[JWKSDiscoveryParam]("discovery"),
-		apijson.Discriminator[JWKSExplicitURLParam]("explicit_url"),
-		apijson.Discriminator[JWKSInlineParam]("inline"),
-	)
-}
-
 type OrganizationFederationIssuerUpdateParams struct {
 	// Whether the jwt-bearer exchange enforces JTI single-use (replay protection) for
 	// tokens from this issuer. Applies only to assertions carrying a `jti` claim;
@@ -659,8 +646,7 @@ type OrganizationFederationIssuerUpdateParams struct {
 }
 
 func (r OrganizationFederationIssuerUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationIssuerUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -672,14 +658,14 @@ func (r *OrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte) er
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type OrganizationFederationIssuerUpdateParamsJWKSUnion struct {
-	OfDiscovery   *JWKSDiscoveryParam   `json:",omitzero,inline"`
-	OfExplicitURL *JWKSExplicitURLParam `json:",omitzero,inline"`
-	OfInline      *JWKSInlineParam      `json:",omitzero,inline"`
-	paramUnion
+	OfDiscovery   *JWKSDiscoveryParam   `json:",omitzero,inline" variant:"discovery"`
+	OfExplicitURL *JWKSExplicitURLParam `json:",omitzero,inline" variant:"explicit_url"`
+	OfInline      *JWKSInlineParam      `json:",omitzero,inline" variant:"inline"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u OrganizationFederationIssuerUpdateParamsJWKSUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
 }
 func (u *OrganizationFederationIssuerUpdateParamsJWKSUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -740,15 +726,6 @@ func (u OrganizationFederationIssuerUpdateParamsJWKSUnion) GetCACertPEM() *strin
 		return &vt.CACertPEM.Value
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[OrganizationFederationIssuerUpdateParamsJWKSUnion](
-		"type",
-		apijson.Discriminator[JWKSDiscoveryParam]("discovery"),
-		apijson.Discriminator[JWKSExplicitURLParam]("explicit_url"),
-		apijson.Discriminator[JWKSInlineParam]("inline"),
-	)
 }
 
 type OrganizationFederationIssuerListParams struct {

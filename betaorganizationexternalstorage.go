@@ -346,8 +346,7 @@ type BetaAWSExternalStorageConfigParam struct {
 }
 
 func (r BetaAWSExternalStorageConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAWSExternalStorageConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaAWSExternalStorageConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -659,8 +658,7 @@ type BetaGCPExternalStorageConfigParam struct {
 }
 
 func (r BetaGCPExternalStorageConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGCPExternalStorageConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGCPExternalStorageConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -697,8 +695,7 @@ type BetaOrganizationExternalStorageNewParams struct {
 }
 
 func (r BetaOrganizationExternalStorageNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationExternalStorageNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationExternalStorageNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -708,13 +705,13 @@ func (r *BetaOrganizationExternalStorageNewParams) UnmarshalJSON(data []byte) er
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationExternalStorageNewParamsProviderConfigUnion struct {
-	OfAWS *BetaAWSExternalStorageConfigParam `json:",omitzero,inline"`
-	OfGCP *BetaGCPExternalStorageConfigParam `json:",omitzero,inline"`
-	paramUnion
+	OfAWS      *BetaAWSExternalStorageConfigParam `json:",omitzero,inline" variant:"aws"`
+	OfGCP      *BetaGCPExternalStorageConfigParam `json:",omitzero,inline" variant:"gcp"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAWS, u.OfGCP)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAWS, u.OfGCP)
 }
 func (u *BetaOrganizationExternalStorageNewParamsProviderConfigUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -775,14 +772,6 @@ func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) GetType() *
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaOrganizationExternalStorageNewParamsProviderConfigUnion](
-		"type",
-		apijson.Discriminator[BetaAWSExternalStorageConfigParam]("aws"),
-		apijson.Discriminator[BetaGCPExternalStorageConfigParam]("gcp"),
-	)
-}
-
 type BetaOrganizationExternalStorageGetParams struct {
 	// This endpoint is in beta: requests must send `efs-2026-10-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
@@ -798,8 +787,7 @@ type BetaOrganizationExternalStorageUpdateParams struct {
 }
 
 func (r BetaOrganizationExternalStorageUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationExternalStorageUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationExternalStorageUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -487,8 +487,7 @@ type BetaOrganizationAPIKeyUpdateParams struct {
 }
 
 func (r BetaOrganizationAPIKeyUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationAPIKeyUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationAPIKeyUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

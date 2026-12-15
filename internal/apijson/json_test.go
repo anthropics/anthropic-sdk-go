@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/tidwall/gjson"
 )
 
 func P[T any](v T) *T { return &v }
@@ -117,14 +115,6 @@ type UnknownStruct struct {
 	Unknown any `json:"unknown"`
 }
 
-type UnionStruct struct {
-	Union Union `json:"union" format:"date"`
-}
-
-type Union interface {
-	union()
-}
-
 type Inline struct {
 	InlineField Primitives `json:",inline"`
 	JSON        InlineJSON `json:"-" api:"metadata"`
@@ -140,104 +130,6 @@ type InlineJSON struct {
 	raw         string
 }
 
-type UnionInteger int64
-
-func (UnionInteger) union() {}
-
-type UnionStructA struct {
-	Type string `json:"type"`
-	A    string `json:"a"`
-	B    string `json:"b"`
-}
-
-func (UnionStructA) union() {}
-
-type UnionStructB struct {
-	Type string `json:"type"`
-	A    string `json:"a"`
-}
-
-func (UnionStructB) union() {}
-
-type UnionTime time.Time
-
-func (UnionTime) union() {}
-
-func init() {
-	RegisterUnion[Union]("type",
-		UnionVariant{
-			TypeFilter: gjson.String,
-			Type:       reflect.TypeOf(UnionTime{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.Number,
-			Type:       reflect.TypeOf(UnionInteger(0)),
-		},
-		UnionVariant{
-			TypeFilter:         gjson.JSON,
-			DiscriminatorValue: "typeA",
-			Type:               reflect.TypeOf(UnionStructA{}),
-		},
-		UnionVariant{
-			TypeFilter:         gjson.JSON,
-			DiscriminatorValue: "typeB",
-			Type:               reflect.TypeOf(UnionStructB{}),
-		},
-	)
-}
-
-type ComplexUnionStruct struct {
-	Union ComplexUnion `json:"union"`
-}
-
-type ComplexUnion interface {
-	complexUnion()
-}
-
-type ComplexUnionA struct {
-	Boo string `json:"boo"`
-	Foo bool   `json:"foo"`
-}
-
-func (ComplexUnionA) complexUnion() {}
-
-type ComplexUnionB struct {
-	Boo bool   `json:"boo"`
-	Foo string `json:"foo"`
-}
-
-func (ComplexUnionB) complexUnion() {}
-
-type ComplexUnionC struct {
-	Boo int64 `json:"boo"`
-}
-
-func (ComplexUnionC) complexUnion() {}
-
-type ComplexUnionTypeA struct {
-	Baz  int64 `json:"baz"`
-	Type TypeA `json:"type"`
-}
-
-func (ComplexUnionTypeA) complexUnion() {}
-
-type TypeA string
-
-func (t TypeA) IsKnown() bool {
-	return t == "a"
-}
-
-type ComplexUnionTypeB struct {
-	Baz  int64 `json:"baz"`
-	Type TypeB `json:"type"`
-}
-
-type TypeB string
-
-func (t TypeB) IsKnown() bool {
-	return t == "b"
-}
-
 type UnmarshalStruct struct {
 	Foo  string `json:"foo"`
 	prop bool   `json:"-"`
@@ -246,85 +138,6 @@ type UnmarshalStruct struct {
 func (r *UnmarshalStruct) UnmarshalJSON(json []byte) error {
 	r.prop = true
 	return UnmarshalRoot(json, r)
-}
-
-func (ComplexUnionTypeB) complexUnion() {}
-
-func init() {
-	RegisterUnion[ComplexUnion]("",
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionA{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionB{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionC{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionTypeA{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionTypeB{}),
-		},
-	)
-}
-
-type MarshallingUnionStruct struct {
-	Union MarshallingUnion
-}
-
-func (r *MarshallingUnionStruct) UnmarshalJSON(data []byte) (err error) {
-	*r = MarshallingUnionStruct{}
-	err = UnmarshalRoot(data, &r.Union)
-	return err
-}
-
-func (r MarshallingUnionStruct) MarshalJSON() (data []byte, err error) {
-	return MarshalRoot(r.Union)
-}
-
-type MarshallingUnion interface {
-	marshallingUnion()
-}
-
-type MarshallingUnionA struct {
-	Boo string `json:"boo"`
-}
-
-func (MarshallingUnionA) marshallingUnion() {}
-
-func (r *MarshallingUnionA) UnmarshalJSON(data []byte) (err error) {
-	return UnmarshalRoot(data, r)
-}
-
-type MarshallingUnionB struct {
-	Foo string `json:"foo"`
-}
-
-func (MarshallingUnionB) marshallingUnion() {}
-
-func (r *MarshallingUnionB) UnmarshalJSON(data []byte) (err error) {
-	return UnmarshalRoot(data, r)
-}
-
-func init() {
-	RegisterUnion[MarshallingUnion](
-		"",
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(MarshallingUnionA{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(MarshallingUnionB{}),
-		},
-	)
 }
 
 var tests = map[string]struct {
@@ -522,42 +335,9 @@ var tests = map[string]struct {
 		},
 	},
 
-	"union_integer": {
-		`{"union":12}`,
-		UnionStruct{
-			Union: UnionInteger(12),
-		},
-	},
-
-	"union_struct_discriminated_a": {
-		`{"union":{"a":"foo","b":"bar","type":"typeA"}}`,
-		UnionStruct{
-			Union: UnionStructA{
-				Type: "typeA",
-				A:    "foo",
-				B:    "bar",
-			},
-		},
-	},
-
-	"union_struct_discriminated_b": {
-		`{"union":{"a":"foo","type":"typeB"}}`,
-		UnionStruct{
-			Union: UnionStructB{
-				Type: "typeB",
-				A:    "foo",
-			},
-		},
-	},
-
 	"repeated_key_coerce": {
-		`{"union":{"type":"typeA","a":"first","a":"last","type":"typeB"}}`,
-		UnionStruct{
-			Union: UnionStructB{
-				Type: "typeB",
-				A:    "last",
-			},
-		},
+		`{"a":"first","a":"last"}`,
+		Embed4{A: "last"},
 	},
 
 	"repeated_key_in_any_coerce": {
@@ -566,54 +346,13 @@ var tests = map[string]struct {
 	},
 
 	"second_root_value_coerce": {
-		`{"type":"typeB","a":"first"}{"a":"last"}`,
-		UnionStructB{Type: "typeB", A: "first"},
+		`{"a":"first"}{"a":"last"}`,
+		Embed4{A: "first"},
 	},
 
 	"second_root_value_in_map_coerce": {
 		`{"a":"first"}{"a":"last"}`,
 		map[string]string{"a": "first"},
-	},
-
-	"union_struct_time": {
-		`{"union":"2010-05-23"}`,
-		UnionStruct{
-			Union: UnionTime(time.Date(2010, 05, 23, 0, 0, 0, 0, time.UTC)),
-		},
-	},
-
-	"complex_union_a": {
-		`{"union":{"boo":"12","foo":true}}`,
-		ComplexUnionStruct{Union: ComplexUnionA{Boo: "12", Foo: true}},
-	},
-
-	"complex_union_b": {
-		`{"union":{"boo":true,"foo":"12"}}`,
-		ComplexUnionStruct{Union: ComplexUnionB{Boo: true, Foo: "12"}},
-	},
-
-	"complex_union_c": {
-		`{"union":{"boo":12}}`,
-		ComplexUnionStruct{Union: ComplexUnionC{Boo: 12}},
-	},
-
-	"complex_union_type_a": {
-		`{"union":{"baz":12,"type":"a"}}`,
-		ComplexUnionStruct{Union: ComplexUnionTypeA{Baz: 12, Type: TypeA("a")}},
-	},
-
-	"complex_union_type_b": {
-		`{"union":{"baz":12,"type":"b"}}`,
-		ComplexUnionStruct{Union: ComplexUnionTypeB{Baz: 12, Type: TypeB("b")}},
-	},
-
-	"marshalling_union_a": {
-		`{"boo":"hello"}`,
-		MarshallingUnionStruct{Union: MarshallingUnionA{Boo: "hello"}},
-	},
-	"marshalling_union_b": {
-		`{"foo":"hi"}`,
-		MarshallingUnionStruct{Union: MarshallingUnionB{Foo: "hi"}},
 	},
 
 	"unmarshal": {

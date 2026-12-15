@@ -231,8 +231,7 @@ type BetaOrganizationClaudeTagBundleUpdateParams struct {
 }
 
 func (r BetaOrganizationClaudeTagBundleUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeTagBundleUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationClaudeTagBundleUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

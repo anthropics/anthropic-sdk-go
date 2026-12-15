@@ -243,8 +243,7 @@ type BetaManagedAgentsAdvisorParams struct {
 }
 
 func (r BetaManagedAgentsAdvisorParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAdvisorParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsAdvisorParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -286,8 +285,7 @@ type BetaManagedAgentsAgentParams struct {
 }
 
 func (r BetaManagedAgentsAgentParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAgentParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsAgentParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -345,8 +343,7 @@ type BetaManagedAgentsAgentWithOverridesParams struct {
 }
 
 func (r BetaManagedAgentsAgentWithOverridesParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAgentWithOverridesParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsAgentWithOverridesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -358,14 +355,14 @@ func (r *BetaManagedAgentsAgentWithOverridesParams) UnmarshalJSON(data []byte) e
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsAgentWithOverridesParamsToolUnion struct {
-	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline"`
-	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline"`
-	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline"`
-	paramUnion
+	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline" variant:"agent_toolset_20260401"`
+	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline" variant:"mcp_toolset"`
+	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline" variant:"custom"`
+	paramUnion             `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsAgentWithOverridesParamsToolUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAgentToolset20260401, u.OfMCPToolset, u.OfCustom)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAgentToolset20260401, u.OfMCPToolset, u.OfCustom)
 }
 func (u *BetaManagedAgentsAgentWithOverridesParamsToolUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -538,15 +535,6 @@ func (u betaManagedAgentsAgentWithOverridesParamsToolUnionDefaultConfigPermissio
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsAgentWithOverridesParamsToolUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAgentToolset20260401Params]("agent_toolset_20260401"),
-		apijson.Discriminator[BetaManagedAgentsMCPToolsetParams]("mcp_toolset"),
-		apijson.Discriminator[BetaManagedAgentsCustomToolParams]("custom"),
-	)
-}
-
 type BetaManagedAgentsBranchCheckout struct {
 	// Branch name to check out.
 	Name string          `json:"name" api:"required"`
@@ -586,8 +574,7 @@ type BetaManagedAgentsBranchCheckoutParam struct {
 }
 
 func (r BetaManagedAgentsBranchCheckoutParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBranchCheckoutParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBranchCheckoutParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -639,8 +626,7 @@ type BetaManagedAgentsBudgetLimitParam struct {
 }
 
 func (r BetaManagedAgentsBudgetLimitParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBudgetLimitParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBudgetLimitParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -706,8 +692,7 @@ type BetaManagedAgentsCommitCheckoutParam struct {
 }
 
 func (r BetaManagedAgentsCommitCheckoutParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsCommitCheckoutParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsCommitCheckoutParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -809,8 +794,7 @@ type BetaManagedAgentsFileResourceParams struct {
 }
 
 func (r BetaManagedAgentsFileResourceParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileResourceParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsFileResourceParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -836,8 +820,7 @@ type BetaManagedAgentsGitHubRepositoryResourceParams struct {
 }
 
 func (r BetaManagedAgentsGitHubRepositoryResourceParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsGitHubRepositoryResourceParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsGitHubRepositoryResourceParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -849,13 +832,13 @@ func (r *BetaManagedAgentsGitHubRepositoryResourceParams) UnmarshalJSON(data []b
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion struct {
-	OfBranch *BetaManagedAgentsBranchCheckoutParam `json:",omitzero,inline"`
-	OfCommit *BetaManagedAgentsCommitCheckoutParam `json:",omitzero,inline"`
-	paramUnion
+	OfBranch   *BetaManagedAgentsBranchCheckoutParam `json:",omitzero,inline" variant:"branch"`
+	OfCommit   *BetaManagedAgentsCommitCheckoutParam `json:",omitzero,inline" variant:"commit"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBranch, u.OfCommit)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBranch, u.OfCommit)
 }
 func (u *BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -896,14 +879,6 @@ func (u BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion) GetType() 
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBranchCheckoutParam]("branch"),
-		apijson.Discriminator[BetaManagedAgentsCommitCheckoutParam]("commit"),
-	)
-}
-
 // Parameters for attaching a memory store to an agent session.
 //
 // The properties MemoryStoreID, Type are required.
@@ -925,8 +900,7 @@ type BetaManagedAgentsMemoryStoreResourceParam struct {
 }
 
 func (r BetaManagedAgentsMemoryStoreResourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMemoryStoreResourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsMemoryStoreResourceParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1029,13 +1003,13 @@ func BetaManagedAgentsMultiagentParamsOfCoordinator(agents []BetaManagedAgentsMu
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentParamsUnion struct {
-	OfCoordinator        *BetaManagedAgentsMultiagentCoordinatorParams `json:",omitzero,inline"`
-	OfMultiagent20261001 *BetaManagedAgentsMultiagent20261001Params    `json:",omitzero,inline"`
-	paramUnion
+	OfCoordinator        *BetaManagedAgentsMultiagentCoordinatorParams `json:",omitzero,inline" variant:"coordinator"`
+	OfMultiagent20261001 *BetaManagedAgentsMultiagent20261001Params    `json:",omitzero,inline" variant:"multiagent_20261001"`
+	paramUnion           `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsMultiagentParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfCoordinator, u.OfMultiagent20261001)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfCoordinator, u.OfMultiagent20261001)
 }
 func (u *BetaManagedAgentsMultiagentParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1092,14 +1066,6 @@ func (u BetaManagedAgentsMultiagentParamsUnion) GetType() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMultiagentParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMultiagentCoordinatorParams]("coordinator"),
-		apijson.Discriminator[BetaManagedAgentsMultiagent20261001Params]("multiagent_20261001"),
-	)
-}
-
 func BetaManagedAgentsMultiagentRosterEntryParamsOfBetaManagedAgentsAgent(id string) BetaManagedAgentsMultiagentRosterEntryParamsUnion {
 	var variant BetaManagedAgentsAgentParams
 	variant.ID = id
@@ -1127,7 +1093,7 @@ type BetaManagedAgentsMultiagentRosterEntryParamsUnion struct {
 }
 
 func (u BetaManagedAgentsMultiagentRosterEntryParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsMultiagentSelf, u.OfBetaManagedAgentsAdvisor)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsMultiagentSelf, u.OfBetaManagedAgentsAdvisor)
 }
 func (u *BetaManagedAgentsMultiagentRosterEntryParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1622,8 +1588,7 @@ type BetaManagedAgentsSessionAgentUpdateParam struct {
 }
 
 func (r BetaManagedAgentsSessionAgentUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSessionAgentUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSessionAgentUpdateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1635,14 +1600,14 @@ func (r *BetaManagedAgentsSessionAgentUpdateParam) UnmarshalJSON(data []byte) er
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsSessionAgentUpdateToolUnionParam struct {
-	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline"`
-	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline"`
-	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline"`
-	paramUnion
+	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline" variant:"agent_toolset_20260401"`
+	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline" variant:"mcp_toolset"`
+	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline" variant:"custom"`
+	paramUnion             `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsSessionAgentUpdateToolUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAgentToolset20260401, u.OfMCPToolset, u.OfCustom)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAgentToolset20260401, u.OfMCPToolset, u.OfCustom)
 }
 func (u *BetaManagedAgentsSessionAgentUpdateToolUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1815,15 +1780,6 @@ func (u betaManagedAgentsSessionAgentUpdateToolUnionParamDefaultConfigPermission
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsSessionAgentUpdateToolUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAgentToolset20260401Params]("agent_toolset_20260401"),
-		apijson.Discriminator[BetaManagedAgentsMCPToolsetParams]("mcp_toolset"),
-		apijson.Discriminator[BetaManagedAgentsCustomToolParams]("custom"),
-	)
-}
-
 // Whether the agent can keep working and respond to messages while its tool calls
 // run. Open union: clients must tolerate unknown variants.
 //
@@ -1922,8 +1878,7 @@ type BetaManagedAgentsSessionAsyncToolsDisabledParams struct {
 }
 
 func (r BetaManagedAgentsSessionAsyncToolsDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSessionAsyncToolsDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSessionAsyncToolsDisabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1962,8 +1917,7 @@ type BetaManagedAgentsSessionAsyncToolsEnabledParams struct {
 }
 
 func (r BetaManagedAgentsSessionAsyncToolsEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSessionAsyncToolsEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSessionAsyncToolsEnabledParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1976,13 +1930,13 @@ func (r *BetaManagedAgentsSessionAsyncToolsEnabledParams) UnmarshalJSON(data []b
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsSessionAsyncToolsParamsUnion struct {
-	OfEnabled  *BetaManagedAgentsSessionAsyncToolsEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaManagedAgentsSessionAsyncToolsDisabledParams `json:",omitzero,inline"`
-	paramUnion
+	OfEnabled  *BetaManagedAgentsSessionAsyncToolsEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaManagedAgentsSessionAsyncToolsDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsSessionAsyncToolsParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
 }
 func (u *BetaManagedAgentsSessionAsyncToolsParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -2005,14 +1959,6 @@ func (u BetaManagedAgentsSessionAsyncToolsParamsUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsSessionAsyncToolsParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsSessionAsyncToolsEnabledParams]("enabled"),
-		apijson.Discriminator[BetaManagedAgentsSessionAsyncToolsDisabledParams]("disabled"),
-	)
 }
 
 // Resolved multiagent orchestration configuration as returned on a `session`.
@@ -2742,8 +2688,7 @@ type BetaManagedAgentsSystemContentBlockParam struct {
 }
 
 func (r BetaManagedAgentsSystemContentBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSystemContentBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSystemContentBlockParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -2996,8 +2941,7 @@ type BetaSessionNewParams struct {
 }
 
 func (r BetaSessionNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSessionNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSessionNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -3017,7 +2961,7 @@ type BetaSessionNewParamsAgentUnion struct {
 }
 
 func (u BetaSessionNewParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsAgentWithOverrides)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsAgentWithOverrides)
 }
 func (u *BetaSessionNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -3111,13 +3055,13 @@ func (u BetaSessionNewParamsAgentUnion) GetVersion() *int64 {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaSessionNewParamsInitialEventUnion struct {
-	OfUserMessage       *BetaManagedAgentsUserMessageEventParams       `json:",omitzero,inline"`
-	OfUserDefineOutcome *BetaManagedAgentsUserDefineOutcomeEventParams `json:",omitzero,inline"`
-	paramUnion
+	OfUserMessage       *BetaManagedAgentsUserMessageEventParams       `json:",omitzero,inline" variant:"user.message"`
+	OfUserDefineOutcome *BetaManagedAgentsUserDefineOutcomeEventParams `json:",omitzero,inline" variant:"user.define_outcome"`
+	paramUnion          `discriminator:"type"`
 }
 
 func (u BetaSessionNewParamsInitialEventUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUserMessage, u.OfUserDefineOutcome)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage, u.OfUserDefineOutcome)
 }
 func (u *BetaSessionNewParamsInitialEventUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -3174,28 +3118,20 @@ func (u BetaSessionNewParamsInitialEventUnion) GetType() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaSessionNewParamsInitialEventUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsUserMessageEventParams]("user.message"),
-		apijson.Discriminator[BetaManagedAgentsUserDefineOutcomeEventParams]("user.define_outcome"),
-	)
-}
-
 // Union of resources that can be mounted into a session.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaSessionNewParamsResourceUnion struct {
-	OfGitHubRepository *BetaManagedAgentsGitHubRepositoryResourceParams `json:",omitzero,inline"`
-	OfFile             *BetaManagedAgentsFileResourceParams             `json:",omitzero,inline"`
-	OfMemoryStore      *BetaManagedAgentsMemoryStoreResourceParam       `json:",omitzero,inline"`
-	paramUnion
+	OfGitHubRepository *BetaManagedAgentsGitHubRepositoryResourceParams `json:",omitzero,inline" variant:"github_repository"`
+	OfFile             *BetaManagedAgentsFileResourceParams             `json:",omitzero,inline" variant:"file"`
+	OfMemoryStore      *BetaManagedAgentsMemoryStoreResourceParam       `json:",omitzero,inline" variant:"memory_store"`
+	paramUnion         `discriminator:"type"`
 }
 
 func (u BetaSessionNewParamsResourceUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGitHubRepository, u.OfFile, u.OfMemoryStore)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfGitHubRepository, u.OfFile, u.OfMemoryStore)
 }
 func (u *BetaSessionNewParamsResourceUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -3290,15 +3226,6 @@ func (u BetaSessionNewParamsResourceUnion) GetMountPath() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaSessionNewParamsResourceUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsGitHubRepositoryResourceParams]("github_repository"),
-		apijson.Discriminator[BetaManagedAgentsFileResourceParams]("file"),
-		apijson.Discriminator[BetaManagedAgentsMemoryStoreResourceParam]("memory_store"),
-	)
-}
-
 type BetaSessionGetParams struct {
 	// Optional header to select the Workspace for this request. The value is a
 	// Workspace ID (for example, `wrkspc_011CZkZaBF1tNoB5wlCeusgy`).
@@ -3349,8 +3276,7 @@ type BetaSessionUpdateParams struct {
 }
 
 func (r BetaSessionUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSessionUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSessionUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

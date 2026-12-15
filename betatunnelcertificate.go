@@ -264,8 +264,7 @@ type BetaTunnelCertificateNewParams struct {
 }
 
 func (r BetaTunnelCertificateNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTunnelCertificateNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTunnelCertificateNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

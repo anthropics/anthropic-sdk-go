@@ -317,8 +317,7 @@ type BetaMessageThreadSendParams struct {
 }
 
 func (r BetaMessageThreadSendParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageThreadSendParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMessageThreadSendParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -11,7 +11,6 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
@@ -169,8 +168,7 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams struct
 }
 
 func (r BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

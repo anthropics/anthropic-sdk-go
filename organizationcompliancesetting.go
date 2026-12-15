@@ -167,8 +167,7 @@ type ComplianceSettingsStateDisabledParam struct {
 }
 
 func (r ComplianceSettingsStateDisabledParam) MarshalJSON() (data []byte, err error) {
-	type shadow ComplianceSettingsStateDisabledParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *ComplianceSettingsStateDisabledParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -204,8 +203,7 @@ type ComplianceSettingsStateEnabledParam struct {
 }
 
 func (r ComplianceSettingsStateEnabledParam) MarshalJSON() (data []byte, err error) {
-	type shadow ComplianceSettingsStateEnabledParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *ComplianceSettingsStateEnabledParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -215,13 +213,13 @@ func (r *ComplianceSettingsStateEnabledParam) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type ComplianceSettingsStateParamUnion struct {
-	OfEnabled  *ComplianceSettingsStateEnabledParam  `json:",omitzero,inline"`
-	OfDisabled *ComplianceSettingsStateDisabledParam `json:",omitzero,inline"`
-	paramUnion
+	OfEnabled  *ComplianceSettingsStateEnabledParam  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *ComplianceSettingsStateDisabledParam `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u ComplianceSettingsStateParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
 }
 func (u *ComplianceSettingsStateParamUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -244,14 +242,6 @@ func (u ComplianceSettingsStateParamUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[ComplianceSettingsStateParamUnion](
-		"type",
-		apijson.Discriminator[ComplianceSettingsStateEnabledParam]("enabled"),
-		apijson.Discriminator[ComplianceSettingsStateDisabledParam]("disabled"),
-	)
 }
 
 type OrganizationComplianceSettings struct {
@@ -281,8 +271,7 @@ type OrganizationComplianceSettingUpdateParams struct {
 }
 
 func (r OrganizationComplianceSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationComplianceSettingUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationComplianceSettingUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -424,13 +424,13 @@ func BetaManagedAgentsCredentialNetworkingParamsOfLimited(allowedHosts []string)
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsCredentialNetworkingParamsUnion struct {
-	OfUnrestricted *BetaManagedAgentsUnrestrictedCredentialNetworkingParams `json:",omitzero,inline"`
-	OfLimited      *BetaManagedAgentsLimitedCredentialNetworkingParams      `json:",omitzero,inline"`
-	paramUnion
+	OfUnrestricted *BetaManagedAgentsUnrestrictedCredentialNetworkingParams `json:",omitzero,inline" variant:"unrestricted"`
+	OfLimited      *BetaManagedAgentsLimitedCredentialNetworkingParams      `json:",omitzero,inline" variant:"limited"`
+	paramUnion     `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsCredentialNetworkingParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUnrestricted, u.OfLimited)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUnrestricted, u.OfLimited)
 }
 func (u *BetaManagedAgentsCredentialNetworkingParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -461,14 +461,6 @@ func (u BetaManagedAgentsCredentialNetworkingParamsUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsCredentialNetworkingParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsUnrestrictedCredentialNetworkingParams]("unrestricted"),
-		apijson.Discriminator[BetaManagedAgentsLimitedCredentialNetworkingParams]("limited"),
-	)
 }
 
 // Result of live-probing a credential against its configured MCP server.
@@ -670,8 +662,7 @@ type BetaManagedAgentsEnvironmentVariableCreateParams struct {
 }
 
 func (r BetaManagedAgentsEnvironmentVariableCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEnvironmentVariableCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsEnvironmentVariableCreateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -695,8 +686,7 @@ type BetaManagedAgentsEnvironmentVariableUpdateParams struct {
 }
 
 func (r BetaManagedAgentsEnvironmentVariableUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEnvironmentVariableUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsEnvironmentVariableUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -712,8 +702,7 @@ type BetaManagedAgentsInjectionLocationParams struct {
 }
 
 func (r BetaManagedAgentsInjectionLocationParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsInjectionLocationParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsInjectionLocationParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -757,8 +746,7 @@ type BetaManagedAgentsInjectionLocationUpdateParams struct {
 }
 
 func (r BetaManagedAgentsInjectionLocationUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsInjectionLocationUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsInjectionLocationUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -781,8 +769,7 @@ type BetaManagedAgentsLimitedCredentialNetworkingParams struct {
 }
 
 func (r BetaManagedAgentsLimitedCredentialNetworkingParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsLimitedCredentialNetworkingParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsLimitedCredentialNetworkingParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -860,8 +847,7 @@ type BetaManagedAgentsMCPOAuthCreateParams struct {
 }
 
 func (r BetaManagedAgentsMCPOAuthCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsMCPOAuthCreateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -889,8 +875,7 @@ type BetaManagedAgentsMCPOAuthRefreshParams struct {
 }
 
 func (r BetaManagedAgentsMCPOAuthRefreshParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthRefreshParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsMCPOAuthRefreshParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -900,14 +885,14 @@ func (r *BetaManagedAgentsMCPOAuthRefreshParams) UnmarshalJSON(data []byte) erro
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion struct {
-	OfNone              *BetaManagedAgentsTokenEndpointAuthNoneParam  `json:",omitzero,inline"`
-	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicParam `json:",omitzero,inline"`
-	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostParam  `json:",omitzero,inline"`
-	paramUnion
+	OfNone              *BetaManagedAgentsTokenEndpointAuthNoneParam  `json:",omitzero,inline" variant:"none"`
+	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicParam `json:",omitzero,inline" variant:"client_secret_basic"`
+	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostParam  `json:",omitzero,inline" variant:"client_secret_post"`
+	paramUnion          `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfNone, u.OfClientSecretBasic, u.OfClientSecretPost)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfNone, u.OfClientSecretBasic, u.OfClientSecretPost)
 }
 func (u *BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -944,15 +929,6 @@ func (u BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) GetClientS
 		return (*string)(&vt.ClientSecret)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthNoneParam]("none"),
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthBasicParam]("client_secret_basic"),
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthPostParam]("client_secret_post"),
-	)
 }
 
 // OAuth refresh token configuration returned in credential responses.
@@ -1076,8 +1052,7 @@ type BetaManagedAgentsMCPOAuthRefreshUpdateParams struct {
 }
 
 func (r BetaManagedAgentsMCPOAuthRefreshUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthRefreshUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsMCPOAuthRefreshUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1087,13 +1062,13 @@ func (r *BetaManagedAgentsMCPOAuthRefreshUpdateParams) UnmarshalJSON(data []byte
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion struct {
-	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicUpdateParam `json:",omitzero,inline"`
-	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostUpdateParam  `json:",omitzero,inline"`
-	paramUnion
+	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicUpdateParam `json:",omitzero,inline" variant:"client_secret_basic"`
+	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostUpdateParam  `json:",omitzero,inline" variant:"client_secret_post"`
+	paramUnion          `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfClientSecretBasic, u.OfClientSecretPost)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfClientSecretBasic, u.OfClientSecretPost)
 }
 func (u *BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1128,14 +1103,6 @@ func (u BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) GetC
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthBasicUpdateParam]("client_secret_basic"),
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthPostUpdateParam]("client_secret_post"),
-	)
-}
-
 // Parameters for updating an MCP OAuth credential. The `mcp_server_url` is
 // immutable.
 //
@@ -1159,8 +1126,7 @@ type BetaManagedAgentsMCPOAuthUpdateParams struct {
 }
 
 func (r BetaManagedAgentsMCPOAuthUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsMCPOAuthUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1290,8 +1256,7 @@ type BetaManagedAgentsStaticBearerCreateParams struct {
 }
 
 func (r BetaManagedAgentsStaticBearerCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsStaticBearerCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsStaticBearerCreateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1310,8 +1275,7 @@ type BetaManagedAgentsStaticBearerUpdateParams struct {
 }
 
 func (r BetaManagedAgentsStaticBearerUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsStaticBearerUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsStaticBearerUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1331,8 +1295,7 @@ type BetaManagedAgentsTokenEndpointAuthBasicParam struct {
 }
 
 func (r BetaManagedAgentsTokenEndpointAuthBasicParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthBasicParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTokenEndpointAuthBasicParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1372,8 +1335,7 @@ type BetaManagedAgentsTokenEndpointAuthBasicUpdateParam struct {
 }
 
 func (r BetaManagedAgentsTokenEndpointAuthBasicUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthBasicUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTokenEndpointAuthBasicUpdateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1395,8 +1357,7 @@ type BetaManagedAgentsTokenEndpointAuthNoneParam struct {
 }
 
 func (r BetaManagedAgentsTokenEndpointAuthNoneParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthNoneParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTokenEndpointAuthNoneParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1432,8 +1393,7 @@ type BetaManagedAgentsTokenEndpointAuthPostParam struct {
 }
 
 func (r BetaManagedAgentsTokenEndpointAuthPostParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthPostParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTokenEndpointAuthPostParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1473,8 +1433,7 @@ type BetaManagedAgentsTokenEndpointAuthPostUpdateParam struct {
 }
 
 func (r BetaManagedAgentsTokenEndpointAuthPostUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthPostUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsTokenEndpointAuthPostUpdateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1498,8 +1457,7 @@ type BetaManagedAgentsUnrestrictedCredentialNetworkingParams struct {
 }
 
 func (r BetaManagedAgentsUnrestrictedCredentialNetworkingParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUnrestrictedCredentialNetworkingParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUnrestrictedCredentialNetworkingParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1547,8 +1505,7 @@ type BetaVaultCredentialNewParams struct {
 }
 
 func (r BetaVaultCredentialNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultCredentialNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaVaultCredentialNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1560,14 +1517,14 @@ func (r *BetaVaultCredentialNewParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaVaultCredentialNewParamsAuthUnion struct {
-	OfMCPOAuth            *BetaManagedAgentsMCPOAuthCreateParams            `json:",omitzero,inline"`
-	OfStaticBearer        *BetaManagedAgentsStaticBearerCreateParams        `json:",omitzero,inline"`
-	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableCreateParams `json:",omitzero,inline"`
-	paramUnion
+	OfMCPOAuth            *BetaManagedAgentsMCPOAuthCreateParams            `json:",omitzero,inline" variant:"mcp_oauth"`
+	OfStaticBearer        *BetaManagedAgentsStaticBearerCreateParams        `json:",omitzero,inline" variant:"static_bearer"`
+	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableCreateParams `json:",omitzero,inline" variant:"environment_variable"`
+	paramUnion            `discriminator:"type"`
 }
 
 func (u BetaVaultCredentialNewParamsAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMCPOAuth, u.OfStaticBearer, u.OfEnvironmentVariable)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfMCPOAuth, u.OfStaticBearer, u.OfEnvironmentVariable)
 }
 func (u *BetaVaultCredentialNewParamsAuthUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1670,15 +1627,6 @@ func (u BetaVaultCredentialNewParamsAuthUnion) GetType() *string {
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaVaultCredentialNewParamsAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMCPOAuthCreateParams]("mcp_oauth"),
-		apijson.Discriminator[BetaManagedAgentsStaticBearerCreateParams]("static_bearer"),
-		apijson.Discriminator[BetaManagedAgentsEnvironmentVariableCreateParams]("environment_variable"),
-	)
-}
-
 type BetaVaultCredentialGetParams struct {
 	// Identifier of the vault containing the credential.
 	VaultID string `path:"vault_id" api:"required" json:"-"`
@@ -1720,8 +1668,7 @@ type BetaVaultCredentialUpdateParams struct {
 }
 
 func (r BetaVaultCredentialUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultCredentialUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaVaultCredentialUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1734,14 +1681,14 @@ func (r *BetaVaultCredentialUpdateParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaVaultCredentialUpdateParamsAuthUnion struct {
-	OfMCPOAuth            *BetaManagedAgentsMCPOAuthUpdateParams            `json:",omitzero,inline"`
-	OfStaticBearer        *BetaManagedAgentsStaticBearerUpdateParams        `json:",omitzero,inline"`
-	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableUpdateParams `json:",omitzero,inline"`
-	paramUnion
+	OfMCPOAuth            *BetaManagedAgentsMCPOAuthUpdateParams            `json:",omitzero,inline" variant:"mcp_oauth"`
+	OfStaticBearer        *BetaManagedAgentsStaticBearerUpdateParams        `json:",omitzero,inline" variant:"static_bearer"`
+	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableUpdateParams `json:",omitzero,inline" variant:"environment_variable"`
+	paramUnion            `discriminator:"type"`
 }
 
 func (u BetaVaultCredentialUpdateParamsAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMCPOAuth, u.OfStaticBearer, u.OfEnvironmentVariable)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfMCPOAuth, u.OfStaticBearer, u.OfEnvironmentVariable)
 }
 func (u *BetaVaultCredentialUpdateParamsAuthUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1824,15 +1771,6 @@ func (u BetaVaultCredentialUpdateParamsAuthUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaVaultCredentialUpdateParamsAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMCPOAuthUpdateParams]("mcp_oauth"),
-		apijson.Discriminator[BetaManagedAgentsStaticBearerUpdateParams]("static_bearer"),
-		apijson.Discriminator[BetaManagedAgentsEnvironmentVariableUpdateParams]("environment_variable"),
-	)
 }
 
 type BetaVaultCredentialListParams struct {

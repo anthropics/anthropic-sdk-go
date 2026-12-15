@@ -204,7 +204,7 @@ type MemberC struct {
 
 type MemberD struct {
 	Cost   int    `json:"cost" api:"required"`
-	Status string `json:"status" api:"required"`
+	Status string `json:"status" api:"required" values:"good,ok,bad"`
 }
 
 type MemberE struct {
@@ -227,7 +227,6 @@ type MemberG struct {
 }
 
 func init() {
-	apijson.RegisterFieldValidator[MemberD]("status", "good", "ok", "bad")
 	apijson.RegisterFieldValidator[MemberE]("status", "GOOD", "OK", "BAD")
 }
 
@@ -371,19 +370,35 @@ type DiscVariantC struct {
 }
 
 type DiscriminatedUnion struct {
-	OfA *DiscVariantA `json:",inline"`
-	OfB *DiscVariantB `json:",inline"`
-	OfC *DiscVariantC `json:",inline"`
+	OfA *DiscVariantA `json:",inline" variant:"A"`
+	OfB *DiscVariantB `json:",inline" variant:"B"`
+	OfC *DiscVariantC `json:",inline" variant:"C"`
 
-	paramUnion
+	paramUnion `discriminator:"type"`
 }
 
+type Label struct {
+	Text string `json:"text"`
+}
+
+func (l *Label) setText(s string) { l.Text = s }
+
+type textSetter interface{ setText(string) }
+
 func init() {
-	apijson.RegisterDiscriminatedUnion[DiscriminatedUnion]("type", map[string]reflect.Type{
-		"A": reflect.TypeOf(DiscVariantA{}),
-		"B": reflect.TypeOf(DiscVariantB{}),
-		"C": reflect.TypeOf(DiscVariantC{}),
-	})
+	apijson.RegisterStringShorthand(textSetter.setText)
+}
+
+func TestStringShorthand(t *testing.T) {
+	for _, raw := range []string{`"hi"`, `[{"text":"hi"}]`} {
+		var got []Label
+		if err := apijson.Unmarshal([]byte(raw), &got); err != nil || !reflect.DeepEqual(got, []Label{{Text: "hi"}}) {
+			t.Errorf("%s decoded to %v, %v", raw, got, err)
+		}
+	}
+	if err := apijson.Unmarshal([]byte(`"hi"`), new([]FooVariant)); err == nil {
+		t.Error("a string decoded into a slice that has no shorthand")
+	}
 }
 
 type FooVariant struct {
@@ -397,19 +412,10 @@ type BarVariant struct {
 }
 
 type MultiDiscriminatorUnion struct {
-	OfFoo *FooVariant `json:",inline"`
-	OfBar *BarVariant `json:",inline"`
+	OfFoo *FooVariant `json:",inline" variant:"foo,foo_v2"`
+	OfBar *BarVariant `json:",inline" variant:"bar,bar_legacy"`
 
-	paramUnion
-}
-
-func init() {
-	apijson.RegisterDiscriminatedUnion[MultiDiscriminatorUnion]("type", map[string]reflect.Type{
-		"foo":        reflect.TypeOf(FooVariant{}),
-		"foo_v2":     reflect.TypeOf(FooVariant{}),
-		"bar":        reflect.TypeOf(BarVariant{}),
-		"bar_legacy": reflect.TypeOf(BarVariant{}),
-	})
+	paramUnion `discriminator:"type"`
 }
 
 func (m *MultiDiscriminatorUnion) UnmarshalJSON(data []byte) error {
@@ -500,6 +506,10 @@ func TestMultiDiscriminatorUnion(t *testing.T) {
 				Type:   "bar",
 				Enable: true,
 			}},
+		},
+		"repeated_discriminator": {
+			raw:    `{"type":"foo","type":"bar"}`,
+			target: MultiDiscriminatorUnion{OfBar: &BarVariant{Type: "bar"}},
 		},
 		"bar_legacy_variant": {
 			raw: `{"type":"bar_legacy","enable":false}`,

@@ -535,8 +535,7 @@ type OrganizationSpendLimitIncreaseRequestApproveParams struct {
 }
 
 func (r OrganizationSpendLimitIncreaseRequestApproveParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationSpendLimitIncreaseRequestApproveParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationSpendLimitIncreaseRequestApproveParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -548,8 +547,7 @@ type OrganizationSpendLimitIncreaseRequestDenyParams struct {
 }
 
 func (r OrganizationSpendLimitIncreaseRequestDenyParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationSpendLimitIncreaseRequestDenyParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationSpendLimitIncreaseRequestDenyParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

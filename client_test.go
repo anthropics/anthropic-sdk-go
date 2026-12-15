@@ -1090,6 +1090,49 @@ func TestEveryAttemptHasTheQualifiers(t *testing.T) {
 	}
 }
 
+func TestEachRequestOfAnOuterMiddlewareHasItsOwnRetriesAndTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg, err := requestconfig.NewRequestConfig(
+			context.Background(),
+			http.MethodGet,
+			"cards",
+			nil,
+			nil,
+			option.WithAPIKey("my-anthropic-api-key"),
+			option.WithBaseURL("http://localhost"),
+			option.WithMaxRetries(1),
+			option.WithRequestTimeout(time.Minute),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		attempts := 0
+		cfg.Middlewares = append(cfg.Middlewares, func(req *http.Request, _ option.MiddlewareNext) (*http.Response, error) {
+			attempts++
+			if attempts%2 == 1 {
+				<-req.Context().Done()
+				return nil, req.Context().Err()
+			}
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+		})
+		cfg.OuterMiddleware = func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+			if _, err := next(req); err != nil {
+				return nil, err
+			}
+			return next(req)
+		}
+		cfg = cfg.Clone(context.Background())
+		var got string
+		cfg.ResponseBodyInto = &got
+
+		err = cfg.Execute()
+
+		if err != nil || got != "ok" || attempts != 4 {
+			t.Errorf("got %q and the error %v after %d attempts, want ok after 4", got, err, attempts)
+		}
+	})
+}
+
 func newConservativeRetriesRequest(baseURL string, httpClient *http.Client, opts ...option.RequestOption) (*requestconfig.RequestConfig, error) {
 	var res any
 	opts = append(

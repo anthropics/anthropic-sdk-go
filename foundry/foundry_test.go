@@ -73,7 +73,6 @@ func sendMessage(t *testing.T, client *Client) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-5",
 		MaxTokens: 1,
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	})
 	if err != nil {
 		t.Fatalf("Messages.New: %v", err)
@@ -163,7 +162,6 @@ func TestTokenProviderIsCalledPerAttemptWithRequestContext(t *testing.T) {
 	_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
 		Model:     "m",
 		MaxTokens: 1,
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	}, option.WithMaxRetries(1))
 	if err != nil {
 		t.Fatalf("Messages.New: %v", err)
@@ -219,7 +217,6 @@ func TestTokenProviderErrors(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "m",
 				MaxTokens: 1,
-				Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 			})
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("error = %v, want one containing %q", err, tt.want)
@@ -340,7 +337,6 @@ func TestDerivedBaseURLMountsV1UnderAnthropicPrefix(t *testing.T) {
 	}
 	_, _ = client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model: "m", MaxTokens: 1,
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	})
 	if want := "https://my-resource.services.ai.azure.com/anthropic/v1/messages"; got != want {
 		t.Errorf("request URL = %q, want %q", got, want)
@@ -418,7 +414,6 @@ func TestOptionsBuildAFirstPartyClient(t *testing.T) {
 	client := anthropic.NewClient(fc.Options...)
 	if _, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model: "m", MaxTokens: 1,
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -526,7 +521,6 @@ func TestUserProfileIDHeader(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-5",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {

@@ -343,6 +343,7 @@ type HoldKey string                                                // Always "ho
 type Hover string                                                  // Always "hover"
 type BetaHumanReviewNotAvailableErrorCode string                   // Always "human_review_not_available"
 type BetaHumanReviewOnWithExternalStorageErrorCode string          // Always "human_review_on_with_external_storage"
+type IAMUserActor string                                           // Always "iam_user_actor"
 type Image string                                                  // Always "image"
 type ImageDimensionsTooLargeErrorCode string                       // Always "image_dimensions_too_large"
 type ImageDimensionsTooLargeError string                           // Always "image_dimensions_too_large_error"
@@ -547,6 +548,7 @@ type RetriesExhausted string                                       // Always "re
 type Retrying string                                               // Always "retrying"
 type RightClick string                                             // Always "right_click"
 type RoleActor string                                              // Always "role_actor"
+type RootUserActor string                                          // Always "root_user_actor"
 type S3AccessDeniedError string                                    // Always "s3_access_denied_error"
 type S3CopyError string                                            // Always "s3_copy_error"
 type S3Mount string                                                // Always "s3_mount"
@@ -1333,7 +1335,8 @@ func (c BetaHumanReviewNotAvailableErrorCode) Default() BetaHumanReviewNotAvaila
 func (c BetaHumanReviewOnWithExternalStorageErrorCode) Default() BetaHumanReviewOnWithExternalStorageErrorCode {
 	return "human_review_on_with_external_storage"
 }
-func (c Image) Default() Image { return "image" }
+func (c IAMUserActor) Default() IAMUserActor { return "iam_user_actor" }
+func (c Image) Default() Image               { return "image" }
 func (c ImageDimensionsTooLargeErrorCode) Default() ImageDimensionsTooLargeErrorCode {
 	return "image_dimensions_too_large"
 }
@@ -1689,6 +1692,7 @@ func (c RetriesExhausted) Default() RetriesExhausted       { return "retries_exh
 func (c Retrying) Default() Retrying                       { return "retrying" }
 func (c RightClick) Default() RightClick                   { return "right_click" }
 func (c RoleActor) Default() RoleActor                     { return "role_actor" }
+func (c RootUserActor) Default() RootUserActor             { return "root_user_actor" }
 func (c S3AccessDeniedError) Default() S3AccessDeniedError { return "s3_access_denied_error" }
 func (c S3CopyError) Default() S3CopyError                 { return "s3_copy_error" }
 func (c S3Mount) Default() S3Mount                         { return "s3_mount" }
@@ -2517,6 +2521,7 @@ func (c BetaHumanReviewNotAvailableErrorCode) MarshalJSON() ([]byte, error) { re
 func (c BetaHumanReviewOnWithExternalStorageErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
+func (c IAMUserActor) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Image) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
@@ -2751,6 +2756,7 @@ func (c RetriesExhausted) MarshalJSON() ([]byte, error)                     { re
 func (c Retrying) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c RightClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c RoleActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c RootUserActor) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c S3AccessDeniedError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c S3CopyError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c S3Mount) MarshalJSON() ([]byte, error)                              { return marshalString(c) }

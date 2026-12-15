@@ -748,8 +748,7 @@ type UserProfileExternalUserDetailsParams struct {
 }
 
 func (r UserProfileExternalUserDetailsParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileExternalUserDetailsParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *UserProfileExternalUserDetailsParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -871,8 +870,7 @@ type UserProfileNewParams struct {
 }
 
 func (r UserProfileNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *UserProfileNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -919,8 +917,7 @@ type UserProfileUpdateParams struct {
 }
 
 func (r UserProfileUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *UserProfileUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

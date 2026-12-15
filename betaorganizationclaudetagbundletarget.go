@@ -309,13 +309,13 @@ func BetaClaudeTagBundleTargetCreateParamOfSlackWorkspace(slackWorkspaceID strin
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaClaudeTagBundleTargetCreateUnionParam struct {
-	OfSlackChannel   *BetaClaudeTagSlackChannelBundleTargetCreateParam   `json:",omitzero,inline"`
-	OfSlackWorkspace *BetaClaudeTagSlackWorkspaceBundleTargetCreateParam `json:",omitzero,inline"`
-	paramUnion
+	OfSlackChannel   *BetaClaudeTagSlackChannelBundleTargetCreateParam   `json:",omitzero,inline" variant:"slack_channel"`
+	OfSlackWorkspace *BetaClaudeTagSlackWorkspaceBundleTargetCreateParam `json:",omitzero,inline" variant:"slack_workspace"`
+	paramUnion       `discriminator:"type"`
 }
 
 func (u BetaClaudeTagBundleTargetCreateUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfSlackChannel, u.OfSlackWorkspace)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfSlackChannel, u.OfSlackWorkspace)
 }
 func (u *BetaClaudeTagBundleTargetCreateUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -354,14 +354,6 @@ func (u BetaClaudeTagBundleTargetCreateUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaClaudeTagBundleTargetCreateUnionParam](
-		"type",
-		apijson.Discriminator[BetaClaudeTagSlackChannelBundleTargetCreateParam]("slack_channel"),
-		apijson.Discriminator[BetaClaudeTagSlackWorkspaceBundleTargetCreateParam]("slack_workspace"),
-	)
 }
 
 // Confirms that a Bundle was detached.
@@ -427,8 +419,7 @@ type BetaClaudeTagSlackChannelBundleTargetCreateParam struct {
 }
 
 func (r BetaClaudeTagSlackChannelBundleTargetCreateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSlackChannelBundleTargetCreateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagSlackChannelBundleTargetCreateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -477,8 +468,7 @@ type BetaClaudeTagSlackWorkspaceBundleTargetCreateParam struct {
 }
 
 func (r BetaClaudeTagSlackWorkspaceBundleTargetCreateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSlackWorkspaceBundleTargetCreateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagSlackWorkspaceBundleTargetCreateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

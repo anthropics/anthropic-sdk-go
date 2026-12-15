@@ -46,7 +46,12 @@ func NewOrganizationPluginMarketplaceService(opts ...option.RequestOption) (r Or
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
 //
 // The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
 // A request without it must send `anthropic-version`. The Plugins API is available
@@ -73,6 +78,9 @@ func (r *OrganizationPluginMarketplaceService) Get(ctx context.Context, marketpl
 // cannot be updated here (403).
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+//
+// **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+// API requests that create, change, or delete something.
 //
 // The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
 // A request without it must send `anthropic-version`. The Plugins API is available
@@ -107,7 +115,12 @@ func (r *OrganizationPluginMarketplaceService) Update(ctx context.Context, marke
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
 //
 // The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
 // A request without it must send `anthropic-version`. The Plugins API is available
@@ -143,7 +156,12 @@ func (r *OrganizationPluginMarketplaceService) List(ctx context.Context, query O
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
 //
 // The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
 // A request without it must send `anthropic-version`. The Plugins API is available
@@ -177,6 +195,10 @@ func (r *OrganizationPluginMarketplaceService) ListAutoPaging(ctx context.Contex
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
 // grant it.
+//
+// **Rate limit:** 10 requests per minute per organization, shared by both
+// validation endpoints. Each request also counts toward the 300 per minute that
+// Plugins API `GET` requests share.
 //
 // The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
 // A request without it must send `anthropic-version`. The Plugins API is available
@@ -221,6 +243,10 @@ func (r *OrganizationPluginMarketplaceService) ValidateArchive(ctx context.Conte
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
 // grant it.
+//
+// **Rate limit:** 10 requests per minute per organization, shared by both
+// validation endpoints. Each request also counts toward the 300 per minute that
+// Plugins API `GET` requests share.
 //
 // The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
 // A request without it must send `anthropic-version`. The Plugins API is available
@@ -338,7 +364,12 @@ const (
 type PluginMarketplaceValidationPluginErrorObject struct {
 	// Why the plugin would be skipped by a synchronization.
 	Error string `json:"error" api:"required"`
-	// A stable identifier for the reason — the value to branch on.
+	// A stable identifier for the reason — the value to branch on. For these codes,
+	// try the same request again later: `marketplace_host_rate_limited`,
+	// `marketplace_host_server_error`, `marketplace_host_timeout`,
+	// `marketplace_host_unreachable`, `marketplace_repo_access_denied`,
+	// `marketplace_sync_transient_fetch_budget_exhausted`. Any other code usually
+	// means something to fix, which `error` describes. More codes may be added.
 	ErrorCode string `json:"error_code" api:"required"`
 	// The plugin's name, as its entry in marketplace.json declares it.
 	Name string `json:"name" api:"required"`
@@ -359,7 +390,8 @@ func (r *PluginMarketplaceValidationPluginErrorObject) UnmarshalJSON(data []byte
 }
 
 type PluginMarketplaceValidationPluginWarning struct {
-	// A stable identifier for the kind of warning.
+	// A stable identifier for the kind of warning. `message` says what to do, if
+	// anything. More codes may be added.
 	ErrorCode string `json:"error_code" api:"required"`
 	// What the warning is about, such as what would be left out and why.
 	Message string `json:"message" api:"required"`
@@ -408,7 +440,14 @@ type PluginMarketplaceValidationReport struct {
 	// Set when nothing could be validated: the repository or archive could not be
 	// read, or marketplace.json is missing, malformed or over a limit. Null otherwise.
 	ManifestError string `json:"manifest_error" api:"required"`
-	// A stable identifier for `manifest_error`; null when that is.
+	// A stable identifier for `manifest_error`; null when that is. For these codes,
+	// try the same request again later: `marketplace_host_rate_limited`,
+	// `marketplace_host_server_error`, `marketplace_host_timeout`,
+	// `marketplace_host_unreachable`, `marketplace_repo_access_denied`,
+	// `marketplace_validate_deadline_exceeded`, `marketplace_validate_network_error`.
+	// Any other code usually means something to fix, which `manifest_error` describes.
+	// More codes may be added. `marketplace_validate_deadline_exceeded` can recur when
+	// plugin sources outside the marketplace are too many or too large.
 	ManifestErrorCode string `json:"manifest_error_code" api:"required"`
 	// One entry per plugin a synchronization would skip entirely, keyed by the
 	// plugin's name in marketplace.json.
@@ -483,8 +522,7 @@ type OrganizationPluginMarketplaceUpdateParams struct {
 }
 
 func (r OrganizationPluginMarketplaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationPluginMarketplaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationPluginMarketplaceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -577,8 +615,7 @@ type OrganizationPluginMarketplaceValidateRepositoryParams struct {
 }
 
 func (r OrganizationPluginMarketplaceValidateRepositoryParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationPluginMarketplaceValidateRepositoryParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationPluginMarketplaceValidateRepositoryParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

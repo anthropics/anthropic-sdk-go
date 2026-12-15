@@ -346,8 +346,7 @@ type BetaTunnelNewParams struct {
 }
 
 func (r BetaTunnelNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTunnelNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTunnelNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -440,8 +439,7 @@ type BetaTunnelRotateTokenParams struct {
 }
 
 func (r BetaTunnelRotateTokenParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTunnelRotateTokenParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaTunnelRotateTokenParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

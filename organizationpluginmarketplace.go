@@ -46,7 +46,8 @@ func NewOrganizationPluginMarketplaceService(opts ...option.RequestOption) (r Or
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
 // **Rate limit:** 300 requests per minute for the organization the key was created
 // in (the parent organization, if the key has no organization of its own), shared
@@ -114,7 +115,8 @@ func (r *OrganizationPluginMarketplaceService) Update(ctx context.Context, marke
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
 // **Rate limit:** 300 requests per minute for the organization the key was created
 // in (the parent organization, if the key has no organization of its own), shared
@@ -154,7 +156,8 @@ func (r *OrganizationPluginMarketplaceService) List(ctx context.Context, query O
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
 // **Rate limit:** 300 requests per minute for the organization the key was created
 // in (the parent organization, if the key has no organization of its own), shared

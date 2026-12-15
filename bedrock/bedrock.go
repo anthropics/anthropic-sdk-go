@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,6 +36,8 @@ import (
 var DefaultEndpoints = map[string]bool{
 	"/v1/messages": true,
 }
+
+const countTokensEndpoint = "/v1/messages/count_tokens"
 
 func NewStaticBearerTokenProvider(token string) *bearer.StaticTokenProvider {
 	return &bearer.StaticTokenProvider{
@@ -225,7 +228,7 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // profiles; step 3 keeps that token from being sent to Bedrock.
 //
 // The Bedrock adaptation (URL and body rewriting, request signing, and
-// normalization of streaming responses to SSE) should run closest to the wire.
+// normalization of responses) should run closest to the wire.
 // Middleware runs in registration order, so register [option.WithMiddleware]
 // before this option:
 //
@@ -241,10 +244,20 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // invalidates the SigV4 signature, so body- or header-mutating middleware
 // must be registered before this option.
 //
+// Messages.CountTokens and Beta.Messages.CountTokens call Bedrock's CountTokens
+// operation, for which AWS asks for the bedrock:CountTokens and
+// bedrock:InvokeModel IAM permissions. Bedrock counts only some models, by
+// foundation model ID, and answers 400 for the rest, including "us." inference
+// profile IDs; AWS counts those on the endpoint that [NewMantleClient] uses.
+// Bedrock requires max_tokens, which these methods do not take, so the request
+// carries 1024, or one more than the thinking budget if that is larger, unless
+// it sets its own with [option.WithJSONSet].
+//
 // Amazon Bedrock does not serve the User Profiles API, so a request to it
 // returns an error instead of being sent. A user profile ID on a Messages
-// request is sent in the request body. Amazon Bedrock does not serve the Admin
-// API either, so a request to it also returns an error instead of being sent.
+// request is sent in the request body. A token counting request leaves it out.
+// Amazon Bedrock does not serve the Admin API either, so a request to it also
+// returns an error instead of being sent.
 //
 // The option also serves the resources under client.Beta.Bedrock:
 //
@@ -339,6 +352,7 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 		}
 
 		var body []byte
+		var countsTokens bool
 		if r.Body != nil {
 			body, err = io.ReadAll(r.Body)
 			if err != nil {
@@ -374,6 +388,8 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			}
 
 			if endpoint, ok := matchEndpoint(r.URL.EscapedPath()); ok && isJSON && r.Method == http.MethodPost {
+				countsTokens = endpoint == countTokensEndpoint
+
 				model := gjson.GetBytes(body, "model").String()
 				stream := gjson.GetBytes(body, "stream").Bool()
 
@@ -381,7 +397,8 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 				body, _ = sjson.DeleteBytes(body, "stream")
 
 				if profileID := r.Header.Get("anthropic-user-profile-id"); profileID != "" {
-					if !gjson.GetBytes(body, "user_profile_id").Exists() {
+					// CountTokens is not known to take the field.
+					if !countsTokens && !gjson.GetBytes(body, "user_profile_id").Exists() {
 						body, err = sjson.SetBytes(body, "user_profile_id", profileID)
 						if err != nil {
 							return nil, err
@@ -391,7 +408,16 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 				}
 
 				var method string
-				if stream {
+				if countsTokens {
+					method = "count-tokens"
+
+					// Bedrock counts an InvokeModel body, and answers 400 when its
+					// max_tokens is missing or does not exceed the thinking budget.
+					if gjson.GetBytes(body, "max_tokens").Type == gjson.Null {
+						body, _ = sjson.SetBytes(body, "max_tokens", max(1024, gjson.GetBytes(body, "thinking.budget_tokens").Int()+1))
+					}
+					body, _ = sjson.SetBytes(nil, "input.invokeModel.body", base64.StdEncoding.EncodeToString(body))
+				} else if stream {
 					method = "invoke-with-response-stream"
 				} else {
 					method = "invoke"
@@ -461,11 +487,31 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			res.ContentLength = -1
 		}
 
+		if countsTokens && res.StatusCode < 400 {
+			count, err := io.ReadAll(res.Body)
+			res.Body.Close()
+			if err != nil {
+				return nil, err
+			}
+
+			if inputTokens := gjson.GetBytes(count, "inputTokens"); inputTokens.Exists() {
+				count, _ = sjson.SetRawBytes(count, "input_tokens", []byte(inputTokens.Raw))
+				count, _ = sjson.DeleteBytes(count, "inputTokens")
+			}
+
+			res.Body = io.NopCloser(bytes.NewReader(count))
+			res.Header.Set("Content-Length", strconv.Itoa(len(count)))
+			res.ContentLength = int64(len(count))
+		}
+
 		return res, nil
 	}
 }
 
 func matchEndpoint(escapedPath string) (string, bool) {
+	if strings.HasSuffix(escapedPath, countTokensEndpoint) {
+		return countTokensEndpoint, true
+	}
 	for endpoint, enabled := range DefaultEndpoints {
 		if enabled && strings.HasSuffix(escapedPath, endpoint) {
 			return endpoint, true

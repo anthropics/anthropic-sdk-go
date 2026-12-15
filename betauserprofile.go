@@ -878,8 +878,7 @@ type BetaUserProfileExternalUserDetailsParams struct {
 }
 
 func (r BetaUserProfileExternalUserDetailsParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUserProfileExternalUserDetailsParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaUserProfileExternalUserDetailsParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1038,8 +1037,7 @@ type BetaUserProfilePolicyAttestationDefinitionParam struct {
 }
 
 func (r BetaUserProfilePolicyAttestationDefinitionParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUserProfilePolicyAttestationDefinitionParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaUserProfilePolicyAttestationDefinitionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1091,8 +1089,7 @@ type BetaUserProfilePolicyAttestationListMatchParam struct {
 }
 
 func (r BetaUserProfilePolicyAttestationListMatchParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUserProfilePolicyAttestationListMatchParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaUserProfilePolicyAttestationListMatchParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1111,13 +1108,13 @@ func BetaUserProfilePolicyAttestationParamsOfList(eligibilityListID string) Beta
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaUserProfilePolicyAttestationParamsUnion struct {
-	OfList   *BetaUserProfilePolicyAttestationListMatchParam  `json:",omitzero,inline"`
-	OfPolicy *BetaUserProfilePolicyAttestationDefinitionParam `json:",omitzero,inline"`
-	paramUnion
+	OfList     *BetaUserProfilePolicyAttestationListMatchParam  `json:",omitzero,inline" variant:"list"`
+	OfPolicy   *BetaUserProfilePolicyAttestationDefinitionParam `json:",omitzero,inline" variant:"policy"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaUserProfilePolicyAttestationParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfList, u.OfPolicy)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfList, u.OfPolicy)
 }
 func (u *BetaUserProfilePolicyAttestationParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1148,14 +1145,6 @@ func (u BetaUserProfilePolicyAttestationParamsUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaUserProfilePolicyAttestationParamsUnion](
-		"type",
-		apijson.Discriminator[BetaUserProfilePolicyAttestationListMatchParam]("list"),
-		apijson.Discriminator[BetaUserProfilePolicyAttestationDefinitionParam]("policy"),
-	)
 }
 
 // The attestation was recorded without saying how it was established.
@@ -1265,8 +1254,7 @@ type BetaUserProfileNewParams struct {
 }
 
 func (r BetaUserProfileNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUserProfileNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaUserProfileNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1340,8 +1328,7 @@ type BetaUserProfileUpdateParams struct {
 }
 
 func (r BetaUserProfileUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUserProfileUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaUserProfileUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

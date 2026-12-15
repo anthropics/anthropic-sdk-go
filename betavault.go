@@ -297,8 +297,7 @@ type BetaVaultNewParams struct {
 }
 
 func (r BetaVaultNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaVaultNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -338,8 +337,7 @@ type BetaVaultUpdateParams struct {
 }
 
 func (r BetaVaultUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaVaultUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

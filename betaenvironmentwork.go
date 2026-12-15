@@ -583,8 +583,7 @@ type BetaSelfHostedWorkStopRequestParam struct {
 }
 
 func (r BetaSelfHostedWorkStopRequestParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedWorkStopRequestParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSelfHostedWorkStopRequestParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -601,8 +600,7 @@ type BetaSelfHostedWorkUpdateRequestParam struct {
 }
 
 func (r BetaSelfHostedWorkUpdateRequestParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedWorkUpdateRequestParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSelfHostedWorkUpdateRequestParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

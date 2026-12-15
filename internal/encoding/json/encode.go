@@ -414,6 +414,12 @@ var (
 // newTypeEncoder constructs an encoderFunc for a type.
 // The returned encoder only checks CanAddr when allowAddr is true.
 func newTypeEncoder(t reflect.Type, allowAddr bool) encoderFunc {
+	// EDIT(begin): encode a struct without calling its MarshalJSON
+	if t == fieldsType {
+		return fieldsEncoder
+	}
+	// EDIT(end)
+
 	// EDIT(begin): add custom time encoder
 	if t == timeType {
 		return newTimeEncoder()

@@ -171,23 +171,6 @@ func unmarshalerDecoder(n gjson.Result, v reflect.Value, state *decoderState) er
 }
 
 func (d *decoderBuilder) newTypeDecoder(t reflect.Type) decoderFunc {
-	// Check for custom decoders first
-	if customDecoder, ok := customDecoderRegistry[t]; ok {
-		// Create the default decoder for this type (without the custom decoder)
-		defaultDecoder := d.newDefaultTypeDecoder(t)
-		return func(node gjson.Result, value reflect.Value, state *decoderState) error {
-			// Provide a wrapper that removes the state parameter for the custom decoder
-			defaultWrapper := func(node gjson.Result, value reflect.Value) error {
-				return defaultDecoder(node, value, state)
-			}
-			return customDecoder(node, value, defaultWrapper)
-		}
-	}
-
-	return d.newDefaultTypeDecoder(t)
-}
-
-func (d *decoderBuilder) newDefaultTypeDecoder(t reflect.Type) decoderFunc {
 	if t.ConvertibleTo(reflect.TypeOf(time.Time{})) {
 		return d.newTimeTypeDecoder(t)
 	}
@@ -205,18 +188,9 @@ func (d *decoderBuilder) newDefaultTypeDecoder(t reflect.Type) decoderFunc {
 		return unmarshalerDecoder
 	}
 	if !d.root && !isApijsonNative(t) && reflect.PointerTo(t).Implements(reflect.TypeOf((*json.Unmarshaler)(nil)).Elem()) {
-		if _, ok := unionVariants[t]; !ok {
-			return indirectUnmarshalerDecoder
-		}
+		return indirectUnmarshalerDecoder
 	}
 	d.root = false
-
-	if _, ok := unionRegistry[t]; ok {
-		if isStructUnion(t) {
-			return d.newStructUnionDecoder(t)
-		}
-		return d.newUnionDecoder(t)
-	}
 
 	switch t.Kind() {
 	case reflect.Pointer:
@@ -371,8 +345,14 @@ func (d *decoderBuilder) newMapDecoder(t reflect.Type) decoderFunc {
 
 func (d *decoderBuilder) newArrayTypeDecoder(t reflect.Type) decoderFunc {
 	itemDecoder := d.typeDecoder(t.Elem())
+	setFromString := stringShorthandFor(t)
 
 	return func(node gjson.Result, value reflect.Value, state *decoderState) (err error) {
+		if setFromString != nil && node.Type == gjson.String {
+			value.Set(reflect.MakeSlice(t, 1, 1))
+			setFromString(value.Index(0).Addr().Interface(), node.String())
+			return nil
+		}
 		if !node.IsArray() {
 			return fmt.Errorf("apijson: could not deserialize to an array")
 		}
@@ -418,6 +398,10 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 		}
 
 		var validator *validationEntry
+		if values := parseListStructTag(field, valuesStructTag); values != nil {
+			validator = &validationEntry{field: field}
+			validator.legalValues.strings = values
+		}
 		for _, entry := range validationEntries {
 			if entry.field.Offset == field.Offset {
 				validator = &entry

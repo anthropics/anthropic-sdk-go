@@ -522,8 +522,7 @@ type OrganizationPluginMarketplaceUpdateParams struct {
 }
 
 func (r OrganizationPluginMarketplaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationPluginMarketplaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationPluginMarketplaceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -616,8 +615,7 @@ type OrganizationPluginMarketplaceValidateRepositoryParams struct {
 }
 
 func (r OrganizationPluginMarketplaceValidateRepositoryParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationPluginMarketplaceValidateRepositoryParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationPluginMarketplaceValidateRepositoryParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

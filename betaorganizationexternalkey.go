@@ -227,8 +227,7 @@ type BetaAWSExternalKeyConfigParam struct {
 }
 
 func (r BetaAWSExternalKeyConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAWSExternalKeyConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaAWSExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -286,8 +285,7 @@ type BetaAzureExternalKeyConfigParam struct {
 }
 
 func (r BetaAzureExternalKeyConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAzureExternalKeyConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaAzureExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -572,8 +570,7 @@ type BetaGCPExternalKeyConfigParam struct {
 }
 
 func (r BetaGCPExternalKeyConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGCPExternalKeyConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaGCPExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -662,8 +659,7 @@ type BetaOrganizationExternalKeyNewParams struct {
 }
 
 func (r BetaOrganizationExternalKeyNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationExternalKeyNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationExternalKeyNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -675,14 +671,14 @@ func (r *BetaOrganizationExternalKeyNewParams) UnmarshalJSON(data []byte) error 
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationExternalKeyNewParamsProviderConfigUnion struct {
-	OfAWS   *BetaAWSExternalKeyConfigParam   `json:",omitzero,inline"`
-	OfGCP   *BetaGCPExternalKeyConfigParam   `json:",omitzero,inline"`
-	OfAzure *BetaAzureExternalKeyConfigParam `json:",omitzero,inline"`
-	paramUnion
+	OfAWS      *BetaAWSExternalKeyConfigParam   `json:",omitzero,inline" variant:"aws"`
+	OfGCP      *BetaGCPExternalKeyConfigParam   `json:",omitzero,inline" variant:"gcp"`
+	OfAzure    *BetaAzureExternalKeyConfigParam `json:",omitzero,inline" variant:"azure"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAWS, u.OfGCP, u.OfAzure)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAWS, u.OfGCP, u.OfAzure)
 }
 func (u *BetaOrganizationExternalKeyNewParamsProviderConfigUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -769,15 +765,6 @@ func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetKeyName() *s
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaOrganizationExternalKeyNewParamsProviderConfigUnion](
-		"type",
-		apijson.Discriminator[BetaAWSExternalKeyConfigParam]("aws"),
-		apijson.Discriminator[BetaGCPExternalKeyConfigParam]("gcp"),
-		apijson.Discriminator[BetaAzureExternalKeyConfigParam]("azure"),
-	)
-}
-
 // Data residency geo. Only `us` is supported.
 type BetaOrganizationExternalKeyNewParamsGeo string
 
@@ -798,8 +785,7 @@ type BetaOrganizationExternalKeyUpdateParams struct {
 }
 
 func (r BetaOrganizationExternalKeyUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationExternalKeyUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationExternalKeyUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -818,14 +804,14 @@ const (
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion struct {
-	OfAWS   *BetaAWSExternalKeyConfigParam   `json:",omitzero,inline"`
-	OfGCP   *BetaGCPExternalKeyConfigParam   `json:",omitzero,inline"`
-	OfAzure *BetaAzureExternalKeyConfigParam `json:",omitzero,inline"`
-	paramUnion
+	OfAWS      *BetaAWSExternalKeyConfigParam   `json:",omitzero,inline" variant:"aws"`
+	OfGCP      *BetaGCPExternalKeyConfigParam   `json:",omitzero,inline" variant:"gcp"`
+	OfAzure    *BetaAzureExternalKeyConfigParam `json:",omitzero,inline" variant:"azure"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAWS, u.OfGCP, u.OfAzure)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAWS, u.OfGCP, u.OfAzure)
 }
 func (u *BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -910,15 +896,6 @@ func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetKeyName()
 		return (*string)(&vt.KeyName)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion](
-		"type",
-		apijson.Discriminator[BetaAWSExternalKeyConfigParam]("aws"),
-		apijson.Discriminator[BetaGCPExternalKeyConfigParam]("gcp"),
-		apijson.Discriminator[BetaAzureExternalKeyConfigParam]("azure"),
-	)
 }
 
 type BetaOrganizationExternalKeyListParams struct {

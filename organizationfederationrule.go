@@ -359,8 +359,7 @@ type FederationRuleMatchParam struct {
 }
 
 func (r FederationRuleMatchParam) MarshalJSON() (data []byte, err error) {
-	type shadow FederationRuleMatchParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *FederationRuleMatchParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -444,8 +443,7 @@ type ServiceAccountTargetParam struct {
 }
 
 func (r ServiceAccountTargetParam) MarshalJSON() (data []byte, err error) {
-	type shadow ServiceAccountTargetParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *ServiceAccountTargetParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -486,8 +484,7 @@ type OrganizationFederationRuleNewParams struct {
 }
 
 func (r OrganizationFederationRuleNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationRuleNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationFederationRuleNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -525,8 +522,7 @@ type OrganizationFederationRuleUpdateParams struct {
 }
 
 func (r OrganizationFederationRuleUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationRuleUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationFederationRuleUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

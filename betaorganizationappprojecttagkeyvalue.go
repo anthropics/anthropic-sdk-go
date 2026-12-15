@@ -217,8 +217,7 @@ type BetaOrganizationAppProjectTagKeyValueNewParams struct {
 }
 
 func (r BetaOrganizationAppProjectTagKeyValueNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationAppProjectTagKeyValueNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationAppProjectTagKeyValueNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

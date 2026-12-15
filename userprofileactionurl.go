@@ -63,12 +63,12 @@ func (r *UserProfileActionURLService) New(ctx context.Context, userProfileID str
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type UserProfileActionUnionParam struct {
-	OfEnrollEndUser *UserProfileEnrollEndUserActionParam `json:",omitzero,inline"`
-	paramUnion
+	OfEnrollEndUser *UserProfileEnrollEndUserActionParam `json:",omitzero,inline" variant:"enroll_end_user"`
+	paramUnion      `discriminator:"type"`
 }
 
 func (u UserProfileActionUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnrollEndUser)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfEnrollEndUser)
 }
 func (u *UserProfileActionUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -87,13 +87,6 @@ func (u UserProfileActionUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[UserProfileActionUnionParam](
-		"type",
-		apijson.Discriminator[UserProfileEnrollEndUserActionParam]("enroll_end_user"),
-	)
 }
 
 // A URL to give to the person who takes the requested action.
@@ -138,8 +131,7 @@ type UserProfileEnrollEndUserActionParam struct {
 }
 
 func (r UserProfileEnrollEndUserActionParam) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileEnrollEndUserActionParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *UserProfileEnrollEndUserActionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -159,8 +151,7 @@ type UserProfileActionURLNewParams struct {
 }
 
 func (r UserProfileActionURLNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileActionURLNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *UserProfileActionURLNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

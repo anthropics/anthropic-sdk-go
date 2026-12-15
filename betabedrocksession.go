@@ -257,8 +257,7 @@ type BetaManagedAgentsBedrockAgentWithOverridesParams struct {
 }
 
 func (r BetaManagedAgentsBedrockAgentWithOverridesParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockAgentWithOverridesParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockAgentWithOverridesParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -485,8 +484,7 @@ type BetaManagedAgentsBedrockSessionAgentUpdateParam struct {
 }
 
 func (r BetaManagedAgentsBedrockSessionAgentUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBedrockSessionAgentUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsBedrockSessionAgentUpdateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -505,12 +503,12 @@ func BetaManagedAgentsBedrockSessionInitialEventParamsOfUserMessage(content []Be
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockSessionInitialEventParamsUnion struct {
-	OfUserMessage *BetaManagedAgentsBedrockUserMessageEventParams `json:",omitzero,inline"`
-	paramUnion
+	OfUserMessage *BetaManagedAgentsBedrockUserMessageEventParams `json:",omitzero,inline" variant:"user.message"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockSessionInitialEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUserMessage)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage)
 }
 func (u *BetaManagedAgentsBedrockSessionInitialEventParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -537,13 +535,6 @@ func (u BetaManagedAgentsBedrockSessionInitialEventParamsUnion) GetType() *strin
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockSessionInitialEventParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBedrockUserMessageEventParams]("user.message"),
-	)
 }
 
 // A Managed Agents `session` on Amazon Bedrock, as the list of sessions returns
@@ -988,15 +979,15 @@ func BetaManagedAgentsBedrockSessionResourceParamsOfSandboxPath(path string) Bet
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBedrockSessionResourceParamsUnion struct {
-	OfMemoryStore *BetaManagedAgentsMemoryStoreResourceParam  `json:",omitzero,inline"`
-	OfS3Mount     *BetaManagedAgentsS3MountResourceParams     `json:",omitzero,inline"`
-	OfS3Object    *BetaManagedAgentsS3ObjectResourceParams    `json:",omitzero,inline"`
-	OfSandboxPath *BetaManagedAgentsSandboxPathResourceParams `json:",omitzero,inline"`
-	paramUnion
+	OfMemoryStore *BetaManagedAgentsMemoryStoreResourceParam  `json:",omitzero,inline" variant:"memory_store"`
+	OfS3Mount     *BetaManagedAgentsS3MountResourceParams     `json:",omitzero,inline" variant:"s3_mount"`
+	OfS3Object    *BetaManagedAgentsS3ObjectResourceParams    `json:",omitzero,inline" variant:"s3_object"`
+	OfSandboxPath *BetaManagedAgentsSandboxPathResourceParams `json:",omitzero,inline" variant:"sandbox_path"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMemoryStore, u.OfS3Mount, u.OfS3Object, u.OfSandboxPath)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfMemoryStore, u.OfS3Mount, u.OfS3Object, u.OfSandboxPath)
 }
 func (u *BetaManagedAgentsBedrockSessionResourceParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1125,16 +1116,6 @@ func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetIsOutput() *bool 
 		return &vt.IsOutput.Value
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBedrockSessionResourceParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMemoryStoreResourceParam]("memory_store"),
-		apijson.Discriminator[BetaManagedAgentsS3MountResourceParams]("s3_mount"),
-		apijson.Discriminator[BetaManagedAgentsS3ObjectResourceParams]("s3_object"),
-		apijson.Discriminator[BetaManagedAgentsSandboxPathResourceParams]("sandbox_path"),
-	)
 }
 
 // A session-resolved multiagent roster entry.
@@ -1459,8 +1440,7 @@ type BetaManagedAgentsS3MountResourceParams struct {
 }
 
 func (r BetaManagedAgentsS3MountResourceParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsS3MountResourceParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsS3MountResourceParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1592,8 +1572,7 @@ type BetaManagedAgentsS3ObjectResourceParams struct {
 }
 
 func (r BetaManagedAgentsS3ObjectResourceParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsS3ObjectResourceParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsS3ObjectResourceParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1660,8 +1639,7 @@ type BetaManagedAgentsSandboxPathResourceParams struct {
 }
 
 func (r BetaManagedAgentsSandboxPathResourceParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSandboxPathResourceParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsSandboxPathResourceParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1732,8 +1710,7 @@ type BetaBedrockSessionNewParams struct {
 }
 
 func (r BetaBedrockSessionNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockSessionNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaBedrockSessionNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1753,7 +1730,7 @@ type BetaBedrockSessionNewParamsAgentUnion struct {
 }
 
 func (u BetaBedrockSessionNewParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsBedrockAgentWithOverrides)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsBedrockAgentWithOverrides)
 }
 func (u *BetaBedrockSessionNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1884,8 +1861,7 @@ type BetaBedrockSessionUpdateParams struct {
 }
 
 func (r BetaBedrockSessionUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockSessionUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaBedrockSessionUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

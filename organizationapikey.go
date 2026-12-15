@@ -482,8 +482,7 @@ type OrganizationAPIKeyUpdateParams struct {
 }
 
 func (r OrganizationAPIKeyUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationAPIKeyUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationAPIKeyUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

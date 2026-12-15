@@ -666,8 +666,7 @@ type BetaMessageBatchNewParams struct {
 }
 
 func (r BetaMessageBatchNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageBatchNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMessageBatchNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -690,8 +689,7 @@ type BetaMessageBatchNewParamsRequest struct {
 }
 
 func (r BetaMessageBatchNewParamsRequest) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageBatchNewParamsRequest
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -846,7 +844,7 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// which models.
 	//
 	// Any of "standard", "fast".
-	Speed string `json:"speed,omitzero"`
+	Speed string `json:"speed,omitzero" values:"standard,fast"`
 	// Server-held conversation state (a Thread). `{"type": "create"}` asks the server
 	// to hold this conversation's state under the response's `id`;
 	// `{"type": "continue", "previous_message_id": ...}` resumes from a previous
@@ -910,7 +908,7 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// details.
 	//
 	// Any of "auto", "standard_only".
-	ServiceTier string `json:"service_tier,omitzero"`
+	ServiceTier string `json:"service_tier,omitzero" values:"auto,standard_only"`
 	// Custom text sequences that will cause the model to stop generating.
 	//
 	// Our models will normally stop when they have naturally completed their turn,
@@ -1023,20 +1021,10 @@ type BetaMessageBatchNewParamsRequestParams struct {
 }
 
 func (r BetaMessageBatchNewParamsRequestParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageBatchNewParamsRequestParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMessageBatchNewParamsRequestParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[BetaMessageBatchNewParamsRequestParams](
-		"service_tier", "auto", "standard_only",
-	)
-	apijson.RegisterFieldValidator[BetaMessageBatchNewParamsRequestParams](
-		"speed", "standard", "fast",
-	)
 }
 
 // Container identifier for reuse across requests.
@@ -1051,7 +1039,7 @@ type BetaMessageBatchNewParamsRequestParamsContainerUnion struct {
 }
 
 func (u BetaMessageBatchNewParamsRequestParamsContainerUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfContainer, u.OfString)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfContainer, u.OfString)
 }
 func (u *BetaMessageBatchNewParamsRequestParamsContainerUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1096,7 +1084,7 @@ type BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion struct {
 }
 
 func (u BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfFallbackCreditToken)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfFallbackCreditToken)
 }
 func (u *BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)

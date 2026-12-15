@@ -232,13 +232,13 @@ func (r *BetaClaudeCodeManagedSettingsModeUnion) UnmarshalJSON(data []byte) erro
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaClaudeCodeManagedSettingsModeParamUnion struct {
-	OfOrganization *BetaClaudeCodeManagedSettingsOrganizationModeParam `json:",omitzero,inline"`
-	OfRBACGroups   *BetaClaudeCodeManagedSettingsRBACGroupsModeParam   `json:",omitzero,inline"`
-	paramUnion
+	OfOrganization *BetaClaudeCodeManagedSettingsOrganizationModeParam `json:",omitzero,inline" variant:"organization"`
+	OfRBACGroups   *BetaClaudeCodeManagedSettingsRBACGroupsModeParam   `json:",omitzero,inline" variant:"rbac_groups"`
+	paramUnion     `discriminator:"type"`
 }
 
 func (u BetaClaudeCodeManagedSettingsModeParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfOrganization, u.OfRBACGroups)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfOrganization, u.OfRBACGroups)
 }
 func (u *BetaClaudeCodeManagedSettingsModeParamUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -261,14 +261,6 @@ func (u BetaClaudeCodeManagedSettingsModeParamUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaClaudeCodeManagedSettingsModeParamUnion](
-		"type",
-		apijson.Discriminator[BetaClaudeCodeManagedSettingsOrganizationModeParam]("organization"),
-		apijson.Discriminator[BetaClaudeCodeManagedSettingsRBACGroupsModeParam]("rbac_groups"),
-	)
 }
 
 type BetaClaudeCodeManagedSettingsOrganizationMode struct {
@@ -302,8 +294,7 @@ type BetaClaudeCodeManagedSettingsOrganizationModeParam struct {
 }
 
 func (r BetaClaudeCodeManagedSettingsOrganizationModeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeCodeManagedSettingsOrganizationModeParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeCodeManagedSettingsOrganizationModeParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -340,8 +331,7 @@ type BetaClaudeCodeManagedSettingsRBACGroupsModeParam struct {
 }
 
 func (r BetaClaudeCodeManagedSettingsRBACGroupsModeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeCodeManagedSettingsRBACGroupsModeParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeCodeManagedSettingsRBACGroupsModeParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -370,8 +360,7 @@ type BetaOrganizationClaudeCodeManagedSettingConfigurationUpdateParams struct {
 }
 
 func (r BetaOrganizationClaudeCodeManagedSettingConfigurationUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeCodeManagedSettingConfigurationUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationClaudeCodeManagedSettingConfigurationUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

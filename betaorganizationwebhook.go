@@ -463,8 +463,7 @@ type BetaOrganizationWebhookNewParams struct {
 }
 
 func (r BetaOrganizationWebhookNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWebhookNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationWebhookNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -506,8 +505,7 @@ type BetaOrganizationWebhookUpdateParams struct {
 }
 
 func (r BetaOrganizationWebhookUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWebhookUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationWebhookUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

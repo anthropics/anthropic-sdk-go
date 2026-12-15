@@ -475,8 +475,7 @@ type BetaManagedAgentsPreconditionParam struct {
 }
 
 func (r BetaManagedAgentsPreconditionParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsPreconditionParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsPreconditionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -517,8 +516,7 @@ type BetaMemoryStoreMemoryNewParams struct {
 }
 
 func (r BetaMemoryStoreMemoryNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreMemoryNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMemoryStoreMemoryNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -607,8 +605,7 @@ type BetaMemoryStoreMemoryUpdateParams struct {
 }
 
 func (r BetaMemoryStoreMemoryUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreMemoryUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMemoryStoreMemoryUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

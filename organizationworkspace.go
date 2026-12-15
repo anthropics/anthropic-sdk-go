@@ -260,8 +260,7 @@ type DataResidencyCreateConfigParam struct {
 }
 
 func (r DataResidencyCreateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow DataResidencyCreateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *DataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -282,7 +281,7 @@ type DataResidencyCreateConfigAllowedInferenceGeosUnionParam struct {
 }
 
 func (u DataResidencyCreateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfGeos, u.OfUnrestricted)
 }
 func (u *DataResidencyCreateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -328,8 +327,7 @@ type DataResidencyUpdateConfigParam struct {
 }
 
 func (r DataResidencyUpdateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow DataResidencyUpdateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *DataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -349,7 +347,7 @@ type DataResidencyUpdateConfigAllowedInferenceGeosUnionParam struct {
 }
 
 func (u DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfGeos, u.OfUnrestricted)
 }
 func (u *DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -531,8 +529,7 @@ type OrganizationWorkspaceNewParams struct {
 }
 
 func (r OrganizationWorkspaceNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationWorkspaceNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -573,8 +570,7 @@ type OrganizationWorkspaceUpdateParams struct {
 }
 
 func (r OrganizationWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

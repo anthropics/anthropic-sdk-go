@@ -278,8 +278,7 @@ type OrganizationPluginInstallationSettingUpdateParams struct {
 }
 
 func (r OrganizationPluginInstallationSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationPluginInstallationSettingUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationPluginInstallationSettingUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

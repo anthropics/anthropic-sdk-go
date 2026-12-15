@@ -341,8 +341,7 @@ type BetaMemoryStoreNewParams struct {
 }
 
 func (r BetaMemoryStoreNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMemoryStoreNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -393,8 +392,7 @@ type BetaMemoryStoreUpdateParams struct {
 }
 
 func (r BetaMemoryStoreUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaMemoryStoreUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

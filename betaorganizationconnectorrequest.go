@@ -557,8 +557,7 @@ type BetaOrganizationConnectorRequestDenyParams struct {
 }
 
 func (r BetaOrganizationConnectorRequestDenyParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationConnectorRequestDenyParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationConnectorRequestDenyParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

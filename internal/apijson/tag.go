@@ -9,6 +9,9 @@ const apiStructTag = "api"
 const jsonStructTag = "json"
 const formatStructTag = "format"
 const defaultStructTag = "default"
+const discriminatorStructTag = "discriminator"
+const variantStructTag = "variant"
+const valuesStructTag = "values"
 
 type parsedStructTag struct {
 	name         string
@@ -82,4 +85,12 @@ func parseApiStructTag(field reflect.StructField, tag *parsedStructTag) {
 func parseFormatStructTag(field reflect.StructField) (format string, ok bool) {
 	format, ok = field.Tag.Lookup(formatStructTag)
 	return format, ok
+}
+
+func parseListStructTag(field reflect.StructField, name string) []string {
+	raw, ok := field.Tag.Lookup(name)
+	if !ok {
+		return nil
+	}
+	return strings.Split(raw, ",")
 }

@@ -473,8 +473,7 @@ type BetaJWKSDiscoveryParam struct {
 }
 
 func (r BetaJWKSDiscoveryParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaJWKSDiscoveryParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaJWKSDiscoveryParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -526,8 +525,7 @@ type BetaJWKSExplicitURLParam struct {
 }
 
 func (r BetaJWKSExplicitURLParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaJWKSExplicitURLParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaJWKSExplicitURLParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -574,8 +572,7 @@ type BetaJWKSInlineParam struct {
 }
 
 func (r BetaJWKSInlineParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaJWKSInlineParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaJWKSInlineParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -603,8 +600,7 @@ type BetaOrganizationFederationIssuerNewParams struct {
 }
 
 func (r BetaOrganizationFederationIssuerNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationFederationIssuerNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -616,14 +612,14 @@ func (r *BetaOrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) e
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationFederationIssuerNewParamsJWKSUnion struct {
-	OfDiscovery   *BetaJWKSDiscoveryParam   `json:",omitzero,inline"`
-	OfExplicitURL *BetaJWKSExplicitURLParam `json:",omitzero,inline"`
-	OfInline      *BetaJWKSInlineParam      `json:",omitzero,inline"`
-	paramUnion
+	OfDiscovery   *BetaJWKSDiscoveryParam   `json:",omitzero,inline" variant:"discovery"`
+	OfExplicitURL *BetaJWKSExplicitURLParam `json:",omitzero,inline" variant:"explicit_url"`
+	OfInline      *BetaJWKSInlineParam      `json:",omitzero,inline" variant:"inline"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
 }
 func (u *BetaOrganizationFederationIssuerNewParamsJWKSUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -686,15 +682,6 @@ func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) GetCACertPEM() *stri
 	return nil
 }
 
-func init() {
-	apijson.RegisterUnion[BetaOrganizationFederationIssuerNewParamsJWKSUnion](
-		"type",
-		apijson.Discriminator[BetaJWKSDiscoveryParam]("discovery"),
-		apijson.Discriminator[BetaJWKSExplicitURLParam]("explicit_url"),
-		apijson.Discriminator[BetaJWKSInlineParam]("inline"),
-	)
-}
-
 type BetaOrganizationFederationIssuerGetParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
@@ -730,8 +717,7 @@ type BetaOrganizationFederationIssuerUpdateParams struct {
 }
 
 func (r BetaOrganizationFederationIssuerUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationFederationIssuerUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -743,14 +729,14 @@ func (r *BetaOrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationFederationIssuerUpdateParamsJWKSUnion struct {
-	OfDiscovery   *BetaJWKSDiscoveryParam   `json:",omitzero,inline"`
-	OfExplicitURL *BetaJWKSExplicitURLParam `json:",omitzero,inline"`
-	OfInline      *BetaJWKSInlineParam      `json:",omitzero,inline"`
-	paramUnion
+	OfDiscovery   *BetaJWKSDiscoveryParam   `json:",omitzero,inline" variant:"discovery"`
+	OfExplicitURL *BetaJWKSExplicitURLParam `json:",omitzero,inline" variant:"explicit_url"`
+	OfInline      *BetaJWKSInlineParam      `json:",omitzero,inline" variant:"inline"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
 }
 func (u *BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -811,15 +797,6 @@ func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) GetCACertPEM() *s
 		return &vt.CACertPEM.Value
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOrganizationFederationIssuerUpdateParamsJWKSUnion](
-		"type",
-		apijson.Discriminator[BetaJWKSDiscoveryParam]("discovery"),
-		apijson.Discriminator[BetaJWKSExplicitURLParam]("explicit_url"),
-		apijson.Discriminator[BetaJWKSInlineParam]("inline"),
-	)
 }
 
 type BetaOrganizationFederationIssuerListParams struct {

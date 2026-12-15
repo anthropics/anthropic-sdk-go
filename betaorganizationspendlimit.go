@@ -553,8 +553,7 @@ type BetaSpendLimitOrganizationScopeParam struct {
 }
 
 func (r BetaSpendLimitOrganizationScopeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSpendLimitOrganizationScopeParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSpendLimitOrganizationScopeParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -740,8 +739,7 @@ type BetaSpendLimitUserScopeParam struct {
 }
 
 func (r BetaSpendLimitUserScopeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSpendLimitUserScopeParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSpendLimitUserScopeParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -792,8 +790,7 @@ type BetaSpendLimitWorkspaceScopeParam struct {
 }
 
 func (r BetaSpendLimitWorkspaceScopeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSpendLimitWorkspaceScopeParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSpendLimitWorkspaceScopeParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1244,8 +1241,7 @@ type BetaOrganizationSpendLimitSetParams struct {
 }
 
 func (r BetaOrganizationSpendLimitSetParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationSpendLimitSetParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationSpendLimitSetParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1261,14 +1257,14 @@ func (r *BetaOrganizationSpendLimitSetParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationSpendLimitSetParamsScopeUnion struct {
-	OfUser         *BetaSpendLimitUserScopeParam         `json:",omitzero,inline"`
-	OfOrganization *BetaSpendLimitOrganizationScopeParam `json:",omitzero,inline"`
-	OfWorkspace    *BetaSpendLimitWorkspaceScopeParam    `json:",omitzero,inline"`
-	paramUnion
+	OfUser         *BetaSpendLimitUserScopeParam         `json:",omitzero,inline" variant:"user"`
+	OfOrganization *BetaSpendLimitOrganizationScopeParam `json:",omitzero,inline" variant:"organization"`
+	OfWorkspace    *BetaSpendLimitWorkspaceScopeParam    `json:",omitzero,inline" variant:"workspace"`
+	paramUnion     `discriminator:"type"`
 }
 
 func (u BetaOrganizationSpendLimitSetParamsScopeUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUser, u.OfOrganization, u.OfWorkspace)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfUser, u.OfOrganization, u.OfWorkspace)
 }
 func (u *BetaOrganizationSpendLimitSetParamsScopeUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1311,13 +1307,4 @@ func (u BetaOrganizationSpendLimitSetParamsScopeUnion) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOrganizationSpendLimitSetParamsScopeUnion](
-		"type",
-		apijson.Discriminator[BetaSpendLimitUserScopeParam]("user"),
-		apijson.Discriminator[BetaSpendLimitOrganizationScopeParam]("organization"),
-		apijson.Discriminator[BetaSpendLimitWorkspaceScopeParam]("workspace"),
-	)
 }

@@ -461,13 +461,13 @@ func BetaDreamInputParamOfSessions(sessionIDs []string) BetaDreamInputUnionParam
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaDreamInputUnionParam struct {
-	OfMemoryStore *BetaDreamMemoryStoreInputParam `json:",omitzero,inline"`
-	OfSessions    *BetaDreamSessionsInputParam    `json:",omitzero,inline"`
-	paramUnion
+	OfMemoryStore *BetaDreamMemoryStoreInputParam `json:",omitzero,inline" variant:"memory_store"`
+	OfSessions    *BetaDreamSessionsInputParam    `json:",omitzero,inline" variant:"sessions"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaDreamInputUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMemoryStore, u.OfSessions)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfMemoryStore, u.OfSessions)
 }
 func (u *BetaDreamInputUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -506,14 +506,6 @@ func (u BetaDreamInputUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaDreamInputUnionParam](
-		"type",
-		apijson.Discriminator[BetaDreamMemoryStoreInputParam]("memory_store"),
-		apijson.Discriminator[BetaDreamSessionsInputParam]("sessions"),
-	)
 }
 
 // The memory store that a dream reads, given as an entry in `inputs`.
@@ -570,8 +562,7 @@ type BetaDreamMemoryStoreInputParam struct {
 }
 
 func (r BetaDreamMemoryStoreInputParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamMemoryStoreInputParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaDreamMemoryStoreInputParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -634,8 +625,7 @@ type BetaDreamModelConfigParam struct {
 }
 
 func (r BetaDreamModelConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamModelConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaDreamModelConfigParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -722,8 +712,7 @@ type BetaDreamSessionsInputParam struct {
 }
 
 func (r BetaDreamSessionsInputParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamSessionsInputParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaDreamSessionsInputParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -887,13 +876,13 @@ func BetaOutputBehaviorParamOfUpdateExisting(memoryStoreID string) BetaOutputBeh
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOutputBehaviorUnionParam struct {
-	OfCreateNew      *BetaOutputBehaviorCreateNewParam      `json:",omitzero,inline"`
-	OfUpdateExisting *BetaOutputBehaviorUpdateExistingParam `json:",omitzero,inline"`
-	paramUnion
+	OfCreateNew      *BetaOutputBehaviorCreateNewParam      `json:",omitzero,inline" variant:"create_new"`
+	OfUpdateExisting *BetaOutputBehaviorUpdateExistingParam `json:",omitzero,inline" variant:"update_existing"`
+	paramUnion       `discriminator:"type"`
 }
 
 func (u BetaOutputBehaviorUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfCreateNew, u.OfUpdateExisting)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfCreateNew, u.OfUpdateExisting)
 }
 func (u *BetaOutputBehaviorUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -924,14 +913,6 @@ func (u BetaOutputBehaviorUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOutputBehaviorUnionParam](
-		"type",
-		apijson.Discriminator[BetaOutputBehaviorCreateNewParam]("create_new"),
-		apijson.Discriminator[BetaOutputBehaviorUpdateExistingParam]("update_existing"),
-	)
 }
 
 // Write the result to a new memory store that starts as a copy of the input memory
@@ -985,8 +966,7 @@ type BetaOutputBehaviorCreateNewParam struct {
 }
 
 func (r BetaOutputBehaviorCreateNewParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOutputBehaviorCreateNewParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOutputBehaviorCreateNewParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1046,8 +1026,7 @@ type BetaOutputBehaviorUpdateExistingParam struct {
 }
 
 func (r BetaOutputBehaviorUpdateExistingParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOutputBehaviorUpdateExistingParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOutputBehaviorUpdateExistingParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1093,8 +1072,7 @@ type BetaDreamNewParams struct {
 }
 
 func (r BetaDreamNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaDreamNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1119,7 +1097,7 @@ type BetaDreamNewParamsModelUnion struct {
 }
 
 func (u BetaDreamNewParamsModelUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaDreamModelConfig)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaDreamModelConfig)
 }
 func (u *BetaDreamNewParamsModelUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)

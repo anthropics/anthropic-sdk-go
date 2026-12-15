@@ -360,8 +360,7 @@ type BetaOrganizationClaudeTagSlackChannelNewParams struct {
 }
 
 func (r BetaOrganizationClaudeTagSlackChannelNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeTagSlackChannelNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationClaudeTagSlackChannelNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -398,8 +397,7 @@ type BetaOrganizationClaudeTagSlackChannelUpdateParams struct {
 }
 
 func (r BetaOrganizationClaudeTagSlackChannelUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeTagSlackChannelUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationClaudeTagSlackChannelUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

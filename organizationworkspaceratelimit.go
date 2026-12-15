@@ -318,8 +318,7 @@ type WorkspaceRateLimitUpdateValueParam struct {
 }
 
 func (r WorkspaceRateLimitUpdateValueParam) MarshalJSON() (data []byte, err error) {
-	type shadow WorkspaceRateLimitUpdateValueParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *WorkspaceRateLimitUpdateValueParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -446,8 +445,7 @@ type OrganizationWorkspaceRateLimitUpdateParams struct {
 }
 
 func (r OrganizationWorkspaceRateLimitUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceRateLimitUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *OrganizationWorkspaceRateLimitUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

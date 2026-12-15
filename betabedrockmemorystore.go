@@ -348,8 +348,7 @@ type BetaManagedAgentsManagedMemoryStoreBackendParam struct {
 }
 
 func (r BetaManagedAgentsManagedMemoryStoreBackendParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsManagedMemoryStoreBackendParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsManagedMemoryStoreBackendParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -425,12 +424,12 @@ func (r BetaManagedAgentsMemoryStoreBackendUnion) ToParam() BetaManagedAgentsMem
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMemoryStoreBackendUnionParam struct {
-	OfManaged *BetaManagedAgentsManagedMemoryStoreBackendParam `json:",omitzero,inline"`
-	paramUnion
+	OfManaged  *BetaManagedAgentsManagedMemoryStoreBackendParam `json:",omitzero,inline" variant:"managed"`
+	paramUnion `discriminator:"type"`
 }
 
 func (u BetaManagedAgentsMemoryStoreBackendUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfManaged)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfManaged)
 }
 func (u *BetaManagedAgentsMemoryStoreBackendUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -449,13 +448,6 @@ func (u BetaManagedAgentsMemoryStoreBackendUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMemoryStoreBackendUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsManagedMemoryStoreBackendParam]("managed"),
-	)
 }
 
 type BetaBedrockMemoryStoreNewParams struct {
@@ -480,8 +472,7 @@ type BetaBedrockMemoryStoreNewParams struct {
 }
 
 func (r BetaBedrockMemoryStoreNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockMemoryStoreNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaBedrockMemoryStoreNewParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -518,8 +509,7 @@ type BetaBedrockMemoryStoreUpdateParams struct {
 }
 
 func (r BetaBedrockMemoryStoreUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockMemoryStoreUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaBedrockMemoryStoreUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

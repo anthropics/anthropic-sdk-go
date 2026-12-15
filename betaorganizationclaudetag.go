@@ -145,14 +145,14 @@ func (r BetaClaudeTagGuestPolicyUnion) ToParam() BetaClaudeTagGuestPolicyUnionPa
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaClaudeTagGuestPolicyUnionParam struct {
-	OfAllow       *BetaClaudeTagGuestPolicyAllowParam       `json:",omitzero,inline"`
-	OfRestrict    *BetaClaudeTagGuestPolicyRestrictParam    `json:",omitzero,inline"`
-	OfChannelOnly *BetaClaudeTagGuestPolicyChannelOnlyParam `json:",omitzero,inline"`
-	paramUnion
+	OfAllow       *BetaClaudeTagGuestPolicyAllowParam       `json:",omitzero,inline" variant:"allow"`
+	OfRestrict    *BetaClaudeTagGuestPolicyRestrictParam    `json:",omitzero,inline" variant:"restrict"`
+	OfChannelOnly *BetaClaudeTagGuestPolicyChannelOnlyParam `json:",omitzero,inline" variant:"channel_only"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaClaudeTagGuestPolicyUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAllow, u.OfRestrict, u.OfChannelOnly)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAllow, u.OfRestrict, u.OfChannelOnly)
 }
 func (u *BetaClaudeTagGuestPolicyUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -179,15 +179,6 @@ func (u BetaClaudeTagGuestPolicyUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaClaudeTagGuestPolicyUnionParam](
-		"type",
-		apijson.Discriminator[BetaClaudeTagGuestPolicyAllowParam]("allow"),
-		apijson.Discriminator[BetaClaudeTagGuestPolicyRestrictParam]("restrict"),
-		apijson.Discriminator[BetaClaudeTagGuestPolicyChannelOnlyParam]("channel_only"),
-	)
 }
 
 // Claude answers in the channel.
@@ -233,8 +224,7 @@ type BetaClaudeTagGuestPolicyAllowParam struct {
 }
 
 func (r BetaClaudeTagGuestPolicyAllowParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagGuestPolicyAllowParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagGuestPolicyAllowParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -283,8 +273,7 @@ type BetaClaudeTagGuestPolicyChannelOnlyParam struct {
 }
 
 func (r BetaClaudeTagGuestPolicyChannelOnlyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagGuestPolicyChannelOnlyParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagGuestPolicyChannelOnlyParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -333,8 +322,7 @@ type BetaClaudeTagGuestPolicyRestrictParam struct {
 }
 
 func (r BetaClaudeTagGuestPolicyRestrictParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagGuestPolicyRestrictParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagGuestPolicyRestrictParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -439,15 +427,15 @@ func (r BetaClaudeTagReplyModeUnion) ToParam() BetaClaudeTagReplyModeUnionParam 
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaClaudeTagReplyModeUnionParam struct {
-	OfAutomatic   *BetaClaudeTagReplyModeAutomaticParam   `json:",omitzero,inline"`
-	OfMentionOnly *BetaClaudeTagReplyModeMentionOnlyParam `json:",omitzero,inline"`
-	OfAlwaysAwake *BetaClaudeTagReplyModeAlwaysAwakeParam `json:",omitzero,inline"`
-	OfThread      *BetaClaudeTagReplyModeThreadParam      `json:",omitzero,inline"`
-	paramUnion
+	OfAutomatic   *BetaClaudeTagReplyModeAutomaticParam   `json:",omitzero,inline" variant:"automatic"`
+	OfMentionOnly *BetaClaudeTagReplyModeMentionOnlyParam `json:",omitzero,inline" variant:"mention_only"`
+	OfAlwaysAwake *BetaClaudeTagReplyModeAlwaysAwakeParam `json:",omitzero,inline" variant:"always_awake"`
+	OfThread      *BetaClaudeTagReplyModeThreadParam      `json:",omitzero,inline" variant:"thread"`
+	paramUnion    `discriminator:"type"`
 }
 
 func (u BetaClaudeTagReplyModeUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAutomatic, u.OfMentionOnly, u.OfAlwaysAwake, u.OfThread)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAutomatic, u.OfMentionOnly, u.OfAlwaysAwake, u.OfThread)
 }
 func (u *BetaClaudeTagReplyModeUnionParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -478,16 +466,6 @@ func (u BetaClaudeTagReplyModeUnionParam) GetType() *string {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaClaudeTagReplyModeUnionParam](
-		"type",
-		apijson.Discriminator[BetaClaudeTagReplyModeAutomaticParam]("automatic"),
-		apijson.Discriminator[BetaClaudeTagReplyModeMentionOnlyParam]("mention_only"),
-		apijson.Discriminator[BetaClaudeTagReplyModeAlwaysAwakeParam]("always_awake"),
-		apijson.Discriminator[BetaClaudeTagReplyModeThreadParam]("thread"),
-	)
 }
 
 // Like `automatic`, but Claude never pauses on its own. Available where it is
@@ -535,8 +513,7 @@ type BetaClaudeTagReplyModeAlwaysAwakeParam struct {
 }
 
 func (r BetaClaudeTagReplyModeAlwaysAwakeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeAlwaysAwakeParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagReplyModeAlwaysAwakeParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -587,8 +564,7 @@ type BetaClaudeTagReplyModeAutomaticParam struct {
 }
 
 func (r BetaClaudeTagReplyModeAutomaticParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeAutomaticParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagReplyModeAutomaticParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -637,8 +613,7 @@ type BetaClaudeTagReplyModeMentionOnlyParam struct {
 }
 
 func (r BetaClaudeTagReplyModeMentionOnlyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeMentionOnlyParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagReplyModeMentionOnlyParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -691,8 +666,7 @@ type BetaClaudeTagReplyModeThreadParam struct {
 }
 
 func (r BetaClaudeTagReplyModeThreadParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeThreadParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagReplyModeThreadParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -926,8 +900,7 @@ type BetaClaudeTagSettingsCreateParam struct {
 }
 
 func (r BetaClaudeTagSettingsCreateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSettingsCreateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagSettingsCreateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -964,8 +937,7 @@ type BetaClaudeTagSettingsUpdateParam struct {
 }
 
 func (r BetaClaudeTagSettingsUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSettingsUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagSettingsUpdateParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -1020,8 +992,7 @@ type BetaClaudeTagSlackChannelIdentifiersParam struct {
 }
 
 func (r BetaClaudeTagSlackChannelIdentifiersParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSlackChannelIdentifiersParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaClaudeTagSlackChannelIdentifiersParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

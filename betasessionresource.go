@@ -757,8 +757,7 @@ type BetaSessionResourceUpdateParams struct {
 }
 
 func (r BetaSessionResourceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSessionResourceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSessionResourceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -261,8 +261,7 @@ type BetaOrganizationClaudeTagSlackWorkspaceUpdateParams struct {
 }
 
 func (r BetaOrganizationClaudeTagSlackWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeTagSlackWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationClaudeTagSlackWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

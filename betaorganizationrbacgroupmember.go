@@ -204,8 +204,7 @@ type BetaOrganizationRBACGroupMemberAddParams struct {
 }
 
 func (r BetaOrganizationRBACGroupMemberAddParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationRBACGroupMemberAddParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaOrganizationRBACGroupMemberAddParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

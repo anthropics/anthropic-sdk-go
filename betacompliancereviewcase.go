@@ -540,8 +540,7 @@ type BetaComplianceReviewVerdictParam struct {
 }
 
 func (r BetaComplianceReviewVerdictParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaComplianceReviewVerdictParam
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaComplianceReviewVerdictParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -661,8 +660,7 @@ type BetaComplianceReviewCaseRespondParams struct {
 }
 
 func (r BetaComplianceReviewCaseRespondParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaComplianceReviewCaseRespondParams
-	return param.MarshalObject(r, (*shadow)(&r))
+	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaComplianceReviewCaseRespondParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)

@@ -233,6 +233,10 @@ type RequestConfig struct {
 	CustomHTTPDoer HTTPDoer
 	HTTPClient     *http.Client
 	Middlewares    []middleware
+	// OuterMiddleware runs once, around the retries. Each request that it sends has
+	// its own retries and timeout, goes through Middlewares, and returns an error for
+	// an error status.
+	OuterMiddleware middleware
 	// Qualifiers is what the SDK method that makes the API call sets with
 	// WithQualifiers.
 	Qualifiers          map[string]string
@@ -569,6 +573,9 @@ func (cfg *RequestConfig) Execute() (err error) {
 // send sends the request in ctx, with retries, and decodes the response into
 // cfg.ResponseBodyInto. It records each attempt on call, unless call is nil.
 func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err error) {
+	if cfg.OuterMiddleware != nil {
+		return cfg.sendThroughOuterMiddleware(ctx, call)
+	}
 	handler := cfg.handler(call)
 	if call != nil {
 		handler = tracedHandler(call, handler)
@@ -689,6 +696,31 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 	default:
 		return cfg.decode(res)
 	}
+}
+
+func (cfg *RequestConfig) sendThroughOuterMiddleware(ctx context.Context, call *tracing.APICall) error {
+	next := func(req *http.Request) (res *http.Response, err error) {
+		inner := *cfg
+		inner.OuterMiddleware, inner.Request, inner.ResponseInto, inner.ResponseBodyInto = nil, req, &res, nil
+		var body []byte
+		if cfg.readsBody(&http.Response{StatusCode: http.StatusOK}) {
+			inner.ResponseBodyInto = &body
+		}
+		if err = inner.send(req.Context(), call); err == nil && inner.ResponseBodyInto != nil {
+			res.Body = &bufferedBody{contents: body}
+		}
+		return res, err
+	}
+	outer := *cfg
+	outer.OuterMiddleware, outer.MaxRetries, outer.RequestTimeout = nil, 0, 0
+	outer.Middlewares = []middleware{func(req *http.Request, _ middlewareNext) (*http.Response, error) {
+		res, err := cfg.OuterMiddleware(req, next)
+		if call != nil && res != nil {
+			call.Response = res
+		}
+		return res, err
+	}}
+	return outer.send(ctx, nil)
 }
 
 // connectionError wraps err in a ConnectionError if the network or TLS failed.
@@ -893,6 +925,7 @@ func (cfg *RequestConfig) Clone(ctx context.Context) *RequestConfig {
 		CustomHTTPDoer:      cfg.CustomHTTPDoer,
 		HTTPClient:          cfg.HTTPClient,
 		Middlewares:         cfg.Middlewares,
+		OuterMiddleware:     cfg.OuterMiddleware,
 		Qualifiers:          cfg.Qualifiers,
 		APIKey:              cfg.APIKey,
 		AuthToken:           cfg.AuthToken,

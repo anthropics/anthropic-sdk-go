@@ -75,9 +75,6 @@ func sendTestRequest(t *testing.T, client *Client) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-5",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
@@ -417,9 +414,6 @@ func newMessage(client *Client, opts ...option.RequestOption) error {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-5",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	}, opts...)
 	return err
 }

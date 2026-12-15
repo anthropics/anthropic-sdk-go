@@ -74,9 +74,6 @@ func sendTestRequest(t *testing.T, client *Client) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
@@ -278,7 +275,6 @@ func TestPerRequestWorkspaceIDOverridesClientConfig(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:       "claude-sonnet-4-6-20250514",
 		MaxTokens:   1,
-		Messages:    []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		WorkspaceID: anthropic.String("ws-request"),
 	})
 	if err != nil {
@@ -675,7 +671,6 @@ func TestUserProfileIDHeader(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-6-20250514",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {

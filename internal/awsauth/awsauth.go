@@ -27,6 +27,7 @@ import (
 // mantle packages.
 type ClientConfig struct {
 	APIKey             string
+	AWSCredentials     awssdk.CredentialsProvider
 	AWSAccessKey       string
 	AWSSecretAccessKey string
 	AWSSessionToken    string
@@ -120,7 +121,7 @@ func ResolveConfig(cfg ClientConfig, params ResolveParams) (ResolvedConfig, erro
 		switch {
 		case cfg.APIKey != "":
 			rc.APIKey = cfg.APIKey
-		case (cfg.AWSAccessKey != "" && cfg.AWSSecretAccessKey != "") || cfg.AWSProfile != "":
+		case cfg.AWSCredentials != nil || (cfg.AWSAccessKey != "" && cfg.AWSSecretAccessKey != "") || cfg.AWSProfile != "":
 			rc.UseSigV4 = true
 		default:
 			envKey := envLookup(params.EnvAPIKey, params.EnvAPIKeyFallback)
@@ -162,6 +163,10 @@ func envLookup(names ...string) string {
 // BuildAWSConfig creates an [awssdk.Config] from explicit credentials or the default
 // AWS credential chain.
 func BuildAWSConfig(ctx context.Context, cfg ClientConfig, region string) (awssdk.Config, error) {
+	if cfg.AWSCredentials != nil {
+		return verifyCredentials(ctx, awssdk.Config{Region: region, Credentials: cfg.AWSCredentials})
+	}
+
 	if cfg.AWSAccessKey != "" && cfg.AWSSecretAccessKey != "" {
 		return awssdk.Config{
 			Region: region,
@@ -186,12 +191,15 @@ func BuildAWSConfig(ctx context.Context, cfg ClientConfig, region string) (awssd
 		return awssdk.Config{}, fmt.Errorf("failed to load AWS config: %w", err)
 	}
 
-	// Eagerly verify that credentials can be resolved so callers get a clear
-	// error at setup time rather than on the first request.
+	return verifyCredentials(ctx, awsCfg)
+}
+
+// verifyCredentials returns awsCfg if its credentials can be resolved, so callers
+// get a clear error at setup time rather than on the first request.
+func verifyCredentials(ctx context.Context, awsCfg awssdk.Config) (awssdk.Config, error) {
 	if _, err := awsCfg.Credentials.Retrieve(ctx); err != nil {
 		return awssdk.Config{}, fmt.Errorf("failed to resolve AWS credentials: %w", err)
 	}
-
 	return awsCfg, nil
 }
 

@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strings"
 
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
+
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/awsauth"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
@@ -31,6 +33,20 @@ type ClientConfig struct {
 	// Takes precedence over AWS credentials. When no AWS auth args are set, falls back
 	// to the ANTHROPIC_AWS_API_KEY environment variable before trying SigV4.
 	APIKey string
+
+	// AWSCredentials provides the AWS credentials for SigV4 authentication. Use it to
+	// pass in credentials you have already loaded, such as the Credentials of an
+	// [awssdk.Config], so that the client does not load them a second time. When set,
+	// AWSAccessKey, AWSSecretAccessKey, AWSSessionToken and AWSProfile are ignored, and
+	// the default AWS credential chain is not used.
+	//
+	// NewClient asks it for credentials once, so a provider that fails does so there. The
+	// client asks it again before each request, and a provider that fails during a
+	// request is asked again on each retry of that request. Wrap a provider that is slow
+	// or that prompts in an [awssdk.CredentialsCache]; the Credentials of a config
+	// returned by config.LoadDefaultConfig already are cached. It carries no region, so
+	// AWSRegion is still resolved as described below.
+	AWSCredentials awssdk.CredentialsProvider
 
 	// AWSAccessKey is the AWS access key ID for SigV4 authentication.
 	// Must be paired with AWSSecretAccessKey. When unset, credentials are resolved
@@ -94,10 +110,11 @@ type Client struct {
 //
 // Auth is resolved by precedence:
 //  1. APIKey arg (Authorization: Bearer header)
-//  2. AWSAccessKey + AWSSecretAccessKey args (SigV4)
-//  3. AWSProfile arg (SigV4 via provider chain)
-//  4. ANTHROPIC_AWS_API_KEY env var (Authorization: Bearer header)
-//  5. Default AWS credential chain (SigV4)
+//  2. AWSCredentials arg (SigV4)
+//  3. AWSAccessKey + AWSSecretAccessKey args (SigV4)
+//  4. AWSProfile arg (SigV4 via provider chain)
+//  5. ANTHROPIC_AWS_API_KEY env var (Authorization: Bearer header)
+//  6. Default AWS credential chain (SigV4)
 //
 // The client's Options can be passed to anthropic.NewClient or to a method of a
 // first-party client. A credential option before them is then not applied, and
@@ -147,6 +164,7 @@ func awsResolveParams() awsauth.ResolveParams {
 func toInternalConfig(cfg ClientConfig) awsauth.ClientConfig {
 	return awsauth.ClientConfig{
 		APIKey:             cfg.APIKey,
+		AWSCredentials:     cfg.AWSCredentials,
 		AWSAccessKey:       cfg.AWSAccessKey,
 		AWSSecretAccessKey: cfg.AWSSecretAccessKey,
 		AWSSessionToken:    cfg.AWSSessionToken,

@@ -35,6 +35,21 @@ type bodyAttribute struct {
 	list bool
 }
 
+// responseSums are attributes that add up the entries of the list at over whose
+// "type" is among types, or the one object at otherwise when there is no such
+// entry. Every path is a gjson path.
+type responseSums struct {
+	over       string
+	types      []string
+	otherwise  string
+	attributes []sumAttribute
+}
+
+type sumAttribute struct {
+	key   attribute.Key
+	paths []string
+}
+
 // headerAttribute is an attribute that a span reads from a header of a request
 // or of a response.
 type headerAttribute struct {
@@ -51,8 +66,9 @@ type spanTable struct {
 	constants      []attribute.KeyValue
 	requestHeaders []headerAttribute
 	// stream is the attribute that is true when the method streams the response.
-	stream   attribute.Key
-	response []bodyAttribute
+	stream       attribute.Key
+	response     []bodyAttribute
+	responseSums *responseSums
 }
 
 // spanAttributes has the table of each span name that has one.
@@ -68,15 +84,23 @@ var spanAttributes = map[string]spanTable{
 		response: []bodyAttribute{
 			{key: "gen_ai.response.id", property: "id", typ: stringType},
 			{key: "gen_ai.response.model", property: "model", typ: stringType},
-			{key: "gen_ai.usage.cache_write.input_tokens", property: "usage", path: "cache_creation_input_tokens", typ: integerType},
-			{key: "gen_ai.usage.cache_read.input_tokens", property: "usage", path: "cache_read_input_tokens", typ: integerType},
-			{key: "anthropic.usage.cache_creation.ephemeral_5m_input_tokens", property: "usage", path: "cache_creation.ephemeral_5m_input_tokens", typ: integerType},
-			{key: "anthropic.usage.cache_creation.ephemeral_1h_input_tokens", property: "usage", path: "cache_creation.ephemeral_1h_input_tokens", typ: integerType},
 			{key: "anthropic.response.service_tier", property: "usage", path: "service_tier", typ: stringType},
-			{key: "gen_ai.usage.output_tokens", property: "usage", path: "output_tokens", typ: integerType},
 			{key: "gen_ai.usage.reasoning.output_tokens", property: "usage", path: "output_tokens_details.thinking_tokens", typ: integerType},
 			{key: "anthropic.message.stop_reason", property: "stop_reason", typ: stringType},
 			{key: "anthropic.message.stop_details.category", property: "stop_details", path: "category", typ: stringType},
+		},
+		responseSums: &responseSums{
+			over:      "usage.iterations",
+			types:     []string{"message", "fallback_message"},
+			otherwise: "usage",
+			attributes: []sumAttribute{
+				{key: "gen_ai.usage.input_tokens", paths: []string{"input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"}},
+				{key: "gen_ai.usage.output_tokens", paths: []string{"output_tokens"}},
+				{key: "gen_ai.usage.cache_read.input_tokens", paths: []string{"cache_read_input_tokens"}},
+				{key: "gen_ai.usage.cache_write.input_tokens", paths: []string{"cache_creation_input_tokens"}},
+				{key: "anthropic.usage.cache_creation.ephemeral_5m_input_tokens", paths: []string{"cache_creation.ephemeral_5m_input_tokens"}},
+				{key: "anthropic.usage.cache_creation.ephemeral_1h_input_tokens", paths: []string{"cache_creation.ephemeral_1h_input_tokens"}},
+			},
 		},
 	},
 	"anthropic.messages.count_tokens": {
@@ -125,18 +149,32 @@ func SpanRequestAttributes(name string, header http.Header, streams bool) []attr
 // response that the method streams, the SDK's own code calls it with what it has
 // read of the stream. Bytes are copied only for a span that reads them.
 func SetSpanResponseAttributes[JSON string | []byte](call *APICall, body JSON) {
-	if rows := spanAttributes[call.Name].response; len(rows) > 0 && call.Span.IsRecording() {
-		call.Span.SetAttributes(bodyAttributes(rows, gjson.Parse(string(body)))...)
+	table := spanAttributes[call.Name]
+	if (len(table.response) == 0 && table.responseSums == nil) || !call.Span.IsRecording() {
+		return
 	}
+	parsed := gjson.Parse(string(body))
+	attrs := bodyAttributes(table.response, parsed)
+	if table.responseSums != nil {
+		attrs = append(attrs, sumAttributes(table.responseSums, parsed)...)
+	}
+	call.Span.SetAttributes(attrs...)
 }
 
 // SpanResponsePaths returns the gjson path of each value that the span named
-// name reads from the JSON of its response. The SDK's own code checks against it
-// what it lists of these paths.
+// name reads from the JSON of its response, outside the list that it sums over.
+// The SDK's own code checks against it what it lists of these paths.
 func SpanResponsePaths(name string) []string {
 	var paths []string
 	for _, row := range spanAttributes[name].response {
 		paths = append(paths, strings.TrimSuffix(row.property+"."+row.path, "."))
+	}
+	if sums := spanAttributes[name].responseSums; sums != nil {
+		for _, row := range sums.attributes {
+			for _, path := range row.paths {
+				paths = append(paths, sums.otherwise+"."+path)
+			}
+		}
 	}
 	return paths
 }
@@ -170,6 +208,34 @@ func bodyAttributes(rows []bodyAttribute, body gjson.Result) []attribute.KeyValu
 		}
 		return true
 	})
+	return attrs
+}
+
+// sumAttributes returns the attributes of sums that body, the JSON of a
+// response's body, has at least one value for.
+func sumAttributes(sums *responseSums, body gjson.Result) []attribute.KeyValue {
+	entries := slices.DeleteFunc(body.Get(sums.over).Array(), func(entry gjson.Result) bool {
+		return !slices.Contains(sums.types, entry.Get("type").Str)
+	})
+	if len(entries) == 0 {
+		entries = []gjson.Result{body.Get(sums.otherwise)}
+	}
+	var attrs []attribute.KeyValue
+	for _, row := range sums.attributes {
+		var sum int64
+		found := false
+		for _, entry := range entries {
+			for _, path := range row.paths {
+				if value := entry.Get(path); integerType.has(value) {
+					sum += value.Int()
+					found = true
+				}
+			}
+		}
+		if found {
+			attrs = append(attrs, row.key.Int64(sum))
+		}
+	}
 	return attrs
 }
 

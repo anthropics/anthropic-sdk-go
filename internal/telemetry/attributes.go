@@ -30,7 +30,6 @@ const (
 	GenAIToolDescriptionKey          = attribute.Key("gen_ai.tool.description")
 	GenAIToolNameKey                 = attribute.Key("gen_ai.tool.name")
 	GenAIToolTypeKey                 = attribute.Key("gen_ai.tool.type")
-	GenAIUsageInputTokensKey         = attribute.Key("gen_ai.usage.input_tokens")
 )
 
 var (

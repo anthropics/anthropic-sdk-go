@@ -16,6 +16,7 @@ func TestMessageDeltaFieldsCoverTheResponseTable(t *testing.T) {
 	knownAtMessageStart := []string{
 		"id",
 		"model",
+		"usage.input_tokens",
 		"usage.cache_creation_input_tokens",
 		"usage.cache_read_input_tokens",
 		"usage.cache_creation.ephemeral_5m_input_tokens",

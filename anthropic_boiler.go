@@ -18162,6 +18162,19 @@ func (r *BetaInternalStorageParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Returns the unmodified JSON received from the API
+func (r BetaNoStorage) RawJSON() string { return r.JSON.raw }
+func (r *BetaNoStorage) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaNoStorageParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaNoStorageParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // anyBetaStorageMember is implemented by each variant of [BetaStorageMemberUnion]
 // to add type safety for the return type of [BetaStorageMemberUnion.AsAny]
 type anyBetaStorageMember interface {
@@ -18170,12 +18183,14 @@ type anyBetaStorageMember interface {
 
 func (BetaInternalStorage) implBetaStorageMemberUnion()       {}
 func (BetaExternalStorageMember) implBetaStorageMemberUnion() {}
+func (BetaNoStorage) implBetaStorageMemberUnion()             {}
 
 // Use the following switch statement to find the correct variant
 //
 //	switch variant := BetaStorageMemberUnion.AsAny().(type) {
 //	case anthropic.BetaInternalStorage:
 //	case anthropic.BetaExternalStorageMember:
+//	case anthropic.BetaNoStorage:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -18185,6 +18200,8 @@ func (u BetaStorageMemberUnion) AsAny() anyBetaStorageMember {
 		return u.AsInternal()
 	case "external":
 		return u.AsExternal()
+	case "none":
+		return u.AsNone()
 	}
 	return nil
 }
@@ -18199,6 +18216,11 @@ func (u BetaStorageMemberUnion) AsExternal() (v BetaExternalStorageMember) {
 	return
 }
 
+func (u BetaStorageMemberUnion) AsNone() (v BetaNoStorage) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 // Returns the unmodified JSON received from the API
 func (u BetaStorageMemberUnion) RawJSON() string { return u.JSON.raw }
 
@@ -18207,7 +18229,7 @@ func (r *BetaStorageMemberUnion) UnmarshalJSON(data []byte) error {
 }
 
 func (u BetaStorageMemberParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfInternal, u.OfExternal)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfInternal, u.OfExternal, u.OfNone)
 }
 func (u *BetaStorageMemberParamUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -18218,6 +18240,8 @@ func (u *BetaStorageMemberParamUnion) asAny() any {
 		return u.OfInternal
 	} else if !param.IsOmitted(u.OfExternal) {
 		return u.OfExternal
+	} else if !param.IsOmitted(u.OfNone) {
+		return u.OfNone
 	}
 	return nil
 }
@@ -18235,6 +18259,8 @@ func (u BetaStorageMemberParamUnion) GetType() *string {
 	if vt := u.OfInternal; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	} else if vt := u.OfExternal; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfNone; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil

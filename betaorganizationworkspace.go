@@ -462,8 +462,9 @@ type BetaInferenceDataPrivacy struct {
 	// Where the data Anthropic's safeguards systems retain for the Workspace goes.
 	// `external` sends it to the External Storage that `external_storage_id` names.
 	// `internal` means no External Storage: it goes to Anthropic's storage or, on a
-	// cloud provider's platform, to that provider's storage. A recent change may not
-	// have taken effect yet.
+	// cloud provider's platform, to that provider's storage. `none` means that the
+	// organization's zero data retention applies. A recent change may not have taken
+	// effect yet.
 	SafeguardsStorage BetaStorageMemberUnion `json:"safeguards_storage"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go. `external` sends them to the External
@@ -491,7 +492,11 @@ type BetaInferenceDataPrivacyCreateParam struct {
 	// `external` sends it, once the attach takes effect, to the External Storage that
 	// `external_storage_id` names. `internal` means no External Storage: it goes to
 	// Anthropic's storage or, on a cloud provider's platform, to that provider's
-	// storage. When omitted, `internal`. Cannot be null.
+	// storage. In an organization with zero data retention, `none` applies it to the
+	// Workspace: changing to `none` turns retention off and detaches this field's
+	// External Storage. Such an organization must use the Console to turn retention on
+	// with `external` or to change to `internal`. When omitted, `internal`, or `none`
+	// with zero data retention. Cannot be null.
 	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go. `external` sends them, once the attach
@@ -513,7 +518,11 @@ type BetaInferenceDataPrivacyUpdateParam struct {
 	// the change takes effect. `external` sends it to the External Storage that
 	// `external_storage_id` names. `internal` means no External Storage: it goes to
 	// Anthropic's storage or, on a cloud provider's platform, to that provider's
-	// storage. When omitted, unchanged. Cannot be null.
+	// storage. In an organization with zero data retention, `none` applies it to the
+	// Workspace: changing to `none` turns retention off and detaches this field's
+	// External Storage. Such an organization must use the Console to turn retention on
+	// with `external` or to change to `internal`. When omitted, unchanged. Cannot be
+	// null.
 	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go once the change takes effect. `external`
@@ -559,14 +568,39 @@ const (
 	BetaNoBillingWorkspaceRoleWorkspaceUser                BetaNoBillingWorkspaceRole = "workspace_user"
 )
 
+// The organization's zero data retention applies. For `safeguards_storage` only.
+type BetaNoStorage struct {
+	Type constant.None `json:"type" default:"none"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+func NewBetaNoStorageParam() BetaNoStorageParam {
+	return BetaNoStorageParam{
+		Type: "none",
+	}
+}
+
+// The organization's zero data retention applies. For `safeguards_storage` only.
+//
+// This struct has a constant value, construct it with [NewBetaNoStorageParam].
+type BetaNoStorageParam struct {
+	Type constant.None `json:"type" default:"none"`
+	paramObj
+}
+
 // BetaStorageMemberUnion contains all possible properties and values from
-// [BetaInternalStorage], [BetaExternalStorageMember].
+// [BetaInternalStorage], [BetaExternalStorageMember], [BetaNoStorage].
 //
 // Use the [BetaStorageMemberUnion.AsAny] method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type BetaStorageMemberUnion struct {
-	// Any of "internal", "external".
+	// Any of "internal", "external", "none".
 	Type string `json:"type"`
 	// This field is from variant [BetaExternalStorageMember].
 	ExternalStorageID string `json:"external_storage_id"`
@@ -589,6 +623,7 @@ func BetaStorageMemberParamOfExternal(externalStorageID string) BetaStorageMembe
 type BetaStorageMemberParamUnion struct {
 	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline" variant:"internal"`
 	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline" variant:"external"`
+	OfNone     *BetaNoStorageParam             `json:",omitzero,inline" variant:"none"`
 	paramUnion `discriminator:"type"`
 }
 
@@ -732,11 +767,13 @@ type BetaOrganizationWorkspaceNewParams struct {
 	// `default_inference_geo: "global"`.
 	DataResidency BetaDataResidencyCreateConfigParam `json:"data_residency,omitzero"`
 	// Where the Workspace's retained inference data and transcript copies go, and
-	// whether Anthropic's human review applies. Requires the `efs-2026-10-01`
-	// `anthropic-beta` value. When omitted, `safeguards_storage` and
-	// `transcripts_storage` are `internal` and `human_review` is `enabled`. Cannot be
-	// null. An Admin API key can't set this field, because it doesn't belong to a user
-	// or a service account. Use an API key that belongs to one, or an OAuth token.
+	// whether Anthropic's human review applies. Requires `efs-2026-10-01` in the
+	// `anthropic-beta` header. The field can't be null. If you omit it, `human_review`
+	// defaults to `enabled`, and both `safeguards_storage` and `transcripts_storage`
+	// default to `internal`. With zero data retention, `safeguards_storage` defaults
+	// to `none` instead. An Admin API key can't set this field, because it doesn't
+	// belong to a user or a service account. Use an API key that belongs to one, or an
+	// OAuth token.
 	InferenceDataPrivacy BetaInferenceDataPrivacyCreateParam `json:"inference_data_privacy,omitzero"`
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`

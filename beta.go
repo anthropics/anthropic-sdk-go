@@ -121,38 +121,14 @@ const (
 	AnthropicBetaMessageThreads2026_08_12               AnthropicBeta = "message-threads-2026-08-12"
 	AnthropicBetaAnalyticsUsageCost2026_08_24           AnthropicBeta = "analytics-usage-cost-2026-08-24"
 	AnthropicBetaExperimentalClaudeTag2026_10_21        AnthropicBeta = "experimental-claude-tag-2026-10-21"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaMessageBatches2024_09_24 AnthropicBeta = "message-batches-2024-09-24"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaPromptCaching2024_07_31 AnthropicBeta = "prompt-caching-2024-07-31"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaPDFs2024_09_25 AnthropicBeta = "pdfs-2024-09-25"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaTokenCounting2024_11_01 AnthropicBeta = "token-counting-2024-11-01"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaTokenEfficientTools2025_02_19 AnthropicBeta = "token-efficient-tools-2025-02-19"
-	// Deprecated: Sending this value selects the beta response shapes. Removing it
-	// moves you to the current shapes, so follow the migration steps:
-	// https://platform.claude.com/docs/en/build-with-claude/files#migrate-from-files-api-2025-04-14
-	AnthropicBetaFilesAPI2025_04_14 AnthropicBeta = "files-api-2025-04-14"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaExtendedCacheTTL2025_04_11 AnthropicBeta = "extended-cache-ttl-2025-04-11"
-	// Deprecated: Sending this value selects the beta response shapes. Removing it
-	// moves you to the current shapes, so follow the migration steps:
-	// https://platform.claude.com/docs/en/build-with-claude/skills-guide#migrate-from-skills-2025-10-02
-	AnthropicBetaSkills2025_10_02 AnthropicBeta = "skills-2025-10-02"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaCacheDiagnosis2026_04_07 AnthropicBeta = "cache-diagnosis-2026-04-07"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaCEUserManagement2026_07_13            AnthropicBeta = "ce-user-management-2026-07-13"
-	AnthropicBetaAdminIPAllowlist2026_10_22            AnthropicBeta = "admin-ip-allowlist-2026-10-22"
-	AnthropicBetaCEClaudeCodeManagedSettings2026_10_06 AnthropicBeta = "ce-claude-code-managed-settings-2026-10-06"
-	AnthropicBetaCEConnectors2026_09_16                AnthropicBeta = "ce-connectors-2026-09-16"
-	AnthropicBetaCEProjectTags2026_10_09               AnthropicBeta = "ce-project-tags-2026-10-09"
-	AnthropicBetaEfs2026_10_01                         AnthropicBeta = "efs-2026-10-01"
-	AnthropicBetaGoogleManagedDataControls2026_09_01   AnthropicBeta = "google-managed-data-controls-2026-09-01"
-	AnthropicBetaPlatformEFSAttestation2026_11_05      AnthropicBeta = "platform-efs-attestation-2026-11-05"
-	AnthropicBetaUserProfilesBilling2026_10_01         AnthropicBeta = "user-profiles-billing-2026-10-01"
+	AnthropicBetaAdminIPAllowlist2026_10_22             AnthropicBeta = "admin-ip-allowlist-2026-10-22"
+	AnthropicBetaCEClaudeCodeManagedSettings2026_10_06  AnthropicBeta = "ce-claude-code-managed-settings-2026-10-06"
+	AnthropicBetaCEConnectors2026_09_16                 AnthropicBeta = "ce-connectors-2026-09-16"
+	AnthropicBetaCEProjectTags2026_10_09                AnthropicBeta = "ce-project-tags-2026-10-09"
+	AnthropicBetaEfs2026_10_01                          AnthropicBeta = "efs-2026-10-01"
+	AnthropicBetaGoogleManagedDataControls2026_09_01    AnthropicBeta = "google-managed-data-controls-2026-09-01"
+	AnthropicBetaPlatformEFSAttestation2026_11_05       AnthropicBeta = "platform-efs-attestation-2026-11-05"
+	AnthropicBetaUserProfilesBilling2026_10_01          AnthropicBeta = "user-profiles-billing-2026-10-01"
 )
 
 type BetaAPIErrorObject struct {

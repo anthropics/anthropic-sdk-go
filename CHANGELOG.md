@@ -1,5 +1,49 @@
 # Changelog
 
+## [2.23.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.22.0...v2.23.0) (2026-12-16)
+
+### Features
+
+* **api:** add IAM user and root user caller types for Amazon Bedrock
+* **api:** add plugin IDs to organization plugin analytics
+* **aws:** add AWSCredentials to aws.ClientConfig, to sign with AWS credentials you have already loaded
+* **bedrock:** support token counting on the Bedrock client
+
+  `Messages.CountTokens` and `Beta.Messages.CountTokens` now work on a client built with `bedrock.WithConfig` or `bedrock.WithLoadDefaultConfig`. They call Amazon Bedrock's [CountTokens](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_CountTokens.html) API.
+
+  - AWS asks for the `bedrock:CountTokens` and `bedrock:InvokeModel` IAM permissions.
+  - Bedrock counts tokens for some models only, by foundation model ID. For any other model, and for a `us.` inference profile ID, it answers 400.
+  - Token counting requests leave the user profile ID out.
+
+
+### Bug Fixes
+
+* **api:** hide a webhook's new URL in debug output
+* **client:** correct the token usage reported for server-side and streamed fallbacks, including on OpenTelemetry spans
+
+
+### Performance Improvements
+
+* **client:** cut the SDK's binary size overhead by 59% in basic programs
+
+
+### Chores
+
+* **docs:** clarify when Compliance Access Keys are accepted
+* **docs:** describe plugin retry codes, scan findings and rate limits
+* **docs:** name flat fees as a case where the Analytics API model field is null
+* **docs:** update field descriptions for Amazon Bedrock
+* **internal:** add a middleware that runs once around the retries
+* **internal:** generate the AWS, Google Cloud and Foundry clients
+* **internal:** generate the Vertex client
+* **internal:** update code owners
+* **internal:** wait longer for retries in a session tool runner property test
+
+
+### Documentation
+
+* **api:** clarify compaction block descriptions
+
 ## [2.22.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.21.0...v2.22.0) (2026-12-14)
 
 ### Features

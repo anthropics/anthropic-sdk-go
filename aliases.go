@@ -513,6 +513,20 @@ const ErrorCodeOrgAPIKeyLimitExceeded = apierror.ErrorCodeOrgAPIKeyLimitExceeded
 // details.
 const ErrorCodeOrgMemberLimitExceeded = apierror.ErrorCodeOrgMemberLimitExceeded
 
+// An admin of the organization has turned off MCP servers in the Console, so the
+// request cannot use `mcp_servers`.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaOrganizationMCPServersDisabledErrorDetails] details.
+const ErrorCodeBetaOrganizationMCPServersDisabled = apierror.ErrorCodeBetaOrganizationMCPServersDisabled
+
+// An admin of the organization has turned off URL sources in the Console, so the
+// request cannot give an image or document by URL.
+//
+// Returned with HTTP status 400 and
+// [shared.OrganizationMediaURLsDisabledErrorDetails] details.
+const ErrorCodeOrganizationMediaURLsDisabled = apierror.ErrorCodeOrganizationMediaURLsDisabled
+
 // The feature isn't offered to this organization. The error's `message` names the
 // kind of organization or, when it names none, says to contact your Anthropic
 // account team.
@@ -1527,6 +1541,12 @@ type LinkedOrganizationSpendLimitReachedErrorDetails = shared.LinkedOrganization
 // This is an alias to an internal type.
 type NotFoundErrorObject = shared.NotFoundErrorObject
 
+// An admin of the organization has turned off URL sources in the Console, so the
+// request cannot give an image or document by URL.
+//
+// This is an alias to an internal type.
+type OrganizationMediaURLsDisabledErrorDetails = shared.OrganizationMediaURLsDisabledErrorDetails
+
 // Anthropic has disabled the organization for trust and safety reasons. An
 // organization disabled for any other reason, such as billing, does not get this
 // code. `appeal_url`, when present, is where the organization can appeal.
@@ -2033,6 +2053,12 @@ type ScanPendingErrorDetails = shared.ScanPendingErrorDetails
 //
 // This is an alias to an internal type.
 type BetaMCPServerNameInvalidErrorDetails = shared.BetaMCPServerNameInvalidErrorDetails
+
+// An admin of the organization has turned off MCP servers in the Console, so the
+// request cannot use `mcp_servers`.
+//
+// This is an alias to an internal type.
+type BetaOrganizationMCPServersDisabledErrorDetails = shared.BetaOrganizationMCPServersDisabledErrorDetails
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.

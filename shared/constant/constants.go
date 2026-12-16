@@ -462,6 +462,8 @@ type OrgMemberLimitExceededErrorCode string                        // Always "or
 type Organization string                                           // Always "organization"
 type OrganizationDisabledError string                              // Always "organization_disabled_error"
 type BetaOrganizationLevelScopedAPIKeyRequiredErrorCode string     // Always "organization_level_scoped_api_key_required"
+type BetaOrganizationMCPServersDisabledErrorCode string            // Always "organization_mcp_servers_disabled"
+type OrganizationMediaURLsDisabledErrorCode string                 // Always "organization_media_urls_disabled"
 type OrganizationMember string                                     // Always "organization_member"
 type BetaOrganizationNotEligibleErrorCode string                   // Always "organization_not_eligible"
 type BetaOrganizationNotEnrolledInBetaErrorCode string             // Always "organization_not_enrolled_in_beta"
@@ -1531,6 +1533,12 @@ func (c OrganizationDisabledError) Default() OrganizationDisabledError {
 }
 func (c BetaOrganizationLevelScopedAPIKeyRequiredErrorCode) Default() BetaOrganizationLevelScopedAPIKeyRequiredErrorCode {
 	return "organization_level_scoped_api_key_required"
+}
+func (c BetaOrganizationMCPServersDisabledErrorCode) Default() BetaOrganizationMCPServersDisabledErrorCode {
+	return "organization_mcp_servers_disabled"
+}
+func (c OrganizationMediaURLsDisabledErrorCode) Default() OrganizationMediaURLsDisabledErrorCode {
+	return "organization_media_urls_disabled"
 }
 func (c OrganizationMember) Default() OrganizationMember { return "organization_member" }
 func (c BetaOrganizationNotEligibleErrorCode) Default() BetaOrganizationNotEligibleErrorCode {
@@ -2654,6 +2662,12 @@ func (c OrgMemberLimitExceededErrorCode) MarshalJSON() ([]byte, error)   { retur
 func (c Organization) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c OrganizationDisabledError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c BetaOrganizationLevelScopedAPIKeyRequiredErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaOrganizationMCPServersDisabledErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c OrganizationMediaURLsDisabledErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
 func (c OrganizationMember) MarshalJSON() ([]byte, error)                   { return marshalString(c) }

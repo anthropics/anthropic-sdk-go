@@ -259,7 +259,8 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [CompactionToolChangesMismatchErrorDetails],
 // [ImageDimensionsTooLargeErrorDetails], [InferenceGeoRequiredErrorDetails],
 // [MediaDownloadFailedErrorDetails], [MediaProcessingFailedErrorDetails],
-// [OrganizationOnHoldErrorDetails], [OrganizationURLFetchDisabledErrorDetails],
+// [OrganizationMediaURLsDisabledErrorDetails], [OrganizationOnHoldErrorDetails],
+// [OrganizationURLFetchDisabledErrorDetails],
 // [RequestBodyEncodingInvalidErrorDetails],
 // [RequestBodyEncodingUnsupportedErrorDetails],
 // [RequestJSONValuesLimitExceededErrorDetails],
@@ -303,6 +304,7 @@ func (EnforcedSpendLimitReachedErrorDetails) ImplErrorDetailsUnion() {}
 // [SkillNameTakenErrorDetails], [RegistrationPendingErrorDetails],
 // [ScanFailedErrorDetails], [ScanPendingErrorDetails],
 // [BetaMCPServerNameInvalidErrorDetails],
+// [BetaOrganizationMCPServersDisabledErrorDetails],
 // [BetaEnvironmentCreateDisabledErrorDetails],
 // [BetaEnvironmentArchivedErrorDetails],
 // [BetaInvalidConfigTypeChangeErrorDetails],
@@ -396,13 +398,13 @@ type ErrorDetailsUnion struct {
 	// "compaction_nothing_to_summarize", "compaction_signature_invalid",
 	// "compaction_too_many_tool_references", "compaction_tool_changes_mismatch",
 	// "image_dimensions_too_large", "inference_geo_required", "media_download_failed",
-	// "media_processing_failed", "organization_on_hold",
-	// "organization_url_fetch_disabled", "request_body_encoding_invalid",
-	// "request_body_encoding_unsupported", "request_json_values_limit_exceeded",
-	// "thread_already_continued", "thread_continue_in_flight",
-	// "thread_fingerprint_mismatch", "thread_unsupported_request",
-	// "tool_name_conflict", "tool_reference_unresolved", "user_profile_required",
-	// "linked_organization_billing_unavailable",
+	// "media_processing_failed", "organization_media_urls_disabled",
+	// "organization_on_hold", "organization_url_fetch_disabled",
+	// "request_body_encoding_invalid", "request_body_encoding_unsupported",
+	// "request_json_values_limit_exceeded", "thread_already_continued",
+	// "thread_continue_in_flight", "thread_fingerprint_mismatch",
+	// "thread_unsupported_request", "tool_name_conflict", "tool_reference_unresolved",
+	// "user_profile_required", "linked_organization_billing_unavailable",
 	// "linked_organization_spend_limit_reached", "linked_billing_required",
 	// "user_profile_billing_not_authorized", "user_profile_not_billable",
 	// "thread_not_found", "skill_read_blocked_undecryptable",
@@ -426,13 +428,14 @@ type ErrorDetailsUnion struct {
 	// "compliance_api_in_use", "organization_type_not_supported",
 	// "parent_organization_required", "rbac_role_not_found", "unsupported_charset",
 	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
-	// "scan_pending", "mcp_server_name_invalid", "environment_create_disabled",
-	// "environment_archived", "invalid_config_type_change",
-	// "environment_update_disabled", "heartbeat_precondition_failed",
-	// "invalid_metadata", "authorization_check_unavailable",
-	// "eligibility_list_not_found", "eligibility_list_file_retired", "grant_required",
-	// "organization_not_eligible", "provider_not_allowed", "unsupported_region",
-	// "storage_already_registered", "invalid_storage_arn", "external_storage_in_use",
+	// "scan_pending", "mcp_server_name_invalid", "organization_mcp_servers_disabled",
+	// "environment_create_disabled", "environment_archived",
+	// "invalid_config_type_change", "environment_update_disabled",
+	// "heartbeat_precondition_failed", "invalid_metadata",
+	// "authorization_check_unavailable", "eligibility_list_not_found",
+	// "eligibility_list_file_retired", "grant_required", "organization_not_eligible",
+	// "provider_not_allowed", "unsupported_region", "storage_already_registered",
+	// "invalid_storage_arn", "external_storage_in_use",
 	// "external_storage_in_workspace_policy", "storage_verification_failed",
 	// "cmek_not_approved", "external_key_not_found", "external_key_provider_mismatch",
 	// "gcp_project_not_verified", "region_not_supported", "storage_not_approved",
@@ -567,6 +570,7 @@ type anyErrorDetails interface {
 //	case shared.InferenceGeoRequiredErrorDetails:
 //	case shared.MediaDownloadFailedErrorDetails:
 //	case shared.MediaProcessingFailedErrorDetails:
+//	case shared.OrganizationMediaURLsDisabledErrorDetails:
 //	case shared.OrganizationOnHoldErrorDetails:
 //	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
@@ -637,6 +641,7 @@ type anyErrorDetails interface {
 //	case shared.ScanFailedErrorDetails:
 //	case shared.ScanPendingErrorDetails:
 //	case shared.BetaMCPServerNameInvalidErrorDetails:
+//	case shared.BetaOrganizationMCPServersDisabledErrorDetails:
 //	case shared.BetaEnvironmentCreateDisabledErrorDetails:
 //	case shared.BetaEnvironmentArchivedErrorDetails:
 //	case shared.BetaInvalidConfigTypeChangeErrorDetails:
@@ -778,6 +783,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsMediaDownloadFailed()
 	case "media_processing_failed":
 		return u.AsMediaProcessingFailed()
+	case "organization_media_urls_disabled":
+		return u.AsOrganizationMediaURLsDisabled()
 	case "organization_on_hold":
 		return u.AsOrganizationOnHold()
 	case "organization_url_fetch_disabled":
@@ -918,6 +925,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsScanPending()
 	case "mcp_server_name_invalid":
 		return u.AsMCPServerNameInvalid()
+	case "organization_mcp_servers_disabled":
+		return u.AsOrganizationMCPServersDisabled()
 	case "environment_create_disabled":
 		return u.AsEnvironmentCreateDisabled()
 	case "environment_archived":
@@ -1207,6 +1216,11 @@ func (u ErrorDetailsUnion) AsMediaDownloadFailed() (v MediaDownloadFailedErrorDe
 }
 
 func (u ErrorDetailsUnion) AsMediaProcessingFailed() (v MediaProcessingFailedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsOrganizationMediaURLsDisabled() (v OrganizationMediaURLsDisabledErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1557,6 +1571,11 @@ func (u ErrorDetailsUnion) AsScanPending() (v ScanPendingErrorDetails) {
 }
 
 func (u ErrorDetailsUnion) AsMCPServerNameInvalid() (v BetaMCPServerNameInvalidErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsOrganizationMCPServersDisabled() (v BetaOrganizationMCPServersDisabledErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2387,6 +2406,26 @@ func (r *NotFoundErrorObject) UnmarshalJSON(data []byte) error {
 }
 
 func (NotFoundErrorObject) ImplErrorObjectUnion() {}
+
+// An admin of the organization has turned off URL sources in the Console, so the
+// request cannot give an image or document by URL.
+type OrganizationMediaURLsDisabledErrorDetails struct {
+	ErrorCode constant.OrganizationMediaURLsDisabledErrorCode `json:"error_code" default:"organization_media_urls_disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r OrganizationMediaURLsDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *OrganizationMediaURLsDisabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (OrganizationMediaURLsDisabledErrorDetails) ImplErrorDetailsUnion() {}
 
 // Anthropic has disabled the organization for trust and safety reasons. An
 // organization disabled for any other reason, such as billing, does not get this
@@ -4045,6 +4084,26 @@ func (r *BetaMCPServerNameInvalidErrorDetails) UnmarshalJSON(data []byte) error 
 }
 
 func (BetaMCPServerNameInvalidErrorDetails) ImplErrorDetailsUnion() {}
+
+// An admin of the organization has turned off MCP servers in the Console, so the
+// request cannot use `mcp_servers`.
+type BetaOrganizationMCPServersDisabledErrorDetails struct {
+	ErrorCode constant.BetaOrganizationMCPServersDisabledErrorCode `json:"error_code" default:"organization_mcp_servers_disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaOrganizationMCPServersDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaOrganizationMCPServersDisabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaOrganizationMCPServersDisabledErrorDetails) ImplErrorDetailsUnion() {}
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.

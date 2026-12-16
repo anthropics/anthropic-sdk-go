@@ -1947,6 +1947,13 @@ func (r *AnalyticsUser) UnmarshalJSON(data []byte) error {
 type AnalyticsUserActivity struct {
 	// Claude.ai activity metrics for a single user on a given day.
 	ChatMetrics AnalyticsChatMetrics `json:"chat_metrics" api:"required"`
+	// Number of the user's requests to Claude models that ran under a tag, across all
+	// products. A request in a project counts if the project has a tag. Any other
+	// request counts if its chat or session has one. A recent day's count can still
+	// grow. Null if tags aren't available to the organization, the date range is over
+	// 31 days, rows are grouped, the request filters by `rbac_group_id` or
+	// `project_id`, or the counts can't be read.
+	ClaudeAppsTaggedRequestCount int64 `json:"claude_apps_tagged_request_count" api:"required"`
 	// Claude Code activity metrics for a single user on a given day.
 	ClaudeCodeMetrics AnalyticsClaudeCodeMetrics `json:"claude_code_metrics" api:"required"`
 	// Cowork activity metrics for a single user on a given day.
@@ -1997,22 +2004,23 @@ type AnalyticsUserActivity struct {
 	RBACGroupName string `json:"rbac_group_name" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ChatMetrics              respjson.Field
-		ClaudeCodeMetrics        respjson.Field
-		CoworkMetrics            respjson.Field
-		DesignMetrics            respjson.Field
-		DistinctUserCount        respjson.Field
-		OfficeMetrics            respjson.Field
-		ScienceMetrics           respjson.Field
-		User                     respjson.Field
-		WebSearchCount           respjson.Field
-		ChatCoworkUnifiedMetrics respjson.Field
-		ClaudeTagMetrics         respjson.Field
-		LastActivityDate         respjson.Field
-		RBACGroupID              respjson.Field
-		RBACGroupName            respjson.Field
-		ExtraFields              map[string]respjson.Field
-		raw                      string
+		ChatMetrics                  respjson.Field
+		ClaudeAppsTaggedRequestCount respjson.Field
+		ClaudeCodeMetrics            respjson.Field
+		CoworkMetrics                respjson.Field
+		DesignMetrics                respjson.Field
+		DistinctUserCount            respjson.Field
+		OfficeMetrics                respjson.Field
+		ScienceMetrics               respjson.Field
+		User                         respjson.Field
+		WebSearchCount               respjson.Field
+		ChatCoworkUnifiedMetrics     respjson.Field
+		ClaudeTagMetrics             respjson.Field
+		LastActivityDate             respjson.Field
+		RBACGroupID                  respjson.Field
+		RBACGroupName                respjson.Field
+		ExtraFields                  map[string]respjson.Field
+		raw                          string
 	} `json:"-"`
 }
 

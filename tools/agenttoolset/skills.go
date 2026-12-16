@@ -1,29 +1,39 @@
 package agenttoolset
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
+
+const (
+	skillMaxEntries = 10_000
+	skillMaxBytes   = 1 << 30
+)
+
+type downloadedSkill struct {
+	skills *securefs.Root
+	name   string
+}
 
 // SetupSkillsFromSession downloads the session agent's skills into
 // {e.Workdir}/skills/<name>/. It reads the resolved agent off session, and for
 // each skill fetches the files via client.Beta.Skills.Versions.Download and
-// extracts the archive (a zip or gzip/bzip2/plain tar archive) under a
-// directory named after the skill. Archive members and skill names that would
-// escape the workspace are refused; a failure on one skill is logged and does
-// not block the others. Call this before starting the dispatcher (e.g. right
+// extracts the zip archive under a directory named after the skill. Archive
+// members and skill names that would escape the workspace are refused; a
+// failure on one skill is logged and does not block the others. Call this before starting the dispatcher (e.g. right
 // after the workdir is ready).
 //
 // The skills of the agent's subagents are downloaded too. A skill that fails
@@ -51,13 +61,9 @@ import (
 //	env.SetupSkillsFromSession(ctx, client, session, opts...)
 func (e *AgentToolContext) SetupSkillsFromSession(ctx context.Context, client anthropic.Client, session *anthropic.BetaManagedAgentsSession, opts ...option.RequestOption) error {
 	log := slog.Default().With(slog.String("component", "tool-env"), slog.String("session_id", session.ID))
-	skillsRoot, err := filepath.Abs(filepath.Join(e.Workdir, "skills"))
-	if err != nil {
-		return fmt.Errorf("resolve skills dir: %w", err)
-	}
-	fromEarlierSetups := len(e.downloadedSkillDirs)
+	fromEarlierSetups := len(e.downloadedSkills)
 	for _, skill := range skillsWithSubagents(&session.Agent) {
-		if err := e.downloadSkill(ctx, client, skillsRoot, e.downloadedSkillDirs[fromEarlierSetups:], skill.skillID, skill.version, log, opts...); err != nil {
+		if err := e.downloadSkill(ctx, client, e.downloadedSkills[fromEarlierSetups:], skill.skillID, skill.version, log, opts...); err != nil {
 			if ctx.Err() != nil {
 				break
 			}
@@ -139,33 +145,32 @@ func (e *AgentToolContext) SetupSkills(ctx context.Context, client anthropic.Cli
 // session's skills do not leak into the next item served by the same worker.
 func (e *AgentToolContext) Cleanup() error {
 	var errs []error
-	for _, dir := range e.downloadedSkillDirs {
-		if err := os.RemoveAll(dir); err != nil {
-			errs = append(errs, err)
-		}
+	for _, skill := range e.downloadedSkills {
+		errs = append(errs, skill.skills.RemoveTree(skill.name))
 	}
-	e.downloadedSkillDirs = nil
+	e.downloadedSkills = nil
 	return errors.Join(errs...)
 }
 
-func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.Client, skillsRoot string, claimed []string, skillID, skillVersion string, log *slog.Logger, opts ...option.RequestOption) error {
+func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.Client, claimed []downloadedSkill, skillID, skillVersion string, log *slog.Logger, opts ...option.RequestOption) error {
 	version, err := client.Beta.Skills.Versions.Get(ctx, skillVersion, anthropic.BetaSkillVersionGetParams{SkillID: skillID}, opts...)
 	if err != nil {
 		return fmt.Errorf("retrieve skill version: %w", err)
 	}
-	// The directory is the skill's name, reduced to a single safe path
-	// component so a hostile name can't escape skillsRoot.
-	dirname := filepath.Base(strings.TrimSpace(version.Name))
-	if dirname == "" || dirname == "." || dirname == ".." || strings.ContainsAny(dirname, `/\`) {
-		dirname = skillID
-	}
-	dest := filepath.Join(skillsRoot, dirname)
-	if dest != skillsRoot && !strings.HasPrefix(dest, skillsRoot+string(os.PathSeparator)) {
-		return fmt.Errorf("skill name %q escapes the skills dir", version.Name)
-	}
-	// Different names can be one directory, for example on a file system that ignores case.
-	if slices.ContainsFunc(claimed, func(dir string) bool { return sameFile(dir, dest) }) {
+	if slices.ContainsFunc(claimed, func(skill downloadedSkill) bool { return skill.name == version.Name }) {
 		return fmt.Errorf("an earlier skill has the name %q", version.Name)
+	}
+	workdir, err := securefs.Trust(e.Workdir)
+	if err != nil {
+		return err
+	}
+	skillsDir, err := workdir.Child("skills")
+	if err != nil {
+		return err
+	}
+	dest, err := skillsDir.Child(version.Name)
+	if err != nil {
+		return err
 	}
 
 	// skillVersion may be the alias "latest", which only the retrieve
@@ -175,66 +180,89 @@ func (e *AgentToolContext) downloadSkill(ctx context.Context, client anthropic.C
 		return fmt.Errorf("download skill: %w", err)
 	}
 	defer resp.Body.Close()
-
-	// Stream the archive to a temp file rather than buffering it whole in
-	// memory: a skill bundle can be large, and the zip extractor needs random
-	// access over the file anyway.
-	tmp, err := os.CreateTemp("", "skill-archive-*")
+	archive, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return fmt.Errorf("create temp file for skill archive: %w", err)
-	}
-	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
-	if _, err := io.Copy(tmp, resp.Body); err != nil {
-		tmp.Close()
-		return fmt.Errorf("stream skill archive to disk: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("flush skill archive: %w", err)
+		return fmt.Errorf("download skill: %w", err)
 	}
 
-	if err := extractAndReplace(tmpPath, dest); err != nil {
+	root, err := securefs.EnsureRootAt(workdir, securefs.OwnerOnly)
+	if err != nil {
+		return err
+	}
+	skills, err := root.EnsureRoot("skills")
+	if err != nil {
+		return err
+	}
+	if err := installSkill(skills, version.Name, archive); err != nil {
 		return fmt.Errorf("extract skill: %w", err)
 	}
-	e.downloadedSkillDirs = append(e.downloadedSkillDirs, dest)
+	e.downloadedSkills = append(e.downloadedSkills, downloadedSkill{skills, version.Name})
 	log.Info("downloaded skill",
 		slog.String("skill_id", skillID),
 		slog.String("version", version.ID),
-		slog.String("dest", dest))
+		slog.String("dest", dest.Value()))
 	return nil
 }
 
-func sameFile(a, b string) bool {
-	infoA, errA := os.Lstat(a)
-	infoB, errB := os.Lstat(b)
-	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
-}
-
-// rename is replaced by tests.
-var rename = os.Rename
-
-// extractAndReplace extracts beside dest, so that dest is never incomplete.
-func extractAndReplace(archivePath, dest string) error {
-	if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
-		return err
-	}
-	work, err := os.MkdirTemp(filepath.Dir(dest), ".skill-*")
+// installSkill replaces nothing until the whole archive is written. It leaves out the archive's single wrapper directory.
+func installSkill(skills *securefs.Root, name string, archive []byte) error {
+	reader, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(work)
+	files := slices.DeleteFunc(reader.File, func(file *zip.File) bool { return !file.Mode().IsRegular() })
+	for _, file := range files {
+		file.Name = strings.TrimPrefix(file.Name, "./")
+	}
+	wrapper := ""
+	if len(files) > 0 {
+		top, _, _ := strings.Cut(files[0].Name, "/")
+		wrapper = top + "/"
+	}
+	for _, file := range files {
+		if slices.Contains(strings.FieldsFunc(file.Name, func(r rune) bool { return r == '/' || r == '\\' }), "..") {
+			return fmt.Errorf("the skill archive has an unsafe path: %q", file.Name)
+		}
+		if !strings.HasPrefix(file.Name, wrapper) {
+			wrapper = ""
+		}
+	}
+	entries := func(yield func(securefs.TreeEntry, error) bool) {
+		if !yield(securefs.TreeDir{Path: "new"}, nil) {
+			return
+		}
+		for _, file := range files {
+			content, err := file.Open()
+			if err != nil {
+				yield(nil, err)
+				return
+			}
+			entry := securefs.TreeFile{
+				Path:       "new/" + strings.TrimPrefix(file.Name, wrapper),
+				Executable: file.Mode()&0o111 != 0,
+				Content:    content,
+			}
+			goOn := yield(entry, nil)
+			content.Close()
+			if !goOn {
+				return
+			}
+		}
+	}
 
-	stage := filepath.Join(work, "stage")
-	if err := extractSkillArchive(archivePath, stage); err != nil {
+	work := ".skill-" + rand.Text()
+	staged, err := skills.WriteTree(work, entries, securefs.AtMost(skillMaxEntries), securefs.AtMost(skillMaxBytes))
+	if err != nil {
 		return err
 	}
-	err = rename(dest, filepath.Join(work, "replaced"))
+	defer staged.Destroy()
+	err = skills.Rename(name, work+"/old")
 	// A directory of a container image can be removed, but not renamed.
 	if errors.Is(err, syscall.EXDEV) {
-		err = os.RemoveAll(dest)
+		err = skills.RemoveTree(name)
 	}
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err != nil && !errors.Is(err, securefs.NotFound) {
 		return err
 	}
-	return os.Rename(stage, dest)
+	return skills.Rename(work+"/new", name)
 }

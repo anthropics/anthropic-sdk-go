@@ -1,4 +1,4 @@
-package testutil
+package toolrunner_test
 
 import (
 	"os"
@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-// CompareGolden compares the given string with the golden file at path.
+// compareGolden compares the given string with the golden file at path.
 // If UPDATE_GOLDEN=1, it overwrites the file with the provided contents.
-func CompareGolden(t *testing.T, goldenRelPath string, got []byte) {
+func compareGolden(t *testing.T, goldenRelPath string, got []byte) {
 	t.Helper()
 	goldenPath := filepath.FromSlash(goldenRelPath)
 

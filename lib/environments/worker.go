@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -467,10 +468,19 @@ func (r *workItemRun) downloadMemory(held context.Context, memory *SessionMemory
 }
 
 func (r *workItemRun) runTools(held context.Context, session *anthropic.BetaManagedAgentsSession, memory *SessionMemoryStores) error {
+	workdir, err := filepath.Abs(r.worker.opts.Workdir)
+	if err != nil {
+		return err
+	}
+	// Workdir covers a memory folder inside it, and keeps the folder confined to it.
+	allowedRoots := slices.DeleteFunc(memory.Roots(), func(root string) bool {
+		_, isInside := relativePath(workdir, root)
+		return isInside
+	})
 	env := &agenttoolset.AgentToolContext{
 		Workdir:       r.worker.opts.Workdir,
 		MaxFileBytes:  r.worker.opts.MaxFileBytes,
-		AllowedRoots:  memory.Roots(),
+		AllowedRoots:  allowedRoots,
 		ReadOnlyRoots: memory.ReadOnlyRoots(),
 	}
 	defer func() {

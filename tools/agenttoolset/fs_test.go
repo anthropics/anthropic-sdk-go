@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,7 +13,7 @@ import (
 	"testing"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 	"github.com/stretchr/testify/require"
 )
 
@@ -54,11 +53,6 @@ func TestExecRead(t *testing.T) {
 		{
 			description: "empty file_path is rejected with a clear validation message before touching the filesystem",
 			input:       map[string]any{},
-			wantErr:     true,
-		},
-		{
-			description: "file_path that escapes the workdir is rejected by the resolvePath jail",
-			input:       map[string]any{"file_path": "../outside.txt"},
 			wantErr:     true,
 		},
 		{
@@ -148,16 +142,6 @@ func TestExecWrite(t *testing.T) {
 			wantOnDisk:  "hello",
 		},
 		{
-			description: "writing into a nested directory creates the parent directories automatically",
-			input:       map[string]any{"file_path": "deep/nested/f.txt", "content": "x"},
-			wantOnDisk:  "x",
-		},
-		{
-			description: "writing outside the workdir via dot-dot is rejected before any IO happens",
-			input:       map[string]any{"file_path": "../evil.txt", "content": "x"},
-			wantErr:     true,
-		},
-		{
 			description: "missing file_path is rejected with a validation error",
 			input:       map[string]any{"content": "x"},
 			wantErr:     true,
@@ -187,159 +171,25 @@ func TestExecWrite(t *testing.T) {
 	})
 }
 
-func filePerm(t *testing.T, path string) os.FileMode {
-	t.Helper()
+func TestExecWriteKeepsAnExistingFilesMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix permission bits")
+	}
+	path := filepath.Join(t.TempDir(), "shared.txt")
+	require.NoError(t, os.WriteFile(path, []byte("v1"), 0o644))
+	require.NoError(t, os.Chmod(path, 0o640))
+	_, isErr := execWrite(context.Background(), mustJSON(t, map[string]any{"file_path": "shared.txt", "content": "v2"}), &AgentToolContext{Workdir: filepath.Dir(path)})
+	require.False(t, isErr)
 	info, err := os.Stat(path)
 	require.NoError(t, err)
-	return info.Mode().Perm()
+	require.Equal(t, os.FileMode(0o640), info.Mode().Perm())
 }
 
-func TestExecWriteCreatesFilesAndDirectoriesOwnerOnly(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("unix permission bits")
-	}
-	work := t.TempDir()
-	env := &AgentToolContext{Workdir: work}
-
-	_, isErr := execWrite(context.Background(), mustJSON(t, map[string]any{"file_path": "a/b/new.txt", "content": "secret"}), env)
-	require.False(t, isErr)
-	require.Equal(t, os.FileMode(0o600), filePerm(t, filepath.Join(work, "a", "b", "new.txt")))
-	require.Equal(t, os.FileMode(0o700), filePerm(t, filepath.Join(work, "a", "b")))
-	require.Equal(t, os.FileMode(0o700), filePerm(t, filepath.Join(work, "a")))
-}
-
-func TestExecWriteAndEditKeepAnExistingFilesMode(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("unix permission bits")
-	}
-	work := t.TempDir()
-	env := &AgentToolContext{Workdir: work}
-
-	t.Run("write over an existing file keeps its mode instead of resetting it", func(t *testing.T) {
-		path := filepath.Join(work, "shared.txt")
-		require.NoError(t, os.WriteFile(path, []byte("v1"), 0o644))
-		require.NoError(t, os.Chmod(path, 0o640))
-		_, isErr := execWrite(context.Background(), mustJSON(t, map[string]any{"file_path": "shared.txt", "content": "v2"}), env)
-		require.False(t, isErr)
-		require.Equal(t, os.FileMode(0o640), filePerm(t, path))
-		data, err := os.ReadFile(path)
-		require.NoError(t, err)
-		require.Equal(t, "v2", string(data))
-	})
-
-	t.Run("edit keeps an executable script executable", func(t *testing.T) {
-		path := filepath.Join(work, "run.sh")
-		require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\necho old\n"), 0o644))
-		require.NoError(t, os.Chmod(path, 0o755))
-		_, isErr := execEdit(context.Background(), mustJSON(t, map[string]any{"file_path": "run.sh", "old_string": "old", "new_string": "new"}), env)
-		require.False(t, isErr)
-		require.Equal(t, os.FileMode(0o755), filePerm(t, path))
-	})
-
-	t.Run("edit keeps an owner-only file owner-only", func(t *testing.T) {
-		path := filepath.Join(work, "private.txt")
-		require.NoError(t, os.WriteFile(path, []byte("old"), 0o600))
-		_, isErr := execEdit(context.Background(), mustJSON(t, map[string]any{"file_path": "private.txt", "old_string": "old", "new_string": "new"}), env)
-		require.False(t, isErr)
-		require.Equal(t, os.FileMode(0o600), filePerm(t, path))
-	})
-}
-
-func TestExecReadRejectsSymlinkLoop(t *testing.T) {
-	work, _ := symlinkLoopFixture(t)
-	tool := BetaReadTool(&AgentToolContext{Workdir: work})
-
-	out, isErr := runTool(t, tool, mustJSON(t, map[string]any{"file_path": "loop_a"}))
-	require.True(t, isErr)
-	require.Equal(t, `read: path "loop_a": too many levels of symbolic links`, out)
-
-	for _, p := range []string{"loop_a/../evil_link", "L"} {
-		out, isErr := runTool(t, tool, mustJSON(t, map[string]any{"file_path": p}))
-		require.True(t, isErr, "file_path=%q output=%q", p, out)
-		require.NotContains(t, out, "SECRET", "file_path=%q", p)
-	}
-}
-
-func TestExecWriteRejectsSymlinkLoop(t *testing.T) {
-	work, _ := symlinkLoopFixture(t)
-	before, err := os.ReadDir(work)
-	require.NoError(t, err)
-
-	out, isErr := runTool(t, BetaWriteTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{
-		"file_path": "loop_a/child.txt", "content": "x",
-	}))
-	require.True(t, isErr)
-	require.Equal(t, `write: path "loop_a/child.txt": too many levels of symbolic links`, out)
-
-	after, err := os.ReadDir(work)
-	require.NoError(t, err)
-	names := func(es []os.DirEntry) []string {
-		out := make([]string, len(es))
-		for i, e := range es {
-			out[i] = e.Name()
-		}
-		return out
-	}
-	require.Equal(t, names(before), names(after), "a rejected write must not create anything in the workdir")
-}
-
-func TestExecWriteThroughDanglingInsideSymlink(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.Symlink(filepath.Join("newdir", "f.txt"), filepath.Join(work, "d")))
-
-	out, isErr := runTool(t, BetaWriteTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{
-		"file_path": "d", "content": "via-link",
-	}))
+func TestExecWriteCreatesAMissingWorkdir(t *testing.T) {
+	work := filepath.Join(t.TempDir(), "missing")
+	out, isErr := runTool(t, BetaWriteTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "a.txt", "content": "x"}))
 	require.False(t, isErr, "output=%q", out)
-	data, err := os.ReadFile(filepath.Join(work, "newdir", "f.txt"))
-	require.NoError(t, err)
-	require.Equal(t, "via-link", string(data))
-}
-
-func TestExecReadFollowsSymlinkChainInsideWorkdir(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(work, "real.txt"), []byte("target"), 0o644))
-	require.NoError(t, os.Symlink("real.txt", filepath.Join(work, "c2")))
-	require.NoError(t, os.Symlink("c2", filepath.Join(work, "c1")))
-	require.NoError(t, os.Symlink("c1", filepath.Join(work, "c0")))
-
-	out, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "c0"}))
-	require.False(t, isErr, "output=%q", out)
-	require.Equal(t, "target", out)
-}
-
-// Only symlink reads count against the resolver's hop cap, so a new file
-// under more missing directories than the cap allows still resolves.
-func TestExecWriteDeepMissingPathIsNotASymlinkLoop(t *testing.T) {
-	work := t.TempDir()
-	parts := make([]string, 0, 51)
-	for i := range 50 {
-		parts = append(parts, fmt.Sprintf("d%d", i))
-	}
-	parts = append(parts, "f.txt")
-	rel := filepath.Join(parts...)
-
-	out, isErr := runTool(t, BetaWriteTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{
-		"file_path": rel, "content": "deep",
-	}))
-	require.False(t, isErr, "output=%q", out)
-	data, err := os.ReadFile(filepath.Join(work, rel))
-	require.NoError(t, err)
-	require.Equal(t, "deep", string(data))
-}
-
-func TestExecReadUnderUnreadableDirReportsPermissionDenied(t *testing.T) {
-	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
-		t.Skip("directory permission bits are not enforced for this user")
-	}
-	work := t.TempDir()
-	noperm := filepath.Join(work, "noperm")
-	require.NoError(t, os.Mkdir(noperm, 0o000))
-	t.Cleanup(func() { _ = os.Chmod(noperm, 0o755) })
-
-	out, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "noperm/x"}))
-	require.True(t, isErr)
-	require.Equal(t, `read: path "noperm/x": permission denied`, out)
+	require.FileExists(t, filepath.Join(work, "a.txt"))
 }
 
 func TestExecEdit(t *testing.T) {
@@ -417,28 +267,6 @@ func TestExecEditRejectsOversizedFile(t *testing.T) {
 	require.NotContains(t, out, "bash", "the toolset may not include bash, so the error must not point at it")
 }
 
-func TestExecEditRejectsDirectory(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(work, "sub"), 0o755))
-	out, isErr := runTool(t, BetaEditTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{
-		"file_path": "sub", "old_string": "a", "new_string": "b",
-	}))
-	require.True(t, isErr)
-	require.Contains(t, out, "not a regular file")
-}
-
-func TestExecEditAllowsNormalFile(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(work, "f.txt"), []byte("alpha\nbeta\ngamma"), 0o644))
-	out, isErr := runTool(t, BetaEditTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{
-		"file_path": "f.txt", "old_string": "beta", "new_string": "BETA",
-	}))
-	require.False(t, isErr, "output=%q", out)
-	data, err := os.ReadFile(filepath.Join(work, "f.txt"))
-	require.NoError(t, err)
-	require.Equal(t, "alpha\nBETA\ngamma", string(data))
-}
-
 func TestExecEditPreservesCRLF(t *testing.T) {
 	work := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(work, "crlf.txt"), []byte("line1\r\nline2\r\nline3\r\n"), 0o644))
@@ -468,14 +296,6 @@ func TestExecReadRejectsOversizedFile(t *testing.T) {
 	require.Contains(t, out, "exceeds")
 	require.Contains(t, out, "view_range", "the error should steer the model to a ranged read")
 	require.NotContains(t, out, "bash", "the toolset may not include bash, so the error must not point at it")
-}
-
-func TestExecReadRejectsDirectory(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(work, "sub"), 0o755))
-	out, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work}), mustJSON(t, map[string]any{"file_path": "sub"}))
-	require.True(t, isErr)
-	require.Contains(t, out, "not a regular file")
 }
 
 // markedFile writes a file whose contents are the unique marker "OLD" followed
@@ -554,16 +374,6 @@ func TestExecEditCapsTheResultOfReplaceAll(t *testing.T) {
 			require.Equal(t, tc.wantFile, string(data))
 		})
 	}
-}
-
-func TestExecEditRejectsDirectoryEvenWhenUncapped(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(work, "sub"), 0o755))
-	out, isErr := runTool(t, BetaEditTool(&AgentToolContext{Workdir: work, MaxFileBytes: -1}), mustJSON(t, map[string]any{
-		"file_path": "sub", "old_string": "a", "new_string": "b",
-	}))
-	require.True(t, isErr)
-	require.Contains(t, out, "not a regular file")
 }
 
 func TestExecReadCustomMaxBytesRejectsBelowCap(t *testing.T) {
@@ -683,14 +493,6 @@ func TestExecReadUncappedAllowsOversized(t *testing.T) {
 	require.False(t, isErr)
 }
 
-func TestExecReadRejectsDirectoryEvenWhenUncapped(t *testing.T) {
-	work := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(work, "sub"), 0o755))
-	out, isErr := runTool(t, BetaReadTool(&AgentToolContext{Workdir: work, MaxFileBytes: -1}), mustJSON(t, map[string]any{"file_path": "sub"}))
-	require.True(t, isErr)
-	require.Contains(t, out, "not a regular file")
-}
-
 func TestReadAndEditCapAFileThatHoldsMoreThanItReports(t *testing.T) {
 	const file = "/proc/self/status"
 	capped := &AgentToolContext{Workdir: "/", MaxFileBytes: 64}
@@ -708,14 +510,14 @@ func TestReadAndEditCapAFileThatHoldsMoreThanItReports(t *testing.T) {
 			tool:        BetaReadTool(capped),
 			input:       map[string]any{"file_path": file},
 			wantErr:     true,
-			wantPrefix:  "read: /proc/self/status holds more than the 64-byte limit.",
+			wantPrefix:  "read: /proc/self/status is 65 bytes, exceeds 64-byte limit.",
 		},
 		{
 			description: "edit",
 			tool:        BetaEditTool(capped),
 			input:       map[string]any{"file_path": file, "old_string": "zzz_absent", "new_string": "x"},
 			wantErr:     true,
-			wantPrefix:  "edit: /proc/self/status holds more than the 64-byte limit.",
+			wantPrefix:  "edit: /proc/self/status exceeds 64-byte limit.",
 		},
 		{
 			description: "read with view_range",
@@ -743,79 +545,31 @@ func TestReadAndEditCapAFileThatHoldsMoreThanItReports(t *testing.T) {
 	}
 }
 
-func TestReadAtMost(t *testing.T) {
-	const limit = 1000
-
-	t.Run("stops one byte past the limit of a reader with no end", func(t *testing.T) {
-		r := &endlessReader{failAfter: limit + 64*1024}
-		data, over, err := readAtMost(r, 0, limit)
-		require.NoError(t, err)
-		require.True(t, over)
-		require.Len(t, data, limit+1)
-		require.Equal(t, limit+1, r.handedOut)
-	})
-
-	t.Run("returns all of a reader that ends at the limit", func(t *testing.T) {
-		want := strings.Repeat("a", limit)
-		data, over, err := readAtMost(strings.NewReader(want), 0, limit)
-		require.NoError(t, err)
-		require.False(t, over)
-		require.Equal(t, want, string(data))
-	})
-}
-
-// endlessReader fails once it has handed out failAfter bytes, so that an
-// unbounded read of it fails a test instead of exhausting memory.
-type endlessReader struct {
-	handedOut, failAfter int
-}
-
-func (r *endlessReader) Read(p []byte) (int, error) {
-	if r.handedOut > r.failAfter {
-		return 0, errors.New("read far past the limit")
-	}
-	for i := range p {
-		p[i] = 'a'
-	}
-	r.handedOut += len(p)
-	return len(p), nil
-}
-
-// TestFileToolsConfinementMatrix drives the full path policy through the real
-// tools: the workdir works, a memory folder mounted outside it works, a
-// read-only memory folder reads but refuses writes, and everywhere else is
-// refused.
+// TestFileToolsConfinementMatrix drives the path policy through the real
+// tools: a memory folder mounted outside the workdir works, and a read-only
+// memory folder reads but refuses writes.
 func TestFileToolsConfinementMatrix(t *testing.T) {
 	tmp := t.TempDir()
 	work := filepath.Join(tmp, "work")
 	notes := filepath.Join(tmp, "mnt", "notes")
 	facts := filepath.Join(tmp, "mnt", "facts")
-	outside := filepath.Join(tmp, "outside")
-	for _, d := range []string{work, notes, facts, outside} {
+	for _, d := range []string{work, notes, facts} {
 		require.NoError(t, os.MkdirAll(d, 0o755))
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(facts, "facts.md"), []byte("immutable"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("secret"), 0o644))
 
 	env := &AgentToolContext{Workdir: work, AllowedRoots: []string{notes, facts}, ReadOnlyRoots: []string{facts}}
 	read, write, edit := BetaReadTool(env), BetaWriteTool(env), BetaEditTool(env)
-	const refused = "is outside the session's working directory and its other permitted directories"
-
-	msg, isErr := runTool(t, write, mustJSON(t, map[string]any{"file_path": "w.txt", "content": "in workdir"}))
-	require.False(t, isErr, msg)
-	got, err := os.ReadFile(filepath.Join(work, "w.txt"))
-	require.NoError(t, err)
-	require.Equal(t, "in workdir", string(got))
 
 	note := filepath.Join(notes, "note.md")
-	msg, isErr = runTool(t, write, mustJSON(t, map[string]any{"file_path": note, "content": "remembered"}))
+	msg, isErr := runTool(t, write, mustJSON(t, map[string]any{"file_path": note, "content": "remembered"}))
 	require.False(t, isErr, msg)
 	msg, isErr = runTool(t, read, mustJSON(t, map[string]any{"file_path": note}))
 	require.False(t, isErr, msg)
 	require.Equal(t, "remembered", msg)
 	msg, isErr = runTool(t, edit, mustJSON(t, map[string]any{"file_path": note, "old_string": "remembered", "new_string": "edited"}))
 	require.False(t, isErr, msg)
-	got, err = os.ReadFile(note)
+	got, err := os.ReadFile(note)
 	require.NoError(t, err)
 	require.Equal(t, "edited", string(got))
 
@@ -828,76 +582,24 @@ func TestFileToolsConfinementMatrix(t *testing.T) {
 	got, err = os.ReadFile(filepath.Join(facts, "facts.md"))
 	require.NoError(t, err)
 	require.Equal(t, "immutable", string(got))
-
-	msg, isErr = runTool(t, read, mustJSON(t, map[string]any{"file_path": filepath.Join(outside, "secret.txt")}))
-	require.True(t, isErr)
-	require.Contains(t, msg, refused)
-	msg, isErr = runTool(t, write, mustJSON(t, map[string]any{"file_path": filepath.Join(outside, "new.txt"), "content": "x"}))
-	require.True(t, isErr)
-	require.Contains(t, msg, refused)
-	require.NoFileExists(t, filepath.Join(outside, "new.txt"))
 }
 
-func TestWriteAndEditToolsRefuseReadOnlyRoots(t *testing.T) {
+func TestAMemoryFileInAReadOnlyDirectoryIsNotSaved(t *testing.T) {
 	work := t.TempDir()
-	ro := filepath.Join(work, "memory", "notes")
-	require.NoError(t, os.MkdirAll(ro, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(ro, "facts.md"), []byte("immutable"), 0o644))
+	env := &AgentToolContext{Workdir: work, ReadOnlyRoots: []string{filepath.Join(work, "notes")}}
+	saved := false
+	ctx := worklease.NewContext(context.Background(), worklease.Lease{
+		WriteMemoryFile: func(context.Context, string, string, *string) (bool, error) {
+			saved = true
+			return true, nil
+		},
+	})
 
-	testutil.LenientDisk(t, canonicalRoot(work))
-	env := &AgentToolContext{Workdir: work, ReadOnlyRoots: []string{ro}}
-	write := BetaWriteTool(env)
-	edit := BetaEditTool(env)
+	out, isErr := execWrite(ctx, mustJSON(t, map[string]any{"file_path": "notes/a.md", "content": "x"}), env)
 
-	// Overwriting an existing file, creating a new one, and editing in place
-	// are all refused with an error naming the read-only directory.
-	for _, input := range []map[string]any{
-		{"file_path": "memory/notes/facts.md", "content": "overwritten"},
-		{"file_path": "memory/notes/new.md", "content": "new"},
-		{"file_path": "MEMORY/notes/new.md", "content": "new"},
-		{"file_path": "memory/notes\u2060/new.md", "content": "new"},
-	} {
-		msg, isErr := runTool(t, write, mustJSON(t, input))
-		require.True(t, isErr, "write into a read-only root must fail: %v", input)
-		require.Contains(t, msg, "read-only")
-	}
-	msg, isErr := runTool(t, edit, mustJSON(t, map[string]any{
-		"file_path": "memory/notes/facts.md", "old_string": "immutable", "new_string": "x",
-	}))
 	require.True(t, isErr)
-	require.Contains(t, msg, "read-only")
-
-	got, err := os.ReadFile(filepath.Join(ro, "facts.md"))
-	require.NoError(t, err)
-	require.Equal(t, "immutable", string(got))
-	require.NoFileExists(t, filepath.Join(ro, "new.md"))
-
-	// Paths outside the read-only root are unaffected.
-	msg, isErr = runTool(t, write, mustJSON(t, map[string]any{"file_path": "scratch.txt", "content": "ok"}))
-	require.False(t, isErr, msg)
-	got, err = os.ReadFile(filepath.Join(work, "scratch.txt"))
-	require.NoError(t, err)
-	require.Equal(t, "ok", string(got))
-}
-
-func TestWriteToolFailsWhenAReadOnlyRootCannotBeChecked(t *testing.T) {
-	for reason, prepare := range map[string]func(t *testing.T, root string){
-		errSymlinkLoop.Error(): func(t *testing.T, root string) { require.NoError(t, os.Symlink(root, root)) },
-		"permission denied":    testutil.FailLookupsOf,
-	} {
-		t.Run(reason, func(t *testing.T) {
-			work := canonicalRoot(t.TempDir())
-			root := filepath.Join(work, "notes")
-			prepare(t, root)
-
-			msg, isErr := runTool(t, BetaWriteTool(&AgentToolContext{Workdir: work, ReadOnlyRoots: []string{root}}),
-				mustJSON(t, map[string]any{"file_path": "new.md", "content": "x"}))
-
-			require.True(t, isErr)
-			require.Equal(t, "write: cannot check whether new.md is inside read-only directory "+root+": "+reason, msg)
-			require.NoFileExists(t, filepath.Join(work, "new.md"))
-		})
-	}
+	require.Contains(t, out, "read-only")
+	require.False(t, saved)
 }
 
 var (

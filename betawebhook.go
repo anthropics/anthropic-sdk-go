@@ -1384,6 +1384,7 @@ func (r *BetaWebhookMemoryStoreDeletedEventData) UnmarshalJSON(data []byte) erro
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Deprecated: This event is never sent. Use `session.status_terminated` instead.
 type BetaWebhookSessionArchivedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1442,6 +1443,7 @@ func (r *BetaWebhookSessionBudgetReachedEventData) UnmarshalJSON(data []byte) er
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Deprecated: This event is never sent, and nothing replaces it.
 type BetaWebhookSessionCreatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1500,6 +1502,7 @@ func (r *BetaWebhookSessionDeletedEventData) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Deprecated: This event is never sent. Use `session.status_idled` instead.
 type BetaWebhookSessionIdledEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1558,6 +1561,7 @@ func (r *BetaWebhookSessionOutcomeEvaluationEndedEventData) UnmarshalJSON(data [
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Deprecated: This event is never sent, and nothing replaces it.
 type BetaWebhookSessionPendingEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1616,6 +1620,7 @@ func (r *BetaWebhookSessionRequiresActionEventData) UnmarshalJSON(data []byte) e
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Deprecated: This event is never sent. Use `session.status_run_started` instead.
 type BetaWebhookSessionRunningEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//

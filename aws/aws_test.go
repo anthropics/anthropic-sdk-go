@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
-	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -424,8 +423,7 @@ func TestDoesNotLeakAnthropicAPIKey(t *testing.T) {
 
 func TestAWSMiddlewareSigV4Signing(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	body := []byte(`{"messages":[{"role":"user","content":"hello"}]}`)
 	req, err := http.NewRequest("POST", "https://aws-external-anthropic.us-east-1.api.aws/v1/messages", bytes.NewReader(body))
@@ -457,8 +455,7 @@ func TestAWSMiddlewareSigV4Signing(t *testing.T) {
 
 func TestAWSMiddlewareEmptyBody(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	req, err := http.NewRequest("GET", "https://aws-external-anthropic.us-east-1.api.aws/v1/models", nil)
 	if err != nil {
@@ -478,8 +475,7 @@ func TestAWSMiddlewareEmptyBody(t *testing.T) {
 
 func TestAWSMiddlewareServiceName(t *testing.T) {
 	cfg := makeStaticConfig("eu-west-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	req, err := http.NewRequest("POST", "https://aws-external-anthropic.eu-west-1.api.aws/v1/messages", bytes.NewReader([]byte(`{}`)))
 	if err != nil {
@@ -506,8 +502,7 @@ func TestAWSMiddlewareServiceName(t *testing.T) {
 
 func TestAWSMiddlewareQueryParamsIncludedInSignature(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	body := []byte(`{}`)
 	urlWithQuery := "https://aws-external-anthropic.us-east-1.api.aws/v1/messages?beta=true&stream=false"
@@ -531,7 +526,7 @@ func TestAWSMiddlewareQueryParamsIncludedInSignature(t *testing.T) {
 		t.Fatalf("middleware failed: %v", err)
 	}
 
-	middlewareNoQuery := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middlewareNoQuery := awsauth.SigV4Middleware(cfg, defaultServiceName)
 	reqNoQuery, err := http.NewRequest("POST", "https://aws-external-anthropic.us-east-1.api.aws/v1/messages", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("failed to create request: %v", err)
@@ -553,8 +548,7 @@ func TestAWSMiddlewareQueryParamsIncludedInSignature(t *testing.T) {
 
 func TestAWSMiddlewareBodyReplayed(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	originalBody := []byte(`{"test":"body content"}`)
 	req, err := http.NewRequest("POST", "https://aws-external-anthropic.us-east-1.api.aws/v1/messages", bytes.NewReader(originalBody))

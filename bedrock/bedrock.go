@@ -22,7 +22,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/eventstreamapi"
-	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/smithy-go/auth/bearer"
 	"github.com/tidwall/gjson"
@@ -288,8 +287,7 @@ func WithConfig(cfg aws.Config) option.RequestOption {
 		credentialErr = fmt.Errorf("expected AWS credentials to be set")
 	}
 
-	signer := v4.NewSigner()
-	middleware := bedrockMiddleware(signer, cfg)
+	middleware := bedrockMiddleware(cfg)
 	envBaseURL := os.Getenv("ANTHROPIC_BEDROCK_BASE_URL")
 
 	return option.Join(option.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
@@ -333,7 +331,7 @@ func resolveAuth(cfg aws.Config) aws.Config {
 	return cfg
 }
 
-func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
+func bedrockMiddleware(cfg aws.Config) option.Middleware {
 	return func(r *http.Request, next option.MiddlewareNext) (res *http.Response, err error) {
 		if strings.Contains(r.URL.Path, "/v1/user_profiles") {
 			return nil, errors.New("bedrock: Amazon Bedrock does not serve the User Profiles API; manage user profiles with a first-party client")
@@ -465,7 +463,7 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			}
 
 			hash := sha256.Sum256(body)
-			err = awsauth.SignHTTP(ctx, signer, credentials, r, hex.EncodeToString(hash[:]), "bedrock", cfg.Region, time.Now())
+			err = awsauth.SignHTTP(ctx, credentials, r, hex.EncodeToString(hash[:]), "bedrock", cfg.Region, time.Now())
 			if err != nil {
 				return nil, err
 			}

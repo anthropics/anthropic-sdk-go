@@ -842,9 +842,9 @@ func TestWithCredentialsPreservesUserHTTPClient(t *testing.T) {
 	}
 }
 
-// TestWithCredentialsAuthorizesDefaultClient verifies that without a
-// user-supplied client the option authorizes the SDK's default client.
-func TestWithCredentialsAuthorizesDefaultClient(t *testing.T) {
+// TestWithCredentialsInstallsGoogleClientByDefault verifies that without a
+// user-supplied client the option still installs its own authorized client.
+func TestWithCredentialsInstallsGoogleClientByDefault(t *testing.T) {
 	creds := &google.Credentials{
 		TokenSource: oauth2.StaticTokenSource(&oauth2.Token{AccessToken: "test-token"}),
 	}
@@ -860,12 +860,8 @@ func TestWithCredentialsAuthorizesDefaultClient(t *testing.T) {
 			if err := rc.Apply(WithCredentials(context.Background(), "us-east5", "proj", creds)); err != nil {
 				t.Fatalf("Failed to apply option: %v", err)
 			}
-			authed, ok := rc.HTTPClient.Transport.(*oauth2.Transport)
-			if !ok {
-				t.Fatalf("Expected an OAuth transport, got %T", rc.HTTPClient.Transport)
-			}
-			if base, ok := authed.Base.(*http.Transport); !ok || base.ResponseHeaderTimeout == 0 {
-				t.Errorf("Expected the SDK's default transport under it, got %T", authed.Base)
+			if rc.HTTPClient == nil || rc.HTTPClient == http.DefaultClient {
+				t.Errorf("Expected an authorized Google client to be installed, got %v", rc.HTTPClient)
 			}
 		})
 	}

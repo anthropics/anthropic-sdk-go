@@ -12,6 +12,8 @@ import (
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
+	"google.golang.org/api/option"
+	"google.golang.org/api/transport"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	sdkoption "github.com/anthropics/anthropic-sdk-go/v2/option"
@@ -92,7 +94,10 @@ func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes
 // apply to Vertex requests. Nor does a credential option listed before this
 // one, or that of a first-party client whose method this option is passed to.
 func WithCredentials(ctx context.Context, region string, projectID string, creds *google.Credentials) sdkoption.RequestOption {
-	defaultClient := authorizeClient(requestconfig.DefaultHTTPClient(), creds)
+	defaultClient, _, err := transport.NewHTTPClient(ctx, option.WithTokenSource(creds.TokenSource))
+	if err != nil {
+		panic(fmt.Errorf("failed to create HTTP client: %v", err))
+	}
 	middleware := vertexMiddleware(region, projectID)
 
 	var baseURL string

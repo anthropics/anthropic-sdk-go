@@ -42,7 +42,8 @@ func NewBetaBedrockSessionEventService(opts ...option.RequestOption) (r BetaBedr
 	return
 }
 
-// List Events
+// Lists the session's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionEventService) List(ctx context.Context, sessionID string, params BetaBedrockSessionEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockSessionEventUnion], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -77,16 +78,17 @@ func (r *BetaBedrockSessionEventService) List(ctx context.Context, sessionID str
 	return res, nil
 }
 
-// List Events
+// Lists the session's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionEventService) ListAutoPaging(ctx context.Context, sessionID string, params BetaBedrockSessionEventListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaManagedAgentsBedrockSessionEventUnion] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, sessionID, params, opts...))
 }
 
 // Sends events to the session. Unless it holds only `user.interrupt` events, the
-// request starts the session's sandbox if none is running. In a session that has
-// an `s3_mount` or `s3_object` resource, the request does not wait for the
-// sandbox: if the sandbox does not start, the request still succeeds. In such a
-// session, `session.error` events report a failed mount or copy, or a
+// request tries to start the session's sandbox if none is running. In a session
+// that has an `s3_mount` or `s3_object` resource, the request does not wait for
+// the sandbox: if the sandbox does not start, the request still succeeds. In such
+// a session, `session.error` events report a failed mount or copy, or a
 // `working_directory` that cannot be created, and can report other causes.
 // Messages the session accepted are kept if the sandbox does not start, so do not
 // send them again. In a session with no S3 resource and no S3 skills folder, the
@@ -116,7 +118,8 @@ func (r *BetaBedrockSessionEventService) Send(ctx context.Context, sessionID str
 	return res, err
 }
 
-// Stream Events
+// Streams the session's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionEventService) StreamEvents(ctx context.Context, sessionID string, params BetaBedrockSessionEventStreamParams, opts ...option.RequestOption) (stream *ssestream.Stream[BetaManagedAgentsStreamBedrockSessionEventsUnion]) {
 	var (
 		raw *http.Response
@@ -385,7 +388,10 @@ func (r *BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnionSource) Unma
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Event representing the result of an agent tool execution.
+// The result of a tool call that the service ran or ended itself, such as a memory
+// tool call, or a built-in tool call that was interrupted or denied. A call that
+// goes to the sandbox normally gets a `user.tool_result` event instead, even when
+// the sandbox does not start or stops answering. Clients cannot send either event.
 type BetaManagedAgentsBedrockAgentToolResultEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
@@ -3670,7 +3676,8 @@ type BetaManagedAgentsS3MountErrorObject struct {
 	// `retries_exhausted`. To retry, send a new message, which tries the mounts and
 	// copies again. Messages the session already accepted are kept, so do not send
 	// them again. If the session is already idle, it keeps its stop reason, and no
-	// `session.status_idle` event follows.
+	// `session.status_idle` event follows. If the sandbox stopped while a tool call
+	// was running and the retry fails too, create a new session.
 	RetryStatus BetaManagedAgentsS3MountErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
 	Type        constant.S3MountError                               `json:"type" default:"s3_mount_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -3695,7 +3702,8 @@ func (r *BetaManagedAgentsS3MountErrorObject) UnmarshalJSON(data []byte) error {
 // `retries_exhausted`. To retry, send a new message, which tries the mounts and
 // copies again. Messages the session already accepted are kept, so do not send
 // them again. If the session is already idle, it keeps its stop reason, and no
-// `session.status_idle` event follows.
+// `session.status_idle` event follows. If the sandbox stopped while a tool call
+// was running and the retry fails too, create a new session.
 //
 // BetaManagedAgentsS3MountErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],

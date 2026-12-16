@@ -36,7 +36,8 @@ func NewBetaBedrockSessionThreadEventService(opts ...option.RequestOption) (r Be
 	return
 }
 
-// List Session Thread Events
+// Lists the thread's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionThreadEventService) List(ctx context.Context, threadID string, params BetaBedrockSessionThreadEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockSessionEventUnion], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -75,12 +76,14 @@ func (r *BetaBedrockSessionThreadEventService) List(ctx context.Context, threadI
 	return res, nil
 }
 
-// List Session Thread Events
+// Lists the thread's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionThreadEventService) ListAutoPaging(ctx context.Context, threadID string, params BetaBedrockSessionThreadEventListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaManagedAgentsBedrockSessionEventUnion] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, threadID, params, opts...))
 }
 
-// Stream Session Thread Events
+// Streams the thread's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionThreadEventService) StreamEvents(ctx context.Context, threadID string, params BetaBedrockSessionThreadEventStreamParams, opts ...option.RequestOption) (stream *ssestream.Stream[BetaManagedAgentsStreamBedrockSessionThreadEventsUnion]) {
 	var (
 		raw *http.Response

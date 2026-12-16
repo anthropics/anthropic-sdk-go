@@ -408,6 +408,12 @@ func WithRequestTimeout(dur time.Duration) RequestOption {
 	})
 }
 
+// withConfigClientKey mirrors auth.clientKey: one auth.TokenCache per transport.
+type withConfigClientKey struct {
+	httpClient *http.Client
+	customDoer requestconfig.HTTPDoer
+}
+
 // WithConfig returns a [RequestOption] that authenticates requests using
 // the given [config.Config].
 //
@@ -535,7 +541,7 @@ func withConfig(name string, cfg *config.Config) RequestOption {
 		resolveErr  error
 
 		cacheMu sync.Mutex
-		cacheBy = map[*http.Client]*auth.TokenCache{}
+		cacheBy = map[withConfigClientKey]*auth.TokenCache{}
 	)
 	settings := func(r *requestconfig.RequestConfig) error {
 		// Non-credential config — kept apart from the credential so a profile's
@@ -576,11 +582,12 @@ func withConfig(name string, cfg *config.Config) RequestOption {
 				return nil, resolveErr
 			}
 
+			key := withConfigClientKey{httpClient: rc.HTTPClient, customDoer: rc.CustomHTTPDoer}
 			cacheMu.Lock()
-			cache, ok := cacheBy[rc.HTTPClient]
+			cache, ok := cacheBy[key]
 			if !ok {
-				cache = auth.NewTokenCache(provider)
-				cacheBy[rc.HTTPClient] = cache
+				cache = auth.NewTokenCache(provider, auth.TokenRequestHandler(rc))
+				cacheBy[key] = cache
 			}
 			cacheMu.Unlock()
 			return auth.NewMiddleware(cache, rc)(req, next)

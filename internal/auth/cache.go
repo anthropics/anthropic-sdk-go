@@ -13,10 +13,6 @@ import (
 // the mandatory threshold is crossed.
 const advisoryRefreshBackoff = 5 * time.Second
 
-// backgroundRefreshTimeout bounds a background refresh, which no request's
-// context does.
-const backgroundRefreshTimeout = 10 * time.Minute
-
 // TokenCache wraps a [TokenProvider] with two-tier proactive refresh and
 // thread-safe caching.
 //
@@ -34,7 +30,8 @@ const backgroundRefreshTimeout = 10 * time.Minute
 // cached token is discarded so a token issued by one environment can never
 // be served for a request going to another.
 type TokenCache struct {
-	provider TokenProvider
+	provider    TokenProvider
+	httpHandler func(*http.Request) (*http.Response, error)
 
 	mu                sync.Mutex
 	cached            *AccessToken
@@ -50,20 +47,20 @@ type refreshState struct {
 }
 
 // NewTokenCache returns a [TokenCache] that delegates to the given provider.
-// The base URL to exchange at and the handler to send the exchange with are
-// supplied per call to [TokenCache.Token].
-func NewTokenCache(provider TokenProvider) *TokenCache {
-	return &TokenCache{provider: provider, refreshByBaseURL: map[string]*refreshState{}}
+// The handler is passed through to the provider on every fetch; the base URL
+// to exchange at is supplied per call to [TokenCache.Token].
+func NewTokenCache(provider TokenProvider, handler func(*http.Request) (*http.Response, error)) *TokenCache {
+	return &TokenCache{provider: provider, httpHandler: handler, refreshByBaseURL: map[string]*refreshState{}}
 }
 
 // Token returns a valid access token, fetching or refreshing via the provider
-// if necessary. baseURL and handler are forwarded to the provider for HTTP
-// calls; a fresh cached token bypasses the provider entirely.
-func (cache *TokenCache) Token(ctx context.Context, baseURL string, handler func(*http.Request) (*http.Response, error)) (string, error) {
-	if ok, token := cache.check(ctx, baseURL, handler); ok {
+// if necessary. baseURL is forwarded to the provider for token-exchange /
+// refresh HTTP calls; a fresh cached token bypasses the provider entirely.
+func (cache *TokenCache) Token(ctx context.Context, baseURL string) (string, error) {
+	if ok, token := cache.check(ctx, baseURL); ok {
 		return token, nil
 	}
-	return cache.fetch(ctx, baseURL, handler)
+	return cache.fetch(ctx, baseURL)
 }
 
 // ForceToken is like [TokenCache.Token] but signals token providers that
@@ -71,8 +68,8 @@ func (cache *TokenCache) Token(ctx context.Context, baseURL string, handler func
 // them and re-exchange the underlying credential. Call this after a 401 has
 // invalidated the in-memory cache, so a stale on-disk token can't re-surface
 // for the retry.
-func (cache *TokenCache) ForceToken(ctx context.Context, baseURL string, handler func(*http.Request) (*http.Response, error)) (string, error) {
-	return cache.Token(withForceRefresh(ctx), baseURL, handler)
+func (cache *TokenCache) ForceToken(ctx context.Context, baseURL string) (string, error) {
+	return cache.Token(withForceRefresh(ctx), baseURL)
 }
 
 // Invalidate drops the in-memory cache so the next call to [TokenCache.Token]
@@ -92,7 +89,7 @@ func (cache *TokenCache) Invalidate() bool {
 
 // check inspects the cached token under the lock and returns whether
 // the caller can use it directly or must fetch a new one.
-func (cache *TokenCache) check(ctx context.Context, baseURL string, handler func(*http.Request) (*http.Response, error)) (bool, string) {
+func (cache *TokenCache) check(ctx context.Context, baseURL string) (bool, string) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
@@ -123,7 +120,7 @@ func (cache *TokenCache) check(ctx context.Context, baseURL string, handler func
 		// Advisory window. Kick off background refresh (subject to backoff
 		// on repeated failure), return stale.
 		if time.Since(cache.lastAdvisoryError) >= advisoryRefreshBackoff {
-			cache.startBackgroundRefresh(ctx, baseURL, handler)
+			cache.startBackgroundRefresh(ctx, baseURL)
 		}
 		return true, cache.cached.Token
 	}
@@ -137,13 +134,13 @@ func (cache *TokenCache) check(ctx context.Context, baseURL string, handler func
 // a duplicate. Callers in the mandatory window (the only callers that reach
 // fetch) never receive a stale token: if the refresh fails, the error
 // propagates.
-func (cache *TokenCache) fetch(ctx context.Context, baseURL string, handler func(*http.Request) (*http.Response, error)) (string, error) {
+func (cache *TokenCache) fetch(ctx context.Context, baseURL string) (string, error) {
 	isFetcher, refresh := cache.getOrStartRefresh(baseURL)
 	if !isFetcher {
 		return awaitRefresh(ctx, refresh)
 	}
 
-	token, err := cache.provider(ctx, baseURL, handler)
+	token, err := cache.provider(ctx, baseURL, cache.httpHandler)
 	cache.completeRefresh(refresh, baseURL, token, err, false)
 	if err != nil {
 		return "", err
@@ -203,7 +200,7 @@ func (cache *TokenCache) completeRefresh(refresh *refreshState, baseURL string, 
 
 // startBackgroundRefresh kicks off an advisory background refresh if one isn't
 // already in-flight for baseURL. Must be called with mu held.
-func (cache *TokenCache) startBackgroundRefresh(ctx context.Context, baseURL string, handler func(*http.Request) (*http.Response, error)) {
+func (cache *TokenCache) startBackgroundRefresh(ctx context.Context, baseURL string) {
 	if cache.refreshByBaseURL[baseURL] != nil {
 		return
 	}
@@ -212,9 +209,7 @@ func (cache *TokenCache) startBackgroundRefresh(ctx context.Context, baseURL str
 	cache.refreshByBaseURL[baseURL] = refresh
 
 	go func() {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), backgroundRefreshTimeout)
-		defer cancel()
-		token, err := cache.provider(ctx, baseURL, handler)
+		token, err := cache.provider(context.WithoutCancel(ctx), baseURL, cache.httpHandler)
 		cache.completeRefresh(refresh, baseURL, token, err, true)
 	}()
 }

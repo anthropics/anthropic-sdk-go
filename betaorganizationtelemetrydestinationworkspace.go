@@ -62,7 +62,7 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) List(ctx context.
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -121,7 +121,6 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.C
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if params.DestinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -161,7 +160,6 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Remove(ctx contex
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if params.DestinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err

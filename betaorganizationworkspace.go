@@ -562,9 +562,8 @@ type BetaInferenceDataPrivacy struct {
 	// Where the data Anthropic's safeguards systems retain for the Workspace goes.
 	// `external` sends it to the External Storage that `external_storage_id` names.
 	// `internal` means no External Storage: it goes to Anthropic's storage or, on a
-	// cloud provider's platform, to that provider's storage. `none` means that the
-	// organization's zero data retention applies. A recent change may not have taken
-	// effect yet.
+	// cloud provider's platform, to that provider's storage. A recent change may not
+	// have taken effect yet.
 	SafeguardsStorage BetaStorageMemberUnion `json:"safeguards_storage"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go. `external` sends them to the External
@@ -598,10 +597,7 @@ type BetaInferenceDataPrivacyCreateParam struct {
 	// `external` sends it, once the attach takes effect, to the External Storage that
 	// `external_storage_id` names. `internal` means no External Storage: it goes to
 	// Anthropic's storage or, on a cloud provider's platform, to that provider's
-	// storage. In an organization with zero data retention, `none` keeps the Workspace
-	// on it, a change to `external` turns retention on, and a change to `internal` is
-	// made in the Console. When omitted, `internal`, or `none` with zero data
-	// retention. Cannot be null.
+	// storage. When omitted, `internal`. Cannot be null.
 	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go. `external` sends them, once the attach
@@ -630,9 +626,7 @@ type BetaInferenceDataPrivacyUpdateParam struct {
 	// the change takes effect. `external` sends it to the External Storage that
 	// `external_storage_id` names. `internal` means no External Storage: it goes to
 	// Anthropic's storage or, on a cloud provider's platform, to that provider's
-	// storage. In an organization with zero data retention, `none` keeps the Workspace
-	// on it, a change to `external` turns retention on, and a change to `internal` is
-	// made in the Console. When omitted, unchanged. Cannot be null.
+	// storage. When omitted, unchanged. Cannot be null.
 	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go once the change takes effect. `external`
@@ -698,52 +692,14 @@ const (
 	BetaNoBillingWorkspaceRoleWorkspaceUser                BetaNoBillingWorkspaceRole = "workspace_user"
 )
 
-// The organization's zero data retention applies. For `safeguards_storage` only.
-type BetaNoStorage struct {
-	Type constant.None `json:"type" default:"none"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaNoStorage) RawJSON() string { return r.JSON.raw }
-func (r *BetaNoStorage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func NewBetaNoStorageParam() BetaNoStorageParam {
-	return BetaNoStorageParam{
-		Type: "none",
-	}
-}
-
-// The organization's zero data retention applies. For `safeguards_storage` only.
-//
-// This struct has a constant value, construct it with [NewBetaNoStorageParam].
-type BetaNoStorageParam struct {
-	Type constant.None `json:"type" default:"none"`
-	paramObj
-}
-
-func (r BetaNoStorageParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaNoStorageParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaStorageMemberUnion contains all possible properties and values from
-// [BetaInternalStorage], [BetaExternalStorageMember], [BetaNoStorage].
+// [BetaInternalStorage], [BetaExternalStorageMember].
 //
 // Use the [BetaStorageMemberUnion.AsAny] method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type BetaStorageMemberUnion struct {
-	// Any of "internal", "external", "none".
+	// Any of "internal", "external".
 	Type string `json:"type"`
 	// This field is from variant [BetaExternalStorageMember].
 	ExternalStorageID string `json:"external_storage_id"`
@@ -762,14 +718,12 @@ type anyBetaStorageMember interface {
 
 func (BetaInternalStorage) implBetaStorageMemberUnion()       {}
 func (BetaExternalStorageMember) implBetaStorageMemberUnion() {}
-func (BetaNoStorage) implBetaStorageMemberUnion()             {}
 
 // Use the following switch statement to find the correct variant
 //
 //	switch variant := BetaStorageMemberUnion.AsAny().(type) {
 //	case anthropic.BetaInternalStorage:
 //	case anthropic.BetaExternalStorageMember:
-//	case anthropic.BetaNoStorage:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -779,8 +733,6 @@ func (u BetaStorageMemberUnion) AsAny() anyBetaStorageMember {
 		return u.AsInternal()
 	case "external":
 		return u.AsExternal()
-	case "none":
-		return u.AsNone()
 	}
 	return nil
 }
@@ -791,11 +743,6 @@ func (u BetaStorageMemberUnion) AsInternal() (v BetaInternalStorage) {
 }
 
 func (u BetaStorageMemberUnion) AsExternal() (v BetaExternalStorageMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaStorageMemberUnion) AsNone() (v BetaNoStorage) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -819,12 +766,11 @@ func BetaStorageMemberParamOfExternal(externalStorageID string) BetaStorageMembe
 type BetaStorageMemberParamUnion struct {
 	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline" variant:"internal"`
 	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline" variant:"external"`
-	OfNone     *BetaNoStorageParam             `json:",omitzero,inline" variant:"none"`
 	paramUnion `discriminator:"type"`
 }
 
 func (u BetaStorageMemberParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfInternal, u.OfExternal, u.OfNone)
+	return param.MarshalUnion[param.ParamStruct](u, u.OfInternal, u.OfExternal)
 }
 func (u *BetaStorageMemberParamUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -835,8 +781,6 @@ func (u *BetaStorageMemberParamUnion) asAny() any {
 		return u.OfInternal
 	} else if !param.IsOmitted(u.OfExternal) {
 		return u.OfExternal
-	} else if !param.IsOmitted(u.OfNone) {
-		return u.OfNone
 	}
 	return nil
 }
@@ -854,8 +798,6 @@ func (u BetaStorageMemberParamUnion) GetType() *string {
 	if vt := u.OfInternal; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	} else if vt := u.OfExternal; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfNone; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
@@ -1013,13 +955,11 @@ type BetaOrganizationWorkspaceNewParams struct {
 	// `default_inference_geo: "global"`.
 	DataResidency BetaDataResidencyCreateConfigParam `json:"data_residency,omitzero"`
 	// Where the Workspace's retained inference data and transcript copies go, and
-	// whether Anthropic's human review applies. Requires `efs-2026-10-01` in the
-	// `anthropic-beta` header. The field can't be null. If you omit it, `human_review`
-	// defaults to `enabled`, and both `safeguards_storage` and `transcripts_storage`
-	// default to `internal`. With zero data retention, `safeguards_storage` defaults
-	// to `none` instead. An Admin API key can't set this field, because it doesn't
-	// belong to a user or a service account. Use an API key that belongs to one, or an
-	// OAuth token.
+	// whether Anthropic's human review applies. Requires the `efs-2026-10-01`
+	// `anthropic-beta` value. When omitted, `safeguards_storage` and
+	// `transcripts_storage` are `internal` and `human_review` is `enabled`. Cannot be
+	// null. An Admin API key can't set this field, because it doesn't belong to a user
+	// or a service account. Use an API key that belongs to one, or an OAuth token.
 	InferenceDataPrivacy BetaInferenceDataPrivacyCreateParam `json:"inference_data_privacy,omitzero"`
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`

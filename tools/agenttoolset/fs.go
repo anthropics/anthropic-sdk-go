@@ -430,7 +430,12 @@ func execEdit(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 		if count > 1 {
 			return errorf("edit: old_string appears %d times in %s (must be unique)", count, in.FilePath)
 		}
-		updated = strings.Replace(content, in.OldString, in.NewString, 1)
+		// Count skips overlapping matches, such as "aba" at both ends of "ababa".
+		first := strings.Index(content, in.OldString)
+		if strings.Contains(content[first+1:], in.OldString) {
+			return errorf("edit: old_string has overlapping matches in %s (must be unique)", in.FilePath)
+		}
+		updated = content[:first] + in.NewString + content[first+len(in.OldString):]
 	}
 	if err := writeText(ctx, "edit", in.FilePath, path, updated, &content); err != nil {
 		return err.Error(), true

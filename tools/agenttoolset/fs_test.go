@@ -363,6 +363,18 @@ func TestExecEdit(t *testing.T) {
 			wantErr:     true,
 		},
 		{
+			description: "overlapping occurrences are ambiguous without replace_all",
+			initial:     "ababa",
+			input:       map[string]any{"file_path": "f.txt", "old_string": "aba", "new_string": "x"},
+			wantErr:     true,
+		},
+		{
+			description: "replace_all still replaces non-overlapping occurrences",
+			initial:     "ababa",
+			input:       map[string]any{"file_path": "f.txt", "old_string": "aba", "new_string": "x", "replace_all": true},
+			want:        "xba",
+		},
+		{
 			description: "ambiguous old_string with replace_all true rewrites every occurrence",
 			initial:     "x\nx\n",
 			input:       map[string]any{"file_path": "f.txt", "old_string": "x", "new_string": "y", "replace_all": true},
@@ -396,11 +408,12 @@ func TestExecEdit(t *testing.T) {
 
 			_, isErr := execEdit(context.Background(), mustJSON(t, tc.input), env)
 			require.Equal(t, tc.wantErr, isErr)
-			if tc.wantErr {
-				return
-			}
 			data, err := os.ReadFile(filepath.Join(work, "f.txt"))
 			require.NoError(t, err)
+			if tc.wantErr {
+				require.Equal(t, tc.initial, string(data))
+				return
+			}
 			require.Equal(t, tc.want, string(data))
 		})
 	}

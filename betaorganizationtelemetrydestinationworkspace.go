@@ -62,7 +62,7 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) List(ctx context.
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -121,7 +121,6 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.C
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if params.DestinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -161,7 +160,6 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Remove(ctx contex
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if params.DestinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -236,8 +234,7 @@ type BetaOrganizationTelemetryDestinationWorkspaceListParams struct {
 	// Opaque cursor from a previous response's `next_page`. Leave it out to get the
 	// first page.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -254,8 +251,7 @@ func (r BetaOrganizationTelemetryDestinationWorkspaceListParams) URLQuery() (v u
 type BetaOrganizationTelemetryDestinationWorkspaceAddParams struct {
 	// ID of the destination (`tdst_...`).
 	DestinationID string `path:"destination_id" api:"required" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -263,8 +259,7 @@ type BetaOrganizationTelemetryDestinationWorkspaceAddParams struct {
 type BetaOrganizationTelemetryDestinationWorkspaceRemoveParams struct {
 	// ID of the destination (`tdst_...`).
 	DestinationID string `path:"destination_id" api:"required" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

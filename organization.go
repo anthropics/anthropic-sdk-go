@@ -19,22 +19,23 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewOrganizationService] method instead.
 type OrganizationService struct {
-	Options            []option.RequestOption
-	APIKeys            OrganizationAPIKeyService
-	ExternalKeys       OrganizationExternalKeyService
-	Federation         OrganizationFederationService
-	Invites            OrganizationInviteService
-	ServiceAccounts    OrganizationServiceAccountService
-	Users              OrganizationUserService
-	Workspaces         OrganizationWorkspaceService
-	RateLimits         OrganizationRateLimitService
-	ComplianceSettings OrganizationComplianceSettingService
-	Analytics          OrganizationAnalyticsService
-	SpendLimits        OrganizationSpendLimitService
-	RBACGroups         OrganizationRBACGroupService
-	RBACRoles          OrganizationRBACRoleService
-	Plugins            OrganizationPluginService
-	PluginMarketplaces OrganizationPluginMarketplaceService
+	Options               []option.RequestOption
+	APIKeys               OrganizationAPIKeyService
+	ExternalKeys          OrganizationExternalKeyService
+	Federation            OrganizationFederationService
+	Invites               OrganizationInviteService
+	ServiceAccounts       OrganizationServiceAccountService
+	Users                 OrganizationUserService
+	Workspaces            OrganizationWorkspaceService
+	RateLimits            OrganizationRateLimitService
+	ComplianceSettings    OrganizationComplianceSettingService
+	Analytics             OrganizationAnalyticsService
+	SpendLimits           OrganizationSpendLimitService
+	RBACGroups            OrganizationRBACGroupService
+	RBACRoles             OrganizationRBACRoleService
+	Plugins               OrganizationPluginService
+	PluginMarketplaces    OrganizationPluginMarketplaceService
+	TelemetryDestinations OrganizationTelemetryDestinationService
 }
 
 // NewOrganizationService generates a new service that applies the given options to
@@ -58,6 +59,7 @@ func NewOrganizationService(opts ...option.RequestOption) (r OrganizationService
 	r.RBACRoles = NewOrganizationRBACRoleService(opts...)
 	r.Plugins = NewOrganizationPluginService(opts...)
 	r.PluginMarketplaces = NewOrganizationPluginMarketplaceService(opts...)
+	r.TelemetryDestinations = NewOrganizationTelemetryDestinationService(opts...)
 	return
 }
 

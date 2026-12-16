@@ -65,7 +65,6 @@ func (r *BetaOrganizationTelemetryDestinationService) New(ctx context.Context, p
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	path := "v1/organizations/telemetry_destinations"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithConservativeRetries())
@@ -92,7 +91,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Get(ctx context.Context, d
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -132,7 +130,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Update(ctx context.Context
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -164,7 +161,7 @@ func (r *BetaOrganizationTelemetryDestinationService) List(ctx context.Context, 
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/telemetry_destinations"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.telemetry_destinations.list", "/v1/organizations/telemetry_destinations", "limit", "page", "workspace_ids"))
@@ -212,7 +209,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Delete(ctx context.Context
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -245,7 +241,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, 
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -260,16 +255,10 @@ func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, 
 // Confirmation that a destination was deleted.
 type BetaDeletedTelemetryDestination struct {
 	// ID of the deleted destination (`tdst_...`).
-	//
-	// Deprecated: Use `telemetry_destination_id` instead; `id` always has the same
-	// value.
-	ID string `json:"id" api:"required"`
-	// ID of the deleted destination (`tdst_...`).
 	TelemetryDestinationID string                               `json:"telemetry_destination_id" api:"required"`
 	Type                   constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID                     respjson.Field
 		TelemetryDestinationID respjson.Field
 		Type                   respjson.Field
 		ExtraFields            map[string]respjson.Field
@@ -374,46 +363,13 @@ const (
 // [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn how the API delivers spans and when it disables a destination.
 type BetaTelemetryDestinationDeliveryHealth struct {
-	// A message that describes the most recent failed delivery to the destination, or
-	// `null` if no delivery has failed yet.
-	//
-	// Examples are `temporary DNS failure`, `TLS failure`, `timeout`,
-	// `connection failure`, `invalid address`, `HTTP error (status 503)`, and
-	// `redirect (status 301)`. The message is `invalid address` both for a hostname
-	// that doesn't exist and for an address that isn't publicly routable. It never
-	// contains the endpoint's response body, a header value, a network address, or TLS
-	// details.
-	//
-	// `last_error` and `last_error_at` always change together. A later successful
-	// delivery doesn't clear them. If `last_success_at` is later than `last_error_at`,
-	// a delivery has succeeded since this failure.
-	//
-	// See the
-	// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors)
-	// to learn the likely cause of each error.
-	//
-	// Deprecated: Read `delivery_health.traces.last_error` instead.
-	LastError string `json:"last_error" api:"required"`
-	// Time of the failure that `last_error` describes. Changes together with
-	// `last_error`. Null until a delivery first fails.
-	//
-	// Deprecated: Read `delivery_health.traces.last_error_at` instead.
-	LastErrorAt time.Time `json:"last_error_at" api:"required" format:"date-time"`
-	// Time of the most recent successful delivery to the destination, or `null` if no
-	// delivery has succeeded yet.
-	//
-	// Deprecated: Read `delivery_health.traces.last_success_at` instead.
-	LastSuccessAt time.Time `json:"last_success_at" api:"required" format:"date-time"`
 	// The most recent results of the deliveries of spans to this destination.
 	Traces BetaTelemetryDestinationSignalDeliveryHealth `json:"traces" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		LastError     respjson.Field
-		LastErrorAt   respjson.Field
-		LastSuccessAt respjson.Field
-		Traces        respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		Traces      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
 	} `json:"-"`
 }
 
@@ -1374,8 +1330,7 @@ type BetaOrganizationTelemetryDestinationNewParams struct {
 	// The settings for the traces that the destination receives. If you leave it out,
 	// every setting takes its default.
 	Traces BetaTelemetryDestinationTracesParams `json:"traces,omitzero"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1388,8 +1343,7 @@ func (r *BetaOrganizationTelemetryDestinationNewParams) UnmarshalJSON(data []byt
 }
 
 type BetaOrganizationTelemetryDestinationGetParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1435,8 +1389,7 @@ type BetaOrganizationTelemetryDestinationUpdateParams struct {
 	// The API refuses an update that changes the type or sends `workspace_ids` while
 	// the destination's list has more than 750 workspaces.
 	Workspaces BetaTelemetryDestinationWorkspacesParamsUnion `json:"workspaces,omitzero"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1463,8 +1416,7 @@ type BetaOrganizationTelemetryDestinationListParams struct {
 	// match. An ID that isn't the ID of one of the organization's workspaces doesn't
 	// match any destination, not even one whose type is `all`.
 	WorkspaceIDs []string `query:"workspace_ids,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1479,15 +1431,13 @@ func (r BetaOrganizationTelemetryDestinationListParams) URLQuery() (v url.Values
 }
 
 type BetaOrganizationTelemetryDestinationDeleteParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
 type BetaOrganizationTelemetryDestinationTestParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

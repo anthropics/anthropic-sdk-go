@@ -194,8 +194,7 @@ func TestBedrockURLEncoding(t *testing.T) {
 				},
 			}
 
-			signer := v4.NewSigner()
-			middleware := bedrockMiddleware(signer, cfg)
+			middleware := bedrockMiddleware(cfg)
 
 			// Create request body
 			requestBody := map[string]any{
@@ -330,8 +329,7 @@ func TestBedrockBetaHeadersReRoutedThroughBody(t *testing.T) {
 		},
 	}
 
-	signer := v4.NewSigner()
-	middleware := bedrockMiddleware(signer, cfg)
+	middleware := bedrockMiddleware(cfg)
 
 	// Create HTTP request with beta headers
 	type fakeRequest struct {
@@ -457,7 +455,7 @@ func TestBedrockBearerToken(t *testing.T) {
 		Region:                  region,
 		BearerAuthTokenProvider: NewStaticBearerTokenProvider(token),
 	}
-	middleware := bedrockMiddleware(nil, cfg)
+	middleware := bedrockMiddleware(cfg)
 
 	requestBody := map[string]any{
 		"model": "claude-3-sonnet",
@@ -671,7 +669,7 @@ func encodeErrorFrame(t *testing.T, w io.Writer, code, message string) {
 // returns the response the middleware produced.
 func applyStreamingMiddleware(t *testing.T, frames *bytes.Buffer) *http.Response {
 	t.Helper()
-	middleware := bedrockMiddleware(v4.NewSigner(), makeStaticAWSConfig("us-east-1"))
+	middleware := bedrockMiddleware(makeStaticAWSConfig("us-east-1"))
 
 	body := `{"model": "claude-3-sonnet", "stream": true, "messages": [{"role": "user", "content": "Hello"}]}`
 	req, err := http.NewRequest("POST", "https://bedrock-runtime.us-east-1.amazonaws.com/v1/messages", strings.NewReader(body))
@@ -2383,6 +2381,29 @@ func TestBedrockServiceRequestLeavesTheCallersRequestUnchanged(t *testing.T) {
 	}
 	if callersAuth != "" {
 		t.Errorf("caller's Authorization = %q, want none", callersAuth)
+	}
+}
+
+func TestBedrockSignsEachRequestWithItsOwnSecret(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	var secret string
+	cfg := aws.Config{Region: "us-east-1", Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
+		return aws.Credentials{AccessKeyID: "same-key", SecretAccessKey: secret}, nil
+	})}
+	var sent *http.Request
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		sent = r
+		return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: r}, nil
+	})
+	client := anthropic.NewClient(WithConfig(cfg), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	for _, secret = range []string{"first-secret", "second-secret"} {
+		if err := client.Get(context.Background(), "path", nil, nil); err != nil {
+			t.Fatalf("request failed: %v", err)
+		}
+		if got, want := sent.Header.Get("Authorization"), sigV4Authorization(t, cfg, sent, nil); got != want {
+			t.Errorf("with %s, Authorization = %q, want %q", secret, got, want)
+		}
 	}
 }
 

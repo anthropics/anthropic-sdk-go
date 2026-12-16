@@ -16,7 +16,6 @@ import (
 	"time"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
-	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/tidwall/gjson"
 
@@ -173,8 +172,7 @@ func TestMantleSigV4ModeHeaders(t *testing.T) {
 
 func TestMantleSigV4ServiceName(t *testing.T) {
 	cfg := makeStaticAWSConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, mantleServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, mantleServiceName)
 
 	req, err := http.NewRequest("POST", "https://bedrock-mantle.us-east-1.api.aws/anthropic/v1/messages", bytes.NewReader([]byte(`{}`)))
 	if err != nil {
@@ -805,7 +803,7 @@ func TestMantleUserProfileIDIsSigned(t *testing.T) {
 		t.Fatalf("failed to retrieve credentials: %v", err)
 	}
 	hash := sha256.Sum256(wire.Body)
-	err = awsauth.SignHTTP(context.Background(), v4.NewSigner(), creds, resigned, hex.EncodeToString(hash[:]), mantleServiceName, "us-east-1", signingTime)
+	err = awsauth.SignHTTP(context.Background(), creds, resigned, hex.EncodeToString(hash[:]), mantleServiceName, "us-east-1", signingTime)
 	if err != nil {
 		t.Fatalf("failed to sign: %v", err)
 	}

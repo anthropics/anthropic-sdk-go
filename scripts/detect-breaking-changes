@@ -50,6 +50,8 @@ TEST_PATHS=(
 	organizationplugininstallationsetting_test.go
 	organizationpluginshare_test.go
 	organizationpluginmarketplace_test.go
+	organizationtelemetrydestination_test.go
+	organizationtelemetrydestinationworkspace_test.go
 	betamodel_test.go
 	betamessage_test.go
 	betamessagebatch_test.go

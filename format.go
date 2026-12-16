@@ -9,6 +9,16 @@ func (r UserProfileActionURL) Format(s fmt.State, verb rune) {
 	fmt.Fprintf(s, fmt.FormatString(s, verb), UserProfileActionURL{r.ExpiresAt, r.Type, redacted{}, r.JSON})
 }
 
+func (r OrganizationTelemetryDestinationNewParams) Format(s fmt.State, verb rune) {
+	type OrganizationTelemetryDestinationNewParams struct{ EndpointURL, Workspaces, DisplayName, Headers, Traces any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), OrganizationTelemetryDestinationNewParams{r.EndpointURL, r.Workspaces, r.DisplayName, redacted{}, r.Traces})
+}
+
+func (r OrganizationTelemetryDestinationUpdateParams) Format(s fmt.State, verb rune) {
+	type OrganizationTelemetryDestinationUpdateParams struct{ DisplayName, EndpointURL, Headers, State, Traces, Workspaces any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), OrganizationTelemetryDestinationUpdateParams{r.DisplayName, r.EndpointURL, redacted{}, r.State, r.Traces, r.Workspaces})
+}
+
 func (r BetaRequestMCPServerURLDefinitionParam) Format(s fmt.State, verb rune) {
 	type BetaRequestMCPServerURLDefinitionParam struct{ Name, URL, AuthorizationToken, ToolConfiguration, Type any }
 	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaRequestMCPServerURLDefinitionParam{r.Name, redacted{}, redacted{}, r.ToolConfiguration, r.Type})

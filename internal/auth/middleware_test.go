@@ -151,6 +151,42 @@ func TestMiddleware_ExchangesAtConfiguredBaseURL(t *testing.T) {
 	}
 }
 
+func TestMiddleware_KeepsEveryBetaValue(t *testing.T) {
+	provider := func(_ context.Context, _ string, _ func(*http.Request) (*http.Response, error)) (*AccessToken, error) {
+		return &AccessToken{Token: "tok-1"}, nil
+	}
+	var sent []string
+	next := func(req *http.Request) (*http.Response, error) {
+		sent = req.Header.Values("anthropic-beta")
+		return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: req}, nil
+	}
+
+	for _, tc := range []struct {
+		name   string
+		values []string
+		want   string
+	}{
+		{"no beta header", nil, OAuthAPIBetaHeader},
+		{"several header lines", []string{"a", "b, c"}, "a,b,c," + OAuthAPIBetaHeader},
+		{"oauth beta already present", []string{"a", OAuthAPIBetaHeader + ",b"}, "a," + OAuthAPIBetaHeader + ",b"},
+		{"duplicate values", []string{"a,b", "b"}, "a,b," + OAuthAPIBetaHeader},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mw := NewMiddleware(NewTokenCache(provider, nil), configFor(t, "https://api.example.test"))
+			req, _ := http.NewRequest(http.MethodGet, "https://api.example.test/v1/models", nil)
+			for _, value := range tc.values {
+				req.Header.Add("anthropic-beta", value)
+			}
+			if _, err := mw(req, next); err != nil {
+				t.Fatal(err)
+			}
+			if len(sent) != 1 || sent[0] != tc.want {
+				t.Fatalf("sent anthropic-beta %q, want exactly [%q]", sent, tc.want)
+			}
+		})
+	}
+}
+
 func TestMiddleware_UnresolvedBaseURLFails(t *testing.T) {
 	provider := func(_ context.Context, _ string, _ func(*http.Request) (*http.Response, error)) (*AccessToken, error) {
 		t.Fatal("provider must not be invoked without a configured base URL")

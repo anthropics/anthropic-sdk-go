@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 
@@ -16,13 +17,15 @@ import (
 // OAuth/bearer-based credentials on outgoing API requests.
 func applyBearerAuth(req *http.Request, token string) {
 	req.Header.Set("Authorization", "Bearer "+token)
-	existing := req.Header.Get("anthropic-beta")
-	switch {
-	case existing == "":
-		req.Header.Set("anthropic-beta", OAuthAPIBetaHeader)
-	case !strings.Contains(existing, OAuthAPIBetaHeader):
-		req.Header.Set("anthropic-beta", existing+","+OAuthAPIBetaHeader)
+	existing := strings.Join(req.Header.Values("anthropic-beta"), ",")
+	var betas []string
+	for _, beta := range strings.Split(existing+","+OAuthAPIBetaHeader, ",") {
+		beta = strings.TrimSpace(beta)
+		if beta != "" && !slices.Contains(betas, beta) {
+			betas = append(betas, beta)
+		}
 	}
+	req.Header.Set("anthropic-beta", strings.Join(betas, ","))
 }
 
 type authMiddlewareFunc func(*http.Request, func(*http.Request) (*http.Response, error)) (*http.Response, error)

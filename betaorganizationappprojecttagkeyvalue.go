@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -199,12 +196,6 @@ type BetaProjectTagValue struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaProjectTagValue) RawJSON() string { return r.JSON.raw }
-func (r *BetaProjectTagValue) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationAppProjectTagKeyValueNewParams struct {
 	// The value to add, 1 to 256 characters. A value that's already on the list,
 	// compared exactly and case-sensitively, is returned unchanged. If it's archived,
@@ -214,13 +205,6 @@ type BetaOrganizationAppProjectTagKeyValueNewParams struct {
 	// this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationAppProjectTagKeyValueNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationAppProjectTagKeyValueNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationAppProjectTagKeyValueListParams struct {
@@ -241,13 +225,4 @@ type BetaOrganizationAppProjectTagKeyValueListParams struct {
 	// this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAppProjectTagKeyValueListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAppProjectTagKeyValueListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

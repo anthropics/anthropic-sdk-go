@@ -1,13 +1,11 @@
 package anthropic
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -97,12 +95,6 @@ type BetaWebhookAgentArchivedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookAgentArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookAgentArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookAgentCreatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -124,12 +116,6 @@ type BetaWebhookAgentCreatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookAgentCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookAgentCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookAgentDeletedEventData struct {
@@ -155,12 +141,6 @@ type BetaWebhookAgentDeletedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookAgentDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookAgentDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookAgentUpdatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -182,12 +162,6 @@ type BetaWebhookAgentUpdatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookAgentUpdatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookAgentUpdatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookDeploymentArchivedEventData struct {
@@ -213,12 +187,6 @@ type BetaWebhookDeploymentArchivedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookDeploymentCreatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -240,12 +208,6 @@ type BetaWebhookDeploymentCreatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookDeploymentDeletedEventData struct {
@@ -271,12 +233,6 @@ type BetaWebhookDeploymentDeletedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookDeploymentPausedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -298,12 +254,6 @@ type BetaWebhookDeploymentPausedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentPausedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentPausedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookDeploymentRunFailedEventData struct {
@@ -329,12 +279,6 @@ type BetaWebhookDeploymentRunFailedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentRunFailedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentRunFailedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookDeploymentRunStartedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -356,12 +300,6 @@ type BetaWebhookDeploymentRunStartedEventData struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentRunStartedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentRunStartedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookDeploymentRunSucceededEventData struct {
@@ -387,12 +325,6 @@ type BetaWebhookDeploymentRunSucceededEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentRunSucceededEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentRunSucceededEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookDeploymentUnpausedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -414,12 +346,6 @@ type BetaWebhookDeploymentUnpausedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentUnpausedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentUnpausedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookDeploymentUpdatedEventData struct {
@@ -445,12 +371,6 @@ type BetaWebhookDeploymentUpdatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookDeploymentUpdatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookDeploymentUpdatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookEnvironmentArchivedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -472,12 +392,6 @@ type BetaWebhookEnvironmentArchivedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookEnvironmentArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookEnvironmentArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookEnvironmentCreatedEventData struct {
@@ -503,12 +417,6 @@ type BetaWebhookEnvironmentCreatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookEnvironmentCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookEnvironmentCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookEnvironmentDeletedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -530,12 +438,6 @@ type BetaWebhookEnvironmentDeletedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookEnvironmentDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookEnvironmentDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookEnvironmentUpdatedEventData struct {
@@ -561,12 +463,6 @@ type BetaWebhookEnvironmentUpdatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookEnvironmentUpdatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookEnvironmentUpdatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type UnwrapWebhookEvent struct {
 	// Unique event identifier for idempotency.
 	ID string `json:"id" api:"required"`
@@ -584,12 +480,6 @@ type UnwrapWebhookEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r UnwrapWebhookEvent) RawJSON() string { return r.JSON.raw }
-func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaWebhookEventDataUnion contains all possible properties and values from
@@ -701,492 +591,6 @@ type BetaWebhookEventDataUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaWebhookEventData is implemented by each variant of
-// [BetaWebhookEventDataUnion] to add type safety for the return type of
-// [BetaWebhookEventDataUnion.AsAny]
-type anyBetaWebhookEventData interface {
-	implBetaWebhookEventDataUnion()
-}
-
-func (BetaWebhookSessionCreatedEventData) implBetaWebhookEventDataUnion()                       {}
-func (BetaWebhookSessionPendingEventData) implBetaWebhookEventDataUnion()                       {}
-func (BetaWebhookSessionRunningEventData) implBetaWebhookEventDataUnion()                       {}
-func (BetaWebhookSessionIdledEventData) implBetaWebhookEventDataUnion()                         {}
-func (BetaWebhookSessionRequiresActionEventData) implBetaWebhookEventDataUnion()                {}
-func (BetaWebhookSessionArchivedEventData) implBetaWebhookEventDataUnion()                      {}
-func (BetaWebhookSessionDeletedEventData) implBetaWebhookEventDataUnion()                       {}
-func (BetaWebhookSessionStatusRescheduledEventData) implBetaWebhookEventDataUnion()             {}
-func (BetaWebhookSessionStatusRunStartedEventData) implBetaWebhookEventDataUnion()              {}
-func (BetaWebhookSessionStatusIdledEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookSessionStatusTerminatedEventData) implBetaWebhookEventDataUnion()              {}
-func (BetaWebhookSessionThreadCreatedEventData) implBetaWebhookEventDataUnion()                 {}
-func (BetaWebhookSessionThreadIdledEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookSessionThreadTerminatedEventData) implBetaWebhookEventDataUnion()              {}
-func (BetaWebhookSessionOutcomeEvaluationEndedEventData) implBetaWebhookEventDataUnion()        {}
-func (BetaWebhookVaultCreatedEventData) implBetaWebhookEventDataUnion()                         {}
-func (BetaWebhookVaultArchivedEventData) implBetaWebhookEventDataUnion()                        {}
-func (BetaWebhookVaultDeletedEventData) implBetaWebhookEventDataUnion()                         {}
-func (BetaWebhookVaultCredentialCreatedEventData) implBetaWebhookEventDataUnion()               {}
-func (BetaWebhookVaultCredentialArchivedEventData) implBetaWebhookEventDataUnion()              {}
-func (BetaWebhookVaultCredentialDeletedEventData) implBetaWebhookEventDataUnion()               {}
-func (BetaWebhookVaultCredentialRefreshFailedEventData) implBetaWebhookEventDataUnion()         {}
-func (BetaWebhookSessionUpdatedEventData) implBetaWebhookEventDataUnion()                       {}
-func (BetaWebhookAgentCreatedEventData) implBetaWebhookEventDataUnion()                         {}
-func (BetaWebhookAgentArchivedEventData) implBetaWebhookEventDataUnion()                        {}
-func (BetaWebhookAgentDeletedEventData) implBetaWebhookEventDataUnion()                         {}
-func (BetaWebhookDeploymentPausedEventData) implBetaWebhookEventDataUnion()                     {}
-func (BetaWebhookDeploymentRunFailedEventData) implBetaWebhookEventDataUnion()                  {}
-func (BetaWebhookDeploymentCreatedEventData) implBetaWebhookEventDataUnion()                    {}
-func (BetaWebhookDeploymentUpdatedEventData) implBetaWebhookEventDataUnion()                    {}
-func (BetaWebhookDeploymentUnpausedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookAgentUpdatedEventData) implBetaWebhookEventDataUnion()                         {}
-func (BetaWebhookDeploymentArchivedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookDeploymentRunStartedEventData) implBetaWebhookEventDataUnion()                 {}
-func (BetaWebhookDeploymentDeletedEventData) implBetaWebhookEventDataUnion()                    {}
-func (BetaWebhookDeploymentRunSucceededEventData) implBetaWebhookEventDataUnion()               {}
-func (BetaWebhookEnvironmentCreatedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookEnvironmentUpdatedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookEnvironmentArchivedEventData) implBetaWebhookEventDataUnion()                  {}
-func (BetaWebhookEnvironmentDeletedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookMemoryStoreCreatedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookMemoryStoreArchivedEventData) implBetaWebhookEventDataUnion()                  {}
-func (BetaWebhookMemoryStoreDeletedEventData) implBetaWebhookEventDataUnion()                   {}
-func (BetaWebhookSessionBudgetReachedEventData) implBetaWebhookEventDataUnion()                 {}
-func (BetaWebhookUserProfileEnforcementActionOpenedEventData) implBetaWebhookEventDataUnion()   {}
-func (BetaWebhookUserProfileEnforcementActionResolvedEventData) implBetaWebhookEventDataUnion() {}
-func (BetaWebhookUserProfileProgramStatusUpdatedEventData) implBetaWebhookEventDataUnion()      {}
-func (BetaWebhookExternalKeyFailedEventData) implBetaWebhookEventDataUnion()                    {}
-func (BetaWebhookExternalKeyRecoveredEventData) implBetaWebhookEventDataUnion()                 {}
-func (BetaWebhookExternalStorageFailedEventData) implBetaWebhookEventDataUnion()                {}
-func (BetaWebhookExternalStorageRecoveredEventData) implBetaWebhookEventDataUnion()             {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaWebhookEventDataUnion.AsAny().(type) {
-//	case anthropic.BetaWebhookSessionCreatedEventData:
-//	case anthropic.BetaWebhookSessionPendingEventData:
-//	case anthropic.BetaWebhookSessionRunningEventData:
-//	case anthropic.BetaWebhookSessionIdledEventData:
-//	case anthropic.BetaWebhookSessionRequiresActionEventData:
-//	case anthropic.BetaWebhookSessionArchivedEventData:
-//	case anthropic.BetaWebhookSessionDeletedEventData:
-//	case anthropic.BetaWebhookSessionStatusRescheduledEventData:
-//	case anthropic.BetaWebhookSessionStatusRunStartedEventData:
-//	case anthropic.BetaWebhookSessionStatusIdledEventData:
-//	case anthropic.BetaWebhookSessionStatusTerminatedEventData:
-//	case anthropic.BetaWebhookSessionThreadCreatedEventData:
-//	case anthropic.BetaWebhookSessionThreadIdledEventData:
-//	case anthropic.BetaWebhookSessionThreadTerminatedEventData:
-//	case anthropic.BetaWebhookSessionOutcomeEvaluationEndedEventData:
-//	case anthropic.BetaWebhookVaultCreatedEventData:
-//	case anthropic.BetaWebhookVaultArchivedEventData:
-//	case anthropic.BetaWebhookVaultDeletedEventData:
-//	case anthropic.BetaWebhookVaultCredentialCreatedEventData:
-//	case anthropic.BetaWebhookVaultCredentialArchivedEventData:
-//	case anthropic.BetaWebhookVaultCredentialDeletedEventData:
-//	case anthropic.BetaWebhookVaultCredentialRefreshFailedEventData:
-//	case anthropic.BetaWebhookSessionUpdatedEventData:
-//	case anthropic.BetaWebhookAgentCreatedEventData:
-//	case anthropic.BetaWebhookAgentArchivedEventData:
-//	case anthropic.BetaWebhookAgentDeletedEventData:
-//	case anthropic.BetaWebhookDeploymentPausedEventData:
-//	case anthropic.BetaWebhookDeploymentRunFailedEventData:
-//	case anthropic.BetaWebhookDeploymentCreatedEventData:
-//	case anthropic.BetaWebhookDeploymentUpdatedEventData:
-//	case anthropic.BetaWebhookDeploymentUnpausedEventData:
-//	case anthropic.BetaWebhookAgentUpdatedEventData:
-//	case anthropic.BetaWebhookDeploymentArchivedEventData:
-//	case anthropic.BetaWebhookDeploymentRunStartedEventData:
-//	case anthropic.BetaWebhookDeploymentDeletedEventData:
-//	case anthropic.BetaWebhookDeploymentRunSucceededEventData:
-//	case anthropic.BetaWebhookEnvironmentCreatedEventData:
-//	case anthropic.BetaWebhookEnvironmentUpdatedEventData:
-//	case anthropic.BetaWebhookEnvironmentArchivedEventData:
-//	case anthropic.BetaWebhookEnvironmentDeletedEventData:
-//	case anthropic.BetaWebhookMemoryStoreCreatedEventData:
-//	case anthropic.BetaWebhookMemoryStoreArchivedEventData:
-//	case anthropic.BetaWebhookMemoryStoreDeletedEventData:
-//	case anthropic.BetaWebhookSessionBudgetReachedEventData:
-//	case anthropic.BetaWebhookUserProfileEnforcementActionOpenedEventData:
-//	case anthropic.BetaWebhookUserProfileEnforcementActionResolvedEventData:
-//	case anthropic.BetaWebhookUserProfileProgramStatusUpdatedEventData:
-//	case anthropic.BetaWebhookExternalKeyFailedEventData:
-//	case anthropic.BetaWebhookExternalKeyRecoveredEventData:
-//	case anthropic.BetaWebhookExternalStorageFailedEventData:
-//	case anthropic.BetaWebhookExternalStorageRecoveredEventData:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaWebhookEventDataUnion) AsAny() anyBetaWebhookEventData {
-	switch u.Type {
-	case "session.created":
-		return u.AsSessionCreated()
-	case "session.pending":
-		return u.AsSessionPending()
-	case "session.running":
-		return u.AsSessionRunning()
-	case "session.idled":
-		return u.AsSessionIdled()
-	case "session.requires_action":
-		return u.AsSessionRequiresAction()
-	case "session.archived":
-		return u.AsSessionArchived()
-	case "session.deleted":
-		return u.AsSessionDeleted()
-	case "session.status_rescheduled":
-		return u.AsSessionStatusRescheduled()
-	case "session.status_run_started":
-		return u.AsSessionStatusRunStarted()
-	case "session.status_idled":
-		return u.AsSessionStatusIdled()
-	case "session.status_terminated":
-		return u.AsSessionStatusTerminated()
-	case "session.thread_created":
-		return u.AsSessionThreadCreated()
-	case "session.thread_idled":
-		return u.AsSessionThreadIdled()
-	case "session.thread_terminated":
-		return u.AsSessionThreadTerminated()
-	case "session.outcome_evaluation_ended":
-		return u.AsSessionOutcomeEvaluationEnded()
-	case "vault.created":
-		return u.AsVaultCreated()
-	case "vault.archived":
-		return u.AsVaultArchived()
-	case "vault.deleted":
-		return u.AsVaultDeleted()
-	case "vault_credential.created":
-		return u.AsVaultCredentialCreated()
-	case "vault_credential.archived":
-		return u.AsVaultCredentialArchived()
-	case "vault_credential.deleted":
-		return u.AsVaultCredentialDeleted()
-	case "vault_credential.refresh_failed":
-		return u.AsVaultCredentialRefreshFailed()
-	case "session.updated":
-		return u.AsSessionUpdated()
-	case "agent.created":
-		return u.AsAgentCreated()
-	case "agent.archived":
-		return u.AsAgentArchived()
-	case "agent.deleted":
-		return u.AsAgentDeleted()
-	case "deployment.paused":
-		return u.AsDeploymentPaused()
-	case "deployment_run.failed":
-		return u.AsDeploymentRunFailed()
-	case "deployment.created":
-		return u.AsDeploymentCreated()
-	case "deployment.updated":
-		return u.AsDeploymentUpdated()
-	case "deployment.unpaused":
-		return u.AsDeploymentUnpaused()
-	case "agent.updated":
-		return u.AsAgentUpdated()
-	case "deployment.archived":
-		return u.AsDeploymentArchived()
-	case "deployment_run.started":
-		return u.AsDeploymentRunStarted()
-	case "deployment.deleted":
-		return u.AsDeploymentDeleted()
-	case "deployment_run.succeeded":
-		return u.AsDeploymentRunSucceeded()
-	case "environment.created":
-		return u.AsEnvironmentCreated()
-	case "environment.updated":
-		return u.AsEnvironmentUpdated()
-	case "environment.archived":
-		return u.AsEnvironmentArchived()
-	case "environment.deleted":
-		return u.AsEnvironmentDeleted()
-	case "memory_store.created":
-		return u.AsMemoryStoreCreated()
-	case "memory_store.archived":
-		return u.AsMemoryStoreArchived()
-	case "memory_store.deleted":
-		return u.AsMemoryStoreDeleted()
-	case "session.budget_reached":
-		return u.AsSessionBudgetReached()
-	case "user_profile.enforcement_action_opened":
-		return u.AsUserProfileEnforcementActionOpened()
-	case "user_profile.enforcement_action_resolved":
-		return u.AsUserProfileEnforcementActionResolved()
-	case "user_profile.program_status_updated":
-		return u.AsUserProfileProgramStatusUpdated()
-	case "external_key.failed":
-		return u.AsExternalKeyFailed()
-	case "external_key.recovered":
-		return u.AsExternalKeyRecovered()
-	case "external_storage.failed":
-		return u.AsExternalStorageFailed()
-	case "external_storage.recovered":
-		return u.AsExternalStorageRecovered()
-	}
-	return nil
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionCreated() (v BetaWebhookSessionCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionPending() (v BetaWebhookSessionPendingEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionRunning() (v BetaWebhookSessionRunningEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionIdled() (v BetaWebhookSessionIdledEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionRequiresAction() (v BetaWebhookSessionRequiresActionEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionArchived() (v BetaWebhookSessionArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionDeleted() (v BetaWebhookSessionDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionStatusRescheduled() (v BetaWebhookSessionStatusRescheduledEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionStatusRunStarted() (v BetaWebhookSessionStatusRunStartedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionStatusIdled() (v BetaWebhookSessionStatusIdledEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionStatusTerminated() (v BetaWebhookSessionStatusTerminatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionThreadCreated() (v BetaWebhookSessionThreadCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionThreadIdled() (v BetaWebhookSessionThreadIdledEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionThreadTerminated() (v BetaWebhookSessionThreadTerminatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionOutcomeEvaluationEnded() (v BetaWebhookSessionOutcomeEvaluationEndedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultCreated() (v BetaWebhookVaultCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultArchived() (v BetaWebhookVaultArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultDeleted() (v BetaWebhookVaultDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultCredentialCreated() (v BetaWebhookVaultCredentialCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultCredentialArchived() (v BetaWebhookVaultCredentialArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultCredentialDeleted() (v BetaWebhookVaultCredentialDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsVaultCredentialRefreshFailed() (v BetaWebhookVaultCredentialRefreshFailedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionUpdated() (v BetaWebhookSessionUpdatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsAgentCreated() (v BetaWebhookAgentCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsAgentArchived() (v BetaWebhookAgentArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsAgentDeleted() (v BetaWebhookAgentDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentPaused() (v BetaWebhookDeploymentPausedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentRunFailed() (v BetaWebhookDeploymentRunFailedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentCreated() (v BetaWebhookDeploymentCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentUpdated() (v BetaWebhookDeploymentUpdatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentUnpaused() (v BetaWebhookDeploymentUnpausedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsAgentUpdated() (v BetaWebhookAgentUpdatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentArchived() (v BetaWebhookDeploymentArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentRunStarted() (v BetaWebhookDeploymentRunStartedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentDeleted() (v BetaWebhookDeploymentDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsDeploymentRunSucceeded() (v BetaWebhookDeploymentRunSucceededEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsEnvironmentCreated() (v BetaWebhookEnvironmentCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsEnvironmentUpdated() (v BetaWebhookEnvironmentUpdatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsEnvironmentArchived() (v BetaWebhookEnvironmentArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsEnvironmentDeleted() (v BetaWebhookEnvironmentDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsMemoryStoreCreated() (v BetaWebhookMemoryStoreCreatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsMemoryStoreArchived() (v BetaWebhookMemoryStoreArchivedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsMemoryStoreDeleted() (v BetaWebhookMemoryStoreDeletedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsSessionBudgetReached() (v BetaWebhookSessionBudgetReachedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsUserProfileEnforcementActionOpened() (v BetaWebhookUserProfileEnforcementActionOpenedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsUserProfileEnforcementActionResolved() (v BetaWebhookUserProfileEnforcementActionResolvedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsUserProfileProgramStatusUpdated() (v BetaWebhookUserProfileProgramStatusUpdatedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsExternalKeyFailed() (v BetaWebhookExternalKeyFailedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsExternalKeyRecovered() (v BetaWebhookExternalKeyRecoveredEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsExternalStorageFailed() (v BetaWebhookExternalStorageFailedEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaWebhookEventDataUnion) AsExternalStorageRecovered() (v BetaWebhookExternalStorageRecoveredEventData) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaWebhookEventDataUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaWebhookEventDataUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookExternalKeyFailedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1208,12 +612,6 @@ type BetaWebhookExternalKeyFailedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookExternalKeyFailedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookExternalKeyFailedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookExternalKeyRecoveredEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1233,12 +631,6 @@ type BetaWebhookExternalKeyRecoveredEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookExternalKeyRecoveredEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookExternalKeyRecoveredEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookExternalStorageFailedEventData struct {
@@ -1263,12 +655,6 @@ type BetaWebhookExternalStorageFailedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookExternalStorageFailedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookExternalStorageFailedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookExternalStorageRecoveredEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1289,12 +675,6 @@ type BetaWebhookExternalStorageRecoveredEventData struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookExternalStorageRecoveredEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookExternalStorageRecoveredEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookMemoryStoreArchivedEventData struct {
@@ -1320,12 +700,6 @@ type BetaWebhookMemoryStoreArchivedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookMemoryStoreArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookMemoryStoreArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookMemoryStoreCreatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1349,12 +723,6 @@ type BetaWebhookMemoryStoreCreatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookMemoryStoreCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookMemoryStoreCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookMemoryStoreDeletedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1376,12 +744,6 @@ type BetaWebhookMemoryStoreDeletedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookMemoryStoreDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookMemoryStoreDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: This event is never sent. Use `session.status_terminated` instead.
@@ -1408,12 +770,6 @@ type BetaWebhookSessionArchivedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionBudgetReachedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1435,12 +791,6 @@ type BetaWebhookSessionBudgetReachedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionBudgetReachedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionBudgetReachedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: This event is never sent, and nothing replaces it.
@@ -1467,12 +817,6 @@ type BetaWebhookSessionCreatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionDeletedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1494,12 +838,6 @@ type BetaWebhookSessionDeletedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: This event is never sent. Use `session.status_idled` instead.
@@ -1526,12 +864,6 @@ type BetaWebhookSessionIdledEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionIdledEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionIdledEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionOutcomeEvaluationEndedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1553,12 +885,6 @@ type BetaWebhookSessionOutcomeEvaluationEndedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionOutcomeEvaluationEndedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionOutcomeEvaluationEndedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: This event is never sent, and nothing replaces it.
@@ -1585,12 +911,6 @@ type BetaWebhookSessionPendingEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionPendingEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionPendingEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionRequiresActionEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1612,12 +932,6 @@ type BetaWebhookSessionRequiresActionEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionRequiresActionEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionRequiresActionEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: This event is never sent. Use `session.status_run_started` instead.
@@ -1644,12 +958,6 @@ type BetaWebhookSessionRunningEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionRunningEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionRunningEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionStatusIdledEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1671,12 +979,6 @@ type BetaWebhookSessionStatusIdledEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionStatusIdledEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionStatusIdledEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookSessionStatusRescheduledEventData struct {
@@ -1702,12 +1004,6 @@ type BetaWebhookSessionStatusRescheduledEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionStatusRescheduledEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionStatusRescheduledEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionStatusRunStartedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1731,12 +1027,6 @@ type BetaWebhookSessionStatusRunStartedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionStatusRunStartedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionStatusRunStartedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionStatusTerminatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1758,12 +1048,6 @@ type BetaWebhookSessionStatusTerminatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionStatusTerminatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionStatusTerminatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookSessionThreadCreatedEventData struct {
@@ -1792,12 +1076,6 @@ type BetaWebhookSessionThreadCreatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionThreadCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionThreadCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionThreadIdledEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1822,12 +1100,6 @@ type BetaWebhookSessionThreadIdledEventData struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionThreadIdledEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionThreadIdledEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookSessionThreadTerminatedEventData struct {
@@ -1856,12 +1128,6 @@ type BetaWebhookSessionThreadTerminatedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionThreadTerminatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionThreadTerminatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookSessionUpdatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1883,12 +1149,6 @@ type BetaWebhookSessionUpdatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookSessionUpdatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookSessionUpdatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookUserProfileEnforcementActionOpenedEventData struct {
@@ -1915,12 +1175,6 @@ type BetaWebhookUserProfileEnforcementActionOpenedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookUserProfileEnforcementActionOpenedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookUserProfileEnforcementActionOpenedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookUserProfileEnforcementActionResolvedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1945,12 +1199,6 @@ type BetaWebhookUserProfileEnforcementActionResolvedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookUserProfileEnforcementActionResolvedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookUserProfileEnforcementActionResolvedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookUserProfileProgramStatusUpdatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -1970,12 +1218,6 @@ type BetaWebhookUserProfileProgramStatusUpdatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookUserProfileProgramStatusUpdatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookUserProfileProgramStatusUpdatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookVaultArchivedEventData struct {
@@ -2001,12 +1243,6 @@ type BetaWebhookVaultArchivedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookVaultCreatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -2028,12 +1264,6 @@ type BetaWebhookVaultCreatedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookVaultCredentialArchivedEventData struct {
@@ -2062,12 +1292,6 @@ type BetaWebhookVaultCredentialArchivedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultCredentialArchivedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultCredentialArchivedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookVaultCredentialCreatedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -2092,12 +1316,6 @@ type BetaWebhookVaultCredentialCreatedEventData struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultCredentialCreatedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultCredentialCreatedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWebhookVaultCredentialDeletedEventData struct {
@@ -2126,12 +1344,6 @@ type BetaWebhookVaultCredentialDeletedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultCredentialDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultCredentialDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookVaultCredentialRefreshFailedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -2158,12 +1370,6 @@ type BetaWebhookVaultCredentialRefreshFailedEventData struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultCredentialRefreshFailedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultCredentialRefreshFailedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWebhookVaultDeletedEventData struct {
 	// ID of the resource named by the prefix of `type`.
 	//
@@ -2185,10 +1391,4 @@ type BetaWebhookVaultDeletedEventData struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWebhookVaultDeletedEventData) RawJSON() string { return r.JSON.raw }
-func (r *BetaWebhookVaultDeletedEventData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

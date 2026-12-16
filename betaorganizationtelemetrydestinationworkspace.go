@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -192,12 +189,6 @@ type BetaDeletedTelemetryDestinationWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedTelemetryDestinationWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedTelemetryDestinationWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A workspace on a telemetry destination's workspace list.
 //
 // Under `include`, the destination covers the workspace. Under `exclude`, the
@@ -222,12 +213,6 @@ type BetaTelemetryDestinationWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationTelemetryDestinationWorkspaceListParams struct {
 	// Number of entries to return per page, between 1 and 1,000. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
@@ -237,15 +222,6 @@ type BetaOrganizationTelemetryDestinationWorkspaceListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationTelemetryDestinationWorkspaceListParams]'s
-// query parameters as `url.Values`.
-func (r BetaOrganizationTelemetryDestinationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationTelemetryDestinationWorkspaceAddParams struct {

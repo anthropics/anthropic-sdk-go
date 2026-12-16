@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -179,12 +175,6 @@ type DataResidency struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DataResidency) RawJSON() string { return r.JSON.raw }
-func (r *DataResidency) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permitted inference geo values. 'unrestricted' means all geos are allowed.
 //
 // DataResidencyAllowedInferenceGeosUnion contains all possible properties and
@@ -206,23 +196,6 @@ type DataResidencyAllowedInferenceGeosUnion struct {
 		OfUnrestricted respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-func (u DataResidencyAllowedInferenceGeosUnion) AsGeos() (v []AllowedInferenceGeo) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u DataResidencyAllowedInferenceGeosUnion) AsUnrestricted() (v constant.Unrestricted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u DataResidencyAllowedInferenceGeosUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *DataResidencyAllowedInferenceGeosUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Default inference geo applied when requests omit the parameter.
@@ -259,13 +232,6 @@ type DataResidencyCreateConfigParam struct {
 	paramObj
 }
 
-func (r DataResidencyCreateConfigParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *DataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
 // allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
 // specific geos.
@@ -278,22 +244,6 @@ type DataResidencyCreateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u DataResidencyCreateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *DataResidencyCreateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *DataResidencyCreateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Defaults to
@@ -326,13 +276,6 @@ type DataResidencyUpdateConfigParam struct {
 	paramObj
 }
 
-func (r DataResidencyUpdateConfigParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *DataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
 // of specific geos.
 //
@@ -344,22 +287,6 @@ type DataResidencyUpdateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Must be a member
@@ -448,12 +375,6 @@ type Workspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r Workspace) RawJSON() string { return r.JSON.raw }
-func (r *Workspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type WorkspaceMember struct {
 	// Object type.
 	//
@@ -477,12 +398,6 @@ type WorkspaceMember struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r WorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *WorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type WorkspaceRole string
@@ -528,13 +443,6 @@ type OrganizationWorkspaceNewParams struct {
 	paramObj
 }
 
-func (r OrganizationWorkspaceNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationWorkspaceNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceUpdateParams struct {
 	// Hex color code representing the Workspace in the Anthropic Console.
 	DisplayColor param.Opt[string] `json:"display_color,omitzero"`
@@ -569,13 +477,6 @@ type OrganizationWorkspaceUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceListParams struct {
 	// ID of the object to use as a cursor for pagination. When provided, returns the
 	// page of results immediately after this object.
@@ -600,13 +501,4 @@ type OrganizationWorkspaceListParams struct {
 	// `after_id`.
 	UserProfileIDs []string `query:"user_profile_ids,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationWorkspaceListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

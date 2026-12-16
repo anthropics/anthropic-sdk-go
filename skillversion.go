@@ -1,20 +1,14 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -190,12 +184,6 @@ type DeletedSkillVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedSkillVersion) RawJSON() string { return r.JSON.raw }
-func (r *DeletedSkillVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type SkillVersion struct {
 	// Unique identifier for this Skill Version. The id addresses the version in paths
 	// and pins it in references.
@@ -232,12 +220,6 @@ type SkillVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SkillVersion) RawJSON() string { return r.JSON.raw }
-func (r *SkillVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type SkillVersionNewParams struct {
 	// Files to upload for the skill.
 	//
@@ -252,24 +234,6 @@ type SkillVersionNewParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-func (r SkillVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type SkillVersionGetParams struct {
@@ -302,14 +266,6 @@ type SkillVersionListParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [SkillVersionListParams]'s query parameters as `url.Values`.
-func (r SkillVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type SkillVersionDeleteParams struct {

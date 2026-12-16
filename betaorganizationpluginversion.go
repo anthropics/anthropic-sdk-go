@@ -1,21 +1,15 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -357,12 +351,6 @@ type BetaPluginVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginVersion) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationPluginVersionNewParams struct {
 	// The version's files: one part per file, the part's filename being the file's
 	// path within the Plugin (for example `skills/review-pr/SKILL.md`), or a single
@@ -377,24 +365,6 @@ type BetaOrganizationPluginVersionNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type BetaOrganizationPluginVersionGetParams struct {
@@ -412,15 +382,6 @@ type BetaOrganizationPluginVersionGetParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginVersionGetParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationPluginVersionGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationPluginVersionListParams struct {
@@ -444,15 +405,6 @@ type BetaOrganizationPluginVersionListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationPluginVersionListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationPluginVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationPluginVersionDownloadParams struct {
 	// ID of the Plugin (prefixed `plugin_`).
 	PluginID string `path:"plugin_id" api:"required" json:"-"`
@@ -468,13 +420,4 @@ type BetaOrganizationPluginVersionDownloadParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginVersionDownloadParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationPluginVersionDownloadParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

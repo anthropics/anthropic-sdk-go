@@ -1,21 +1,15 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -390,12 +384,6 @@ type BetaPluginMarketplace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginMarketplace) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginMarketplace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Outcome of the plugin marketplace's most recent synchronization: one of
 // `success`, `in_progress`, `failed_content`, `failed_transient`, `failed_auth`,
 // `failed_limits`; a value this API does not yet name is returned as stored. Null
@@ -444,12 +432,6 @@ type BetaPluginMarketplaceValidationPluginErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginMarketplaceValidationPluginErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginMarketplaceValidationPluginErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPluginMarketplaceValidationPluginWarning struct {
 	// A stable identifier for the kind of warning. `message` says what to do, if
 	// anything. More codes may be added.
@@ -465,12 +447,6 @@ type BetaPluginMarketplaceValidationPluginWarning struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginMarketplaceValidationPluginWarning) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginMarketplaceValidationPluginWarning) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPluginMarketplaceValidationPluginWarnings struct {
 	// The plugin's name, as its entry in marketplace.json declares it.
 	Name string `json:"name" api:"required"`
@@ -483,12 +459,6 @@ type BetaPluginMarketplaceValidationPluginWarnings struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginMarketplaceValidationPluginWarnings) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginMarketplaceValidationPluginWarnings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The outcome of validating plugin marketplace content: a report, not a stored
@@ -544,12 +514,6 @@ type BetaPluginMarketplaceValidationReport struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginMarketplaceValidationReport) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginMarketplaceValidationReport) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Deprecated: BetaPluginMarketplaceValidationPluginError has been renamed to
 // BetaPluginMarketplaceValidationPluginErrorObject
 type BetaPluginMarketplaceValidationPluginError = BetaPluginMarketplaceValidationPluginErrorObject
@@ -569,15 +533,6 @@ type BetaOrganizationPluginMarketplaceGetParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationPluginMarketplaceGetParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationPluginMarketplaceGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationPluginMarketplaceUpdateParams struct {
 	// The organization-wide installation setting every Plugin in the marketplace
 	// without one of its own gets: one of `required`, `auto_install`, `available`,
@@ -588,13 +543,6 @@ type BetaOrganizationPluginMarketplaceUpdateParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginMarketplaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationPluginMarketplaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationPluginMarketplaceListParams struct {
@@ -629,15 +577,6 @@ type BetaOrganizationPluginMarketplaceListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationPluginMarketplaceListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationPluginMarketplaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationPluginMarketplaceValidateArchiveParams struct {
 	// A .zip of the marketplace directory (its contents at the root, or wrapped in one
 	// folder as a Git host's download produces), sent as a file part with a filename;
@@ -648,24 +587,6 @@ type BetaOrganizationPluginMarketplaceValidateArchiveParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginMarketplaceValidateArchiveParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type BetaOrganizationPluginMarketplaceValidateRepositoryParams struct {
@@ -687,11 +608,4 @@ type BetaOrganizationPluginMarketplaceValidateRepositoryParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginMarketplaceValidateRepositoryParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationPluginMarketplaceValidateRepositoryParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -138,12 +135,6 @@ type DeletedRBACGroupMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedRBACGroupMember) RawJSON() string { return r.JSON.raw }
-func (r *DeletedRBACGroupMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type RBACGroupMember struct {
 	// RFC 3339 timestamp of when the User was added to the RBAC Group.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
@@ -169,12 +160,6 @@ type RBACGroupMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACGroupMember) RawJSON() string { return r.JSON.raw }
-func (r *RBACGroupMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationRBACGroupMemberListParams struct {
 	// Optionally set to the `next_page` token from the previous response.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -185,26 +170,10 @@ type OrganizationRBACGroupMemberListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationRBACGroupMemberListParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationRBACGroupMemberListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationRBACGroupMemberAddParams struct {
 	// ID of the User.
 	UserID string `json:"user_id" api:"required"`
 	paramObj
-}
-
-func (r OrganizationRBACGroupMemberAddParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationRBACGroupMemberAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationRBACGroupMemberRemoveParams struct {

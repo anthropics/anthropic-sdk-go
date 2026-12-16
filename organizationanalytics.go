@@ -3,7 +3,6 @@ package anthropic
 import (
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
@@ -107,12 +106,6 @@ type AnalyticsArtifactActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsArtifactActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsArtifactActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A dimension to group artifact activity by.
 type AnalyticsArtifactGroupBy string
 
@@ -201,12 +194,6 @@ type AnalyticsChatCoworkUnifiedChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Activity in Chat and Cowork unified for one user on one day: `chat` holds chat
 // activity and `sessions` holds Cowork session activity.
 type AnalyticsChatCoworkUnifiedMetrics struct {
@@ -222,12 +209,6 @@ type AnalyticsChatCoworkUnifiedMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cowork session activity recorded while members had Chat and Cowork unified
@@ -322,12 +303,6 @@ type AnalyticsChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single user on a given day.
 type AnalyticsChatMetrics struct {
 	// Number of MCP connector invocations.
@@ -392,12 +367,6 @@ type AnalyticsChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single user on a given day.
 type AnalyticsClaudeCodeMetrics struct {
 	// Core Claude Code activity metrics for a single user on a given day.
@@ -411,12 +380,6 @@ type AnalyticsClaudeCodeMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude Tag activity metrics for a single linked user on a given day.
@@ -440,12 +403,6 @@ type AnalyticsClaudeTagMetrics struct {
 		ExtraFields        map[string]respjson.Field
 		raw                string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsClaudeTagMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsClaudeTagMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-connector activity data for a given day.
@@ -582,12 +539,6 @@ type AnalyticsConnectorActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A connector's use in chat conversations recorded while members had Chat and
 // Cowork unified turned on.
 type AnalyticsConnectorChatCoworkUnifiedChatMetrics struct {
@@ -602,12 +553,6 @@ type AnalyticsConnectorChatCoworkUnifiedChatMetrics struct {
 		ExtraFields                            map[string]respjson.Field
 		raw                                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A connector's use in Chat and Cowork unified on one day: `chat` holds its use in
@@ -628,12 +573,6 @@ type AnalyticsConnectorChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A connector's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type AnalyticsConnectorChatCoworkUnifiedSessionsMetrics struct {
@@ -650,12 +589,6 @@ type AnalyticsConnectorChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single connector on a given day.
 type AnalyticsConnectorChatMetrics struct {
 	// Number of distinct conversations in which the connector was used. Approximate
@@ -668,12 +601,6 @@ type AnalyticsConnectorChatMetrics struct {
 		ExtraFields                            map[string]respjson.Field
 		raw                                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude Code activity metrics for a single connector on a given day.
@@ -690,12 +617,6 @@ type AnalyticsConnectorClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single connector on a given day.
 type AnalyticsConnectorCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the connector was used. Approximate
@@ -708,12 +629,6 @@ type AnalyticsConnectorCoworkMetrics struct {
 		ExtraFields                       map[string]respjson.Field
 		raw                               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group connector activity by.
@@ -751,12 +666,6 @@ type AnalyticsConnectorOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single connector on a given day within one
 // Office product.
 type AnalyticsConnectorOfficeProductMetrics struct {
@@ -770,12 +679,6 @@ type AnalyticsConnectorOfficeProductMetrics struct {
 		ExtraFields                       map[string]respjson.Field
 		raw                               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Core Claude Code activity metrics for a single user on a given day.
@@ -806,12 +709,6 @@ type AnalyticsCoreCodeMetrics struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsCoreCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsCoreCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cowork activity metrics for a single user on a given day.
@@ -897,12 +794,6 @@ type AnalyticsCoworkMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Design activity metrics for a single user on a given day.
 type AnalyticsDesignMetrics struct {
 	// Number of distinct Claude Design projects created. Exact in date-range mode: a
@@ -930,12 +821,6 @@ type AnalyticsDesignMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsDesignMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsDesignMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Lines of code added and removed via Claude Code.
 type AnalyticsLinesOfCode struct {
 	// Lines of code added
@@ -949,12 +834,6 @@ type AnalyticsLinesOfCode struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsLinesOfCode) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsLinesOfCode) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Office Agent activity metrics for a single user on a given day, broken out by
@@ -981,12 +860,6 @@ type AnalyticsOfficeMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Office Agent activity metrics for a single user on a given day within one Office
@@ -1020,12 +893,6 @@ type AnalyticsOfficeProductMetrics struct {
 		ExtraFields                 map[string]respjson.Field
 		raw                         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Sort direction: `asc` or `desc`. Defaults to `asc` for the endpoint's sort
@@ -1120,12 +987,6 @@ type AnalyticsPluginActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A plugin's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type AnalyticsPluginChatCoworkUnifiedMetrics struct {
@@ -1141,12 +1002,6 @@ type AnalyticsPluginChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single plugin on a given day.
 type AnalyticsPluginClaudeCodeMetrics struct {
 	// Number of distinct Claude Code sessions in which the plugin was invoked. Null on
@@ -1160,12 +1015,6 @@ type AnalyticsPluginClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single plugin on a given day.
 type AnalyticsPluginCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the plugin was invoked. Null on
@@ -1177,12 +1026,6 @@ type AnalyticsPluginCoworkMetrics struct {
 		ExtraFields                    map[string]respjson.Field
 		raw                            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group plugin activity by.
@@ -1242,12 +1085,6 @@ type AnalyticsProjectActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsProjectActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsProjectActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A dimension to group chat project activity by.
 type AnalyticsProjectGroupBy string
 
@@ -1281,12 +1118,6 @@ type AnalyticsScienceMetrics struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsScienceMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsScienceMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-day entry in the /summaries response.
@@ -1469,12 +1300,6 @@ type AnalyticsSingleDayActivitySummary struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSingleDayActivitySummary) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSingleDayActivitySummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Per-skill activity data for a given day.
 type AnalyticsSkillActivity struct {
 	// List-price (rate-card) value of the member requests attributed to this skill, as
@@ -1643,12 +1468,6 @@ type AnalyticsSkillActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Skill share status (claude.ai only): one of `private`, `organization`, or
 // `public`. Null for skills used only in Claude Code or Office (no per-skill
 // share-status concept) and when share-status reporting is not yet available for
@@ -1677,12 +1496,6 @@ type AnalyticsSkillChatCoworkUnifiedChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill's use in Chat and Cowork unified on one day: `chat` holds its use in
 // chat conversations and `sessions` its use in Cowork sessions.
 type AnalyticsSkillChatCoworkUnifiedMetrics struct {
@@ -1701,12 +1514,6 @@ type AnalyticsSkillChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type AnalyticsSkillChatCoworkUnifiedSessionsMetrics struct {
@@ -1721,12 +1528,6 @@ type AnalyticsSkillChatCoworkUnifiedSessionsMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude.ai activity metrics for a single skill on a given day.
@@ -1748,12 +1549,6 @@ type AnalyticsSkillChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single skill on a given day.
 type AnalyticsSkillClaudeCodeMetrics struct {
 	// Number of distinct Claude Code sessions in which the skill was used. A skill
@@ -1773,12 +1568,6 @@ type AnalyticsSkillClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single skill on a given day.
 type AnalyticsSkillCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the skill was used. A skill counts
@@ -1796,12 +1585,6 @@ type AnalyticsSkillCoworkMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group skill activity by.
@@ -1839,12 +1622,6 @@ type AnalyticsSkillOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single skill on a given day within one
 // Office product.
 type AnalyticsSkillOfficeProductMetrics struct {
@@ -1865,12 +1642,6 @@ type AnalyticsSkillOfficeProductMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Accepted/rejected counts for a single Claude Code tool type.
 type AnalyticsToolActionCounts struct {
 	// Number of tool proposals accepted
@@ -1884,12 +1655,6 @@ type AnalyticsToolActionCounts struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsToolActionCounts) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsToolActionCounts) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-tool accepted/rejected counts for Claude Code file modification tools.
@@ -1913,12 +1678,6 @@ type AnalyticsToolActions struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsToolActions) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsToolActions) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A user in the organization, identified by tagged id and email address.
 type AnalyticsUser struct {
 	// Tagged user identifier (e.g. `user_...`)
@@ -1935,12 +1694,6 @@ type AnalyticsUser struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsUser) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-user activity data for a given day.
@@ -2022,12 +1775,6 @@ type AnalyticsUserActivity struct {
 		ExtraFields                  map[string]respjson.Field
 		raw                          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsUserActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsUserActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group user activity by.

@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -183,12 +179,6 @@ type BetaAPIKey struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAPIKey) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The principal the API key acts as (a User or a Service Account), or `null` if
 // the API key is not bound to a principal.
 //
@@ -213,51 +203,6 @@ type BetaAPIKeyPrincipalUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaAPIKeyPrincipal is implemented by each variant of
-// [BetaAPIKeyPrincipalUnion] to add type safety for the return type of
-// [BetaAPIKeyPrincipalUnion.AsAny]
-type anyBetaAPIKeyPrincipal interface {
-	implBetaAPIKeyPrincipalUnion()
-}
-
-func (BetaAPIKeyUserActor) implBetaAPIKeyPrincipalUnion()           {}
-func (BetaAPIKeyServiceAccountActor) implBetaAPIKeyPrincipalUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaAPIKeyPrincipalUnion.AsAny().(type) {
-//	case anthropic.BetaAPIKeyUserActor:
-//	case anthropic.BetaAPIKeyServiceAccountActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaAPIKeyPrincipalUnion) AsAny() anyBetaAPIKeyPrincipal {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "service_account_actor":
-		return u.AsServiceAccountActor()
-	}
-	return nil
-}
-
-func (u BetaAPIKeyPrincipalUnion) AsUserActor() (v BetaAPIKeyUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAPIKeyPrincipalUnion) AsServiceAccountActor() (v BetaAPIKeyServiceAccountActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaAPIKeyPrincipalUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaAPIKeyPrincipalUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Where the API key belongs: its Workspace
 // (`{"type": "workspace", "workspace_id": "wrkspc_..."}`, with the Workspace's
 // real ID even when it is the organization's default Workspace), or the
@@ -280,50 +225,6 @@ type BetaAPIKeyScopeUnion struct {
 		WorkspaceID respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// anyBetaAPIKeyScope is implemented by each variant of [BetaAPIKeyScopeUnion] to
-// add type safety for the return type of [BetaAPIKeyScopeUnion.AsAny]
-type anyBetaAPIKeyScope interface {
-	implBetaAPIKeyScopeUnion()
-}
-
-func (BetaAPIKeyOrganizationScope) implBetaAPIKeyScopeUnion() {}
-func (BetaAPIKeyWorkspaceScope) implBetaAPIKeyScopeUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaAPIKeyScopeUnion.AsAny().(type) {
-//	case anthropic.BetaAPIKeyOrganizationScope:
-//	case anthropic.BetaAPIKeyWorkspaceScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaAPIKeyScopeUnion) AsAny() anyBetaAPIKeyScope {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	}
-	return nil
-}
-
-func (u BetaAPIKeyScopeUnion) AsOrganization() (v BetaAPIKeyOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAPIKeyScopeUnion) AsWorkspace() (v BetaAPIKeyWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaAPIKeyScopeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaAPIKeyScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Status of the API key.
@@ -352,12 +253,6 @@ type BetaAPIKeyCreatedBy struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAPIKeyCreatedBy) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIKeyCreatedBy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Type of the actor that created the object.
 type BetaAPIKeyCreatedByType string
 
@@ -378,12 +273,6 @@ type BetaAPIKeyOrganizationScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAPIKeyOrganizationScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIKeyOrganizationScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAPIKeyServiceAccountActor struct {
 	// ID of the Service Account the API key acts as.
 	ServiceAccountID string `json:"service_account_id" api:"required"`
@@ -396,12 +285,6 @@ type BetaAPIKeyServiceAccountActor struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAPIKeyServiceAccountActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIKeyServiceAccountActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Type of an API key.
@@ -428,12 +311,6 @@ type BetaAPIKeyUserActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAPIKeyUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIKeyUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAPIKeyWorkspaceScope struct {
 	// Scope type. Always `"workspace"`: the API key belongs to one Workspace.
 	Type constant.Workspace `json:"type" default:"workspace"`
@@ -447,12 +324,6 @@ type BetaAPIKeyWorkspaceScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAPIKeyWorkspaceScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIKeyWorkspaceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A deleted Admin API key.
@@ -470,12 +341,6 @@ type BetaDeletedAPIKey struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedAPIKey) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedAPIKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationAPIKeyUpdateParams struct {
 	// Name of the API key.
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -484,13 +349,6 @@ type BetaOrganizationAPIKeyUpdateParams struct {
 	// Any of "active", "archived", "inactive".
 	Status BetaOrganizationAPIKeyUpdateParamsStatus `json:"status,omitzero"`
 	paramObj
-}
-
-func (r BetaOrganizationAPIKeyUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationAPIKeyUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Status of the API key.
@@ -527,15 +385,6 @@ type BetaOrganizationAPIKeyListParams struct {
 	// empty value matches the API keys that act as neither.
 	PrincipalIDs []string `query:"principal_ids,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAPIKeyListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationAPIKeyListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Filter by API key status.

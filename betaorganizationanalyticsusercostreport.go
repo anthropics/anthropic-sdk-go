@@ -3,11 +3,9 @@ package anthropic
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -179,15 +177,6 @@ type BetaOrganizationAnalyticsUserCostReportListParams struct {
 	// Any of "amount", "list_amount".
 	OrderBy BetaOrganizationAnalyticsUserCostReportListParamsOrderBy `query:"order_by,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAnalyticsUserCostReportListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAnalyticsUserCostReportListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Time-bucket granularity. When set, each row's `starting_at` and `ending_at` are

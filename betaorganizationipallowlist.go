@@ -2,13 +2,11 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -176,12 +174,6 @@ type BetaIPAllowlist struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaIPAllowlist) RawJSON() string { return r.JSON.raw }
-func (r *BetaIPAllowlist) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaIPAllowlistAdminAccessUnion contains all possible properties and values from
 // [BetaIPAllowlistAdminAccessAnyAddress],
 // [BetaIPAllowlistAdminAccessListedAddressesOnly].
@@ -198,51 +190,6 @@ type BetaIPAllowlistAdminAccessUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaIPAllowlistAdminAccess is implemented by each variant of
-// [BetaIPAllowlistAdminAccessUnion] to add type safety for the return type of
-// [BetaIPAllowlistAdminAccessUnion.AsAny]
-type anyBetaIPAllowlistAdminAccess interface {
-	implBetaIPAllowlistAdminAccessUnion()
-}
-
-func (BetaIPAllowlistAdminAccessAnyAddress) implBetaIPAllowlistAdminAccessUnion()          {}
-func (BetaIPAllowlistAdminAccessListedAddressesOnly) implBetaIPAllowlistAdminAccessUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaIPAllowlistAdminAccessUnion.AsAny().(type) {
-//	case anthropic.BetaIPAllowlistAdminAccessAnyAddress:
-//	case anthropic.BetaIPAllowlistAdminAccessListedAddressesOnly:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaIPAllowlistAdminAccessUnion) AsAny() anyBetaIPAllowlistAdminAccess {
-	switch u.Type {
-	case "any_address":
-		return u.AsAnyAddress()
-	case "listed_addresses_only":
-		return u.AsListedAddressesOnly()
-	}
-	return nil
-}
-
-func (u BetaIPAllowlistAdminAccessUnion) AsAnyAddress() (v BetaIPAllowlistAdminAccessAnyAddress) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaIPAllowlistAdminAccessUnion) AsListedAddressesOnly() (v BetaIPAllowlistAdminAccessListedAddressesOnly) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaIPAllowlistAdminAccessUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaIPAllowlistAdminAccessUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // People who manage the list may open its settings page from any address.
 type BetaIPAllowlistAdminAccessAnyAddress struct {
 	Type constant.AnyAddress `json:"type" default:"any_address"`
@@ -254,12 +201,6 @@ type BetaIPAllowlistAdminAccessAnyAddress struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaIPAllowlistAdminAccessAnyAddress) RawJSON() string { return r.JSON.raw }
-func (r *BetaIPAllowlistAdminAccessAnyAddress) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // People who manage the list must open its settings page from a listed address.
 type BetaIPAllowlistAdminAccessListedAddressesOnly struct {
 	Type constant.ListedAddressesOnly `json:"type" default:"listed_addresses_only"`
@@ -269,12 +210,6 @@ type BetaIPAllowlistAdminAccessListedAddressesOnly struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaIPAllowlistAdminAccessListedAddressesOnly) RawJSON() string { return r.JSON.raw }
-func (r *BetaIPAllowlistAdminAccessListedAddressesOnly) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaIPAllowlistEnforcementUnion contains all possible properties and values from
@@ -295,51 +230,6 @@ type BetaIPAllowlistEnforcementUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaIPAllowlistEnforcement is implemented by each variant of
-// [BetaIPAllowlistEnforcementUnion] to add type safety for the return type of
-// [BetaIPAllowlistEnforcementUnion.AsAny]
-type anyBetaIPAllowlistEnforcement interface {
-	implBetaIPAllowlistEnforcementUnion()
-}
-
-func (BetaIPAllowlistEnforcementEnabled) implBetaIPAllowlistEnforcementUnion()  {}
-func (BetaIPAllowlistEnforcementDisabled) implBetaIPAllowlistEnforcementUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaIPAllowlistEnforcementUnion.AsAny().(type) {
-//	case anthropic.BetaIPAllowlistEnforcementEnabled:
-//	case anthropic.BetaIPAllowlistEnforcementDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaIPAllowlistEnforcementUnion) AsAny() anyBetaIPAllowlistEnforcement {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaIPAllowlistEnforcementUnion) AsEnabled() (v BetaIPAllowlistEnforcementEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaIPAllowlistEnforcementUnion) AsDisabled() (v BetaIPAllowlistEnforcementDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaIPAllowlistEnforcementUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaIPAllowlistEnforcementUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The organization's allowlist is not enforced.
 type BetaIPAllowlistEnforcementDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
@@ -349,12 +239,6 @@ type BetaIPAllowlistEnforcementDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaIPAllowlistEnforcementDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaIPAllowlistEnforcementDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The organization's allowlist is enforced.
@@ -370,12 +254,6 @@ type BetaIPAllowlistEnforcementEnabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaIPAllowlistEnforcementEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaIPAllowlistEnforcementEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationIPAllowlistGetParams struct {
@@ -396,11 +274,4 @@ type BetaOrganizationIPAllowlistUpdateParams struct {
 	// this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationIPAllowlistUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationIPAllowlistUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

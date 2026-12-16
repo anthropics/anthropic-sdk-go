@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -134,12 +130,6 @@ type RBACRole struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACRole) RawJSON() string { return r.JSON.raw }
-func (r *RBACRole) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // RBACRoleSourceUnion contains all possible properties and values from
 // [RBACRoleSourceBuiltIn], [RBACRoleSourceCustom].
 //
@@ -155,50 +145,6 @@ type RBACRoleSourceUnion struct {
 	} `json:"-"`
 }
 
-// anyRBACRoleSource is implemented by each variant of [RBACRoleSourceUnion] to add
-// type safety for the return type of [RBACRoleSourceUnion.AsAny]
-type anyRBACRoleSource interface {
-	implRBACRoleSourceUnion()
-}
-
-func (RBACRoleSourceBuiltIn) implRBACRoleSourceUnion() {}
-func (RBACRoleSourceCustom) implRBACRoleSourceUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := RBACRoleSourceUnion.AsAny().(type) {
-//	case anthropic.RBACRoleSourceBuiltIn:
-//	case anthropic.RBACRoleSourceCustom:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u RBACRoleSourceUnion) AsAny() anyRBACRoleSource {
-	switch u.Type {
-	case "built_in":
-		return u.AsBuiltIn()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u RBACRoleSourceUnion) AsBuiltIn() (v RBACRoleSourceBuiltIn) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u RBACRoleSourceUnion) AsCustom() (v RBACRoleSourceCustom) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u RBACRoleSourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *RBACRoleSourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type RBACRoleSourceBuiltIn struct {
 	// Anthropic provisions the RBAC Role, and the organization's administrators cannot
 	// change or delete it.
@@ -209,12 +155,6 @@ type RBACRoleSourceBuiltIn struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r RBACRoleSourceBuiltIn) RawJSON() string { return r.JSON.raw }
-func (r *RBACRoleSourceBuiltIn) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type RBACRoleSourceCustom struct {
@@ -228,12 +168,6 @@ type RBACRoleSourceCustom struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACRoleSourceCustom) RawJSON() string { return r.JSON.raw }
-func (r *RBACRoleSourceCustom) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationRBACRoleListParams struct {
 	// Optionally set to the `next_page` token from the previous response.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -242,13 +176,4 @@ type OrganizationRBACRoleListParams struct {
 	// Defaults to `20`. Ranges from `1` to `1000`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationRBACRoleListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationRBACRoleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

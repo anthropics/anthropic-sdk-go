@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -207,12 +204,6 @@ type BetaClaudeTagBundle struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagBundle) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagBundle) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagBundleGetParams struct {
 	// This endpoint is in beta: requests must send
 	// `experimental-claude-tag-2026-10-21` in this header.
@@ -230,13 +221,6 @@ type BetaOrganizationClaudeTagBundleUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationClaudeTagBundleUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationClaudeTagBundleUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagBundleListParams struct {
 	// Number of items to return per page, between 1 and 100. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
@@ -246,13 +230,4 @@ type BetaOrganizationClaudeTagBundleListParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationClaudeTagBundleListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagBundleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

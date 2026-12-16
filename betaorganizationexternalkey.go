@@ -2,17 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -194,22 +189,6 @@ type BetaAWSExternalKeyConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAWSExternalKeyConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaAWSExternalKeyConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaAWSExternalKeyConfig to a
-// BetaAWSExternalKeyConfigParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaAWSExternalKeyConfigParam.Overrides()
-func (r BetaAWSExternalKeyConfig) ToParam() BetaAWSExternalKeyConfigParam {
-	return param.Override[BetaAWSExternalKeyConfigParam](json.RawMessage(r.RawJSON()))
-}
-
 // The properties KMSARN, Type are required.
 type BetaAWSExternalKeyConfigParam struct {
 	// Full ARN of the AWS KMS key. On Claude Platform on AWS, alias ARNs are rejected,
@@ -224,13 +203,6 @@ type BetaAWSExternalKeyConfigParam struct {
 	// This field can be elided, and will marshal its zero value as "aws".
 	Type constant.AWS `json:"type" default:"aws"`
 	paramObj
-}
-
-func (r BetaAWSExternalKeyConfigParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaAWSExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAzureExternalKeyConfig struct {
@@ -258,12 +230,6 @@ type BetaAzureExternalKeyConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAzureExternalKeyConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaAzureExternalKeyConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Azure Key Vault provider configuration.
 //
 // The properties KeyName, TenantID, Type, VaultURI are required.
@@ -282,13 +248,6 @@ type BetaAzureExternalKeyConfigParam struct {
 	// This field can be elided, and will marshal its zero value as "azure".
 	Type constant.Azure `json:"type" default:"azure"`
 	paramObj
-}
-
-func (r BetaAzureExternalKeyConfigParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaAzureExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // CMEK external key config belonging to the caller's organization.
@@ -335,12 +294,6 @@ type BetaExternalKey struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaExternalKey) RawJSON() string { return r.JSON.raw }
-func (r *BetaExternalKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Whether any workspace uses this config to encrypt its data — counting live and
 // archived workspaces (an archived workspace's data remains encrypted under the
 // config), excluding deleted ones. Only an attached config is used by the
@@ -359,51 +312,6 @@ type BetaExternalKeyAttachmentUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaExternalKeyAttachment is implemented by each variant of
-// [BetaExternalKeyAttachmentUnion] to add type safety for the return type of
-// [BetaExternalKeyAttachmentUnion.AsAny]
-type anyBetaExternalKeyAttachment interface {
-	implBetaExternalKeyAttachmentUnion()
-}
-
-func (BetaExternalKeyAttachedAttachment) implBetaExternalKeyAttachmentUnion()   {}
-func (BetaExternalKeyUnattachedAttachment) implBetaExternalKeyAttachmentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaExternalKeyAttachmentUnion.AsAny().(type) {
-//	case anthropic.BetaExternalKeyAttachedAttachment:
-//	case anthropic.BetaExternalKeyUnattachedAttachment:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaExternalKeyAttachmentUnion) AsAny() anyBetaExternalKeyAttachment {
-	switch u.Type {
-	case "attached":
-		return u.AsAttached()
-	case "unattached":
-		return u.AsUnattached()
-	}
-	return nil
-}
-
-func (u BetaExternalKeyAttachmentUnion) AsAttached() (v BetaExternalKeyAttachedAttachment) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalKeyAttachmentUnion) AsUnattached() (v BetaExternalKeyUnattachedAttachment) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaExternalKeyAttachmentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaExternalKeyAttachmentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // KMS provider identity and auth coordinates.
@@ -445,60 +353,6 @@ type BetaExternalKeyProviderConfigUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaExternalKeyProviderConfig is implemented by each variant of
-// [BetaExternalKeyProviderConfigUnion] to add type safety for the return type of
-// [BetaExternalKeyProviderConfigUnion.AsAny]
-type anyBetaExternalKeyProviderConfig interface {
-	implBetaExternalKeyProviderConfigUnion()
-}
-
-func (BetaAWSExternalKeyConfig) implBetaExternalKeyProviderConfigUnion()   {}
-func (BetaGCPExternalKeyConfig) implBetaExternalKeyProviderConfigUnion()   {}
-func (BetaAzureExternalKeyConfig) implBetaExternalKeyProviderConfigUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaExternalKeyProviderConfigUnion.AsAny().(type) {
-//	case anthropic.BetaAWSExternalKeyConfig:
-//	case anthropic.BetaGCPExternalKeyConfig:
-//	case anthropic.BetaAzureExternalKeyConfig:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaExternalKeyProviderConfigUnion) AsAny() anyBetaExternalKeyProviderConfig {
-	switch u.Type {
-	case "aws":
-		return u.AsAWS()
-	case "gcp":
-		return u.AsGCP()
-	case "azure":
-		return u.AsAzure()
-	}
-	return nil
-}
-
-func (u BetaExternalKeyProviderConfigUnion) AsAWS() (v BetaAWSExternalKeyConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalKeyProviderConfigUnion) AsGCP() (v BetaGCPExternalKeyConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalKeyProviderConfigUnion) AsAzure() (v BetaAzureExternalKeyConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaExternalKeyProviderConfigUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaExternalKeyProviderConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaExternalKeyAttachedAttachment struct {
 	Type constant.Attached `json:"type" default:"attached"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -509,12 +363,6 @@ type BetaExternalKeyAttachedAttachment struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaExternalKeyAttachedAttachment) RawJSON() string { return r.JSON.raw }
-func (r *BetaExternalKeyAttachedAttachment) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaExternalKeyUnattachedAttachment struct {
 	Type constant.Unattached `json:"type" default:"unattached"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -523,12 +371,6 @@ type BetaExternalKeyUnattachedAttachment struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaExternalKeyUnattachedAttachment) RawJSON() string { return r.JSON.raw }
-func (r *BetaExternalKeyUnattachedAttachment) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaGCPExternalKeyConfig struct {
@@ -544,22 +386,6 @@ type BetaGCPExternalKeyConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGCPExternalKeyConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaGCPExternalKeyConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaGCPExternalKeyConfig to a
-// BetaGCPExternalKeyConfigParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaGCPExternalKeyConfigParam.Overrides()
-func (r BetaGCPExternalKeyConfig) ToParam() BetaGCPExternalKeyConfigParam {
-	return param.Override[BetaGCPExternalKeyConfigParam](json.RawMessage(r.RawJSON()))
-}
-
 // The properties KeyName, Type are required.
 type BetaGCPExternalKeyConfigParam struct {
 	// Full resource name of the Cloud KMS key.
@@ -567,13 +393,6 @@ type BetaGCPExternalKeyConfigParam struct {
 	// This field can be elided, and will marshal its zero value as "gcp".
 	Type constant.GCP `json:"type" default:"gcp"`
 	paramObj
-}
-
-func (r BetaGCPExternalKeyConfigParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaGCPExternalKeyConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationExternalKeyDeleteResponse struct {
@@ -592,12 +411,6 @@ type BetaOrganizationExternalKeyDeleteResponse struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationExternalKeyDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationExternalKeyDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Result of a validation roundtrip against the customer's KMS.
@@ -621,12 +434,6 @@ type BetaOrganizationExternalKeyValidateResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationExternalKeyValidateResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationExternalKeyValidateResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `success` — encrypt/decrypt roundtrip succeeded. `failure` — the roundtrip
@@ -658,13 +465,6 @@ type BetaOrganizationExternalKeyNewParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationExternalKeyNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationExternalKeyNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // KMS provider identity and auth coordinates.
 //
 // Only one field can be non-zero.
@@ -675,94 +475,6 @@ type BetaOrganizationExternalKeyNewParamsProviderConfigUnion struct {
 	OfGCP      *BetaGCPExternalKeyConfigParam   `json:",omitzero,inline" variant:"gcp"`
 	OfAzure    *BetaAzureExternalKeyConfigParam `json:",omitzero,inline" variant:"azure"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfAWS, u.OfGCP, u.OfAzure)
-}
-func (u *BetaOrganizationExternalKeyNewParamsProviderConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOrganizationExternalKeyNewParamsProviderConfigUnion) asAny() any {
-	if !param.IsOmitted(u.OfAWS) {
-		return u.OfAWS
-	} else if !param.IsOmitted(u.OfGCP) {
-		return u.OfGCP
-	} else if !param.IsOmitted(u.OfAzure) {
-		return u.OfAzure
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetKMSARN() *string {
-	if vt := u.OfAWS; vt != nil {
-		return &vt.KMSARN
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetRegion() *string {
-	if vt := u.OfAWS; vt != nil && vt.Region.Valid() {
-		return &vt.Region.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetRoleARN() *string {
-	if vt := u.OfAWS; vt != nil && vt.RoleARN.Valid() {
-		return &vt.RoleARN.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetTenantID() *string {
-	if vt := u.OfAzure; vt != nil {
-		return &vt.TenantID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetVaultURI() *string {
-	if vt := u.OfAzure; vt != nil {
-		return &vt.VaultURI
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetClientID() *string {
-	if vt := u.OfAzure; vt != nil && vt.ClientID.Valid() {
-		return &vt.ClientID.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetType() *string {
-	if vt := u.OfAWS; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfGCP; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAzure; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyNewParamsProviderConfigUnion) GetKeyName() *string {
-	if vt := u.OfGCP; vt != nil {
-		return (*string)(&vt.KeyName)
-	} else if vt := u.OfAzure; vt != nil {
-		return (*string)(&vt.KeyName)
-	}
-	return nil
 }
 
 // Data residency geo. Only `us` is supported.
@@ -784,13 +496,6 @@ type BetaOrganizationExternalKeyUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationExternalKeyUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationExternalKeyUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Data residency geo. Only `us` is supported.
 type BetaOrganizationExternalKeyUpdateParamsGeo string
 
@@ -810,107 +515,10 @@ type BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion struct {
 	paramUnion `discriminator:"type"`
 }
 
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfAWS, u.OfGCP, u.OfAzure)
-}
-func (u *BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) asAny() any {
-	if !param.IsOmitted(u.OfAWS) {
-		return u.OfAWS
-	} else if !param.IsOmitted(u.OfGCP) {
-		return u.OfGCP
-	} else if !param.IsOmitted(u.OfAzure) {
-		return u.OfAzure
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetKMSARN() *string {
-	if vt := u.OfAWS; vt != nil {
-		return &vt.KMSARN
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetRegion() *string {
-	if vt := u.OfAWS; vt != nil && vt.Region.Valid() {
-		return &vt.Region.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetRoleARN() *string {
-	if vt := u.OfAWS; vt != nil && vt.RoleARN.Valid() {
-		return &vt.RoleARN.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetTenantID() *string {
-	if vt := u.OfAzure; vt != nil {
-		return &vt.TenantID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetVaultURI() *string {
-	if vt := u.OfAzure; vt != nil {
-		return &vt.VaultURI
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetClientID() *string {
-	if vt := u.OfAzure; vt != nil && vt.ClientID.Valid() {
-		return &vt.ClientID.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetType() *string {
-	if vt := u.OfAWS; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfGCP; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAzure; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalKeyUpdateParamsProviderConfigUnion) GetKeyName() *string {
-	if vt := u.OfGCP; vt != nil {
-		return (*string)(&vt.KeyName)
-	} else if vt := u.OfAzure; vt != nil {
-		return (*string)(&vt.KeyName)
-	}
-	return nil
-}
-
 type BetaOrganizationExternalKeyListParams struct {
 	// Opaque cursor from a previous response's `next_page`.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
 	// Number of results per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationExternalKeyListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationExternalKeyListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

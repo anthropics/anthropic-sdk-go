@@ -4,13 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -130,12 +127,6 @@ type BetaComplianceReviewNotice struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewNotice) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewNotice) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The kind of a review notice.
 type BetaComplianceReviewNoticeKind struct {
 	// `response_requested` asks you to respond to the cases in `case_ids`. For
@@ -150,12 +141,6 @@ type BetaComplianceReviewNoticeKind struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewNoticeKind) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewNoticeKind) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `response_requested` asks you to respond to the cases in `case_ids`. For
@@ -195,13 +180,4 @@ type BetaComplianceReviewNoticeListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaComplianceReviewNoticeListParams]'s query parameters as
-// `url.Values`.
-func (r BetaComplianceReviewNoticeListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

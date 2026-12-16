@@ -1,10 +1,8 @@
 package anthropic
 
 import (
-	"encoding/json"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
@@ -97,69 +95,6 @@ type BetaAnalyticsActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaAnalyticsActor is implemented by each variant of
-// [BetaAnalyticsActorUnion] to add type safety for the return type of
-// [BetaAnalyticsActorUnion.AsAny]
-type anyBetaAnalyticsActor interface {
-	implBetaAnalyticsActorUnion()
-}
-
-func (BetaAnalyticsReportUserActor) implBetaAnalyticsActorUnion()     {}
-func (BetaAnalyticsServiceAccountActor) implBetaAnalyticsActorUnion() {}
-func (BetaAnalyticsFederatedActor) implBetaAnalyticsActorUnion()      {}
-func (BetaAnalyticsAPIActor) implBetaAnalyticsActorUnion()            {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaAnalyticsActorUnion.AsAny().(type) {
-//	case anthropic.BetaAnalyticsReportUserActor:
-//	case anthropic.BetaAnalyticsServiceAccountActor:
-//	case anthropic.BetaAnalyticsFederatedActor:
-//	case anthropic.BetaAnalyticsAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaAnalyticsActorUnion) AsAny() anyBetaAnalyticsActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "service_account_actor":
-		return u.AsServiceAccountActor()
-	case "federated_actor":
-		return u.AsFederatedActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u BetaAnalyticsActorUnion) AsUserActor() (v BetaAnalyticsReportUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAnalyticsActorUnion) AsServiceAccountActor() (v BetaAnalyticsServiceAccountActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAnalyticsActorUnion) AsFederatedActor() (v BetaAnalyticsFederatedActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAnalyticsActorUnion) AsAPIActor() (v BetaAnalyticsAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaAnalyticsActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaAnalyticsActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Kind of identity a row's usage is attributed to.
 type BetaAnalyticsActorType string
 
@@ -181,12 +116,6 @@ type BetaAnalyticsAPIActor struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Artifact-creation activity for one (`artifact_type`, `is_shared`) bucket on a
@@ -252,12 +181,6 @@ type BetaAnalyticsArtifactActivity struct {
 		ExtraFields                    map[string]respjson.Field
 		raw                            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsArtifactActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsArtifactActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group artifact activity by.
@@ -348,12 +271,6 @@ type BetaAnalyticsChatCoworkUnifiedChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Activity in Chat and Cowork unified for one user on one day: `chat` holds chat
 // activity and `sessions` holds Cowork session activity.
 type BetaAnalyticsChatCoworkUnifiedMetrics struct {
@@ -369,12 +286,6 @@ type BetaAnalyticsChatCoworkUnifiedMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cowork session activity recorded while members had Chat and Cowork unified
@@ -469,12 +380,6 @@ type BetaAnalyticsChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single user on a given day.
 type BetaAnalyticsChatMetrics struct {
 	// Number of MCP connector invocations.
@@ -539,12 +444,6 @@ type BetaAnalyticsChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single user on a given day.
 type BetaAnalyticsClaudeCodeMetrics struct {
 	// Core Claude Code activity metrics for a single user on a given day.
@@ -558,12 +457,6 @@ type BetaAnalyticsClaudeCodeMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsClaudeTagCategory string
@@ -597,12 +490,6 @@ type BetaAnalyticsClaudeTagMetrics struct {
 		ExtraFields        map[string]respjson.Field
 		raw                string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsClaudeTagMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsClaudeTagMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-connector activity data for a given day.
@@ -739,12 +626,6 @@ type BetaAnalyticsConnectorActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A connector's use in chat conversations recorded while members had Chat and
 // Cowork unified turned on.
 type BetaAnalyticsConnectorChatCoworkUnifiedChatMetrics struct {
@@ -759,12 +640,6 @@ type BetaAnalyticsConnectorChatCoworkUnifiedChatMetrics struct {
 		ExtraFields                            map[string]respjson.Field
 		raw                                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A connector's use in Chat and Cowork unified on one day: `chat` holds its use in
@@ -785,12 +660,6 @@ type BetaAnalyticsConnectorChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A connector's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type BetaAnalyticsConnectorChatCoworkUnifiedSessionsMetrics struct {
@@ -807,12 +676,6 @@ type BetaAnalyticsConnectorChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single connector on a given day.
 type BetaAnalyticsConnectorChatMetrics struct {
 	// Number of distinct conversations in which the connector was used. Approximate
@@ -825,12 +688,6 @@ type BetaAnalyticsConnectorChatMetrics struct {
 		ExtraFields                            map[string]respjson.Field
 		raw                                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude Code activity metrics for a single connector on a given day.
@@ -847,12 +704,6 @@ type BetaAnalyticsConnectorClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single connector on a given day.
 type BetaAnalyticsConnectorCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the connector was used. Approximate
@@ -865,12 +716,6 @@ type BetaAnalyticsConnectorCoworkMetrics struct {
 		ExtraFields                       map[string]respjson.Field
 		raw                               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group connector activity by.
@@ -908,12 +753,6 @@ type BetaAnalyticsConnectorOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single connector on a given day within one
 // Office product.
 type BetaAnalyticsConnectorOfficeProductMetrics struct {
@@ -927,12 +766,6 @@ type BetaAnalyticsConnectorOfficeProductMetrics struct {
 		ExtraFields                       map[string]respjson.Field
 		raw                               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsConnectorOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsConnectorOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsContextWindow string
@@ -970,12 +803,6 @@ type BetaAnalyticsCoreCodeMetrics struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCoreCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCoreCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsCostBucketedResult struct {
@@ -1095,12 +922,6 @@ type BetaAnalyticsCostBucketedResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostBucketedResult) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostBucketedResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Inference region of the usage or cost. Null unless `inference_geo` is in
 // `group_by[]`; it can also be null on grouped rows where the region is not set
 // (the rows that `inference_geos[]=not_available` matches).
@@ -1137,12 +958,6 @@ type BetaAnalyticsCostReportTimeBucket struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostReportTimeBucket) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostReportTimeBucket) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsCostType string
@@ -1281,12 +1096,6 @@ type BetaAnalyticsCostUsersItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostUsersItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostUsersItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The user this row's usage or cost is attributed to. Always a `user_actor`.
 //
 // BetaAnalyticsCostUsersItemActorUnion contains all possible properties and values
@@ -1315,42 +1124,6 @@ type BetaAnalyticsCostUsersItemActorUnion struct {
 		UserID       respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// anyBetaAnalyticsCostUsersItemActor is implemented by each variant of
-// [BetaAnalyticsCostUsersItemActorUnion] to add type safety for the return type of
-// [BetaAnalyticsCostUsersItemActorUnion.AsAny]
-type anyBetaAnalyticsCostUsersItemActor interface {
-	implBetaAnalyticsCostUsersItemActorUnion()
-}
-
-func (BetaAnalyticsUserActor) implBetaAnalyticsCostUsersItemActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaAnalyticsCostUsersItemActorUnion.AsAny().(type) {
-//	case anthropic.BetaAnalyticsUserActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaAnalyticsCostUsersItemActorUnion) AsAny() anyBetaAnalyticsCostUsersItemActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	}
-	return nil
-}
-
-func (u BetaAnalyticsCostUsersItemActorUnion) AsUserActor() (v BetaAnalyticsUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaAnalyticsCostUsersItemActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaAnalyticsCostUsersItemActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Inference region of the usage or cost. Null unless `inference_geo` is in
@@ -1455,12 +1228,6 @@ type BetaAnalyticsCoworkMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Design activity metrics for a single user on a given day.
 type BetaAnalyticsDesignMetrics struct {
 	// Number of distinct Claude Design projects created. Exact in date-range mode: a
@@ -1488,12 +1255,6 @@ type BetaAnalyticsDesignMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsDesignMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsDesignMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsFederatedActor struct {
 	// The trusted provider that asserted the caller's identity.
 	Provider BetaAnalyticsFederatedActorProviderUnion `json:"provider" api:"required"`
@@ -1513,12 +1274,6 @@ type BetaAnalyticsFederatedActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsFederatedActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsFederatedActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsFederatedActorAWSProvider struct {
 	// The AWS account the organization is bound to.
 	AccountID string `json:"account_id" api:"required"`
@@ -1535,12 +1290,6 @@ type BetaAnalyticsFederatedActorAWSProvider struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsFederatedActorAWSProvider) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsFederatedActorAWSProvider) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsFederatedActorAzureProvider struct {
 	// The Azure subscription the organization is bound to.
 	SubscriptionID string         `json:"subscription_id" api:"required"`
@@ -1552,12 +1301,6 @@ type BetaAnalyticsFederatedActorAzureProvider struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsFederatedActorAzureProvider) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsFederatedActorAzureProvider) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsFederatedActorGCPProvider struct {
@@ -1573,12 +1316,6 @@ type BetaAnalyticsFederatedActorGCPProvider struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsFederatedActorGCPProvider) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsFederatedActorGCPProvider) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsFederatedActorOIDCProvider struct {
 	// The federation issuer's URL.
 	Issuer string        `json:"issuer" api:"required"`
@@ -1590,12 +1327,6 @@ type BetaAnalyticsFederatedActorOIDCProvider struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsFederatedActorOIDCProvider) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsFederatedActorOIDCProvider) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaAnalyticsFederatedActorProviderUnion contains all possible properties and
@@ -1632,69 +1363,6 @@ type BetaAnalyticsFederatedActorProviderUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaAnalyticsFederatedActorProvider is implemented by each variant of
-// [BetaAnalyticsFederatedActorProviderUnion] to add type safety for the return
-// type of [BetaAnalyticsFederatedActorProviderUnion.AsAny]
-type anyBetaAnalyticsFederatedActorProvider interface {
-	implBetaAnalyticsFederatedActorProviderUnion()
-}
-
-func (BetaAnalyticsFederatedActorAWSProvider) implBetaAnalyticsFederatedActorProviderUnion()   {}
-func (BetaAnalyticsFederatedActorAzureProvider) implBetaAnalyticsFederatedActorProviderUnion() {}
-func (BetaAnalyticsFederatedActorGCPProvider) implBetaAnalyticsFederatedActorProviderUnion()   {}
-func (BetaAnalyticsFederatedActorOIDCProvider) implBetaAnalyticsFederatedActorProviderUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaAnalyticsFederatedActorProviderUnion.AsAny().(type) {
-//	case anthropic.BetaAnalyticsFederatedActorAWSProvider:
-//	case anthropic.BetaAnalyticsFederatedActorAzureProvider:
-//	case anthropic.BetaAnalyticsFederatedActorGCPProvider:
-//	case anthropic.BetaAnalyticsFederatedActorOIDCProvider:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaAnalyticsFederatedActorProviderUnion) AsAny() anyBetaAnalyticsFederatedActorProvider {
-	switch u.Type {
-	case "aws":
-		return u.AsAWS()
-	case "azure":
-		return u.AsAzure()
-	case "gcp":
-		return u.AsGCP()
-	case "oidc":
-		return u.AsOIDC()
-	}
-	return nil
-}
-
-func (u BetaAnalyticsFederatedActorProviderUnion) AsAWS() (v BetaAnalyticsFederatedActorAWSProvider) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAnalyticsFederatedActorProviderUnion) AsAzure() (v BetaAnalyticsFederatedActorAzureProvider) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAnalyticsFederatedActorProviderUnion) AsGCP() (v BetaAnalyticsFederatedActorGCPProvider) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaAnalyticsFederatedActorProviderUnion) AsOIDC() (v BetaAnalyticsFederatedActorOIDCProvider) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaAnalyticsFederatedActorProviderUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaAnalyticsFederatedActorProviderUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsGroupedCostType string
 
 const (
@@ -1727,12 +1395,6 @@ type BetaAnalyticsLinesOfCode struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsLinesOfCode) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsLinesOfCode) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single user on a given day, broken out by
 // Office product.
 type BetaAnalyticsOfficeMetrics struct {
@@ -1757,12 +1419,6 @@ type BetaAnalyticsOfficeMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Office Agent activity metrics for a single user on a given day within one Office
@@ -1796,12 +1452,6 @@ type BetaAnalyticsOfficeProductMetrics struct {
 		ExtraFields                 map[string]respjson.Field
 		raw                         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Sort direction: `asc` or `desc`. Defaults to `asc` for the endpoint's sort
@@ -1896,12 +1546,6 @@ type BetaAnalyticsPluginActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsPluginActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsPluginActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A plugin's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type BetaAnalyticsPluginChatCoworkUnifiedMetrics struct {
@@ -1917,12 +1561,6 @@ type BetaAnalyticsPluginChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsPluginChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsPluginChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single plugin on a given day.
 type BetaAnalyticsPluginClaudeCodeMetrics struct {
 	// Number of distinct Claude Code sessions in which the plugin was invoked. Null on
@@ -1936,12 +1574,6 @@ type BetaAnalyticsPluginClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsPluginClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsPluginClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single plugin on a given day.
 type BetaAnalyticsPluginCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the plugin was invoked. Null on
@@ -1953,12 +1585,6 @@ type BetaAnalyticsPluginCoworkMetrics struct {
 		ExtraFields                    map[string]respjson.Field
 		raw                            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsPluginCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsPluginCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group plugin activity by.
@@ -2043,12 +1669,6 @@ type BetaAnalyticsProjectActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsProjectActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsProjectActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The user who created the project, identified by user ID and email address.
 type BetaAnalyticsProjectCreatorActor struct {
 	// Email address of the user
@@ -2065,12 +1685,6 @@ type BetaAnalyticsProjectCreatorActor struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsProjectCreatorActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsProjectCreatorActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group chat project activity by.
@@ -2113,12 +1727,6 @@ type BetaAnalyticsReportUserActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsReportUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsReportUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Science activity metrics for a single user on a given day.
 type BetaAnalyticsScienceMetrics struct {
 	// Number of delegations (handoffs to a specialized agent) in Claude Science
@@ -2146,12 +1754,6 @@ type BetaAnalyticsScienceMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsScienceMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsScienceMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsServerToolUse struct {
 	// The number of web search requests made.
 	WebSearchRequests int64 `json:"web_search_requests" api:"required"`
@@ -2161,12 +1763,6 @@ type BetaAnalyticsServerToolUse struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsServerToolUse) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsServerToolUse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsServiceAccountActor struct {
@@ -2180,12 +1776,6 @@ type BetaAnalyticsServiceAccountActor struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsServiceAccountActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsServiceAccountActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsServiceTier string
@@ -2284,12 +1874,6 @@ type BetaAnalyticsSessionProjectActivity struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSessionProjectActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSessionProjectActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group project activity by.
@@ -2487,12 +2071,6 @@ type BetaAnalyticsSingleDayActivitySummary struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSingleDayActivitySummary) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSingleDayActivitySummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Per-skill activity data for a given day.
 type BetaAnalyticsSkillActivity struct {
 	// List-price (rate-card) value of the member requests attributed to this skill, as
@@ -2661,12 +2239,6 @@ type BetaAnalyticsSkillActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Skill share status (claude.ai only): one of `private`, `organization`, or
 // `public`. Null for skills used only in Claude Code or Office (no per-skill
 // share-status concept) and when share-status reporting is not yet available for
@@ -2695,12 +2267,6 @@ type BetaAnalyticsSkillChatCoworkUnifiedChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill's use in Chat and Cowork unified on one day: `chat` holds its use in
 // chat conversations and `sessions` its use in Cowork sessions.
 type BetaAnalyticsSkillChatCoworkUnifiedMetrics struct {
@@ -2719,12 +2285,6 @@ type BetaAnalyticsSkillChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type BetaAnalyticsSkillChatCoworkUnifiedSessionsMetrics struct {
@@ -2739,12 +2299,6 @@ type BetaAnalyticsSkillChatCoworkUnifiedSessionsMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude.ai activity metrics for a single skill on a given day.
@@ -2766,12 +2320,6 @@ type BetaAnalyticsSkillChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single skill on a given day.
 type BetaAnalyticsSkillClaudeCodeMetrics struct {
 	// Number of distinct Claude Code sessions in which the skill was used. A skill
@@ -2791,12 +2339,6 @@ type BetaAnalyticsSkillClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single skill on a given day.
 type BetaAnalyticsSkillCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the skill was used. A skill counts
@@ -2814,12 +2356,6 @@ type BetaAnalyticsSkillCoworkMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group skill activity by.
@@ -2857,12 +2393,6 @@ type BetaAnalyticsSkillOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single skill on a given day within one
 // Office product.
 type BetaAnalyticsSkillOfficeProductMetrics struct {
@@ -2881,12 +2411,6 @@ type BetaAnalyticsSkillOfficeProductMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsSkillOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsSkillOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsSpeed string
@@ -2929,12 +2453,6 @@ type BetaAnalyticsToolActionCounts struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsToolActionCounts) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsToolActionCounts) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Per-tool accepted/rejected counts for Claude Code file modification tools.
 type BetaAnalyticsToolActions struct {
 	// Accepted/rejected counts for a single Claude Code tool type.
@@ -2954,12 +2472,6 @@ type BetaAnalyticsToolActions struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsToolActions) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsToolActions) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsUsageBucketedResult struct {
@@ -3070,12 +2582,6 @@ type BetaAnalyticsUsageBucketedResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsUsageBucketedResult) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsUsageBucketedResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Inference region of the usage or cost. Null unless `inference_geo` is in
 // `group_by[]`; it can also be null on grouped rows where the region is not set
 // (the rows that `inference_geos[]=not_available` matches).
@@ -3155,12 +2661,6 @@ type BetaAnalyticsUsageReportTimeBucket struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsUsageReportTimeBucket) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsUsageReportTimeBucket) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsUsageUsersItem struct {
@@ -3287,12 +2787,6 @@ type BetaAnalyticsUsageUsersItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsUsageUsersItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsUsageUsersItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The user this row's usage or cost is attributed to. Always a `user_actor`.
 //
 // BetaAnalyticsUsageUsersItemActorUnion contains all possible properties and
@@ -3321,42 +2815,6 @@ type BetaAnalyticsUsageUsersItemActorUnion struct {
 		UserID       respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// anyBetaAnalyticsUsageUsersItemActor is implemented by each variant of
-// [BetaAnalyticsUsageUsersItemActorUnion] to add type safety for the return type
-// of [BetaAnalyticsUsageUsersItemActorUnion.AsAny]
-type anyBetaAnalyticsUsageUsersItemActor interface {
-	implBetaAnalyticsUsageUsersItemActorUnion()
-}
-
-func (BetaAnalyticsUserActor) implBetaAnalyticsUsageUsersItemActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaAnalyticsUsageUsersItemActorUnion.AsAny().(type) {
-//	case anthropic.BetaAnalyticsUserActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaAnalyticsUsageUsersItemActorUnion) AsAny() anyBetaAnalyticsUsageUsersItemActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	}
-	return nil
-}
-
-func (u BetaAnalyticsUsageUsersItemActorUnion) AsUserActor() (v BetaAnalyticsUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaAnalyticsUsageUsersItemActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaAnalyticsUsageUsersItemActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Inference region of the usage or cost. Null unless `inference_geo` is in
@@ -3394,12 +2852,6 @@ type BetaAnalyticsUser struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsUser) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-user activity data for a given day.
@@ -3483,12 +2935,6 @@ type BetaAnalyticsUserActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsUserActivity) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsUserActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsUserActor struct {
 	// True when the account has been deleted, or when the user is no longer a member
 	// of the organization or its associated organizations (for example, their
@@ -3523,12 +2969,6 @@ type BetaAnalyticsUserActor struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group user activity by.

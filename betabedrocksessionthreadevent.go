@@ -5,11 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -131,15 +129,6 @@ type BetaBedrockSessionThreadEventListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaBedrockSessionThreadEventListParams]'s query parameters
-// as `url.Values`.
-func (r BetaBedrockSessionThreadEventListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaBedrockSessionThreadEventStreamParams struct {
 	// Unique identifier of the session the thread belongs to.
 	SessionID string `path:"session_id" api:"required" json:"-"`
@@ -158,13 +147,4 @@ type BetaBedrockSessionThreadEventStreamParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockSessionThreadEventStreamParams]'s query
-// parameters as `url.Values`.
-func (r BetaBedrockSessionThreadEventStreamParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

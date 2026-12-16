@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -258,12 +255,6 @@ type BetaDeletedPluginInstallationSetting struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedPluginInstallationSetting) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedPluginInstallationSetting) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The installation setting an organization-owned Plugin holds for one target. It
 // has no ID of its own: it is addressed by the Plugin's ID and the target.
 type BetaPluginInstallationSetting struct {
@@ -297,12 +288,6 @@ type BetaPluginInstallationSetting struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginInstallationSetting) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginInstallationSetting) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationPluginInstallationSettingUpdateParams struct {
 	// ID of the Plugin (prefixed `plugin_`).
 	PluginID string `path:"plugin_id" api:"required" json:"-"`
@@ -314,13 +299,6 @@ type BetaOrganizationPluginInstallationSettingUpdateParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginInstallationSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationPluginInstallationSettingUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationPluginInstallationSettingListParams struct {
@@ -347,15 +325,6 @@ type BetaOrganizationPluginInstallationSettingListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginInstallationSettingListParams]'s
-// query parameters as `url.Values`.
-func (r BetaOrganizationPluginInstallationSettingListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Only settings for this kind of target: `organization` (the organization-wide

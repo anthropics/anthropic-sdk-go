@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -288,12 +285,6 @@ type BetaConnectorRequestBlock struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorRequestBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorRequestBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaDeletedConnectorRequestBlock struct {
 	// The directory connector whose block was removed (prefixed `mcpd_`).
 	DirectoryConnectorID string `json:"directory_connector_id" api:"required"`
@@ -306,12 +297,6 @@ type BetaDeletedConnectorRequestBlock struct {
 		ExtraFields          map[string]respjson.Field
 		raw                  string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedConnectorRequestBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedConnectorRequestBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationConnectorRequestBlockGetParams struct {
@@ -328,15 +313,6 @@ type BetaOrganizationConnectorRequestBlockGetParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorRequestBlockGetParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationConnectorRequestBlockGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationConnectorRequestBlockListParams struct {
@@ -357,15 +333,6 @@ type BetaOrganizationConnectorRequestBlockListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorRequestBlockListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationConnectorRequestBlockListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationConnectorRequestBlockDeleteParams struct {

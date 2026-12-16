@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -170,12 +167,6 @@ type BetaOrganizationWorkspaceMemberRemoveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationWorkspaceMemberRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationWorkspaceMemberRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationWorkspaceMemberGetParams struct {
 	// ID of the Workspace.
 	WorkspaceID string `path:"workspace_id" api:"required" json:"-"`
@@ -193,13 +184,6 @@ type BetaOrganizationWorkspaceMemberUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationWorkspaceMemberUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationWorkspaceMemberUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationWorkspaceMemberListParams struct {
 	// ID of the object to use as a cursor for pagination. When provided, returns the
 	// page of results immediately after this object.
@@ -214,15 +198,6 @@ type BetaOrganizationWorkspaceMemberListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationWorkspaceMemberListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationWorkspaceMemberListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationWorkspaceMemberAddParams struct {
 	// ID of the User.
 	UserID string `json:"user_id" api:"required"`
@@ -232,13 +207,6 @@ type BetaOrganizationWorkspaceMemberAddParams struct {
 	// "workspace_restricted_developer", "workspace_user".
 	WorkspaceRole BetaNoBillingWorkspaceRole `json:"workspace_role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r BetaOrganizationWorkspaceMemberAddParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationWorkspaceMemberAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationWorkspaceMemberRemoveParams struct {

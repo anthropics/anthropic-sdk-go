@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -155,12 +152,6 @@ type DeletedTelemetryDestinationWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedTelemetryDestinationWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *DeletedTelemetryDestinationWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A workspace on a telemetry destination's workspace list.
 //
 // Under `include`, the destination covers the workspace. Under `exclude`, the
@@ -185,12 +176,6 @@ type TelemetryDestinationWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationTelemetryDestinationWorkspaceListParams struct {
 	// Number of entries to return per page, between 1 and 1,000. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
@@ -198,15 +183,6 @@ type OrganizationTelemetryDestinationWorkspaceListParams struct {
 	// first page.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationTelemetryDestinationWorkspaceListParams]'s
-// query parameters as `url.Values`.
-func (r OrganizationTelemetryDestinationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type OrganizationTelemetryDestinationWorkspaceAddParams struct {

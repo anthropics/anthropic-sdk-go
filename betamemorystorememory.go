@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -239,12 +235,6 @@ type BetaManagedAgentsDeletedMemory struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeletedMemory) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeletedMemory) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A text document at a path inside a memory store.
 //
 // `content` is `null` when the response uses `view=basic`. `content_size_bytes`
@@ -314,12 +304,6 @@ type BetaManagedAgentsMemory struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemory) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemory) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // One item in a
 // [List Memories](https://platform.claude.com/docs/en/api/beta/memory_stores/memories/list)
 // response: a `memory`, or a `memory_prefix` marker when `depth` is `1`.
@@ -366,51 +350,6 @@ type BetaManagedAgentsMemoryListItemUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMemoryListItem is implemented by each variant of
-// [BetaManagedAgentsMemoryListItemUnion] to add type safety for the return type of
-// [BetaManagedAgentsMemoryListItemUnion.AsAny]
-type anyBetaManagedAgentsMemoryListItem interface {
-	implBetaManagedAgentsMemoryListItemUnion()
-}
-
-func (BetaManagedAgentsMemory) implBetaManagedAgentsMemoryListItemUnion()       {}
-func (BetaManagedAgentsMemoryPrefix) implBetaManagedAgentsMemoryListItemUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMemoryListItemUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMemory:
-//	case anthropic.BetaManagedAgentsMemoryPrefix:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMemoryListItemUnion) AsAny() anyBetaManagedAgentsMemoryListItem {
-	switch u.Type {
-	case "memory":
-		return u.AsMemory()
-	case "memory_prefix":
-		return u.AsMemoryPrefix()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMemoryListItemUnion) AsMemory() (v BetaManagedAgentsMemory) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMemoryListItemUnion) AsMemoryPrefix() (v BetaManagedAgentsMemoryPrefix) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMemoryListItemUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMemoryListItemUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A directory marker that
 // [List Memories](https://platform.claude.com/docs/en/api/beta/memory_stores/memories/list)
 // returns instead of the memories below the requested `depth`.
@@ -431,12 +370,6 @@ type BetaManagedAgentsMemoryPrefix struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryPrefix) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryPrefix) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Whether a `memory` or `memory_version` in the response includes its `content`.
@@ -474,13 +407,6 @@ type BetaManagedAgentsPreconditionParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsPreconditionParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsPreconditionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMemoryStoreMemoryNewParams struct {
 	// The UTF-8 text content of the new memory. Pass `""` to create an empty memory.
 	//
@@ -515,22 +441,6 @@ type BetaMemoryStoreMemoryNewParams struct {
 	paramObj
 }
 
-func (r BetaMemoryStoreMemoryNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaMemoryStoreMemoryNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// URLQuery serializes [BetaMemoryStoreMemoryNewParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreMemoryNewParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaMemoryStoreMemoryGetParams struct {
 	// The ID of the memory store that holds the memory (`memstore_...`).
 	MemoryStoreID string `path:"memory_store_id" api:"required" json:"-"`
@@ -553,15 +463,6 @@ type BetaMemoryStoreMemoryGetParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMemoryStoreMemoryGetParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreMemoryGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMemoryStoreMemoryUpdateParams struct {
@@ -602,22 +503,6 @@ type BetaMemoryStoreMemoryUpdateParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaMemoryStoreMemoryUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaMemoryStoreMemoryUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// URLQuery serializes [BetaMemoryStoreMemoryUpdateParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreMemoryUpdateParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMemoryStoreMemoryListParams struct {
@@ -663,15 +548,6 @@ type BetaMemoryStoreMemoryListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaMemoryStoreMemoryListParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreMemoryListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaMemoryStoreMemoryDeleteParams struct {
 	// The ID of the memory store that holds the memory (`memstore_...`).
 	MemoryStoreID string `path:"memory_store_id" api:"required" json:"-"`
@@ -692,13 +568,4 @@ type BetaMemoryStoreMemoryDeleteParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMemoryStoreMemoryDeleteParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreMemoryDeleteParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

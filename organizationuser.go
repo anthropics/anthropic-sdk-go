@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -145,12 +142,6 @@ type OrganizationUser struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationUser) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationUserRemoveResponse struct {
 	// ID of the User.
 	//
@@ -172,12 +163,6 @@ type OrganizationUserRemoveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationUserRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationUserRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationUserUpdateParams struct {
 	// New role for the User.
 	//
@@ -190,13 +175,6 @@ type OrganizationUserUpdateParams struct {
 	// Any of "billing", "claude_code_user", "developer", "managed", "user".
 	Role OrganizationUserUpdateParamsRole `json:"role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationUserUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationUserUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // New role for the User.
@@ -238,13 +216,4 @@ type OrganizationUserListParams struct {
 	// `membership_admin`, and `managed`.
 	Roles []string `query:"roles,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationUserListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationUserListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

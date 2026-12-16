@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -122,12 +118,6 @@ type BetaManagedAgentsAgentArchivedRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentArchivedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentArchivedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A persistent, append-only record of a single deployment execution. Records
 // session creation success or failure — no session lifecycle tracking.
 type BetaManagedAgentsDeploymentRun struct {
@@ -162,12 +152,6 @@ type BetaManagedAgentsDeploymentRun struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeploymentRun) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeploymentRun) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Populated on creation failure. Null on success. Exactly one of `session_id` or
@@ -212,187 +196,6 @@ type BetaManagedAgentsDeploymentRunErrorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsDeploymentRunError is implemented by each variant of
-// [BetaManagedAgentsDeploymentRunErrorUnion] to add type safety for the return
-// type of [BetaManagedAgentsDeploymentRunErrorUnion.AsAny]
-type anyBetaManagedAgentsDeploymentRunError interface {
-	implBetaManagedAgentsDeploymentRunErrorUnion()
-}
-
-func (BetaManagedAgentsEnvironmentArchivedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsAgentArchivedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {}
-func (BetaManagedAgentsEnvironmentNotFoundRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsVaultNotFoundRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {}
-func (BetaManagedAgentsVaultArchivedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {}
-func (BetaManagedAgentsFileNotFoundRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion()  {}
-func (BetaManagedAgentsMemoryStoreArchivedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsSkillNotFoundRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {}
-func (BetaManagedAgentsSessionResourceNotFoundRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsWorkspaceArchivedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsOrganizationDisabledRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsSessionRateLimitedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsSessionCreationRejectedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsUnknownRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {}
-func (BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-func (BetaManagedAgentsMCPEgressBlockedRunErrorObject) implBetaManagedAgentsDeploymentRunErrorUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDeploymentRunErrorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsEnvironmentArchivedRunErrorObject:
-//	case anthropic.BetaManagedAgentsAgentArchivedRunErrorObject:
-//	case anthropic.BetaManagedAgentsEnvironmentNotFoundRunErrorObject:
-//	case anthropic.BetaManagedAgentsVaultNotFoundRunErrorObject:
-//	case anthropic.BetaManagedAgentsVaultArchivedRunErrorObject:
-//	case anthropic.BetaManagedAgentsFileNotFoundRunErrorObject:
-//	case anthropic.BetaManagedAgentsMemoryStoreArchivedRunErrorObject:
-//	case anthropic.BetaManagedAgentsSkillNotFoundRunErrorObject:
-//	case anthropic.BetaManagedAgentsSessionResourceNotFoundRunErrorObject:
-//	case anthropic.BetaManagedAgentsWorkspaceArchivedRunErrorObject:
-//	case anthropic.BetaManagedAgentsOrganizationDisabledRunErrorObject:
-//	case anthropic.BetaManagedAgentsSessionRateLimitedRunErrorObject:
-//	case anthropic.BetaManagedAgentsSessionCreationRejectedRunErrorObject:
-//	case anthropic.BetaManagedAgentsUnknownRunErrorObject:
-//	case anthropic.BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject:
-//	case anthropic.BetaManagedAgentsMCPEgressBlockedRunErrorObject:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsAny() anyBetaManagedAgentsDeploymentRunError {
-	switch u.Type {
-	case "environment_archived_error":
-		return u.AsEnvironmentArchivedError()
-	case "agent_archived_error":
-		return u.AsAgentArchivedError()
-	case "environment_not_found_error":
-		return u.AsEnvironmentNotFoundError()
-	case "vault_not_found_error":
-		return u.AsVaultNotFoundError()
-	case "vault_archived_error":
-		return u.AsVaultArchivedError()
-	case "file_not_found_error":
-		return u.AsFileNotFoundError()
-	case "memory_store_archived_error":
-		return u.AsMemoryStoreArchivedError()
-	case "skill_not_found_error":
-		return u.AsSkillNotFoundError()
-	case "session_resource_not_found_error":
-		return u.AsSessionResourceNotFoundError()
-	case "workspace_archived_error":
-		return u.AsWorkspaceArchivedError()
-	case "organization_disabled_error":
-		return u.AsOrganizationDisabledError()
-	case "session_rate_limited_error":
-		return u.AsSessionRateLimitedError()
-	case "session_creation_rejected_error":
-		return u.AsSessionCreationRejectedError()
-	case "unknown_error":
-		return u.AsUnknownError()
-	case "self_hosted_resources_unsupported_error":
-		return u.AsSelfHostedResourcesUnsupportedError()
-	case "mcp_egress_blocked_error":
-		return u.AsMCPEgressBlockedError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsEnvironmentArchivedError() (v BetaManagedAgentsEnvironmentArchivedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsAgentArchivedError() (v BetaManagedAgentsAgentArchivedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsEnvironmentNotFoundError() (v BetaManagedAgentsEnvironmentNotFoundRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsVaultNotFoundError() (v BetaManagedAgentsVaultNotFoundRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsVaultArchivedError() (v BetaManagedAgentsVaultArchivedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsFileNotFoundError() (v BetaManagedAgentsFileNotFoundRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsMemoryStoreArchivedError() (v BetaManagedAgentsMemoryStoreArchivedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsSkillNotFoundError() (v BetaManagedAgentsSkillNotFoundRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsSessionResourceNotFoundError() (v BetaManagedAgentsSessionResourceNotFoundRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsWorkspaceArchivedError() (v BetaManagedAgentsWorkspaceArchivedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsOrganizationDisabledError() (v BetaManagedAgentsOrganizationDisabledRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsSessionRateLimitedError() (v BetaManagedAgentsSessionRateLimitedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsSessionCreationRejectedError() (v BetaManagedAgentsSessionCreationRejectedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsUnknownError() (v BetaManagedAgentsUnknownRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsSelfHostedResourcesUnsupportedError() (v BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentRunErrorUnion) AsMCPEgressBlockedError() (v BetaManagedAgentsMCPEgressBlockedRunErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDeploymentRunErrorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsDeploymentRunErrorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment's environment was archived.
 type BetaManagedAgentsEnvironmentArchivedRunErrorObject struct {
 	// Human-readable error description.
@@ -405,12 +208,6 @@ type BetaManagedAgentsEnvironmentArchivedRunErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEnvironmentArchivedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEnvironmentArchivedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The deployment's environment no longer exists.
@@ -427,12 +224,6 @@ type BetaManagedAgentsEnvironmentNotFoundRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEnvironmentNotFoundRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEnvironmentNotFoundRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A file resource referenced by the deployment no longer exists.
 type BetaManagedAgentsFileNotFoundRunErrorObject struct {
 	// Human-readable error description.
@@ -447,12 +238,6 @@ type BetaManagedAgentsFileNotFoundRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileNotFoundRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsFileNotFoundRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The run was started manually by creating a session directly against the
 // deployment.
 type BetaManagedAgentsManualTriggerContext struct {
@@ -463,12 +248,6 @@ type BetaManagedAgentsManualTriggerContext struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsManualTriggerContext) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsManualTriggerContext) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An MCP server host used by the deployment's agent is blocked by the
@@ -486,12 +265,6 @@ type BetaManagedAgentsMCPEgressBlockedRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPEgressBlockedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPEgressBlockedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A memory store referenced by the deployment is archived.
 type BetaManagedAgentsMemoryStoreArchivedRunErrorObject struct {
 	// Human-readable error description.
@@ -506,12 +279,6 @@ type BetaManagedAgentsMemoryStoreArchivedRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryStoreArchivedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryStoreArchivedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment's organization is disabled.
 type BetaManagedAgentsOrganizationDisabledRunErrorObject struct {
 	// Human-readable error description.
@@ -524,12 +291,6 @@ type BetaManagedAgentsOrganizationDisabledRunErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsOrganizationDisabledRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsOrganizationDisabledRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The run was fired by the deployment's cron schedule.
@@ -548,12 +309,6 @@ type BetaManagedAgentsScheduleTriggerContext struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsScheduleTriggerContext) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsScheduleTriggerContext) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment configures resources, but its environment is self-hosted and
 // cannot mount them.
 type BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject struct {
@@ -569,14 +324,6 @@ type BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsSelfHostedResourcesUnsupportedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The session create request was rejected with a non-retryable validation error.
 type BetaManagedAgentsSessionCreationRejectedRunErrorObject struct {
 	// Human-readable error description.
@@ -589,12 +336,6 @@ type BetaManagedAgentsSessionCreationRejectedRunErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionCreationRejectedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionCreationRejectedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Session creation was rejected due to rate limiting. The schedule keeps firing;
@@ -612,12 +353,6 @@ type BetaManagedAgentsSessionRateLimitedRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionRateLimitedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionRateLimitedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A referenced resource no longer exists and its kind was not reported.
 type BetaManagedAgentsSessionResourceNotFoundRunErrorObject struct {
 	// Human-readable error description.
@@ -632,12 +367,6 @@ type BetaManagedAgentsSessionResourceNotFoundRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionResourceNotFoundRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionResourceNotFoundRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill referenced by the deployment's agent no longer exists.
 type BetaManagedAgentsSkillNotFoundRunErrorObject struct {
 	// Human-readable error description.
@@ -650,12 +379,6 @@ type BetaManagedAgentsSkillNotFoundRunErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSkillNotFoundRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSkillNotFoundRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Describes what triggered a deployment run, with trigger-specific metadata.
@@ -678,51 +401,6 @@ type BetaManagedAgentsTriggerContextUnion struct {
 		Type        respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsTriggerContext is implemented by each variant of
-// [BetaManagedAgentsTriggerContextUnion] to add type safety for the return type of
-// [BetaManagedAgentsTriggerContextUnion.AsAny]
-type anyBetaManagedAgentsTriggerContext interface {
-	implBetaManagedAgentsTriggerContextUnion()
-}
-
-func (BetaManagedAgentsScheduleTriggerContext) implBetaManagedAgentsTriggerContextUnion() {}
-func (BetaManagedAgentsManualTriggerContext) implBetaManagedAgentsTriggerContextUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsTriggerContextUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsScheduleTriggerContext:
-//	case anthropic.BetaManagedAgentsManualTriggerContext:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsTriggerContextUnion) AsAny() anyBetaManagedAgentsTriggerContext {
-	switch u.Type {
-	case "schedule":
-		return u.AsSchedule()
-	case "manual":
-		return u.AsManual()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsTriggerContextUnion) AsSchedule() (v BetaManagedAgentsScheduleTriggerContext) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsTriggerContextUnion) AsManual() (v BetaManagedAgentsManualTriggerContext) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsTriggerContextUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsTriggerContextUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // What triggered a deployment run.
@@ -751,12 +429,6 @@ type BetaManagedAgentsUnknownRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUnknownRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUnknownRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A vault referenced by the deployment is archived.
 type BetaManagedAgentsVaultArchivedRunErrorObject struct {
 	// Human-readable error description.
@@ -769,12 +441,6 @@ type BetaManagedAgentsVaultArchivedRunErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsVaultArchivedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsVaultArchivedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A vault referenced by the deployment no longer exists.
@@ -791,12 +457,6 @@ type BetaManagedAgentsVaultNotFoundRunErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsVaultNotFoundRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsVaultNotFoundRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment's workspace was archived.
 type BetaManagedAgentsWorkspaceArchivedRunErrorObject struct {
 	// Human-readable error description.
@@ -809,12 +469,6 @@ type BetaManagedAgentsWorkspaceArchivedRunErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkspaceArchivedRunErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkspaceArchivedRunErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: BetaManagedAgentsEnvironmentArchivedRunError has been renamed to
@@ -931,13 +585,4 @@ type BetaDeploymentRunListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaDeploymentRunListParams]'s query parameters as
-// `url.Values`.
-func (r BetaDeploymentRunListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

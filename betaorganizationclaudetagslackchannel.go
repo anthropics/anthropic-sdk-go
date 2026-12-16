@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -296,12 +293,6 @@ type BetaClaudeTagDeletedSlackChannel struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagDeletedSlackChannel) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagDeletedSlackChannel) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A Slack channel set up for Claude Tag, with the settings it stores or, with
 // `include_inherited`, the settings that apply in it.
 type BetaClaudeTagSlackChannel struct {
@@ -341,12 +332,6 @@ type BetaClaudeTagSlackChannel struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackChannel) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackChannel) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagSlackChannelNewParams struct {
 	// Slack's own identifiers for the channel to set up. The organization must own the
 	// workspace.
@@ -357,13 +342,6 @@ type BetaOrganizationClaudeTagSlackChannelNewParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeTagSlackChannelNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationClaudeTagSlackChannelNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationClaudeTagSlackChannelGetParams struct {
@@ -378,15 +356,6 @@ type BetaOrganizationClaudeTagSlackChannelGetParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationClaudeTagSlackChannelGetParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagSlackChannelGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationClaudeTagSlackChannelUpdateParams struct {
 	// The settings to change.
 	Settings BetaClaudeTagSettingsUpdateParam `json:"settings,omitzero" api:"required"`
@@ -394,13 +363,6 @@ type BetaOrganizationClaudeTagSlackChannelUpdateParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeTagSlackChannelUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationClaudeTagSlackChannelUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationClaudeTagSlackChannelListParams struct {
@@ -424,15 +386,6 @@ type BetaOrganizationClaudeTagSlackChannelListParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationClaudeTagSlackChannelListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagSlackChannelListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationClaudeTagSlackChannelDeleteParams struct {

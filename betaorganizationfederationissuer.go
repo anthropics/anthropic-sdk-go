@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -311,12 +306,6 @@ type BetaFederationIssuer struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationIssuer) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationIssuer) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How signing keys are obtained for signature verification.
 //
 // BetaFederationIssuerJWKSUnion contains all possible properties and values from
@@ -345,60 +334,6 @@ type BetaFederationIssuerJWKSUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaFederationIssuerJWKS is implemented by each variant of
-// [BetaFederationIssuerJWKSUnion] to add type safety for the return type of
-// [BetaFederationIssuerJWKSUnion.AsAny]
-type anyBetaFederationIssuerJWKS interface {
-	implBetaFederationIssuerJWKSUnion()
-}
-
-func (BetaJWKSDiscovery) implBetaFederationIssuerJWKSUnion()   {}
-func (BetaJWKSExplicitURL) implBetaFederationIssuerJWKSUnion() {}
-func (BetaJWKSInline) implBetaFederationIssuerJWKSUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaFederationIssuerJWKSUnion.AsAny().(type) {
-//	case anthropic.BetaJWKSDiscovery:
-//	case anthropic.BetaJWKSExplicitURL:
-//	case anthropic.BetaJWKSInline:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaFederationIssuerJWKSUnion) AsAny() anyBetaFederationIssuerJWKS {
-	switch u.Type {
-	case "discovery":
-		return u.AsDiscovery()
-	case "explicit_url":
-		return u.AsExplicitURL()
-	case "inline":
-		return u.AsInline()
-	}
-	return nil
-}
-
-func (u BetaFederationIssuerJWKSUnion) AsDiscovery() (v BetaJWKSDiscovery) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaFederationIssuerJWKSUnion) AsExplicitURL() (v BetaJWKSExplicitURL) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaFederationIssuerJWKSUnion) AsInline() (v BetaJWKSInline) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaFederationIssuerJWKSUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaFederationIssuerJWKSUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Status of automatic JWKS polling for a federation issuer.
 //
 // Anthropic periodically fetches the issuer's signing keys in the background.
@@ -421,12 +356,6 @@ type BetaFederationIssuerPollStatus struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationIssuerPollStatus) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationIssuerPollStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // JWKS via the issuer's OIDC discovery document.
 type BetaJWKSDiscovery struct {
 	Type constant.Discovery `json:"type" default:"discovery"`
@@ -444,21 +373,6 @@ type BetaJWKSDiscovery struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaJWKSDiscovery) RawJSON() string { return r.JSON.raw }
-func (r *BetaJWKSDiscovery) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaJWKSDiscovery to a BetaJWKSDiscoveryParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaJWKSDiscoveryParam.Overrides()
-func (r BetaJWKSDiscovery) ToParam() BetaJWKSDiscoveryParam {
-	return param.Override[BetaJWKSDiscoveryParam](json.RawMessage(r.RawJSON()))
-}
-
 // JWKS via the issuer's OIDC discovery document.
 //
 // The property Type is required.
@@ -470,13 +384,6 @@ type BetaJWKSDiscoveryParam struct {
 	// This field can be elided, and will marshal its zero value as "discovery".
 	Type constant.Discovery `json:"type" default:"discovery"`
 	paramObj
-}
-
-func (r BetaJWKSDiscoveryParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaJWKSDiscoveryParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // JWKS fetched from a fixed endpoint.
@@ -496,21 +403,6 @@ type BetaJWKSExplicitURL struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaJWKSExplicitURL) RawJSON() string { return r.JSON.raw }
-func (r *BetaJWKSExplicitURL) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaJWKSExplicitURL to a BetaJWKSExplicitURLParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaJWKSExplicitURLParam.Overrides()
-func (r BetaJWKSExplicitURL) ToParam() BetaJWKSExplicitURLParam {
-	return param.Override[BetaJWKSExplicitURLParam](json.RawMessage(r.RawJSON()))
-}
-
 // JWKS fetched from a fixed endpoint.
 //
 // The properties Type, URL are required.
@@ -522,13 +414,6 @@ type BetaJWKSExplicitURLParam struct {
 	// This field can be elided, and will marshal its zero value as "explicit_url".
 	Type constant.ExplicitURL `json:"type" default:"explicit_url"`
 	paramObj
-}
-
-func (r BetaJWKSExplicitURLParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaJWKSExplicitURLParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // JWKS supplied directly; no network fetch.
@@ -545,21 +430,6 @@ type BetaJWKSInline struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaJWKSInline) RawJSON() string { return r.JSON.raw }
-func (r *BetaJWKSInline) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaJWKSInline to a BetaJWKSInlineParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaJWKSInlineParam.Overrides()
-func (r BetaJWKSInline) ToParam() BetaJWKSInlineParam {
-	return param.Override[BetaJWKSInlineParam](json.RawMessage(r.RawJSON()))
-}
-
 // JWKS supplied directly; no network fetch.
 //
 // The properties Keys, Type are required.
@@ -569,13 +439,6 @@ type BetaJWKSInlineParam struct {
 	// This field can be elided, and will marshal its zero value as "inline".
 	Type constant.Inline `json:"type" default:"inline"`
 	paramObj
-}
-
-func (r BetaJWKSInlineParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaJWKSInlineParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationFederationIssuerNewParams struct {
@@ -599,13 +462,6 @@ type BetaOrganizationFederationIssuerNewParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationFederationIssuerNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationFederationIssuerNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How signing keys are obtained. Defaults to OIDC discovery.
 //
 // Only one field can be non-zero.
@@ -616,70 +472,6 @@ type BetaOrganizationFederationIssuerNewParamsJWKSUnion struct {
 	OfExplicitURL *BetaJWKSExplicitURLParam `json:",omitzero,inline" variant:"explicit_url"`
 	OfInline      *BetaJWKSInlineParam      `json:",omitzero,inline" variant:"inline"`
 	paramUnion    `discriminator:"type"`
-}
-
-func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
-}
-func (u *BetaOrganizationFederationIssuerNewParamsJWKSUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOrganizationFederationIssuerNewParamsJWKSUnion) asAny() any {
-	if !param.IsOmitted(u.OfDiscovery) {
-		return u.OfDiscovery
-	} else if !param.IsOmitted(u.OfExplicitURL) {
-		return u.OfExplicitURL
-	} else if !param.IsOmitted(u.OfInline) {
-		return u.OfInline
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) GetDiscoveryBase() *string {
-	if vt := u.OfDiscovery; vt != nil && vt.DiscoveryBase.Valid() {
-		return &vt.DiscoveryBase.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) GetURL() *string {
-	if vt := u.OfExplicitURL; vt != nil {
-		return &vt.URL
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) GetKeys() []map[string]any {
-	if vt := u.OfInline; vt != nil {
-		return vt.Keys
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) GetType() *string {
-	if vt := u.OfDiscovery; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfExplicitURL; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfInline; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerNewParamsJWKSUnion) GetCACertPEM() *string {
-	if vt := u.OfDiscovery; vt != nil && vt.CACertPEM.Valid() {
-		return &vt.CACertPEM.Value
-	} else if vt := u.OfExplicitURL; vt != nil && vt.CACertPEM.Valid() {
-		return &vt.CACertPEM.Value
-	}
-	return nil
 }
 
 type BetaOrganizationFederationIssuerGetParams struct {
@@ -716,13 +508,6 @@ type BetaOrganizationFederationIssuerUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationFederationIssuerUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationFederationIssuerUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Replaces the entire JWKS configuration.
 //
 // Only one field can be non-zero.
@@ -735,70 +520,6 @@ type BetaOrganizationFederationIssuerUpdateParamsJWKSUnion struct {
 	paramUnion    `discriminator:"type"`
 }
 
-func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfDiscovery, u.OfExplicitURL, u.OfInline)
-}
-func (u *BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) asAny() any {
-	if !param.IsOmitted(u.OfDiscovery) {
-		return u.OfDiscovery
-	} else if !param.IsOmitted(u.OfExplicitURL) {
-		return u.OfExplicitURL
-	} else if !param.IsOmitted(u.OfInline) {
-		return u.OfInline
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) GetDiscoveryBase() *string {
-	if vt := u.OfDiscovery; vt != nil && vt.DiscoveryBase.Valid() {
-		return &vt.DiscoveryBase.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) GetURL() *string {
-	if vt := u.OfExplicitURL; vt != nil {
-		return &vt.URL
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) GetKeys() []map[string]any {
-	if vt := u.OfInline; vt != nil {
-		return vt.Keys
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) GetType() *string {
-	if vt := u.OfDiscovery; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfExplicitURL; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfInline; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationFederationIssuerUpdateParamsJWKSUnion) GetCACertPEM() *string {
-	if vt := u.OfDiscovery; vt != nil && vt.CACertPEM.Valid() {
-		return &vt.CACertPEM.Value
-	} else if vt := u.OfExplicitURL; vt != nil && vt.CACertPEM.Valid() {
-		return &vt.CACertPEM.Value
-	}
-	return nil
-}
-
 type BetaOrganizationFederationIssuerListParams struct {
 	// Opaque cursor from a previous response's `next_page`.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -809,15 +530,6 @@ type BetaOrganizationFederationIssuerListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationFederationIssuerListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationFederationIssuerListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationFederationIssuerArchiveParams struct {

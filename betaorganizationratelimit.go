@@ -2,13 +2,9 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -102,12 +98,6 @@ type BetaOrganizationRateLimit struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimit) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimit) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The rate-limit group this entry's limits apply to.
 //
 // BetaOrganizationRateLimitGroupUnion contains all possible properties and values
@@ -135,87 +125,6 @@ type BetaOrganizationRateLimitGroupUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaOrganizationRateLimitGroup is implemented by each variant of
-// [BetaOrganizationRateLimitGroupUnion] to add type safety for the return type of
-// [BetaOrganizationRateLimitGroupUnion.AsAny]
-type anyBetaOrganizationRateLimitGroup interface {
-	implBetaOrganizationRateLimitGroupUnion()
-}
-
-func (BetaOrganizationRateLimitModelGroup) implBetaOrganizationRateLimitGroupUnion()      {}
-func (BetaOrganizationRateLimitBatchGroup) implBetaOrganizationRateLimitGroupUnion()      {}
-func (BetaOrganizationRateLimitTokenCountGroup) implBetaOrganizationRateLimitGroupUnion() {}
-func (BetaOrganizationRateLimitFilesGroup) implBetaOrganizationRateLimitGroupUnion()      {}
-func (BetaOrganizationRateLimitSkillsGroup) implBetaOrganizationRateLimitGroupUnion()     {}
-func (BetaOrganizationRateLimitWebSearchGroup) implBetaOrganizationRateLimitGroupUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaOrganizationRateLimitGroupUnion.AsAny().(type) {
-//	case anthropic.BetaOrganizationRateLimitModelGroup:
-//	case anthropic.BetaOrganizationRateLimitBatchGroup:
-//	case anthropic.BetaOrganizationRateLimitTokenCountGroup:
-//	case anthropic.BetaOrganizationRateLimitFilesGroup:
-//	case anthropic.BetaOrganizationRateLimitSkillsGroup:
-//	case anthropic.BetaOrganizationRateLimitWebSearchGroup:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaOrganizationRateLimitGroupUnion) AsAny() anyBetaOrganizationRateLimitGroup {
-	switch u.Type {
-	case "model_group":
-		return u.AsModelGroup()
-	case "batch":
-		return u.AsBatch()
-	case "token_count":
-		return u.AsTokenCount()
-	case "files":
-		return u.AsFiles()
-	case "skills":
-		return u.AsSkills()
-	case "web_search":
-		return u.AsWebSearch()
-	}
-	return nil
-}
-
-func (u BetaOrganizationRateLimitGroupUnion) AsModelGroup() (v BetaOrganizationRateLimitModelGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaOrganizationRateLimitGroupUnion) AsBatch() (v BetaOrganizationRateLimitBatchGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaOrganizationRateLimitGroupUnion) AsTokenCount() (v BetaOrganizationRateLimitTokenCountGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaOrganizationRateLimitGroupUnion) AsFiles() (v BetaOrganizationRateLimitFilesGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaOrganizationRateLimitGroupUnion) AsSkills() (v BetaOrganizationRateLimitSkillsGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaOrganizationRateLimitGroupUnion) AsWebSearch() (v BetaOrganizationRateLimitWebSearchGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaOrganizationRateLimitGroupUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaOrganizationRateLimitGroupUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationRateLimitBatchGroup struct {
 	// Opaque identifier of the rate-limit group (for example,
 	// `rlg_01VPTCmyiu5ZLsWkcxYG2pY8`). It is the same in every organization and never
@@ -232,12 +141,6 @@ type BetaOrganizationRateLimitBatchGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitBatchGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitBatchGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationRateLimitFilesGroup struct {
 	// Opaque identifier of the rate-limit group (for example,
 	// `rlg_01VPTCmyiu5ZLsWkcxYG2pY8`). It is the same in every organization and never
@@ -252,12 +155,6 @@ type BetaOrganizationRateLimitFilesGroup struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitFilesGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitFilesGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRateLimitModelGroup struct {
@@ -280,12 +177,6 @@ type BetaOrganizationRateLimitModelGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitModelGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitModelGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationRateLimitSkillsGroup struct {
 	// Opaque identifier of the rate-limit group (for example,
 	// `rlg_01VPTCmyiu5ZLsWkcxYG2pY8`). It is the same in every organization and never
@@ -300,12 +191,6 @@ type BetaOrganizationRateLimitSkillsGroup struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitSkillsGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitSkillsGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRateLimitTokenCountGroup struct {
@@ -324,12 +209,6 @@ type BetaOrganizationRateLimitTokenCountGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitTokenCountGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitTokenCountGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationRateLimitValue struct {
 	// The limiter type (for example, `requests_per_minute` or
 	// `input_tokens_per_minute_cache_aware`).
@@ -343,12 +222,6 @@ type BetaOrganizationRateLimitValue struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitValue) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitValue) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRateLimitWebSearchGroup struct {
@@ -365,12 +238,6 @@ type BetaOrganizationRateLimitWebSearchGroup struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationRateLimitWebSearchGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationRateLimitWebSearchGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRateLimitListParams struct {
@@ -390,15 +257,6 @@ type BetaOrganizationRateLimitListParams struct {
 	// Any of "batch", "files", "model_group", "skills", "token_count", "web_search".
 	GroupType BetaOrganizationRateLimitListParamsGroupType `query:"group_type,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationRateLimitListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationRateLimitListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Filter by group type.

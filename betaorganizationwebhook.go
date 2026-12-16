@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -297,12 +294,6 @@ type BetaDeletedOrganizationWebhookEndpoint struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedOrganizationWebhookEndpoint) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedOrganizationWebhookEndpoint) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A new organization webhook endpoint, with its signing secret.
 type BetaNewOrganizationWebhookEndpoint struct {
 	// ID of the webhook endpoint.
@@ -354,12 +345,6 @@ type BetaNewOrganizationWebhookEndpoint struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaNewOrganizationWebhookEndpoint) RawJSON() string { return r.JSON.raw }
-func (r *BetaNewOrganizationWebhookEndpoint) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A webhook endpoint that belongs to the organization rather than to one of its
 // workspaces.
 type BetaOrganizationWebhookEndpoint struct {
@@ -407,12 +392,6 @@ type BetaOrganizationWebhookEndpoint struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationWebhookEndpoint) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationWebhookEndpoint) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An organization webhook endpoint's new signing secret.
 type BetaOrganizationWebhookEndpointSigningSecret struct {
 	// The new signing secret. Deliveries are signed with it from now on, and no other
@@ -425,12 +404,6 @@ type BetaOrganizationWebhookEndpointSigningSecret struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationWebhookEndpointSigningSecret) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationWebhookEndpointSigningSecret) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Whether deliveries are sent to an organization webhook endpoint.
@@ -460,13 +433,6 @@ type BetaOrganizationWebhookNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationWebhookNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationWebhookNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationWebhookGetParams struct {
@@ -504,13 +470,6 @@ type BetaOrganizationWebhookUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationWebhookUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationWebhookUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // `disabled` stops deliveries. `enabled` resumes them and clears
 // `disabled_reason`. Events that happen while the endpoint is disabled are never
 // delivered.
@@ -538,15 +497,6 @@ type BetaOrganizationWebhookListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationWebhookListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationWebhookListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Sort order by `created_at`. Defaults to `desc`, newest first.

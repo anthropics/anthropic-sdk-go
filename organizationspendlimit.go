@@ -1,10 +1,8 @@
 package anthropic
 
 import (
-	"encoding/json"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
@@ -88,12 +86,6 @@ type SpendLimit struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimit) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimit) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the limit applies to. A tagged union on `type`; each variant carries the
 // identifier for its scope.
 //
@@ -130,95 +122,6 @@ type SpendLimitScopeUnion struct {
 	} `json:"-"`
 }
 
-// anySpendLimitScope is implemented by each variant of [SpendLimitScopeUnion] to
-// add type safety for the return type of [SpendLimitScopeUnion.AsAny]
-type anySpendLimitScope interface {
-	implSpendLimitScopeUnion()
-}
-
-func (SpendLimitUserScope) implSpendLimitScopeUnion()                {}
-func (SpendLimitSeatTierScope) implSpendLimitScopeUnion()            {}
-func (SpendLimitRBACGroupScope) implSpendLimitScopeUnion()           {}
-func (SpendLimitOrganizationServiceScope) implSpendLimitScopeUnion() {}
-func (SpendLimitOrganizationScope) implSpendLimitScopeUnion()        {}
-func (SpendLimitWorkspaceScope) implSpendLimitScopeUnion()           {}
-func (SpendLimitUsageTierScope) implSpendLimitScopeUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendLimitScopeUnion.AsAny().(type) {
-//	case anthropic.SpendLimitUserScope:
-//	case anthropic.SpendLimitSeatTierScope:
-//	case anthropic.SpendLimitRBACGroupScope:
-//	case anthropic.SpendLimitOrganizationServiceScope:
-//	case anthropic.SpendLimitOrganizationScope:
-//	case anthropic.SpendLimitWorkspaceScope:
-//	case anthropic.SpendLimitUsageTierScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendLimitScopeUnion) AsAny() anySpendLimitScope {
-	switch u.Type {
-	case "user":
-		return u.AsUser()
-	case "seat_tier":
-		return u.AsSeatTier()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_service":
-		return u.AsOrganizationService()
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	case "usage_tier":
-		return u.AsUsageTier()
-	}
-	return nil
-}
-
-func (u SpendLimitScopeUnion) AsUser() (v SpendLimitUserScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitScopeUnion) AsSeatTier() (v SpendLimitSeatTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitScopeUnion) AsRBACGroup() (v SpendLimitRBACGroupScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitScopeUnion) AsOrganizationService() (v SpendLimitOrganizationServiceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitScopeUnion) AsOrganization() (v SpendLimitOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitScopeUnion) AsWorkspace() (v SpendLimitWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitScopeUnion) AsUsageTier() (v SpendLimitUsageTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendLimitScopeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendLimitScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An automatic raise on a per-user limit, set when a member's spend-limit increase
 // request was approved automatically. Anthropic reverts the limit some time after
 // `expires_at`, unless it is set to a different amount first.
@@ -241,12 +144,6 @@ type SpendLimitAutoRaise struct {
 		ExtraFields                 map[string]respjson.Field
 		raw                         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitAutoRaise) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitAutoRaise) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // What the revert does: restore the member's earlier per-user amount, or remove
@@ -272,51 +169,6 @@ type SpendLimitAutoRaiseRevertsToUnion struct {
 	} `json:"-"`
 }
 
-// anySpendLimitAutoRaiseRevertsTo is implemented by each variant of
-// [SpendLimitAutoRaiseRevertsToUnion] to add type safety for the return type of
-// [SpendLimitAutoRaiseRevertsToUnion.AsAny]
-type anySpendLimitAutoRaiseRevertsTo interface {
-	implSpendLimitAutoRaiseRevertsToUnion()
-}
-
-func (SpendLimitAutoRaiseRevertsToAmount) implSpendLimitAutoRaiseRevertsToUnion()    {}
-func (SpendLimitAutoRaiseRevertsToInherited) implSpendLimitAutoRaiseRevertsToUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendLimitAutoRaiseRevertsToUnion.AsAny().(type) {
-//	case anthropic.SpendLimitAutoRaiseRevertsToAmount:
-//	case anthropic.SpendLimitAutoRaiseRevertsToInherited:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendLimitAutoRaiseRevertsToUnion) AsAny() anySpendLimitAutoRaiseRevertsTo {
-	switch u.Type {
-	case "amount":
-		return u.AsAmount()
-	case "inherited":
-		return u.AsInherited()
-	}
-	return nil
-}
-
-func (u SpendLimitAutoRaiseRevertsToUnion) AsAmount() (v SpendLimitAutoRaiseRevertsToAmount) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitAutoRaiseRevertsToUnion) AsInherited() (v SpendLimitAutoRaiseRevertsToInherited) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendLimitAutoRaiseRevertsToUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendLimitAutoRaiseRevertsToUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The member had a per-user limit before the raise. The revert restores this
 // amount.
 type SpendLimitAutoRaiseRevertsToAmount struct {
@@ -334,12 +186,6 @@ type SpendLimitAutoRaiseRevertsToAmount struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitAutoRaiseRevertsToAmount) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitAutoRaiseRevertsToAmount) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The member had no per-user limit for this period before the raise. The revert
 // removes this limit, and any inherited limit applies again.
 type SpendLimitAutoRaiseRevertsToInherited struct {
@@ -353,12 +199,6 @@ type SpendLimitAutoRaiseRevertsToInherited struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitAutoRaiseRevertsToInherited) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitAutoRaiseRevertsToInherited) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type SpendLimitOrganizationScope struct {
 	Type constant.Organization `json:"type" default:"organization"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -367,12 +207,6 @@ type SpendLimitOrganizationScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitOrganizationScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitOrganizationScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type SpendLimitOrganizationServiceScope struct {
@@ -385,12 +219,6 @@ type SpendLimitOrganizationServiceScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitOrganizationServiceScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitOrganizationServiceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type SpendLimitPeriod string
@@ -413,12 +241,6 @@ type SpendLimitRBACGroupScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitRBACGroupScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitRBACGroupScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A scoped Admin API key acting on behalf of the organization.
 type SpendLimitScopedAPIKeyActor struct {
 	ScopedAPIKeyID string                     `json:"scoped_api_key_id" api:"required"`
@@ -432,12 +254,6 @@ type SpendLimitScopedAPIKeyActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitScopedAPIKeyActor) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitScopedAPIKeyActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type SpendLimitSeatTierScope struct {
 	SeatTier string            `json:"seat_tier" api:"required"`
 	Type     constant.SeatTier `json:"type" default:"seat_tier"`
@@ -448,12 +264,6 @@ type SpendLimitSeatTierScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitSeatTierScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitSeatTierScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Scope of the monthly spend cap Anthropic sets for a Claude Console organization
@@ -469,12 +279,6 @@ type SpendLimitUsageTierScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitUsageTierScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitUsageTierScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A user within the organization. `name` and `email_address` are null when the
@@ -505,12 +309,6 @@ type SpendLimitUserActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitUserActor) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Scope selecting a single member of the organization.
 type SpendLimitUserScope struct {
 	// Scope type. Always `user` for this scope.
@@ -526,12 +324,6 @@ type SpendLimitUserScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitUserScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitUserScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Scope selecting one workspace of a Claude Console organization.
 type SpendLimitWorkspaceScope struct {
 	// Scope type. Always `workspace` for this scope.
@@ -545,12 +337,6 @@ type SpendLimitWorkspaceScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitWorkspaceScope) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitWorkspaceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-member effective-limit report row (`GET /spend_limits/effective`).
@@ -597,12 +383,6 @@ type SpendSummary struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendSummary) RawJSON() string { return r.JSON.raw }
-func (r *SpendSummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // SpendSummaryActorUnion contains all possible properties and values from
 // [SpendLimitUserActor], [SpendLimitScopedAPIKeyActor].
 //
@@ -631,50 +411,6 @@ type SpendSummaryActorUnion struct {
 		ScopedAPIKeyID respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// anySpendSummaryActor is implemented by each variant of [SpendSummaryActorUnion]
-// to add type safety for the return type of [SpendSummaryActorUnion.AsAny]
-type anySpendSummaryActor interface {
-	implSpendSummaryActorUnion()
-}
-
-func (SpendLimitUserActor) implSpendSummaryActorUnion()         {}
-func (SpendLimitScopedAPIKeyActor) implSpendSummaryActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendSummaryActorUnion.AsAny().(type) {
-//	case anthropic.SpendLimitUserActor:
-//	case anthropic.SpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendSummaryActorUnion) AsAny() anySpendSummaryActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u SpendSummaryActorUnion) AsUserActor() (v SpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryActorUnion) AsScopedAPIKeyActor() (v SpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendSummaryActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendSummaryActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // SpendSummaryScopeUnion contains all possible properties and values from
@@ -710,95 +446,6 @@ type SpendSummaryScopeUnion struct {
 	} `json:"-"`
 }
 
-// anySpendSummaryScope is implemented by each variant of [SpendSummaryScopeUnion]
-// to add type safety for the return type of [SpendSummaryScopeUnion.AsAny]
-type anySpendSummaryScope interface {
-	implSpendSummaryScopeUnion()
-}
-
-func (SpendLimitUserScope) implSpendSummaryScopeUnion()                {}
-func (SpendLimitSeatTierScope) implSpendSummaryScopeUnion()            {}
-func (SpendLimitRBACGroupScope) implSpendSummaryScopeUnion()           {}
-func (SpendLimitOrganizationServiceScope) implSpendSummaryScopeUnion() {}
-func (SpendLimitOrganizationScope) implSpendSummaryScopeUnion()        {}
-func (SpendLimitWorkspaceScope) implSpendSummaryScopeUnion()           {}
-func (SpendLimitUsageTierScope) implSpendSummaryScopeUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendSummaryScopeUnion.AsAny().(type) {
-//	case anthropic.SpendLimitUserScope:
-//	case anthropic.SpendLimitSeatTierScope:
-//	case anthropic.SpendLimitRBACGroupScope:
-//	case anthropic.SpendLimitOrganizationServiceScope:
-//	case anthropic.SpendLimitOrganizationScope:
-//	case anthropic.SpendLimitWorkspaceScope:
-//	case anthropic.SpendLimitUsageTierScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendSummaryScopeUnion) AsAny() anySpendSummaryScope {
-	switch u.Type {
-	case "user":
-		return u.AsUser()
-	case "seat_tier":
-		return u.AsSeatTier()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_service":
-		return u.AsOrganizationService()
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	case "usage_tier":
-		return u.AsUsageTier()
-	}
-	return nil
-}
-
-func (u SpendSummaryScopeUnion) AsUser() (v SpendLimitUserScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryScopeUnion) AsSeatTier() (v SpendLimitSeatTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryScopeUnion) AsRBACGroup() (v SpendLimitRBACGroupScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryScopeUnion) AsOrganizationService() (v SpendLimitOrganizationServiceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryScopeUnion) AsOrganization() (v SpendLimitOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryScopeUnion) AsWorkspace() (v SpendLimitWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummaryScopeUnion) AsUsageTier() (v SpendLimitUsageTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendSummaryScopeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendSummaryScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // SpendSummarySourceUnion contains all possible properties and values from
 // [SpendLimitUserScope], [SpendLimitSeatTierScope], [SpendLimitRBACGroupScope],
 // [SpendLimitOrganizationServiceScope], [SpendLimitOrganizationScope],
@@ -830,94 +477,4 @@ type SpendSummarySourceUnion struct {
 		WorkspaceID respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// anySpendSummarySource is implemented by each variant of
-// [SpendSummarySourceUnion] to add type safety for the return type of
-// [SpendSummarySourceUnion.AsAny]
-type anySpendSummarySource interface {
-	implSpendSummarySourceUnion()
-}
-
-func (SpendLimitUserScope) implSpendSummarySourceUnion()                {}
-func (SpendLimitSeatTierScope) implSpendSummarySourceUnion()            {}
-func (SpendLimitRBACGroupScope) implSpendSummarySourceUnion()           {}
-func (SpendLimitOrganizationServiceScope) implSpendSummarySourceUnion() {}
-func (SpendLimitOrganizationScope) implSpendSummarySourceUnion()        {}
-func (SpendLimitWorkspaceScope) implSpendSummarySourceUnion()           {}
-func (SpendLimitUsageTierScope) implSpendSummarySourceUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendSummarySourceUnion.AsAny().(type) {
-//	case anthropic.SpendLimitUserScope:
-//	case anthropic.SpendLimitSeatTierScope:
-//	case anthropic.SpendLimitRBACGroupScope:
-//	case anthropic.SpendLimitOrganizationServiceScope:
-//	case anthropic.SpendLimitOrganizationScope:
-//	case anthropic.SpendLimitWorkspaceScope:
-//	case anthropic.SpendLimitUsageTierScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendSummarySourceUnion) AsAny() anySpendSummarySource {
-	switch u.Type {
-	case "user":
-		return u.AsUser()
-	case "seat_tier":
-		return u.AsSeatTier()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_service":
-		return u.AsOrganizationService()
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	case "usage_tier":
-		return u.AsUsageTier()
-	}
-	return nil
-}
-
-func (u SpendSummarySourceUnion) AsUser() (v SpendLimitUserScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummarySourceUnion) AsSeatTier() (v SpendLimitSeatTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummarySourceUnion) AsRBACGroup() (v SpendLimitRBACGroupScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummarySourceUnion) AsOrganizationService() (v SpendLimitOrganizationServiceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummarySourceUnion) AsOrganization() (v SpendLimitOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummarySourceUnion) AsWorkspace() (v SpendLimitWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendSummarySourceUnion) AsUsageTier() (v SpendLimitUsageTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendSummarySourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendSummarySourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -165,12 +162,6 @@ type OrganizationWorkspaceMemberRemoveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationWorkspaceMemberRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationWorkspaceMemberRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceMemberGetParams struct {
 	// ID of the Workspace.
 	WorkspaceID string `path:"workspace_id" api:"required" json:"-"`
@@ -188,13 +179,6 @@ type OrganizationWorkspaceMemberUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationWorkspaceMemberUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationWorkspaceMemberUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceMemberListParams struct {
 	// ID of the object to use as a cursor for pagination. When provided, returns the
 	// page of results immediately after this object.
@@ -209,15 +193,6 @@ type OrganizationWorkspaceMemberListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationWorkspaceMemberListParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationWorkspaceMemberListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationWorkspaceMemberAddParams struct {
 	// ID of the User.
 	UserID string `json:"user_id" api:"required"`
@@ -227,13 +202,6 @@ type OrganizationWorkspaceMemberAddParams struct {
 	// "workspace_restricted_developer", "workspace_user".
 	WorkspaceRole NoBillingWorkspaceRole `json:"workspace_role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationWorkspaceMemberAddParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationWorkspaceMemberAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationWorkspaceMemberRemoveParams struct {

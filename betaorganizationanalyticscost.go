@@ -4,13 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -285,12 +282,6 @@ type BetaAnalyticsCostGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsCostGroupBy string
 
 const (
@@ -345,12 +336,6 @@ type BetaAnalyticsCostItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The cost of one row.
 type BetaAnalyticsCostMetrics struct {
 	// Amount (post-discount, pre-credit) in fractional cents (minor units).
@@ -374,12 +359,6 @@ type BetaAnalyticsCostMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsCostOrderBy string
@@ -561,15 +540,6 @@ type BetaOrganizationAnalyticsCostListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationAnalyticsCostListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationAnalyticsCostListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 // Filters by tag value. `tags[claude_project][cost_code][]=CC4410` matches the
 // tags of the claude.ai Project the usage ran in.
 // `tags[claude_apps][cost_code][]=CC4410` matches the value that
@@ -583,13 +553,4 @@ type BetaOrganizationAnalyticsCostListParamsTags struct {
 	ClaudeApps    map[string][]string `query:"claude_apps,omitzero" json:"-"`
 	ClaudeProject map[string][]string `query:"claude_project,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAnalyticsCostListParamsTags]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAnalyticsCostListParamsTags) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

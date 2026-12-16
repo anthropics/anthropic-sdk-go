@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.24.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.23.0...v2.24.0) (2026-12-16)
+
+### Features
+
+* **api:** add support for telemetry destinations outside beta
+* **api:** remove deprecated fields from beta telemetry destinations
+
+  The beta telemetry destinations resource no longer sends a beta value by default and has the same fields as the generally available API.
+
+  Read `last_error`, `last_error_at` and `last_success_at` under `delivery_health.traces` instead of directly under `delivery_health`. The API's response to a delete has `telemetry_destination_id` instead of `id`.
+
+
+### Bug Fixes
+
+* **bedrock:** sign each request with the secret that the credentials provider returned for it
+
+  This affects Bedrock and AWS clients whose credentials provider returns different keys for different requests, such as one client that serves several customers.
+
+* **client:** keep every anthropic-beta value when signed in with a login or workload identity federation
+
+
+### Chores
+
+* **docs:** use us-east-1 in the External Storage region examples
+
 ## [2.23.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.22.0...v2.23.0) (2026-12-16)
 
 ### Features

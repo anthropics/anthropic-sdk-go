@@ -698,20 +698,6 @@ const (
 	// details.
 	ErrorCodeOrgMemberLimitExceeded ErrorCode = "org_member_limit_exceeded"
 
-	// An admin of the organization has turned off MCP servers in the Console, so the
-	// request cannot use `mcp_servers`.
-	//
-	// Returned with HTTP status 400 and
-	// [shared.BetaOrganizationMCPServersDisabledErrorDetails] details.
-	ErrorCodeBetaOrganizationMCPServersDisabled ErrorCode = "organization_mcp_servers_disabled"
-
-	// An admin of the organization has turned off URL sources in the Console, so the
-	// request cannot give an image or document by URL.
-	//
-	// Returned with HTTP status 400 and
-	// [shared.OrganizationMediaURLsDisabledErrorDetails] details.
-	ErrorCodeOrganizationMediaURLsDisabled ErrorCode = "organization_media_urls_disabled"
-
 	// The feature isn't offered to this organization. The error's `message` names the
 	// kind of organization or, when it names none, says to contact your Anthropic
 	// account team.
@@ -1281,6 +1267,20 @@ const (
 	// Returned with HTTP status 403 and
 	// [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 	ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired ErrorCode = "organization_level_scoped_api_key_required"
+
+	// An admin of the organization has turned off MCP servers in the Console, so the
+	// request cannot use `mcp_servers`.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaOrganizationMCPServersDisabledErrorDetails] details.
+	ErrorCodeBetaOrganizationMCPServersDisabled ErrorCode = "organization_mcp_servers_disabled"
+
+	// An admin of the organization has turned off URL sources in the Console, so the
+	// request cannot give an image or document by URL.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.OrganizationMediaURLsDisabledErrorDetails] details.
+	ErrorCodeOrganizationMediaURLsDisabled ErrorCode = "organization_media_urls_disabled"
 
 	// Remote sessions are not enabled for the organization.
 	//

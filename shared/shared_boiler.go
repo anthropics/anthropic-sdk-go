@@ -120,7 +120,6 @@ type anyErrorDetails interface {
 //	case shared.InferenceGeoRequiredErrorDetails:
 //	case shared.MediaDownloadFailedErrorDetails:
 //	case shared.MediaProcessingFailedErrorDetails:
-//	case shared.OrganizationMediaURLsDisabledErrorDetails:
 //	case shared.OrganizationOnHoldErrorDetails:
 //	case shared.OrganizationURLFetchDisabledErrorDetails:
 //	case shared.RequestBodyEncodingInvalidErrorDetails:
@@ -136,6 +135,7 @@ type anyErrorDetails interface {
 //	case shared.LinkedOrganizationBillingUnavailableErrorDetails:
 //	case shared.LinkedOrganizationSpendLimitReachedErrorDetails:
 //	case shared.LinkedBillingRequiredErrorDetails:
+//	case shared.OrganizationMediaURLsDisabledErrorDetails:
 //	case shared.UserProfileBillingNotAuthorizedErrorDetails:
 //	case shared.UserProfileNotBillableErrorDetails:
 //	case shared.ThreadNotFoundErrorDetails:
@@ -333,8 +333,6 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsMediaDownloadFailed()
 	case "media_processing_failed":
 		return u.AsMediaProcessingFailed()
-	case "organization_media_urls_disabled":
-		return u.AsOrganizationMediaURLsDisabled()
 	case "organization_on_hold":
 		return u.AsOrganizationOnHold()
 	case "organization_url_fetch_disabled":
@@ -365,6 +363,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsLinkedOrganizationSpendLimitReached()
 	case "linked_billing_required":
 		return u.AsLinkedBillingRequired()
+	case "organization_media_urls_disabled":
+		return u.AsOrganizationMediaURLsDisabled()
 	case "user_profile_billing_not_authorized":
 		return u.AsUserProfileBillingNotAuthorized()
 	case "user_profile_not_billable":
@@ -770,11 +770,6 @@ func (u ErrorDetailsUnion) AsMediaProcessingFailed() (v MediaProcessingFailedErr
 	return
 }
 
-func (u ErrorDetailsUnion) AsOrganizationMediaURLsDisabled() (v OrganizationMediaURLsDisabledErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
 func (u ErrorDetailsUnion) AsOrganizationOnHold() (v OrganizationOnHoldErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
@@ -846,6 +841,11 @@ func (u ErrorDetailsUnion) AsLinkedOrganizationSpendLimitReached() (v LinkedOrga
 }
 
 func (u ErrorDetailsUnion) AsLinkedBillingRequired() (v LinkedBillingRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsOrganizationMediaURLsDisabled() (v OrganizationMediaURLsDisabledErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }

@@ -1374,8 +1374,7 @@ type BetaOrganizationTelemetryDestinationNewParams struct {
 	// The settings for the traces that the destination receives. If you leave it out,
 	// every setting takes its default.
 	Traces BetaTelemetryDestinationTracesParams `json:"traces,omitzero"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1388,8 +1387,7 @@ func (r *BetaOrganizationTelemetryDestinationNewParams) UnmarshalJSON(data []byt
 }
 
 type BetaOrganizationTelemetryDestinationGetParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1435,8 +1433,7 @@ type BetaOrganizationTelemetryDestinationUpdateParams struct {
 	// The API refuses an update that changes the type or sends `workspace_ids` while
 	// the destination's list has more than 750 workspaces.
 	Workspaces BetaTelemetryDestinationWorkspacesParamsUnion `json:"workspaces,omitzero"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1463,8 +1460,7 @@ type BetaOrganizationTelemetryDestinationListParams struct {
 	// match. An ID that isn't the ID of one of the organization's workspaces doesn't
 	// match any destination, not even one whose type is `all`.
 	WorkspaceIDs []string `query:"workspace_ids,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1479,15 +1475,13 @@ func (r BetaOrganizationTelemetryDestinationListParams) URLQuery() (v url.Values
 }
 
 type BetaOrganizationTelemetryDestinationDeleteParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
 type BetaOrganizationTelemetryDestinationTestParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

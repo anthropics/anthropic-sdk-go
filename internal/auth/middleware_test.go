@@ -22,7 +22,7 @@ func configFor(t *testing.T, base string) *requestconfig.RequestConfig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &requestconfig.RequestConfig{BaseURL: u}
+	return &requestconfig.RequestConfig{BaseURL: u, HTTPClient: http.DefaultClient}
 }
 
 // TestMiddleware_401WithUnreplayableBodyWarns verifies that the 401-retry path
@@ -38,7 +38,7 @@ func TestMiddleware_401WithUnreplayableBodyWarns(t *testing.T) {
 	provider := func(_ context.Context, _ string, _ func(*http.Request) (*http.Response, error)) (*AccessToken, error) {
 		return &AccessToken{Token: "tok-1"}, nil
 	}
-	cache := NewTokenCache(provider, http.DefaultClient.Do)
+	cache := NewTokenCache(provider)
 	mw := NewMiddleware(cache, configFor(t, server.URL))
 
 	req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, server.URL, io.NopCloser(strings.NewReader("body")))
@@ -82,7 +82,7 @@ func TestMiddleware_401ForceTokenErrorWarns(t *testing.T) {
 		}
 		return nil, forceErr
 	}
-	cache := NewTokenCache(provider, http.DefaultClient.Do)
+	cache := NewTokenCache(provider)
 	mw := NewMiddleware(cache, configFor(t, server.URL))
 
 	req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, server.URL, bytes.NewReader([]byte("body")))
@@ -117,7 +117,7 @@ func TestMiddleware_ExchangesAtConfiguredBaseURL(t *testing.T) {
 	next := func(req *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: req}, nil
 	}
-	mw := NewMiddleware(NewTokenCache(provider, nil), configFor(t, "https://api.example.test/prefix/"))
+	mw := NewMiddleware(NewTokenCache(provider), configFor(t, "https://api.example.test/prefix/"))
 
 	req, _ := http.NewRequest(http.MethodGet, "https://API.example.test/prefix/v1/models", nil)
 	if _, err := mw(req, next); err != nil {
@@ -172,7 +172,7 @@ func TestMiddleware_KeepsEveryBetaValue(t *testing.T) {
 		{"duplicate values", []string{"a,b", "b"}, "a,b," + OAuthAPIBetaHeader},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			mw := NewMiddleware(NewTokenCache(provider, nil), configFor(t, "https://api.example.test"))
+			mw := NewMiddleware(NewTokenCache(provider), configFor(t, "https://api.example.test"))
 			req, _ := http.NewRequest(http.MethodGet, "https://api.example.test/v1/models", nil)
 			for _, value := range tc.values {
 				req.Header.Add("anthropic-beta", value)
@@ -192,7 +192,7 @@ func TestMiddleware_UnresolvedBaseURLFails(t *testing.T) {
 		t.Fatal("provider must not be invoked without a configured base URL")
 		return nil, nil
 	}
-	mw := NewMiddleware(NewTokenCache(provider, nil), &requestconfig.RequestConfig{})
+	mw := NewMiddleware(NewTokenCache(provider), &requestconfig.RequestConfig{})
 	req, _ := http.NewRequest(http.MethodGet, "https://api.example.test/v1/models", nil)
 	_, err := mw(req, func(*http.Request) (*http.Response, error) {
 		t.Fatal("request must not be sent")

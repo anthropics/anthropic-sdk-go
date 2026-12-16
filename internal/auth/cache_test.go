@@ -8,11 +8,12 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
 func newTestCache(provider TokenProvider) *TokenCache {
-	return NewTokenCache(provider, nil)
+	return NewTokenCache(provider)
 }
 
 func TestTokenCache_FirstCallFetches(t *testing.T) {
@@ -22,7 +23,7 @@ func TestTokenCache_FirstCallFetches(t *testing.T) {
 		return &AccessToken{Token: "tok-1"}, nil
 	})
 
-	token, err := cache.Token(context.Background(), "https://example.com")
+	token, err := cache.Token(context.Background(), "https://example.com", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,7 @@ func TestTokenCache_NoExpiryNeverRefreshes(t *testing.T) {
 	})
 
 	for range 5 {
-		token, err := cache.Token(context.Background(), "https://example.com")
+		token, err := cache.Token(context.Background(), "https://example.com", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -64,7 +65,7 @@ func TestTokenCache_FreshTokenNotRefetched(t *testing.T) {
 	})
 
 	for range 3 {
-		token, err := cache.Token(context.Background(), "https://example.com")
+		token, err := cache.Token(context.Background(), "https://example.com", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,6 +76,37 @@ func TestTokenCache_FreshTokenNotRefetched(t *testing.T) {
 	if calls != 1 {
 		t.Fatalf("expected 1 call, got %d", calls)
 	}
+}
+
+func TestTokenCache_HungAdvisoryRefreshEnds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		calls := 0
+		cache := newTestCache(func(ctx context.Context, _ string, _ func(*http.Request) (*http.Response, error)) (*AccessToken, error) {
+			calls++
+			switch calls {
+			case 1:
+				exp := time.Now().Add(AdvisoryRefreshThreshold)
+				return &AccessToken{Token: "tok-1", ExpiresAt: &exp}, nil
+			case 2:
+				<-ctx.Done()
+				return nil, ctx.Err()
+			default:
+				return &AccessToken{Token: "tok-3"}, nil
+			}
+		})
+
+		for range 2 {
+			if _, err := cache.Token(context.Background(), "https://example.com", nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+		time.Sleep(time.Hour)
+
+		token, err := cache.Token(context.Background(), "https://example.com", nil)
+		if err != nil || token != "tok-3" {
+			t.Fatalf("got %q, %v, want tok-3", token, err)
+		}
+	})
 }
 
 func TestTokenCache_AdvisoryRefreshSuccess(t *testing.T) {
@@ -91,7 +123,7 @@ func TestTokenCache_AdvisoryRefreshSuccess(t *testing.T) {
 	})
 
 	// Prime the cache.
-	token, err := cache.Token(context.Background(), "https://example.com")
+	token, err := cache.Token(context.Background(), "https://example.com", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +132,7 @@ func TestTokenCache_AdvisoryRefreshSuccess(t *testing.T) {
 	}
 
 	// Second call should return stale and trigger background refresh.
-	token, err = cache.Token(context.Background(), "https://example.com")
+	token, err = cache.Token(context.Background(), "https://example.com", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +144,7 @@ func TestTokenCache_AdvisoryRefreshSuccess(t *testing.T) {
 	// fixed duration, which is inherently flaky.
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		token, err = cache.Token(context.Background(), "https://example.com")
+		token, err = cache.Token(context.Background(), "https://example.com", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -139,10 +171,10 @@ func TestTokenCache_AdvisoryRefreshFailureServesStale(t *testing.T) {
 	})
 
 	// Prime.
-	_, _ = cache.Token(context.Background(), "https://example.com")
+	_, _ = cache.Token(context.Background(), "https://example.com", nil)
 
 	// Should return stale despite background refresh failure.
-	token, err := cache.Token(context.Background(), "https://example.com")
+	token, err := cache.Token(context.Background(), "https://example.com", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,10 +197,10 @@ func TestTokenCache_MandatoryRefreshFailureReturnsError(t *testing.T) {
 	})
 
 	// Prime.
-	_, _ = cache.Token(context.Background(), "https://example.com")
+	_, _ = cache.Token(context.Background(), "https://example.com", nil)
 
 	// Mandatory refresh should propagate the error.
-	_, err := cache.Token(context.Background(), "https://example.com")
+	_, err := cache.Token(context.Background(), "https://example.com", nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -187,9 +219,9 @@ func TestTokenCache_ExpiredIsMandatory(t *testing.T) {
 	})
 
 	// Prime with expired token.
-	_, _ = cache.Token(context.Background(), "https://example.com")
+	_, _ = cache.Token(context.Background(), "https://example.com", nil)
 
-	token, err := cache.Token(context.Background(), "https://example.com")
+	token, err := cache.Token(context.Background(), "https://example.com", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,14 +237,14 @@ func TestTokenCache_Invalidate(t *testing.T) {
 		return &AccessToken{Token: fmt.Sprintf("tok-%d", n)}, nil
 	})
 
-	token, _ := cache.Token(context.Background(), "https://example.com")
+	token, _ := cache.Token(context.Background(), "https://example.com", nil)
 	if token != "tok-1" {
 		t.Fatalf("got %q, want %q", token, "tok-1")
 	}
 
 	cache.Invalidate()
 
-	token, _ = cache.Token(context.Background(), "https://example.com")
+	token, _ = cache.Token(context.Background(), "https://example.com", nil)
 	if token != "tok-2" {
 		t.Fatalf("got %q, want %q", token, "tok-2")
 	}
@@ -231,7 +263,7 @@ func TestTokenCache_ConcurrentFetchDeduplication(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			token, err := cache.Token(context.Background(), "https://example.com")
+			token, err := cache.Token(context.Background(), "https://example.com", nil)
 			if err != nil {
 				t.Error(err)
 				return
@@ -263,7 +295,7 @@ func TestTokenCache_ConcurrentFetchForOtherBaseURL(t *testing.T) {
 
 	gotA := make(chan string, 1)
 	go func() {
-		token, err := cache.Token(context.Background(), baseA)
+		token, err := cache.Token(context.Background(), baseA, nil)
 		if err != nil {
 			t.Error(err)
 		}
@@ -273,7 +305,7 @@ func TestTokenCache_ConcurrentFetchForOtherBaseURL(t *testing.T) {
 
 	gotB := make(chan string, 1)
 	go func() {
-		token, err := cache.Token(context.Background(), baseB)
+		token, err := cache.Token(context.Background(), baseB, nil)
 		if err != nil {
 			t.Error(err)
 		}
@@ -317,7 +349,7 @@ func TestTokenCache_BackgroundRefreshForOtherBaseURL(t *testing.T) {
 
 	// Prime the cache, then start a background refresh for baseA.
 	for range 2 {
-		if _, err := cache.Token(context.Background(), baseA); err != nil {
+		if _, err := cache.Token(context.Background(), baseA, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -325,7 +357,7 @@ func TestTokenCache_BackgroundRefreshForOtherBaseURL(t *testing.T) {
 
 	gotB := make(chan string, 1)
 	go func() {
-		token, err := cache.Token(context.Background(), baseB)
+		token, err := cache.Token(context.Background(), baseB, nil)
 		if err != nil {
 			t.Error(err)
 		}
@@ -355,7 +387,7 @@ func TestTokenCache_FailedFetchForOtherBaseURLNotShared(t *testing.T) {
 
 	errA := make(chan error, 1)
 	go func() {
-		_, err := cache.Token(context.Background(), baseA)
+		_, err := cache.Token(context.Background(), baseA, nil)
 		errA <- err
 	}()
 	<-started
@@ -366,7 +398,7 @@ func TestTokenCache_FailedFetchForOtherBaseURLNotShared(t *testing.T) {
 	}
 	gotB := make(chan result, 1)
 	go func() {
-		token, err := cache.Token(context.Background(), baseB)
+		token, err := cache.Token(context.Background(), baseB, nil)
 		gotB <- result{token, err}
 	}()
 	// Let the baseB call reach the cache while baseA's fetch is in flight.

@@ -378,7 +378,7 @@ func TestResolveCredentials_UserOAuthConcurrentRefreshSpendsTokenOnce(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	cache := NewTokenCache(result.Provider, http.DefaultClient.Do)
+	cache := NewTokenCache(result.Provider)
 
 	type outcome struct {
 		token string
@@ -387,7 +387,7 @@ func TestResolveCredentials_UserOAuthConcurrentRefreshSpendsTokenOnce(t *testing
 	fetch := func(baseURL string) <-chan outcome {
 		got := make(chan outcome, 1)
 		go func() {
-			token, err := cache.Token(context.Background(), baseURL)
+			token, err := cache.Token(context.Background(), baseURL, http.DefaultClient.Do)
 			got <- outcome{token, err}
 		}()
 		return got
@@ -398,7 +398,7 @@ func TestResolveCredentials_UserOAuthConcurrentRefreshSpendsTokenOnce(t *testing
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	defer cancel()
-	if _, err := cache.Token(ctx, "https://c.example.com"); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := cache.Token(ctx, "https://c.example.com", http.DefaultClient.Do); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("caller behind a held refresh got %v, want its own deadline", err)
 	}
 

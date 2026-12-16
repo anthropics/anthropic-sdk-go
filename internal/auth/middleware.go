@@ -1,8 +1,10 @@
 package auth
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -31,8 +33,8 @@ func applyBearerAuth(req *http.Request, token string) {
 type authMiddlewareFunc func(*http.Request, func(*http.Request) (*http.Response, error)) (*http.Response, error)
 
 // NewMiddleware returns bearer-auth middleware serving tokens from cache.
-// Tokens are exchanged at, and only attached to requests for, cfg.BaseURL —
-// a request path may be an absolute URL for some other host.
+// Tokens are exchanged with cfg's HTTP client at cfg.BaseURL, and only attached
+// to requests for it: a request path may be an absolute URL for some other host.
 func NewMiddleware(cache *TokenCache, cfg *requestconfig.RequestConfig) authMiddlewareFunc {
 	return func(req *http.Request, next func(*http.Request) (*http.Response, error)) (*http.Response, error) {
 		// Skip if the caller set an auth header by hand.
@@ -52,7 +54,8 @@ func NewMiddleware(cache *TokenCache, cfg *requestconfig.RequestConfig) authMidd
 			ctx = withBaseURLOverride(ctx, client.Scheme+"://"+client.Host)
 		}
 
-		token, err := cache.Token(ctx, baseURL)
+		handler := TokenRequestHandler(cfg)
+		token, err := cache.Token(ctx, baseURL, handler)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get credentials token: %w", err)
 		}
@@ -79,7 +82,15 @@ func NewMiddleware(cache *TokenCache, cfg *requestconfig.RequestConfig) authMidd
 			return resp, nil
 		}
 
-		token, tokenErr := cache.ForceToken(ctx, baseURL)
+		// An unread body holds its connection, which the token request may need.
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil {
+			return nil, err
+		}
+		resp.Body = io.NopCloser(bytes.NewReader(body))
+
+		token, tokenErr := cache.ForceToken(ctx, baseURL, handler)
 		if tokenErr != nil {
 			warnOnce(
 				"401-retry-refresh-failed",
@@ -93,29 +104,17 @@ func NewMiddleware(cache *TokenCache, cfg *requestconfig.RequestConfig) authMidd
 		if req.GetBody != nil {
 			newBody, bodyErr := req.GetBody()
 			if bodyErr != nil {
-				resp.Body.Close()
 				return nil, bodyErr
 			}
 			req.Body = newBody
 		}
 
-		resp.Body.Close()
 		return next(req)
 	}
 }
 
 func sameOrigin(u, base *url.URL) bool {
 	return strings.EqualFold(u.Scheme, base.Scheme) && strings.EqualFold(u.Host, base.Host)
-}
-
-// clientKey identifies the HTTP transport a [TokenCache] should bind to.
-// Keying the per-option cache map on this struct ensures two clients that
-// share the same [WithAuthMiddleware] option value each get their own cache
-// bound to their own transport, rather than the second client silently
-// reusing the first client's transport for token exchange.
-type clientKey struct {
-	httpClient *http.Client
-	customDoer requestconfig.HTTPDoer
 }
 
 // TokenRequestHandler returns what token requests are sent with: r's HTTP
@@ -131,32 +130,29 @@ func TokenRequestHandler(r *requestconfig.RequestConfig) func(*http.Request) (*h
 // WithAuthMiddleware returns a [requestconfig.CredentialOption] that appends
 // HTTP middleware which authenticates requests using a cached bearer token.
 //
-// A separate [TokenCache] is lazily constructed per distinct HTTP transport
-// (the combination of [requestconfig.RequestConfig.HTTPClient] and
-// [requestconfig.RequestConfig.CustomHTTPDoer]) that applies this option, so
-// the same option value can safely be shared across multiple clients built
-// with different transports. Within one client, the cache is constructed
+// A separate [TokenCache] is lazily constructed per distinct
+// [requestconfig.RequestConfig.HTTPClient], so the same option value can safely
+// be shared across multiple clients. Within one client, the cache is constructed
 // exactly once and reused for every request so its in-memory token, refresh
 // state, and 401 invalidation signal are preserved.
 //
-// The base URL is read at request time, so this option can be listed in any
-// order relative to [option.WithBaseURL] / [option.WithEnvironmentProduction].
+// The base URL and the HTTP client are read at request time, so this option
+// can be listed in any order relative to [option.WithBaseURL],
+// [option.WithEnvironmentProduction] and [option.WithHTTPClient].
 //
 // If the request already has an X-Api-Key or Authorization header, set with
 // [option.WithHeader], the middleware is a no-op pass-through.
 func WithAuthMiddleware(provider TokenProvider) requestconfig.CredentialOption {
 	var (
-		mu    sync.Mutex
-		byKey = map[clientKey]*TokenCache{}
+		mu       sync.Mutex
+		byClient = map[*http.Client]*TokenCache{}
 	)
 	apply := func(r *requestconfig.RequestConfig) error {
-		key := clientKey{httpClient: r.HTTPClient, customDoer: r.CustomHTTPDoer}
-
 		mu.Lock()
-		cache, ok := byKey[key]
+		cache, ok := byClient[r.HTTPClient]
 		if !ok {
-			cache = NewTokenCache(provider, TokenRequestHandler(r))
-			byKey[key] = cache
+			cache = NewTokenCache(provider)
+			byClient[r.HTTPClient] = cache
 		}
 		mu.Unlock()
 

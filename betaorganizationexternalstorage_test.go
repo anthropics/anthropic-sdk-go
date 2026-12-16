@@ -29,7 +29,7 @@ func TestBetaOrganizationExternalStorageNewWithOptionalParams(t *testing.T) {
 			OfAWS: &anthropic.BetaAWSExternalStorageConfigParam{
 				AccountID:  "111122223333",
 				BucketName: "acme-safety-retention",
-				Region:     "us-east-2",
+				Region:     "us-east-1",
 			},
 		},
 		DisplayName:   anthropic.String("x"),

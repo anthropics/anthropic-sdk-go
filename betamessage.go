@@ -613,14 +613,19 @@ type BetaAssistantMessageParam struct {
 	paramObj
 }
 
-// The properties Data, MediaType, Type are required.
-type BetaBase64ImageSourceParam struct {
+type BetaBase64ImageSource struct {
 	Data string `json:"data" api:"required" format:"byte"`
 	// Any of "image/jpeg", "image/png", "image/gif", "image/webp".
-	MediaType BetaBase64ImageSourceMediaType `json:"media_type,omitzero" api:"required"`
-	// This field can be elided, and will marshal its zero value as "base64".
-	Type constant.Base64 `json:"type" default:"base64"`
-	paramObj
+	MediaType BetaBase64ImageSourceMediaType `json:"media_type" api:"required"`
+	Type      constant.Base64                `json:"type" default:"base64"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Data        respjson.Field
+		MediaType   respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
 }
 
 type BetaBase64ImageSourceMediaType string
@@ -631,6 +636,16 @@ const (
 	BetaBase64ImageSourceMediaTypeImageGIF  BetaBase64ImageSourceMediaType = "image/gif"
 	BetaBase64ImageSourceMediaTypeImageWebP BetaBase64ImageSourceMediaType = "image/webp"
 )
+
+// The properties Data, MediaType, Type are required.
+type BetaBase64ImageSourceParam struct {
+	Data string `json:"data" api:"required" format:"byte"`
+	// Any of "image/jpeg", "image/png", "image/gif", "image/webp".
+	MediaType BetaBase64ImageSourceMediaType `json:"media_type,omitzero" api:"required"`
+	// This field can be elided, and will marshal its zero value as "base64".
+	Type constant.Base64 `json:"type" default:"base64"`
+	paramObj
+}
 
 type BetaBase64PDFSource struct {
 	Data      string                  `json:"data" api:"required" format:"byte"`
@@ -6508,11 +6523,11 @@ type BetaContentBlockUnionContent struct {
 	OfBetaWebSearchResultBlockArray []BetaWebSearchResultBlock `json:",inline"`
 	// This field will be present if the value is a [string] instead of an object.
 	OfString string `json:",inline"`
-	// This field will be present if the value is a [[]BetaTextBlock] instead of an
-	// object.
-	OfBetaMCPToolResultBlockContent []BetaTextBlock `json:",inline"`
-	ErrorCode                       string          `json:"error_code"`
-	Type                            string          `json:"type"`
+	// This field will be present if the value is a [[]BetaMCPToolResultContentUnion]
+	// instead of an object.
+	OfBetaMCPToolResultBlockContent []BetaMCPToolResultContentUnion `json:",inline"`
+	ErrorCode                       string                          `json:"error_code"`
+	Type                            string                          `json:"type"`
 	// This field is a union of [BetaDocumentBlock], [[]BetaCodeExecutionOutputBlock],
 	// [[]BetaCodeExecutionOutputBlock], [[]BetaBashCodeExecutionOutputBlock], [string]
 	Content BetaContentBlockUnionContentContent `json:"content"`
@@ -7925,7 +7940,7 @@ type BetaMCPToolResultBlock struct {
 }
 
 // BetaMCPToolResultBlockContentUnion contains all possible properties and values
-// from [string], [[]BetaTextBlock].
+// from [string], [[]BetaMCPToolResultContentUnion].
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 //
@@ -7934,14 +7949,122 @@ type BetaMCPToolResultBlock struct {
 type BetaMCPToolResultBlockContentUnion struct {
 	// This field will be present if the value is a [string] instead of an object.
 	OfString string `json:",inline"`
-	// This field will be present if the value is a [[]BetaTextBlock] instead of an
-	// object.
-	OfBetaMCPToolResultBlockContent []BetaTextBlock `json:",inline"`
+	// This field will be present if the value is a [[]BetaMCPToolResultContentUnion]
+	// instead of an object.
+	OfBetaMCPToolResultBlockContent []BetaMCPToolResultContentUnion `json:",inline"`
 	JSON                            struct {
 		OfString                        respjson.Field
 		OfBetaMCPToolResultBlockContent respjson.Field
 		raw                             string
 	} `json:"-"`
+}
+
+// BetaMCPToolResultContentUnion contains all possible properties and values from
+// [BetaTextBlock], [BetaMCPToolResultImageBlock].
+//
+// Use the [BetaMCPToolResultContentUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaMCPToolResultContentUnion struct {
+	// This field is from variant [BetaTextBlock].
+	Citations []BetaTextCitationUnion `json:"citations"`
+	// This field is from variant [BetaTextBlock].
+	Text string `json:"text"`
+	// Any of "text", "image".
+	Type string `json:"type"`
+	// This field is from variant [BetaMCPToolResultImageBlock].
+	Source BetaMCPToolResultImageBlockSourceUnion `json:"source"`
+	JSON   struct {
+		Citations respjson.Field
+		Text      respjson.Field
+		Type      respjson.Field
+		Source    respjson.Field
+		raw       string
+	} `json:"-"`
+}
+
+func BetaMCPToolResultContentParamOfText(text string) BetaMCPToolResultContentParamUnion {
+	var variant BetaTextBlockParam
+	variant.Text = text
+	return BetaMCPToolResultContentParamUnion{OfText: &variant}
+}
+
+func BetaMCPToolResultContentParamOfImage(source BetaMCPToolResultImageBlockParamSourceUnion) BetaMCPToolResultContentParamUnion {
+	var image BetaMCPToolResultImageBlockParam
+	image.Source = source
+	return BetaMCPToolResultContentParamUnion{OfImage: &image}
+}
+
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaMCPToolResultContentParamUnion struct {
+	OfText     *BetaTextBlockParam               `json:",omitzero,inline" variant:"text"`
+	OfImage    *BetaMCPToolResultImageBlockParam `json:",omitzero,inline" variant:"image"`
+	paramUnion `discriminator:"type"`
+}
+
+// An image that an MCP tool returned. A `text` block takes the place of an image
+// that is left out.
+type BetaMCPToolResultImageBlock struct {
+	// The image's media type and base64 data.
+	Source BetaMCPToolResultImageBlockSourceUnion `json:"source" api:"required"`
+	Type   constant.Image                         `json:"type" default:"image"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Source      respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The image's media type and base64 data.
+//
+// BetaMCPToolResultImageBlockSourceUnion contains all possible properties and
+// values from [BetaBase64ImageSource].
+//
+// Use the [BetaMCPToolResultImageBlockSourceUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaMCPToolResultImageBlockSourceUnion struct {
+	// This field is from variant [BetaBase64ImageSource].
+	Data string `json:"data"`
+	// This field is from variant [BetaBase64ImageSource].
+	MediaType BetaBase64ImageSourceMediaType `json:"media_type"`
+	// Any of "base64".
+	Type string `json:"type"`
+	JSON struct {
+		Data      respjson.Field
+		MediaType respjson.Field
+		Type      respjson.Field
+		raw       string
+	} `json:"-"`
+}
+
+// An image from an MCP tool's result, sent back from an earlier response.
+//
+// The properties Source, Type are required.
+type BetaMCPToolResultImageBlockParam struct {
+	// The image's media type and base64 data.
+	Source BetaMCPToolResultImageBlockParamSourceUnion `json:"source,omitzero" api:"required"`
+	// Configures the transformations the server applies to this image before the model
+	// observes it.
+	Transformations BetaImageTransformationsParam `json:"transformations,omitzero"`
+	// This field can be elided, and will marshal its zero value as "image".
+	Type constant.Image `json:"type" default:"image"`
+	paramObj
+}
+
+// The image's media type and base64 data.
+//
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaMCPToolResultImageBlockParamSourceUnion struct {
+	OfBase64   *BetaBase64ImageSourceParam `json:",omitzero,inline" variant:"base64"`
+	paramUnion `discriminator:"type"`
 }
 
 type BetaMCPToolUseBlock struct {
@@ -8829,11 +8952,11 @@ type BetaRawContentBlockStartEventContentBlockUnionContent struct {
 	OfBetaWebSearchResultBlockArray []BetaWebSearchResultBlock `json:",inline"`
 	// This field will be present if the value is a [string] instead of an object.
 	OfString string `json:",inline"`
-	// This field will be present if the value is a [[]BetaTextBlock] instead of an
-	// object.
-	OfBetaMCPToolResultBlockContent []BetaTextBlock `json:",inline"`
-	ErrorCode                       string          `json:"error_code"`
-	Type                            string          `json:"type"`
+	// This field will be present if the value is a [[]BetaMCPToolResultContentUnion]
+	// instead of an object.
+	OfBetaMCPToolResultBlockContent []BetaMCPToolResultContentUnion `json:",inline"`
+	ErrorCode                       string                          `json:"error_code"`
+	Type                            string                          `json:"type"`
 	// This field is a union of [BetaDocumentBlock], [[]BetaCodeExecutionOutputBlock],
 	// [[]BetaCodeExecutionOutputBlock], [[]BetaBashCodeExecutionOutputBlock], [string]
 	Content BetaRawContentBlockStartEventContentBlockUnionContentContent `json:"content"`
@@ -9346,8 +9469,8 @@ type BetaRequestMCPToolResultBlockParam struct {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaRequestMCPToolResultBlockParamContentUnion struct {
-	OfString                        param.Opt[string]    `json:",omitzero,inline"`
-	OfBetaMCPToolResultBlockContent []BetaTextBlockParam `json:",omitzero,inline"`
+	OfString                        param.Opt[string]                    `json:",omitzero,inline"`
+	OfBetaMCPToolResultBlockContent []BetaMCPToolResultContentParamUnion `json:",omitzero,inline"`
 	paramUnion
 }
 
@@ -9357,9 +9480,9 @@ type BetaRequestMCPToolResultBlockParamContentUnion struct {
 // `tools`. Under the `inline-tools-2026-09-15` beta it may instead be a reference
 // to a tool defined earlier in `messages`, or a `tool_definition` object that
 // carries an inline tool definition in `definition` (the same object a `tools`
-// entry holds). An `mcp_toolset` definition also requires the
-// `mcp-client-2026-09-15` beta. The tool is offered to the model from this point
-// in the conversation onward.
+// entry holds). An `mcp_toolset` definition also requires `mcp-client-2026-09-15`
+// or a later MCP beta. The tool is offered to the model from this point in the
+// conversation onward.
 //
 // The properties Tool, Type are required.
 type BetaRequestToolAdditionBlockParam struct {
@@ -11356,8 +11479,8 @@ type BetaToolChangeToolDefinition struct {
 }
 
 // A tool defined by value: `definition` is a `tools` entry (any kind `tools`
-// accepts, an MCP toolset included). An `mcp_toolset` given here also requires the
-// `mcp-client-2026-09-15` beta.
+// accepts, an MCP toolset included). An `mcp_toolset` given here also requires
+// `mcp-client-2026-09-15` or a later MCP beta.
 //
 // The properties Definition, Type are required.
 type BetaToolChangeToolDefinitionParam struct {

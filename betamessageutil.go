@@ -607,13 +607,31 @@ func (r BetaMCPToolResultBlock) ToParam() BetaRequestMCPToolResultBlockParam {
 		p.Content.OfString = paramutil.ToOpt(r.Content.OfString, r.Content.JSON.OfString)
 	} else if r.Content.JSON.OfBetaMCPToolResultBlockContent.Valid() {
 		// Send [] for an empty result rather than omitting content.
-		p.Content.OfBetaMCPToolResultBlockContent = make([]BetaTextBlockParam, 0, len(r.Content.OfBetaMCPToolResultBlockContent))
+		p.Content.OfBetaMCPToolResultBlockContent = make([]BetaMCPToolResultContentParamUnion, 0, len(r.Content.OfBetaMCPToolResultBlockContent))
 		for _, block := range r.Content.OfBetaMCPToolResultBlockContent {
 			p.Content.OfBetaMCPToolResultBlockContent = append(p.Content.OfBetaMCPToolResultBlockContent, block.ToParam())
 		}
 	}
 	setExtraFields(&p, r.JSON.ExtraFields)
 	return p
+}
+
+func (u BetaMCPToolResultContentUnion) ToParam() BetaMCPToolResultContentParamUnion {
+	switch variant := u.AsAny().(type) {
+	case BetaTextBlock:
+		p := variant.ToParam()
+		return BetaMCPToolResultContentParamUnion{OfText: &p}
+	case BetaMCPToolResultImageBlock:
+		if source, ok := variant.Source.AsAny().(BetaBase64ImageSource); ok {
+			p := BetaMCPToolResultContentParamOfImage(BetaMCPToolResultImageBlockParamSourceUnion{
+				OfBase64: &BetaBase64ImageSourceParam{Data: source.Data, MediaType: source.MediaType},
+			})
+			setExtraFields(p.OfImage, variant.JSON.ExtraFields)
+			setExtraFields(p.OfImage.Source.OfBase64, source.JSON.ExtraFields)
+			return p
+		}
+	}
+	return param.Override[BetaMCPToolResultContentParamUnion](json.RawMessage(u.RawJSON()))
 }
 
 func (r BetaBashCodeExecutionToolResultBlock) ToParam() BetaBashCodeExecutionToolResultBlockParam {

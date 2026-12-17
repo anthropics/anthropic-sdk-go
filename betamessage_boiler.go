@@ -188,6 +188,21 @@ func (r *BetaAssistantMessageParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Returns the unmodified JSON received from the API
+func (r BetaBase64ImageSource) RawJSON() string { return r.JSON.raw }
+func (r *BetaBase64ImageSource) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this BetaBase64ImageSource to a BetaBase64ImageSourceParam.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// BetaBase64ImageSourceParam.Overrides()
+func (r BetaBase64ImageSource) ToParam() BetaBase64ImageSourceParam {
+	return param.Override[BetaBase64ImageSourceParam](json.RawMessage(r.RawJSON()))
+}
+
 func (r BetaBase64ImageSourceParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
@@ -4505,7 +4520,8 @@ func (u BetaContentBlockParamUnion) GetContent() (res betaContentBlockParamUnion
 // [*BetaTextEditorCodeExecutionCreateResultBlockParam],
 // [*BetaTextEditorCodeExecutionStrReplaceResultBlockParam],
 // [*BetaToolSearchToolResultErrorParam],
-// [*BetaToolSearchToolSearchResultBlockParam], [*string]
+// [*BetaToolSearchToolSearchResultBlockParam], [*string],
+// [*[]BetaMCPToolResultContentParamUnion]
 type betaContentBlockParamUnionContent struct{ any }
 
 // Use the following switch statement to get the type of the union:
@@ -4531,6 +4547,7 @@ type betaContentBlockParamUnionContent struct{ any }
 //	case *anthropic.BetaToolSearchToolResultErrorParam:
 //	case *anthropic.BetaToolSearchToolSearchResultBlockParam:
 //	case *string:
+//	case *[]anthropic.BetaMCPToolResultContentParamUnion:
 //	default:
 //	    fmt.Errorf("not present")
 //	}
@@ -5788,7 +5805,7 @@ func (u BetaMCPToolResultBlockContentUnion) AsString() (v string) {
 	return
 }
 
-func (u BetaMCPToolResultBlockContentUnion) AsBetaMCPToolResultBlockContent() (v []BetaTextBlock) {
+func (u BetaMCPToolResultBlockContentUnion) AsBetaMCPToolResultBlockContent() (v []BetaMCPToolResultContentUnion) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -5798,6 +5815,204 @@ func (u BetaMCPToolResultBlockContentUnion) RawJSON() string { return u.JSON.raw
 
 func (r *BetaMCPToolResultBlockContentUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaMCPToolResultContent is implemented by each variant of
+// [BetaMCPToolResultContentUnion] to add type safety for the return type of
+// [BetaMCPToolResultContentUnion.AsAny]
+type anyBetaMCPToolResultContent interface {
+	implBetaMCPToolResultContentUnion()
+}
+
+func (BetaTextBlock) implBetaMCPToolResultContentUnion()               {}
+func (BetaMCPToolResultImageBlock) implBetaMCPToolResultContentUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaMCPToolResultContentUnion.AsAny().(type) {
+//	case anthropic.BetaTextBlock:
+//	case anthropic.BetaMCPToolResultImageBlock:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaMCPToolResultContentUnion) AsAny() anyBetaMCPToolResultContent {
+	switch u.Type {
+	case "text":
+		return u.AsText()
+	case "image":
+		return u.AsImage()
+	}
+	return nil
+}
+
+func (u BetaMCPToolResultContentUnion) AsText() (v BetaTextBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaMCPToolResultContentUnion) AsImage() (v BetaMCPToolResultImageBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaMCPToolResultContentUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaMCPToolResultContentUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (u BetaMCPToolResultContentParamUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion[param.ParamStruct](u, u.OfText, u.OfImage)
+}
+func (u *BetaMCPToolResultContentParamUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaMCPToolResultContentParamUnion) asAny() any {
+	if !param.IsOmitted(u.OfText) {
+		return u.OfText
+	} else if !param.IsOmitted(u.OfImage) {
+		return u.OfImage
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultContentParamUnion) GetText() *string {
+	if vt := u.OfText; vt != nil {
+		return &vt.Text
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultContentParamUnion) GetCacheControl() *BetaCacheControlEphemeralParam {
+	if vt := u.OfText; vt != nil {
+		return &vt.CacheControl
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultContentParamUnion) GetCitations() []BetaTextCitationParamUnion {
+	if vt := u.OfText; vt != nil {
+		return vt.Citations
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultContentParamUnion) GetSource() *BetaMCPToolResultImageBlockParamSourceUnion {
+	if vt := u.OfImage; vt != nil {
+		return &vt.Source
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultContentParamUnion) GetTransformations() *BetaImageTransformationsParam {
+	if vt := u.OfImage; vt != nil {
+		return &vt.Transformations
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultContentParamUnion) GetType() *string {
+	if vt := u.OfText; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfImage; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaMCPToolResultImageBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaMCPToolResultImageBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaMCPToolResultImageBlockSource is implemented by each variant of
+// [BetaMCPToolResultImageBlockSourceUnion] to add type safety for the return type
+// of [BetaMCPToolResultImageBlockSourceUnion.AsAny]
+type anyBetaMCPToolResultImageBlockSource interface {
+	implBetaMCPToolResultImageBlockSourceUnion()
+}
+
+func (BetaBase64ImageSource) implBetaMCPToolResultImageBlockSourceUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaMCPToolResultImageBlockSourceUnion.AsAny().(type) {
+//	case anthropic.BetaBase64ImageSource:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaMCPToolResultImageBlockSourceUnion) AsAny() anyBetaMCPToolResultImageBlockSource {
+	switch u.Type {
+	case "base64":
+		return u.AsBase64()
+	}
+	return nil
+}
+
+func (u BetaMCPToolResultImageBlockSourceUnion) AsBase64() (v BetaBase64ImageSource) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaMCPToolResultImageBlockSourceUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaMCPToolResultImageBlockSourceUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaMCPToolResultImageBlockParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaMCPToolResultImageBlockParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (u BetaMCPToolResultImageBlockParamSourceUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64)
+}
+func (u *BetaMCPToolResultImageBlockParamSourceUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaMCPToolResultImageBlockParamSourceUnion) asAny() any {
+	if !param.IsOmitted(u.OfBase64) {
+		return u.OfBase64
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultImageBlockParamSourceUnion) GetData() *string {
+	if vt := u.OfBase64; vt != nil {
+		return &vt.Data
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultImageBlockParamSourceUnion) GetMediaType() *string {
+	if vt := u.OfBase64; vt != nil {
+		return (*string)(&vt.MediaType)
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaMCPToolResultImageBlockParamSourceUnion) GetType() *string {
+	if vt := u.OfBase64; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
 }
 
 // Returns the unmodified JSON received from the API

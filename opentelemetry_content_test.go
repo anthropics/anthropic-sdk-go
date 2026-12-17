@@ -281,7 +281,7 @@ func TestOpenTelemetryServerAndMCPToolContent(t *testing.T) {
 			}}},
 			{OfMCPToolUse: &anthropic.BetaMCPToolUseBlockParam{ID: "mcptoolu_1", Name: "get_weather", ServerName: "weather", Input: map[string]any{"city": "Paris"}}},
 			{OfMCPToolResult: &anthropic.BetaRequestMCPToolResultBlockParam{ToolUseID: "mcptoolu_1", Content: anthropic.BetaRequestMCPToolResultBlockParamContentUnion{
-				OfBetaMCPToolResultBlockContent: []anthropic.BetaTextBlockParam{{Text: "sunny"}},
+				OfBetaMCPToolResultBlockContent: []anthropic.BetaMCPToolResultContentParamUnion{anthropic.BetaMCPToolResultContentParamOfText("sunny")},
 			}}},
 			{OfMCPToolResult: &anthropic.BetaRequestMCPToolResultBlockParam{ToolUseID: "mcptoolu_2"}},
 			{OfToolUse: &anthropic.BetaToolUseBlockParam{ID: "toolu_1", Name: "screenshot", ToolsetName: anthropic.String("computer"), Input: map[string]any{}}},

@@ -838,6 +838,21 @@ func TestBetaToolRunner_ToolChanges_AddedToolAnswersACallInTheTurnBeingHandled(t
 	}
 }
 
+func TestBetaToolRunner_SendsBackMCPImages(t *testing.T) {
+	const result = `{"type":"mcp_tool_result","tool_use_id":"mcptoolu_1","is_error":false,"content":[{"type":"text","text":"chart"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}}]}`
+	turn := strings.Replace(toolCallTurnJSON("toolu_1", "weather"), `"content":[`, `"content":[{"type":"mcp_tool_use","id":"mcptoolu_1","name":"draw","server_name":"charts","input":{}},`+result+",", 1)
+	for _, stream := range []bool{false, true} {
+		t.Run(fmt.Sprintf("stream=%t", stream), func(t *testing.T) {
+			server, requests := scriptedMessagesServer(t, turn, endTurnJSON)
+			runToolChangeTurns(t, stream, newTestToolRunnerClient(server), toolChangeStubs{}.tools("weather"), newCappedRunnerParams(10), func(*betaToolRunnerBase, *BetaMessage) {})
+
+			bodies := requests()
+			requireRequestCount(t, bodies, 2)
+			requireJSONEqual(t, gjson.GetBytes(bodies[1], "messages.1.content.1").Raw, result)
+		})
+	}
+}
+
 func TestDefinitionName(t *testing.T) {
 	for _, tt := range []struct {
 		name       string

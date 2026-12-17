@@ -25,13 +25,13 @@ func (r BetaRequestMCPServerURLDefinitionParam) Format(s fmt.State, verb rune) {
 }
 
 func (r BetaManagedAgentsMCPServerURLDefinition) Format(s fmt.State, verb rune) {
-	type BetaManagedAgentsMCPServerURLDefinition struct{ Name, Type, URL, JSON any }
-	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaManagedAgentsMCPServerURLDefinition{r.Name, r.Type, redacted{}, r.JSON})
+	type BetaManagedAgentsMCPServerURLDefinition struct{ Name, Skills, Type, URL, JSON any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaManagedAgentsMCPServerURLDefinition{r.Name, r.Skills, r.Type, redacted{}, r.JSON})
 }
 
 func (r BetaManagedAgentsURLMCPServerParams) Format(s fmt.State, verb rune) {
-	type BetaManagedAgentsURLMCPServerParams struct{ Name, URL, Type any }
-	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaManagedAgentsURLMCPServerParams{r.Name, redacted{}, r.Type})
+	type BetaManagedAgentsURLMCPServerParams struct{ Name, URL, Skills, Type any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaManagedAgentsURLMCPServerParams{r.Name, redacted{}, r.Skills, r.Type})
 }
 
 func (r BetaSelfHostedWork) Format(s fmt.State, verb rune) {

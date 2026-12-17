@@ -441,7 +441,8 @@ func TestSkillsWithSubagentsTracksTheGeneratedTypes(t *testing.T) {
 			path += "<" + strings.Join(variants, "|") + ">"
 		}
 		for _, field := range reflect.VisibleFields(typ) {
-			if strings.Contains(field.Name, "Skill") {
+			isSetting := field.Type.Name() == "BetaManagedAgentsMCPSkillsUnion"
+			if strings.Contains(field.Name, "Skill") && !isSetting {
 				generated = append(generated, path+"."+field.Name)
 			} else if field.Tag.Get("json") != "-" {
 				walk(field.Type, path+"."+field.Name, append(slices.Clip(parents), typ))

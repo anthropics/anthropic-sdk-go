@@ -2867,6 +2867,24 @@ type BetaAnalyticsUserActivity struct {
 	ClaudeAppsTaggedRequestCount int64 `json:"claude_apps_tagged_request_count" api:"required"`
 	// Claude Code activity metrics for a single user on a given day.
 	ClaudeCodeMetrics BetaAnalyticsClaudeCodeMetrics `json:"claude_code_metrics" api:"required"`
+	// Number of completed connector file downloads by the user, into any product. File
+	// content that a connector takes or returns inside a tool call does not count,
+	// which leaves out the Google Drive, Gmail and Microsoft 365 connectors. A
+	// transfer on a day when the user had no other activity is not reported. Null if
+	// the organization has a customer-managed encryption key, on a row filtered by
+	// project, when no covered day was measured, and when the value cannot be read for
+	// the request. Counted from 2026-12-14; a date range that starts earlier covers
+	// only the days since.
+	ConnectorFileDownloadCount int64 `json:"connector_file_download_count" api:"required"`
+	// Number of completed connector file uploads by the user, from any product. File
+	// content that a connector takes or returns inside a tool call does not count,
+	// which leaves out the Google Drive, Gmail and Microsoft 365 connectors. A
+	// transfer on a day when the user had no other activity is not reported. Null if
+	// the organization has a customer-managed encryption key, on a row filtered by
+	// project, when no covered day was measured, and when the value cannot be read for
+	// the request. Counted from 2026-12-14; a date range that starts earlier covers
+	// only the days since.
+	ConnectorFileUploadCount int64 `json:"connector_file_upload_count" api:"required"`
 	// Cowork activity metrics for a single user on a given day.
 	CoworkMetrics BetaAnalyticsCoworkMetrics `json:"cowork_metrics" api:"required"`
 	// Claude Design activity metrics for a single user on a given day.
@@ -2918,6 +2936,8 @@ type BetaAnalyticsUserActivity struct {
 		ChatMetrics                  respjson.Field
 		ClaudeAppsTaggedRequestCount respjson.Field
 		ClaudeCodeMetrics            respjson.Field
+		ConnectorFileDownloadCount   respjson.Field
+		ConnectorFileUploadCount     respjson.Field
 		CoworkMetrics                respjson.Field
 		DesignMetrics                respjson.Field
 		DistinctUserCount            respjson.Field

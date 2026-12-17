@@ -1509,6 +1509,14 @@ const (
 	// details.
 	ErrorCodeRampLimitExceeded ErrorCode = "ramp_limit_exceeded"
 
+	// The request's JSON schemas can't be compiled now, usually because the
+	// organization reached its schema compilation limit. Retry after the time in the
+	// `retry-after` header.
+	//
+	// Returned with HTTP status 429 and
+	// [shared.SchemaCompilationRateLimitExceededErrorDetails] details.
+	ErrorCodeSchemaCompilationRateLimitExceeded ErrorCode = "schema_compilation_rate_limit_exceeded"
+
 	// One of the organization's approvals from Anthropic could not be read right now,
 	// so nothing was done. Retry, after the `Retry-After` delay if the response gives
 	// one.

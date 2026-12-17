@@ -144,6 +144,7 @@ type anyErrorDetails interface {
 //	case shared.ContractSpendLimitReachedErrorDetails:
 //	case shared.EnforcedSpendLimitReachedErrorDetails:
 //	case shared.RampLimitExceededErrorDetails:
+//	case shared.SchemaCompilationRateLimitExceededErrorDetails:
 //	case shared.CMEKKeyUnreachableErrorDetails:
 //	case shared.StorageNotReadyErrorDetails:
 //	case shared.CompactionUnavailableErrorDetails:
@@ -381,6 +382,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsEnforcedSpendLimitReached()
 	case "ramp_limit_exceeded":
 		return u.AsRampLimitExceeded()
+	case "schema_compilation_rate_limit_exceeded":
+		return u.AsSchemaCompilationRateLimitExceeded()
 	case "cmek_key_unreachable":
 		return u.AsCMEKKeyUnreachable()
 	case "storage_not_ready":
@@ -886,6 +889,11 @@ func (u ErrorDetailsUnion) AsEnforcedSpendLimitReached() (v EnforcedSpendLimitRe
 }
 
 func (u ErrorDetailsUnion) AsRampLimitExceeded() (v RampLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsSchemaCompilationRateLimitExceeded() (v SchemaCompilationRateLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2133,6 +2141,14 @@ func (r *SkillReadBlockedUndecryptableErrorDetails) UnmarshalJSON(data []byte) e
 }
 
 func (SkillReadBlockedUndecryptableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r SchemaCompilationRateLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *SchemaCompilationRateLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (SchemaCompilationRateLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r CompactionUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }

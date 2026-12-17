@@ -187,6 +187,7 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 // [RequestBodyTooLargeAfterDecodingErrorDetails],
 // [ContractSpendLimitReachedErrorDetails],
 // [EnforcedSpendLimitReachedErrorDetails], [RampLimitExceededErrorDetails],
+// [SchemaCompilationRateLimitExceededErrorDetails],
 // [CMEKKeyUnreachableErrorDetails], [StorageNotReadyErrorDetails],
 // [CompactionUnavailableErrorDetails], [DocumentTextLimitExceededErrorDetails],
 // [WorkspaceHumanReviewDisabledErrorDetails], [StorageQuotaExceededErrorDetails],
@@ -320,13 +321,14 @@ type ErrorDetailsUnion struct {
 	// "user_profile_not_billable", "thread_not_found",
 	// "skill_read_blocked_undecryptable", "request_body_too_large_after_decoding",
 	// "contract_spend_limit_reached", "enforced_spend_limit_reached",
-	// "ramp_limit_exceeded", "cmek_key_unreachable", "storage_not_ready",
-	// "compaction_unavailable", "document_text_limit_exceeded",
-	// "workspace_human_review_disabled", "storage_quota_exceeded",
-	// "file_not_downloadable", "file_expired", "cmek_context_unavailable",
-	// "org_api_key_limit_exceeded", "workspace_api_key_limit_exceeded",
-	// "api_key_requester_unconfirmed", "sandbox_egress_restricted",
-	// "user_profile_not_found", "external_key_in_workspace_policy", "already_member",
+	// "ramp_limit_exceeded", "schema_compilation_rate_limit_exceeded",
+	// "cmek_key_unreachable", "storage_not_ready", "compaction_unavailable",
+	// "document_text_limit_exceeded", "workspace_human_review_disabled",
+	// "storage_quota_exceeded", "file_not_downloadable", "file_expired",
+	// "cmek_context_unavailable", "org_api_key_limit_exceeded",
+	// "workspace_api_key_limit_exceeded", "api_key_requester_unconfirmed",
+	// "sandbox_egress_restricted", "user_profile_not_found",
+	// "external_key_in_workspace_policy", "already_member",
 	// "cannot_invite_emails_with_unverified_domains", "email_domain_not_allowed",
 	// "invite_already_exists", "org_member_limit_exceeded",
 	// "rbac_group_grants_owner_access", "rbac_group_owner_access_unconfirmed",
@@ -1148,6 +1150,19 @@ type ThreadNotFoundErrorDetails struct {
 // workspace cannot currently decrypt.
 type SkillReadBlockedUndecryptableErrorDetails struct {
 	ErrorCode constant.SkillReadBlockedUndecryptableErrorCode `json:"error_code" default:"skill_read_blocked_undecryptable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The request's JSON schemas can't be compiled now, usually because the
+// organization reached its schema compilation limit. Retry after the time in the
+// `retry-after` header.
+type SchemaCompilationRateLimitExceededErrorDetails struct {
+	ErrorCode constant.SchemaCompilationRateLimitExceededErrorCode `json:"error_code" default:"schema_compilation_rate_limit_exceeded"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ErrorCode   respjson.Field

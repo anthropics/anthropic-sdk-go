@@ -1324,6 +1324,14 @@ const ErrorCodeEnforcedSpendLimitReached = apierror.ErrorCodeEnforcedSpendLimitR
 // details.
 const ErrorCodeRampLimitExceeded = apierror.ErrorCodeRampLimitExceeded
 
+// The request's JSON schemas can't be compiled now, usually because the
+// organization reached its schema compilation limit. Retry after the time in the
+// `retry-after` header.
+//
+// Returned with HTTP status 429 and
+// [shared.SchemaCompilationRateLimitExceededErrorDetails] details.
+const ErrorCodeSchemaCompilationRateLimitExceeded = apierror.ErrorCodeSchemaCompilationRateLimitExceeded
+
 // One of the organization's approvals from Anthropic could not be read right now,
 // so nothing was done. Retry, after the `Retry-After` delay if the response gives
 // one.
@@ -1806,6 +1814,13 @@ type ThreadNotFoundErrorDetails = shared.ThreadNotFoundErrorDetails
 //
 // This is an alias to an internal type.
 type SkillReadBlockedUndecryptableErrorDetails = shared.SkillReadBlockedUndecryptableErrorDetails
+
+// The request's JSON schemas can't be compiled now, usually because the
+// organization reached its schema compilation limit. Retry after the time in the
+// `retry-after` header.
+//
+// This is an alias to an internal type.
+type SchemaCompilationRateLimitExceededErrorDetails = shared.SchemaCompilationRateLimitExceededErrorDetails
 
 // The compaction could not be completed for a transient server reason. Retry the
 // request.

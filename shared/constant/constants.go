@@ -563,6 +563,7 @@ type SandboxPath string                                            // Always "sa
 type ScanFailedErrorCode string                                    // Always "scan_failed"
 type ScanPendingErrorCode string                                   // Always "scan_pending"
 type Schedule string                                               // Always "schedule"
+type SchemaCompilationRateLimitExceededErrorCode string            // Always "schema_compilation_rate_limit_exceeded"
 type ScopedAPIKeyActor string                                      // Always "scoped_api_key_actor"
 type Screenshot string                                             // Always "screenshot"
 type Scroll string                                                 // Always "scroll"
@@ -1715,6 +1716,9 @@ func (c SandboxPath) Default() SandboxPath                   { return "sandbox_p
 func (c ScanFailedErrorCode) Default() ScanFailedErrorCode   { return "scan_failed" }
 func (c ScanPendingErrorCode) Default() ScanPendingErrorCode { return "scan_pending" }
 func (c Schedule) Default() Schedule                         { return "schedule" }
+func (c SchemaCompilationRateLimitExceededErrorCode) Default() SchemaCompilationRateLimitExceededErrorCode {
+	return "schema_compilation_rate_limit_exceeded"
+}
 func (c ScopedAPIKeyActor) Default() ScopedAPIKeyActor       { return "scoped_api_key_actor" }
 func (c Screenshot) Default() Screenshot                     { return "screenshot" }
 func (c Scroll) Default() Scroll                             { return "scroll" }
@@ -2763,26 +2767,29 @@ func (c RequestBodyTooLargeAfterDecodingErrorCode) MarshalJSON() ([]byte, error)
 func (c RequestJSONValuesLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c RequiresAction) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c Restrict) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c Restriction) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c RetriesExhausted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c Retrying) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c RightClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
-func (c RoleActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
-func (c RootUserActor) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c S3AccessDeniedError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c S3CopyError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c S3Mount) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c S3MountError) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c S3NotFoundError) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c S3Object) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
-func (c SafeguardsReview) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c SandboxEgressRestrictedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
-func (c SandboxPath) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c ScanFailedErrorCode) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c ScanPendingErrorCode) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c Schedule) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c RequiresAction) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c Restrict) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c Restriction) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c RetriesExhausted) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c Retrying) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c RightClick) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c RoleActor) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c RootUserActor) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c S3AccessDeniedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c S3CopyError) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c S3Mount) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c S3MountError) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c S3NotFoundError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c S3Object) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c SafeguardsReview) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c SandboxEgressRestrictedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c SandboxPath) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c ScanFailedErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c ScanPendingErrorCode) MarshalJSON() ([]byte, error)             { return marshalString(c) }
+func (c Schedule) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c SchemaCompilationRateLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
 func (c ScopedAPIKeyActor) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Screenshot) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Scroll) MarshalJSON() ([]byte, error)                               { return marshalString(c) }

@@ -266,14 +266,20 @@ type BetaClaudeTagBundleTargetCreateUnionParam struct {
 // Confirms that a Bundle was detached.
 type BetaClaudeTagDeletedBundleTarget struct {
 	// The identifier the Bundle Target had.
-	ID   string                       `json:"id" api:"required"`
-	Type constant.BundleTargetDeleted `json:"type" default:"bundle_target_deleted"`
+	//
+	// Deprecated: Use `bundle_target_id` instead. It always has the same value as
+	// `id`.
+	ID string `json:"id" api:"required"`
+	// The identifier the Bundle Target had.
+	BundleTargetID string                       `json:"bundle_target_id" api:"required"`
+	Type           constant.BundleTargetDeleted `json:"type" default:"bundle_target_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		BundleTargetID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 

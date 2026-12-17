@@ -282,14 +282,20 @@ func (r *BetaOrganizationClaudeTagSlackChannelService) Delete(ctx context.Contex
 // Confirms that a Slack channel was removed from Claude Tag.
 type BetaClaudeTagDeletedSlackChannel struct {
 	// The removed channel's identifier.
-	ID   string                       `json:"id" api:"required"`
-	Type constant.SlackChannelDeleted `json:"type" default:"slack_channel_deleted"`
+	//
+	// Deprecated: Use `slack_channel_id` instead. It always has the same value as
+	// `id`.
+	ID string `json:"id" api:"required"`
+	// The removed channel's identifier, starting with `slch_`.
+	SlackChannelID string                       `json:"slack_channel_id" api:"required"`
+	Type           constant.SlackChannelDeleted `json:"type" default:"slack_channel_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		SlackChannelID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
 }
 

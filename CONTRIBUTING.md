@@ -35,8 +35,11 @@ func main() {
 }
 ```
 
+Run the example from the `examples/` module so its sample files resolve relative to that directory.
+
 ```sh
-$ go run ./examples/<your-example>
+$ cd examples
+$ go run ./<your-example>
 ```
 
 ## Using the repository from source

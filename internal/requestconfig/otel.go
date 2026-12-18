@@ -3,6 +3,7 @@ package requestconfig
 import (
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/telemetry"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/tracing"
@@ -135,7 +136,9 @@ func WithSpanCreatedID[T any](key string, res **T, id func(*T) string) RequestOp
 			if *res == nil {
 				return attribute.KeyValue{}, false
 			}
-			value := id(*res)
+			// The ID is read from the response body: a copy does not keep the body
+			// alive on the span.
+			value := strings.Clone(id(*res))
 			return attribute.String(key, value), value != ""
 		}
 		return nil
@@ -198,6 +201,29 @@ func (cfg *RequestConfig) spanStartAttributes() []attribute.KeyValue {
 	tracing.Guard(func() {
 		attrs = append(attrs, tracing.SpanRequestAttributes(cfg.OpenTelemetry.SpanName, cfg.Request.Header, streams)...)
 	})
+	// The start attributes come from the application's parameters, which can be
+	// substrings of a body it received: copy them, so that the span, which a
+	// batch span processor queues until it exports it, does not keep that body
+	// alive.
+	return cloneStringValues(attrs)
+}
+
+// cloneStringValues replaces each string and string slice value of attrs, in
+// place, with a copy: a string that is a substring of a larger body keeps that
+// whole body alive.
+func cloneStringValues(attrs []attribute.KeyValue) []attribute.KeyValue {
+	for i, kv := range attrs {
+		switch kv.Value.Type() {
+		case attribute.STRING:
+			attrs[i] = kv.Key.String(strings.Clone(kv.Value.AsString()))
+		case attribute.STRINGSLICE:
+			values := kv.Value.AsStringSlice()
+			for j, v := range values {
+				values[j] = strings.Clone(v)
+			}
+			attrs[i] = kv.Key.StringSlice(values)
+		}
+	}
 	return attrs
 }
 

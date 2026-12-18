@@ -644,12 +644,6 @@ func (r *APIKeyWorkspaceScope) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedAPIKey) RawJSON() string { return r.JSON.raw }
-func (r *DeletedAPIKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func (r OrganizationAPIKeyUpdateParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
@@ -16397,12 +16391,6 @@ func (r *BetaAPIKeyUserActor) UnmarshalJSON(data []byte) error {
 // Returns the unmodified JSON received from the API
 func (r BetaAPIKeyWorkspaceScope) RawJSON() string { return r.JSON.raw }
 func (r *BetaAPIKeyWorkspaceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedAPIKey) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedAPIKey) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

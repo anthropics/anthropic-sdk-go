@@ -754,32 +754,6 @@ type BetaManagedAgentsAnthropicSkillParams struct {
 	paramObj
 }
 
-// The agent asks for confirmation once for each version of a skill in a session.
-type BetaManagedAgentsAskOncePolicy struct {
-	Type constant.AskOnce `json:"type" default:"ask_once"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-func NewBetaManagedAgentsAskOncePolicyParam() BetaManagedAgentsAskOncePolicyParam {
-	return BetaManagedAgentsAskOncePolicyParam{
-		Type: "ask_once",
-	}
-}
-
-// The agent asks for confirmation once for each version of a skill in a session.
-//
-// This struct has a constant value, construct it with
-// [NewBetaManagedAgentsAskOncePolicyParam].
-type BetaManagedAgentsAskOncePolicyParam struct {
-	Type constant.AskOnce `json:"type" default:"ask_once"`
-	paramObj
-}
-
 // The server decides each tool call individually: it judges, from the tool, its
 // input, and the session content so far, whether the call is safe to execute or
 // high-risk, and evaluates it to allow when judged safe and to deny when judged
@@ -1461,153 +1435,18 @@ const (
 
 // URL-based MCP server connection as returned in API responses.
 type BetaManagedAgentsMCPServerURLDefinition struct {
-	Name string `json:"name" api:"required"`
-	// Whether the agent can read this server's skills.
-	Skills BetaManagedAgentsMCPSkillsUnion `json:"skills" api:"required"`
-	Type   constant.URL                    `json:"type" default:"url"`
-	URL    string                          `json:"url" api:"required"`
+	Name string       `json:"name" api:"required"`
+	Type constant.URL `json:"type" default:"url"`
+	URL  string       `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		redacted
 		Name        respjson.Field
-		Skills      respjson.Field
 		Type        respjson.Field
 		URL         respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Permission policy for reading a skill from an MCP server.
-//
-// BetaManagedAgentsMCPSkillPermissionPolicyUnion contains all possible properties
-// and values from [BetaManagedAgentsAlwaysAllowPolicy],
-// [BetaManagedAgentsAskOncePolicy], [BetaManagedAgentsAutoPolicy].
-//
-// Use the [BetaManagedAgentsMCPSkillPermissionPolicyUnion.AsAny] method to switch
-// on the variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsMCPSkillPermissionPolicyUnion struct {
-	// Any of "always_allow", "ask_once", "auto".
-	Type string `json:"type"`
-	JSON struct {
-		Type respjson.Field
-		raw  string
-	} `json:"-"`
-}
-
-// Permission policy for reading a skill from an MCP server.
-//
-// Only one field can be non-zero.
-//
-// Use [param.IsOmitted] to confirm if a field is set.
-type BetaManagedAgentsMCPSkillPermissionPolicyUnionParam struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
-	OfAskOnce     *BetaManagedAgentsAskOncePolicyParam     `json:",omitzero,inline" variant:"ask_once"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
-	paramUnion    `discriminator:"type"`
-}
-
-// Whether the agent can read an MCP server's skills.
-//
-// BetaManagedAgentsMCPSkillsUnion contains all possible properties and values from
-// [BetaManagedAgentsMCPSkillsEnabled], [BetaManagedAgentsMCPSkillsDisabled].
-//
-// Use the [BetaManagedAgentsMCPSkillsUnion.AsAny] method to switch on the variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsMCPSkillsUnion struct {
-	// This field is from variant [BetaManagedAgentsMCPSkillsEnabled].
-	DefaultConfig BetaManagedAgentsMCPSkillsDefaultConfig `json:"default_config"`
-	// Any of "enabled", "disabled".
-	Type string `json:"type"`
-	JSON struct {
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		raw           string
-	} `json:"-"`
-}
-
-// Resolved default configuration for all skills from an MCP server.
-type BetaManagedAgentsMCPSkillsDefaultConfig struct {
-	// Permission policy for reading a skill.
-	PermissionPolicy BetaManagedAgentsMCPSkillPermissionPolicyUnion `json:"permission_policy" api:"required"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		PermissionPolicy respjson.Field
-		ExtraFields      map[string]respjson.Field
-		raw              string
-	} `json:"-"`
-}
-
-// Default configuration for all skills from an MCP server.
-type BetaManagedAgentsMCPSkillsDefaultConfigParams struct {
-	// Permission policy for reading a skill. Defaults to `ask_once`.
-	PermissionPolicy BetaManagedAgentsMCPSkillPermissionPolicyUnionParam `json:"permission_policy,omitzero"`
-	paramObj
-}
-
-// The agent cannot read this server's skills.
-type BetaManagedAgentsMCPSkillsDisabled struct {
-	Type constant.Disabled `json:"type" default:"disabled"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-func NewBetaManagedAgentsMCPSkillsDisabledParams() BetaManagedAgentsMCPSkillsDisabledParams {
-	return BetaManagedAgentsMCPSkillsDisabledParams{
-		Type: "disabled",
-	}
-}
-
-// The agent cannot read this server's skills.
-//
-// This struct has a constant value, construct it with
-// [NewBetaManagedAgentsMCPSkillsDisabledParams].
-type BetaManagedAgentsMCPSkillsDisabledParams struct {
-	Type constant.Disabled `json:"type" default:"disabled"`
-	paramObj
-}
-
-// The agent can read this server's skills.
-type BetaManagedAgentsMCPSkillsEnabled struct {
-	// Default configuration for all skills from this server.
-	DefaultConfig BetaManagedAgentsMCPSkillsDefaultConfig `json:"default_config" api:"required"`
-	Type          constant.Enabled                        `json:"type" default:"enabled"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
-	} `json:"-"`
-}
-
-// The agent can read this server's skills.
-//
-// The property Type is required.
-type BetaManagedAgentsMCPSkillsEnabledParams struct {
-	// Default configuration for all skills from this server.
-	DefaultConfig BetaManagedAgentsMCPSkillsDefaultConfigParams `json:"default_config,omitzero"`
-	// This field can be elided, and will marshal its zero value as "enabled".
-	Type constant.Enabled `json:"type" default:"enabled"`
-	paramObj
-}
-
-// Whether the agent can read an MCP server's skills.
-//
-// Only one field can be non-zero.
-//
-// Use [param.IsOmitted] to confirm if a field is set.
-type BetaManagedAgentsMCPSkillsParamsUnion struct {
-	OfEnabled  *BetaManagedAgentsMCPSkillsEnabledParams  `json:",omitzero,inline" variant:"enabled"`
-	OfDisabled *BetaManagedAgentsMCPSkillsDisabledParams `json:",omitzero,inline" variant:"disabled"`
-	paramUnion `discriminator:"type"`
 }
 
 // Resolved configuration for a specific MCP tool.
@@ -2764,8 +2603,6 @@ type BetaManagedAgentsURLMCPServerParams struct {
 	Name string `json:"name" api:"required"`
 	// Endpoint URL for the MCP server.
 	URL string `json:"url" api:"required"`
-	// Whether the agent can read this server's skills. Defaults to disabled.
-	Skills BetaManagedAgentsMCPSkillsParamsUnion `json:"skills,omitzero"`
 	// This field can be elided, and will marshal its zero value as "url".
 	Type constant.URL `json:"type" default:"url"`
 	paramObj

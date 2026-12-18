@@ -92,90 +92,6 @@ func (r *BetaManagedAgentsAgentCustomToolUseEvent) UnmarshalJSON(data []byte) er
 }
 
 // Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentMCPSkillReadEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentMCPSkillReadEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentMCPSkillReadResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentMCPSkillReadResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// anyBetaManagedAgentsAgentMCPSkillReadResultEventContent is implemented by each
-// variant of [BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsAgentMCPSkillReadResultEventContent interface {
-	implBetaManagedAgentsAgentMCPSkillReadResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsAgentMCPSkillReadResultEventContentUnion()  {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsAgentMCPSkillReadResultEventContentUnion() {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsAgentMCPSkillReadResultEventContentUnion() {
-}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsAgentMCPSkillReadResultEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) AsAny() anyBetaManagedAgentsAgentMCPSkillReadResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (r *BetaManagedAgentsAgentMCPSkillReadResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
 func (r BetaManagedAgentsAgentMCPToolResultEvent) RawJSON() string { return r.JSON.raw }
 func (r *BetaManagedAgentsAgentMCPToolResultEvent) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -487,9 +403,6 @@ func (BetaManagedAgentsAgentToolEvaluationAlwaysAllow) implBetaManagedAgentsAgen
 func (BetaManagedAgentsAgentToolEvaluationAlwaysAsk) implBetaManagedAgentsAgentToolEvaluationUnion() {
 }
 func (BetaManagedAgentsAgentToolEvaluationAuto) implBetaManagedAgentsAgentToolEvaluationUnion() {}
-func (BetaManagedAgentsAgentToolEvaluationPreviouslyConfirmed) implBetaManagedAgentsAgentToolEvaluationUnion() {
-}
-func (BetaManagedAgentsAgentToolEvaluationAskOnce) implBetaManagedAgentsAgentToolEvaluationUnion() {}
 
 // Use the following switch statement to find the correct variant
 //
@@ -497,8 +410,6 @@ func (BetaManagedAgentsAgentToolEvaluationAskOnce) implBetaManagedAgentsAgentToo
 //	case anthropic.BetaManagedAgentsAgentToolEvaluationAlwaysAllow:
 //	case anthropic.BetaManagedAgentsAgentToolEvaluationAlwaysAsk:
 //	case anthropic.BetaManagedAgentsAgentToolEvaluationAuto:
-//	case anthropic.BetaManagedAgentsAgentToolEvaluationPreviouslyConfirmed:
-//	case anthropic.BetaManagedAgentsAgentToolEvaluationAskOnce:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -510,10 +421,6 @@ func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAny() anyBetaManagedAgentsA
 		return u.AsAlwaysAsk()
 	case "auto":
 		return u.AsAuto()
-	case "previously_confirmed":
-		return u.AsPreviouslyConfirmed()
-	case "ask_once":
-		return u.AsAskOnce()
 	}
 	return nil
 }
@@ -529,16 +436,6 @@ func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAlwaysAsk() (v BetaManagedA
 }
 
 func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAuto() (v BetaManagedAgentsAgentToolEvaluationAuto) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolEvaluationUnion) AsPreviouslyConfirmed() (v BetaManagedAgentsAgentToolEvaluationPreviouslyConfirmed) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAskOnce() (v BetaManagedAgentsAgentToolEvaluationAskOnce) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -563,20 +460,8 @@ func (r *BetaManagedAgentsAgentToolEvaluationAlwaysAsk) UnmarshalJSON(data []byt
 }
 
 // Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolEvaluationAskOnce) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolEvaluationAskOnce) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
 func (r BetaManagedAgentsAgentToolEvaluationAuto) RawJSON() string { return r.JSON.raw }
 func (r *BetaManagedAgentsAgentToolEvaluationAuto) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolEvaluationPreviouslyConfirmed) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolEvaluationPreviouslyConfirmed) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -1065,8 +950,7 @@ func (u BetaManagedAgentsEventParamsUnion) MarshalJSON() ([]byte, error) {
 		u.OfUserCustomToolResult,
 		u.OfUserDefineOutcome,
 		u.OfUserToolResult,
-		u.OfSystemMessage,
-		u.OfUserMCPSkillConfirmation)
+		u.OfSystemMessage)
 }
 func (u *BetaManagedAgentsEventParamsUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, u)
@@ -1087,8 +971,6 @@ func (u *BetaManagedAgentsEventParamsUnion) asAny() any {
 		return u.OfUserToolResult
 	} else if !param.IsOmitted(u.OfSystemMessage) {
 		return u.OfSystemMessage
-	} else if !param.IsOmitted(u.OfUserMCPSkillConfirmation) {
-		return u.OfUserMCPSkillConfirmation
 	}
 	return nil
 }
@@ -1150,22 +1032,6 @@ func (u BetaManagedAgentsEventParamsUnion) GetMaxIterations() *int64 {
 }
 
 // Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetDecision() *BetaManagedAgentsMCPSkillDecisionParamsUnion {
-	if vt := u.OfUserMCPSkillConfirmation; vt != nil {
-		return &vt.Decision
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetMCPSkillReadID() *string {
-	if vt := u.OfUserMCPSkillConfirmation; vt != nil {
-		return &vt.MCPSkillReadID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
 func (u BetaManagedAgentsEventParamsUnion) GetType() *string {
 	if vt := u.OfUserMessage; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
@@ -1180,8 +1046,6 @@ func (u BetaManagedAgentsEventParamsUnion) GetType() *string {
 	} else if vt := u.OfUserToolResult; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	} else if vt := u.OfSystemMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserMCPSkillConfirmation; vt != nil {
 		return paramutil.AddrOrDefault(vt.Type)
 	}
 	return nil
@@ -1708,177 +1572,6 @@ func (u BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion) RawJSON
 }
 
 func (r *BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// anyBetaManagedAgentsMCPSkillDecision is implemented by each variant of
-// [BetaManagedAgentsMCPSkillDecisionUnion] to add type safety for the return type
-// of [BetaManagedAgentsMCPSkillDecisionUnion.AsAny]
-type anyBetaManagedAgentsMCPSkillDecision interface {
-	implBetaManagedAgentsMCPSkillDecisionUnion()
-}
-
-func (BetaManagedAgentsMCPSkillDecisionAllow) implBetaManagedAgentsMCPSkillDecisionUnion() {}
-func (BetaManagedAgentsMCPSkillDecisionDeny) implBetaManagedAgentsMCPSkillDecisionUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMCPSkillDecisionUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMCPSkillDecisionAllow:
-//	case anthropic.BetaManagedAgentsMCPSkillDecisionDeny:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPSkillDecisionUnion) AsAny() anyBetaManagedAgentsMCPSkillDecision {
-	switch u.Type {
-	case "allow":
-		return u.AsAllow()
-	case "deny":
-		return u.AsDeny()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMCPSkillDecisionUnion) AsAllow() (v BetaManagedAgentsMCPSkillDecisionAllow) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPSkillDecisionUnion) AsDeny() (v BetaManagedAgentsMCPSkillDecisionDeny) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPSkillDecisionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMCPSkillDecisionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPSkillDecisionAllow) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPSkillDecisionAllow) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (r BetaManagedAgentsMCPSkillDecisionAllowParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsMCPSkillDecisionAllowParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPSkillDecisionDeny) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPSkillDecisionDeny) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (r BetaManagedAgentsMCPSkillDecisionDenyParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsMCPSkillDecisionDenyParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (u BetaManagedAgentsMCPSkillDecisionParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfAllow, u.OfDeny)
-}
-func (u *BetaManagedAgentsMCPSkillDecisionParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMCPSkillDecisionParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfAllow) {
-		return u.OfAllow
-	} else if !param.IsOmitted(u.OfDeny) {
-		return u.OfDeny
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPSkillDecisionParamsUnion) GetMessage() *string {
-	if vt := u.OfDeny; vt != nil && vt.Message.Valid() {
-		return &vt.Message.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPSkillDecisionParamsUnion) GetType() *string {
-	if vt := u.OfAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDeny; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPSkillsSkippedErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPSkillsSkippedErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// anyBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatus is implemented by
-// each variant of [BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatus interface {
-	implBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -2771,8 +2464,6 @@ func (BetaManagedAgentsUserCustomToolResultEvent) implBetaManagedAgentsSendSessi
 func (BetaManagedAgentsUserDefineOutcomeEvent) implBetaManagedAgentsSendSessionEventsDataUnion()    {}
 func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsSendSessionEventsDataUnion()       {}
 func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsSendSessionEventsDataUnion()        {}
-func (BetaManagedAgentsUserMCPSkillConfirmationEvent) implBetaManagedAgentsSendSessionEventsDataUnion() {
-}
 
 // Use the following switch statement to find the correct variant
 //
@@ -2784,7 +2475,6 @@ func (BetaManagedAgentsUserMCPSkillConfirmationEvent) implBetaManagedAgentsSendS
 //	case anthropic.BetaManagedAgentsUserDefineOutcomeEvent:
 //	case anthropic.BetaManagedAgentsUserToolResultEvent:
 //	case anthropic.BetaManagedAgentsSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsUserMCPSkillConfirmationEvent:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -2804,8 +2494,6 @@ func (u BetaManagedAgentsSendSessionEventsDataUnion) AsAny() anyBetaManagedAgent
 		return u.AsUserToolResult()
 	case "system.message":
 		return u.AsSystemMessage()
-	case "user.mcp_skill_confirmation":
-		return u.AsUserMCPSkillConfirmation()
 	}
 	return nil
 }
@@ -2841,11 +2529,6 @@ func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserToolResult() (v BetaM
 }
 
 func (u BetaManagedAgentsSendSessionEventsDataUnion) AsSystemMessage() (v BetaManagedAgentsSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserMCPSkillConfirmation() (v BetaManagedAgentsUserMCPSkillConfirmationEvent) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2928,8 +2611,6 @@ func (BetaManagedAgentsImageDimensionsTooLargeErrorObject) implBetaManagedAgents
 }
 func (BetaManagedAgentsFileNotFoundErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion()  {}
 func (BetaManagedAgentsMediaRejectedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
-func (BetaManagedAgentsMCPSkillsSkippedErrorObject) implBetaManagedAgentsSessionErrorEventErrorUnion() {
-}
 
 // Use the following switch statement to find the correct variant
 //
@@ -2954,7 +2635,6 @@ func (BetaManagedAgentsMCPSkillsSkippedErrorObject) implBetaManagedAgentsSession
 //	case anthropic.BetaManagedAgentsImageDimensionsTooLargeErrorObject:
 //	case anthropic.BetaManagedAgentsFileNotFoundErrorObject:
 //	case anthropic.BetaManagedAgentsMediaRejectedErrorObject:
-//	case anthropic.BetaManagedAgentsMCPSkillsSkippedErrorObject:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -3000,8 +2680,6 @@ func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsAny() anyBetaManagedAgen
 		return u.AsFileNotFoundError()
 	case "media_rejected_error":
 		return u.AsMediaRejectedError()
-	case "mcp_skills_skipped_error":
-		return u.AsMCPSkillsSkippedError()
 	}
 	return nil
 }
@@ -3106,11 +2784,6 @@ func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMediaRejectedError() (v 
 	return
 }
 
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMCPSkillsSkippedError() (v BetaManagedAgentsMCPSkillsSkippedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
 // Returns the unmodified JSON received from the API
 func (u BetaManagedAgentsSessionErrorEventErrorUnion) RawJSON() string { return u.JSON.raw }
 
@@ -3165,9 +2838,6 @@ func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgent
 func (BetaManagedAgentsSessionUpdatedEvent) implBetaManagedAgentsSessionEventUnion()           {}
 func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsSessionEventUnion()            {}
 func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsSessionEventUnion()             {}
-func (BetaManagedAgentsAgentMCPSkillReadEvent) implBetaManagedAgentsSessionEventUnion()        {}
-func (BetaManagedAgentsAgentMCPSkillReadResultEvent) implBetaManagedAgentsSessionEventUnion()  {}
-func (BetaManagedAgentsUserMCPSkillConfirmationEvent) implBetaManagedAgentsSessionEventUnion() {}
 func (BetaManagedAgentsWorkflowRunCreatedEvent) implBetaManagedAgentsSessionEventUnion()       {}
 func (BetaManagedAgentsWorkflowRunStatusEndedEvent) implBetaManagedAgentsSessionEventUnion()   {}
 func (BetaManagedAgentsWorkflowRunPhaseStartedEvent) implBetaManagedAgentsSessionEventUnion()  {}
@@ -3214,9 +2884,6 @@ func (BetaManagedAgentsWorkflowRunErrorEvent) implBetaManagedAgentsSessionEventU
 //	case anthropic.BetaManagedAgentsSessionUpdatedEvent:
 //	case anthropic.BetaManagedAgentsSystemMessageEvent:
 //	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPSkillReadEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPSkillReadResultEvent:
-//	case anthropic.BetaManagedAgentsUserMCPSkillConfirmationEvent:
 //	case anthropic.BetaManagedAgentsWorkflowRunCreatedEvent:
 //	case anthropic.BetaManagedAgentsWorkflowRunStatusEndedEvent:
 //	case anthropic.BetaManagedAgentsWorkflowRunPhaseStartedEvent:
@@ -3299,12 +2966,6 @@ func (u BetaManagedAgentsSessionEventUnion) AsAny() anyBetaManagedAgentsSessionE
 		return u.AsSystemMessage()
 	case "session.usage":
 		return u.AsSessionUsage()
-	case "agent.mcp_skill_read":
-		return u.AsAgentMCPSkillRead()
-	case "agent.mcp_skill_read_result":
-		return u.AsAgentMCPSkillReadResult()
-	case "user.mcp_skill_confirmation":
-		return u.AsUserMCPSkillConfirmation()
 	case "workflow_run.created":
 		return u.AsWorkflowRunCreated()
 	case "workflow_run.status_ended":
@@ -3494,21 +3155,6 @@ func (u BetaManagedAgentsSessionEventUnion) AsSystemMessage() (v BetaManagedAgen
 }
 
 func (u BetaManagedAgentsSessionEventUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentMCPSkillRead() (v BetaManagedAgentsAgentMCPSkillReadEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentMCPSkillReadResult() (v BetaManagedAgentsAgentMCPSkillReadResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserMCPSkillConfirmation() (v BetaManagedAgentsUserMCPSkillConfirmationEvent) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3905,16 +3551,11 @@ func (BetaManagedAgentsSessionThreadStatusTerminatedEvent) implBetaManagedAgents
 func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
 func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
 }
-func (BetaManagedAgentsSessionUpdatedEvent) implBetaManagedAgentsStreamSessionEventsUnion()    {}
-func (BetaManagedAgentsStartEvent) implBetaManagedAgentsStreamSessionEventsUnion()             {}
-func (BetaManagedAgentsDeltaEvent) implBetaManagedAgentsStreamSessionEventsUnion()             {}
-func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsStreamSessionEventsUnion()     {}
-func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsStreamSessionEventsUnion()      {}
-func (BetaManagedAgentsAgentMCPSkillReadEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsAgentMCPSkillReadResultEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsUserMCPSkillConfirmationEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
+func (BetaManagedAgentsSessionUpdatedEvent) implBetaManagedAgentsStreamSessionEventsUnion()         {}
+func (BetaManagedAgentsStartEvent) implBetaManagedAgentsStreamSessionEventsUnion()                  {}
+func (BetaManagedAgentsDeltaEvent) implBetaManagedAgentsStreamSessionEventsUnion()                  {}
+func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsStreamSessionEventsUnion()          {}
+func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsStreamSessionEventsUnion()           {}
 func (BetaManagedAgentsWorkflowRunCreatedEvent) implBetaManagedAgentsStreamSessionEventsUnion()     {}
 func (BetaManagedAgentsWorkflowRunStatusEndedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
 func (BetaManagedAgentsWorkflowRunPhaseStartedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
@@ -3965,9 +3606,6 @@ func (BetaManagedAgentsWorkflowRunErrorEvent) implBetaManagedAgentsStreamSession
 //	case anthropic.BetaManagedAgentsDeltaEvent:
 //	case anthropic.BetaManagedAgentsSystemMessageEvent:
 //	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPSkillReadEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPSkillReadResultEvent:
-//	case anthropic.BetaManagedAgentsUserMCPSkillConfirmationEvent:
 //	case anthropic.BetaManagedAgentsWorkflowRunCreatedEvent:
 //	case anthropic.BetaManagedAgentsWorkflowRunStatusEndedEvent:
 //	case anthropic.BetaManagedAgentsWorkflowRunPhaseStartedEvent:
@@ -4054,12 +3692,6 @@ func (u BetaManagedAgentsStreamSessionEventsUnion) AsAny() anyBetaManagedAgentsS
 		return u.AsSystemMessage()
 	case "session.usage":
 		return u.AsSessionUsage()
-	case "agent.mcp_skill_read":
-		return u.AsAgentMCPSkillRead()
-	case "agent.mcp_skill_read_result":
-		return u.AsAgentMCPSkillReadResult()
-	case "user.mcp_skill_confirmation":
-		return u.AsUserMCPSkillConfirmation()
 	case "workflow_run.created":
 		return u.AsWorkflowRunCreated()
 	case "workflow_run.status_ended":
@@ -4259,21 +3891,6 @@ func (u BetaManagedAgentsStreamSessionEventsUnion) AsSystemMessage() (v BetaMana
 }
 
 func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentMCPSkillRead() (v BetaManagedAgentsAgentMCPSkillReadEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentMCPSkillReadResult() (v BetaManagedAgentsAgentMCPSkillReadResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserMCPSkillConfirmation() (v BetaManagedAgentsUserMCPSkillConfirmationEvent) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -4943,19 +4560,6 @@ func (r BetaManagedAgentsUserInterruptEventParams) MarshalJSON() (data []byte, e
 	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaManagedAgentsUserInterruptEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserMCPSkillConfirmationEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserMCPSkillConfirmationEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (r BetaManagedAgentsUserMCPSkillConfirmationEventParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsUserMCPSkillConfirmationEventParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

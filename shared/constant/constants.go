@@ -48,8 +48,6 @@ type AgentCreated string                                           // Always "ag
 type AgentCustomToolUse string                                     // Always "agent.custom_tool_use"
 type AgentDeleted string                                           // Always "agent.deleted"
 type AgentMCPElicitation string                                    // Always "agent.mcp_elicitation"
-type AgentMCPSkillRead string                                      // Always "agent.mcp_skill_read"
-type AgentMCPSkillReadResult string                                // Always "agent.mcp_skill_read_result"
 type AgentMCPToolResult string                                     // Always "agent.mcp_tool_result"
 type AgentMCPToolUse string                                        // Always "agent.mcp_tool_use"
 type AgentMessage string                                           // Always "agent.message"
@@ -81,7 +79,6 @@ type ApplicationPDF string                                         // Always "ap
 type BetaApprovalRequiredErrorCode string                          // Always "approval_required"
 type Approximate string                                            // Always "approximate"
 type Ask string                                                    // Always "ask"
-type AskOnce string                                                // Always "ask_once"
 type Assistant string                                              // Always "assistant"
 type Attached string                                               // Always "attached"
 type AuthenticationError string                                    // Always "authentication_error"
@@ -405,7 +402,6 @@ type MCPConnectionFailedError string                               // Always "mc
 type MCPEgressBlockedError string                                  // Always "mcp_egress_blocked_error"
 type MCPOAuth string                                               // Always "mcp_oauth"
 type BetaMCPServerNameInvalidErrorCode string                      // Always "mcp_server_name_invalid"
-type MCPSkillsSkippedError string                                  // Always "mcp_skills_skipped_error"
 type MCPToolListing string                                         // Always "mcp_tool_listing"
 type MCPToolReference string                                       // Always "mcp_tool_reference"
 type MCPToolResult string                                          // Always "mcp_tool_result"
@@ -496,7 +492,6 @@ type PluginShare string                                            // Always "pl
 type PluginVersion string                                          // Always "plugin_version"
 type Policy string                                                 // Always "policy"
 type PreviousMessageNotFound string                                // Always "previous_message_not_found"
-type PreviouslyConfirmed string                                    // Always "previously_confirmed"
 type ProgramError string                                           // Always "program_error"
 type ProjectTagKey string                                          // Always "project_tag_key"
 type ProjectTagValue string                                        // Always "project_tag_value"
@@ -772,7 +767,6 @@ type UserCustomToolResult string                                   // Always "us
 type UserDefineOutcome string                                      // Always "user.define_outcome"
 type UserInterrupt string                                          // Always "user.interrupt"
 type UserMCPElicitationResponse string                             // Always "user.mcp_elicitation_response"
-type UserMCPSkillConfirmation string                               // Always "user.mcp_skill_confirmation"
 type UserMessage string                                            // Always "user.message"
 type UserToolConfirmation string                                   // Always "user.tool_confirmation"
 type UserToolResult string                                         // Always "user.tool_result"
@@ -855,14 +849,10 @@ func (c AgentCreated) Default() AgentCreated                     { return "agent
 func (c AgentCustomToolUse) Default() AgentCustomToolUse         { return "agent.custom_tool_use" }
 func (c AgentDeleted) Default() AgentDeleted                     { return "agent.deleted" }
 func (c AgentMCPElicitation) Default() AgentMCPElicitation       { return "agent.mcp_elicitation" }
-func (c AgentMCPSkillRead) Default() AgentMCPSkillRead           { return "agent.mcp_skill_read" }
-func (c AgentMCPSkillReadResult) Default() AgentMCPSkillReadResult {
-	return "agent.mcp_skill_read_result"
-}
-func (c AgentMCPToolResult) Default() AgentMCPToolResult { return "agent.mcp_tool_result" }
-func (c AgentMCPToolUse) Default() AgentMCPToolUse       { return "agent.mcp_tool_use" }
-func (c AgentMessage) Default() AgentMessage             { return "agent.message" }
-func (c AgentThinking) Default() AgentThinking           { return "agent.thinking" }
+func (c AgentMCPToolResult) Default() AgentMCPToolResult         { return "agent.mcp_tool_result" }
+func (c AgentMCPToolUse) Default() AgentMCPToolUse               { return "agent.mcp_tool_use" }
+func (c AgentMessage) Default() AgentMessage                     { return "agent.message" }
+func (c AgentThinking) Default() AgentThinking                   { return "agent.thinking" }
 func (c AgentThreadContextCompacted) Default() AgentThreadContextCompacted {
 	return "agent.thread_context_compacted"
 }
@@ -900,7 +890,6 @@ func (c BetaApprovalRequiredErrorCode) Default() BetaApprovalRequiredErrorCode {
 }
 func (c Approximate) Default() Approximate                 { return "approximate" }
 func (c Ask) Default() Ask                                 { return "ask" }
-func (c AskOnce) Default() AskOnce                         { return "ask_once" }
 func (c Assistant) Default() Assistant                     { return "assistant" }
 func (c Attached) Default() Attached                       { return "attached" }
 func (c AuthenticationError) Default() AuthenticationError { return "authentication_error" }
@@ -1460,13 +1449,12 @@ func (c MCPOAuth) Default() MCPOAuth                           { return "mcp_oau
 func (c BetaMCPServerNameInvalidErrorCode) Default() BetaMCPServerNameInvalidErrorCode {
 	return "mcp_server_name_invalid"
 }
-func (c MCPSkillsSkippedError) Default() MCPSkillsSkippedError { return "mcp_skills_skipped_error" }
-func (c MCPToolListing) Default() MCPToolListing               { return "mcp_tool_listing" }
-func (c MCPToolReference) Default() MCPToolReference           { return "mcp_tool_reference" }
-func (c MCPToolResult) Default() MCPToolResult                 { return "mcp_tool_result" }
-func (c MCPToolUse) Default() MCPToolUse                       { return "mcp_tool_use" }
-func (c MCPToolset) Default() MCPToolset                       { return "mcp_toolset" }
-func (c MCPToolsetReference) Default() MCPToolsetReference     { return "mcp_toolset_reference" }
+func (c MCPToolListing) Default() MCPToolListing           { return "mcp_tool_listing" }
+func (c MCPToolReference) Default() MCPToolReference       { return "mcp_tool_reference" }
+func (c MCPToolResult) Default() MCPToolResult             { return "mcp_tool_result" }
+func (c MCPToolUse) Default() MCPToolUse                   { return "mcp_tool_use" }
+func (c MCPToolset) Default() MCPToolset                   { return "mcp_toolset" }
+func (c MCPToolsetReference) Default() MCPToolsetReference { return "mcp_toolset_reference" }
 func (c MediaDownloadFailedErrorCode) Default() MediaDownloadFailedErrorCode {
 	return "media_download_failed"
 }
@@ -1605,11 +1593,10 @@ func (c Policy) Default() Policy               { return "policy" }
 func (c PreviousMessageNotFound) Default() PreviousMessageNotFound {
 	return "previous_message_not_found"
 }
-func (c PreviouslyConfirmed) Default() PreviouslyConfirmed { return "previously_confirmed" }
-func (c ProgramError) Default() ProgramError               { return "program_error" }
-func (c ProjectTagKey) Default() ProjectTagKey             { return "project_tag_key" }
-func (c ProjectTagValue) Default() ProjectTagValue         { return "project_tag_value" }
-func (c ProjectTags) Default() ProjectTags                 { return "project_tags" }
+func (c ProgramError) Default() ProgramError       { return "program_error" }
+func (c ProjectTagKey) Default() ProjectTagKey     { return "project_tag_key" }
+func (c ProjectTagValue) Default() ProjectTagValue { return "project_tag_value" }
+func (c ProjectTags) Default() ProjectTags         { return "project_tags" }
 func (c BetaProviderNotAllowedErrorCode) Default() BetaProviderNotAllowedErrorCode {
 	return "provider_not_allowed"
 }
@@ -2085,9 +2072,6 @@ func (c UserInterrupt) Default() UserInterrupt               { return "user.inte
 func (c UserMCPElicitationResponse) Default() UserMCPElicitationResponse {
 	return "user.mcp_elicitation_response"
 }
-func (c UserMCPSkillConfirmation) Default() UserMCPSkillConfirmation {
-	return "user.mcp_skill_confirmation"
-}
 func (c UserMessage) Default() UserMessage                   { return "user.message" }
 func (c UserToolConfirmation) Default() UserToolConfirmation { return "user.tool_confirmation" }
 func (c UserToolResult) Default() UserToolResult             { return "user.tool_result" }
@@ -2200,8 +2184,6 @@ func (c AgentCreated) MarshalJSON() ([]byte, error)                        { ret
 func (c AgentCustomToolUse) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AgentDeleted) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c AgentMCPElicitation) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c AgentMCPSkillRead) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c AgentMCPSkillReadResult) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c AgentMCPToolResult) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AgentMCPToolUse) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c AgentMessage) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2233,7 +2215,6 @@ func (c ApplicationPDF) MarshalJSON() ([]byte, error)                      { ret
 func (c BetaApprovalRequiredErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c Approximate) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Ask) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
-func (c AskOnce) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Assistant) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Attached) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c AuthenticationError) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
@@ -2625,7 +2606,6 @@ func (c MCPConnectionFailedError) MarshalJSON() ([]byte, error)          { retur
 func (c MCPEgressBlockedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c MCPOAuth) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c BetaMCPServerNameInvalidErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c MCPSkillsSkippedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
 func (c MCPToolListing) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c MCPToolReference) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c MCPToolResult) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
@@ -2724,7 +2704,6 @@ func (c PluginShare) MarshalJSON() ([]byte, error)                           { r
 func (c PluginVersion) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Policy) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c PreviousMessageNotFound) MarshalJSON() ([]byte, error)               { return marshalString(c) }
-func (c PreviouslyConfirmed) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c ProgramError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c ProjectTagKey) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c ProjectTagValue) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
@@ -3044,7 +3023,6 @@ func (c UserCustomToolResult) MarshalJSON() ([]byte, error)                  { r
 func (c UserDefineOutcome) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c UserInterrupt) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c UserMCPElicitationResponse) MarshalJSON() ([]byte, error)            { return marshalString(c) }
-func (c UserMCPSkillConfirmation) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c UserMessage) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c UserToolConfirmation) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c UserToolResult) MarshalJSON() ([]byte, error)                        { return marshalString(c) }

@@ -589,9 +589,7 @@ type BetaManagedAgentsSessionThreadUsage struct {
 // [BetaManagedAgentsSessionThreadStatusRescheduledEvent],
 // [BetaManagedAgentsSessionUpdatedEvent], [BetaManagedAgentsStartEvent],
 // [BetaManagedAgentsDeltaEvent], [BetaManagedAgentsSystemMessageEvent],
-// [BetaManagedAgentsSessionUsageEvent], [BetaManagedAgentsAgentMCPSkillReadEvent],
-// [BetaManagedAgentsAgentMCPSkillReadResultEvent],
-// [BetaManagedAgentsUserMCPSkillConfirmationEvent],
+// [BetaManagedAgentsSessionUsageEvent],
 // [BetaManagedAgentsWorkflowRunCreatedEvent],
 // [BetaManagedAgentsWorkflowRunStatusEndedEvent],
 // [BetaManagedAgentsWorkflowRunPhaseStartedEvent],
@@ -614,8 +612,7 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	// [[]BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion],
 	// [[]BetaManagedAgentsAgentThreadMessageSentEventContentUnion],
 	// [[]BetaManagedAgentsUserToolResultEventContentUnion],
-	// [[]BetaManagedAgentsSystemContentBlock],
-	// [[]BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion]
+	// [[]BetaManagedAgentsSystemContentBlock]
 	Content BetaManagedAgentsStreamSessionThreadEventsUnionContent `json:"content"`
 	// Any of "user.message", "user.interrupt", "user.tool_confirmation",
 	// "user.custom_tool_result", "agent.custom_tool_use", "agent.message",
@@ -630,11 +627,10 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	// "session.thread_status_running", "session.thread_status_idle",
 	// "session.thread_status_terminated", "user.tool_result",
 	// "session.thread_status_rescheduled", "session.updated", "event_start",
-	// "event_delta", "system.message", "session.usage", "agent.mcp_skill_read",
-	// "agent.mcp_skill_read_result", "user.mcp_skill_confirmation",
-	// "workflow_run.created", "workflow_run.status_ended",
-	// "workflow_run.phase_started", "workflow_run.phase_ended",
-	// "workflow_run.status_running", "workflow_run.status_idle", "workflow_run.error".
+	// "event_delta", "system.message", "session.usage", "workflow_run.created",
+	// "workflow_run.status_ended", "workflow_run.phase_started",
+	// "workflow_run.phase_ended", "workflow_run.status_running",
+	// "workflow_run.status_idle", "workflow_run.error".
 	Type            string    `json:"type"`
 	ProcessedAt     time.Time `json:"processed_at"`
 	SessionThreadID string    `json:"session_thread_id"`
@@ -652,8 +648,9 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
 	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
 	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
-	Evaluation    BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
-	MCPServerName string                                    `json:"mcp_server_name"`
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
+	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
+	MCPServerName string `json:"mcp_server_name"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -707,19 +704,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	Delta BetaManagedAgentsDeltaContent `json:"delta"`
 	// This field is from variant [BetaManagedAgentsDeltaEvent].
 	EventID string `json:"event_id"`
-	// This field is from variant [BetaManagedAgentsAgentMCPSkillReadEvent].
-	Path string `json:"path"`
-	// This field is from variant [BetaManagedAgentsAgentMCPSkillReadEvent].
-	SkillDescription string `json:"skill_description"`
-	// This field is from variant [BetaManagedAgentsAgentMCPSkillReadEvent].
-	SkillName string `json:"skill_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPSkillReadEvent].
-	SkillURI string `json:"skill_uri"`
-	// This field is from variant [BetaManagedAgentsAgentMCPSkillReadEvent].
-	SkillVersion   string `json:"skill_version"`
-	MCPSkillReadID string `json:"mcp_skill_read_id"`
-	// This field is from variant [BetaManagedAgentsUserMCPSkillConfirmationEvent].
-	Decision BetaManagedAgentsMCPSkillDecisionUnion `json:"decision"`
 	// This field is from variant [BetaManagedAgentsWorkflowRunCreatedEvent].
 	Phases             []BetaManagedAgentsWorkflowRunPhase `json:"phases"`
 	WorkflowRunPhaseID string                              `json:"workflow_run_phase_id"`
@@ -769,13 +753,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 		Event                    respjson.Field
 		Delta                    respjson.Field
 		EventID                  respjson.Field
-		Path                     respjson.Field
-		SkillDescription         respjson.Field
-		SkillName                respjson.Field
-		SkillURI                 respjson.Field
-		SkillVersion             respjson.Field
-		MCPSkillReadID           respjson.Field
-		Decision                 respjson.Field
 		Phases                   respjson.Field
 		WorkflowRunPhaseID       respjson.Field
 		PhaseStartedID           respjson.Field
@@ -800,8 +777,7 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 // OfBetaManagedAgentsAgentThreadMessageReceivedEventContentArray
 // OfBetaManagedAgentsAgentThreadMessageSentEventContentArray
 // OfBetaManagedAgentsUserToolResultEventContentArray
-// OfBetaManagedAgentsSystemContentBlockArray
-// OfBetaManagedAgentsAgentMCPSkillReadResultEventContentArray]
+// OfBetaManagedAgentsSystemContentBlockArray]
 type BetaManagedAgentsStreamSessionThreadEventsUnionContent struct {
 	// This field will be present if the value is a
 	// [[]BetaManagedAgentsUserMessageEventContentUnion] instead of an object.
@@ -832,11 +808,7 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionContent struct {
 	// This field will be present if the value is a
 	// [[]BetaManagedAgentsSystemContentBlock] instead of an object.
 	OfBetaManagedAgentsSystemContentBlockArray []BetaManagedAgentsSystemContentBlock `json:",inline"`
-	// This field will be present if the value is a
-	// [[]BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion] instead of an
-	// object.
-	OfBetaManagedAgentsAgentMCPSkillReadResultEventContentArray []BetaManagedAgentsAgentMCPSkillReadResultEventContentUnion `json:",inline"`
-	JSON                                                        struct {
+	JSON                                       struct {
 		OfBetaManagedAgentsUserMessageEventContentArray                respjson.Field
 		OfBetaManagedAgentsUserCustomToolResultEventContentArray       respjson.Field
 		OfBetaManagedAgentsAgentMessageEventContentArray               respjson.Field
@@ -846,7 +818,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionContent struct {
 		OfBetaManagedAgentsAgentThreadMessageSentEventContentArray     respjson.Field
 		OfBetaManagedAgentsUserToolResultEventContentArray             respjson.Field
 		OfBetaManagedAgentsSystemContentBlockArray                     respjson.Field
-		OfBetaManagedAgentsAgentMCPSkillReadResultEventContentArray    respjson.Field
 		raw                                                            string
 	} `json:"-"`
 }
@@ -907,8 +878,7 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsMCPSkillsSkippedErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsStreamSessionThreadEventsUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                                          `json:"type"`
 	MCPServerName string                                                          `json:"mcp_server_name"`

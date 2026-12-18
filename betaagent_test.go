@@ -44,15 +44,6 @@ func TestBetaAgentNewWithOptionalParams(t *testing.T) {
 		MCPServers: []anthropic.BetaManagedAgentsURLMCPServerParams{{
 			Name: "example-mcp",
 			URL:  "https://example-server.modelcontextprotocol.io/sse",
-			Skills: anthropic.BetaManagedAgentsMCPSkillsParamsUnion{
-				OfEnabled: &anthropic.BetaManagedAgentsMCPSkillsEnabledParams{
-					DefaultConfig: anthropic.BetaManagedAgentsMCPSkillsDefaultConfigParams{
-						PermissionPolicy: anthropic.BetaManagedAgentsMCPSkillPermissionPolicyUnionParam{
-							OfAlwaysAllow: &anthropic.BetaManagedAgentsAlwaysAllowPolicyParam{},
-						},
-					},
-				},
-			},
 		}},
 		Metadata: map[string]string{
 			"foo": "bar",
@@ -182,15 +173,6 @@ func TestBetaAgentUpdateWithOptionalParams(t *testing.T) {
 			MCPServers: []anthropic.BetaManagedAgentsURLMCPServerParams{{
 				Name: "example-mcp",
 				URL:  "https://example-server.modelcontextprotocol.io/sse",
-				Skills: anthropic.BetaManagedAgentsMCPSkillsParamsUnion{
-					OfEnabled: &anthropic.BetaManagedAgentsMCPSkillsEnabledParams{
-						DefaultConfig: anthropic.BetaManagedAgentsMCPSkillsDefaultConfigParams{
-							PermissionPolicy: anthropic.BetaManagedAgentsMCPSkillPermissionPolicyUnionParam{
-								OfAlwaysAllow: &anthropic.BetaManagedAgentsAlwaysAllowPolicyParam{},
-							},
-						},
-					},
-				},
 			}},
 			Metadata: map[string]string{
 				"foo": "string",

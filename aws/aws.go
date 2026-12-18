@@ -120,7 +120,7 @@ type Client struct {
 // first-party client. A credential option before them is then not applied, and
 // neither is that client's. See anthropic.NewClient.
 func NewClient(ctx context.Context, cfg ClientConfig, opts ...option.RequestOption) (*Client, error) {
-	opts = slices.Concat(opts, []option.RequestOption{option.WithMiddleware(rejectUserProfileActionURLs)})
+	opts = slices.Concat(opts, []option.RequestOption{requestconfig.RequestOptionFunc(rejectUserProfileActionURLs)})
 
 	opts, err := awsauth.CreateClientOptions(ctx, toInternalConfig(cfg), awsResolveParams(), opts...)
 	if err != nil {
@@ -144,14 +144,17 @@ func NewClient(ctx context.Context, cfg ClientConfig, opts ...option.RequestOpti
 	}, nil
 }
 
-func rejectUserProfileActionURLs(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
-	if strings.Contains(r.URL.Path, "/v1/organizations/academy/enrollments") {
-		return nil, errors.New("aws: the AWS gateway does not serve /v1/organizations/academy/enrollments")
-	}
-	if strings.Contains(r.URL.Path, "/v1/user_profiles/") && strings.HasSuffix(r.URL.Path, "/action_urls") {
-		return nil, errors.New("aws: the AWS gateway does not serve user profile action URLs; create them with a first-party client")
-	}
-	return next(r)
+func rejectUserProfileActionURLs(rc *requestconfig.RequestConfig) error {
+	return rc.Apply(option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		// Only the request of an SDK method has a route. Any other is sent whatever its path.
+		if strings.HasPrefix(rc.OpenTelemetry.SpanRoute, "/v1/organizations/academy/enrollments") {
+			return nil, errors.New("aws: the AWS gateway does not serve /v1/organizations/academy/enrollments")
+		}
+		if strings.HasPrefix(rc.OpenTelemetry.SpanRoute, "/v1/user_profiles/{user_profile_id}/action_urls") {
+			return nil, errors.New("aws: the AWS gateway does not serve user profile action URLs; create them with a first-party client")
+		}
+		return next(r)
+	}))
 }
 
 func awsResolveParams() awsauth.ResolveParams {

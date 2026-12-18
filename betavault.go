@@ -222,12 +222,17 @@ func (r *BetaVaultService) Archive(ctx context.Context, vaultID string, body Bet
 // Confirmation of a deleted vault.
 type BetaManagedAgentsDeletedVault struct {
 	// The unique ID of the deleted vault (`vlt_...`).
+	//
+	// Deprecated: Use `vault_id` instead; `id` always has the same value.
 	ID   string                            `json:"id" api:"required"`
 	Type constant.VaultDeletedResponseType `json:"type" default:"vault_deleted"`
+	// The unique ID of the deleted vault (`vlt_...`).
+	VaultID string `json:"vault_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
 		Type        respjson.Field
+		VaultID     respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`

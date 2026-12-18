@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -179,12 +175,6 @@ type APIKey struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r APIKey) RawJSON() string { return r.JSON.raw }
-func (r *APIKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The principal the API key acts as (a User or a Service Account), or `null` if
 // the API key is not bound to a principal.
 //
@@ -209,50 +199,6 @@ type APIKeyPrincipalUnion struct {
 	} `json:"-"`
 }
 
-// anyAPIKeyPrincipal is implemented by each variant of [APIKeyPrincipalUnion] to
-// add type safety for the return type of [APIKeyPrincipalUnion.AsAny]
-type anyAPIKeyPrincipal interface {
-	implAPIKeyPrincipalUnion()
-}
-
-func (APIKeyUserActor) implAPIKeyPrincipalUnion()           {}
-func (APIKeyServiceAccountActor) implAPIKeyPrincipalUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := APIKeyPrincipalUnion.AsAny().(type) {
-//	case anthropic.APIKeyUserActor:
-//	case anthropic.APIKeyServiceAccountActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u APIKeyPrincipalUnion) AsAny() anyAPIKeyPrincipal {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "service_account_actor":
-		return u.AsServiceAccountActor()
-	}
-	return nil
-}
-
-func (u APIKeyPrincipalUnion) AsUserActor() (v APIKeyUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u APIKeyPrincipalUnion) AsServiceAccountActor() (v APIKeyServiceAccountActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u APIKeyPrincipalUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *APIKeyPrincipalUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Where the API key belongs: its Workspace
 // (`{"type": "workspace", "workspace_id": "wrkspc_..."}`, with the Workspace's
 // real ID even when it is the organization's default Workspace), or the
@@ -275,50 +221,6 @@ type APIKeyScopeUnion struct {
 		WorkspaceID respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// anyAPIKeyScope is implemented by each variant of [APIKeyScopeUnion] to add type
-// safety for the return type of [APIKeyScopeUnion.AsAny]
-type anyAPIKeyScope interface {
-	implAPIKeyScopeUnion()
-}
-
-func (APIKeyOrganizationScope) implAPIKeyScopeUnion() {}
-func (APIKeyWorkspaceScope) implAPIKeyScopeUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := APIKeyScopeUnion.AsAny().(type) {
-//	case anthropic.APIKeyOrganizationScope:
-//	case anthropic.APIKeyWorkspaceScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u APIKeyScopeUnion) AsAny() anyAPIKeyScope {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	}
-	return nil
-}
-
-func (u APIKeyScopeUnion) AsOrganization() (v APIKeyOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u APIKeyScopeUnion) AsWorkspace() (v APIKeyWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u APIKeyScopeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *APIKeyScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Status of the API key.
@@ -347,12 +249,6 @@ type APIKeyCreatedBy struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r APIKeyCreatedBy) RawJSON() string { return r.JSON.raw }
-func (r *APIKeyCreatedBy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Type of the actor that created the object.
 type APIKeyCreatedByType string
 
@@ -373,12 +269,6 @@ type APIKeyOrganizationScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r APIKeyOrganizationScope) RawJSON() string { return r.JSON.raw }
-func (r *APIKeyOrganizationScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type APIKeyServiceAccountActor struct {
 	// ID of the Service Account the API key acts as.
 	ServiceAccountID string `json:"service_account_id" api:"required"`
@@ -391,12 +281,6 @@ type APIKeyServiceAccountActor struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r APIKeyServiceAccountActor) RawJSON() string { return r.JSON.raw }
-func (r *APIKeyServiceAccountActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Type of an API key.
@@ -423,12 +307,6 @@ type APIKeyUserActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r APIKeyUserActor) RawJSON() string { return r.JSON.raw }
-func (r *APIKeyUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type APIKeyWorkspaceScope struct {
 	// Scope type. Always `"workspace"`: the API key belongs to one Workspace.
 	Type constant.Workspace `json:"type" default:"workspace"`
@@ -442,12 +320,6 @@ type APIKeyWorkspaceScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r APIKeyWorkspaceScope) RawJSON() string { return r.JSON.raw }
-func (r *APIKeyWorkspaceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A deleted Admin API key.
@@ -465,12 +337,6 @@ type DeletedAPIKey struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedAPIKey) RawJSON() string { return r.JSON.raw }
-func (r *DeletedAPIKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationAPIKeyUpdateParams struct {
 	// Name of the API key.
 	Name param.Opt[string] `json:"name,omitzero"`
@@ -479,13 +345,6 @@ type OrganizationAPIKeyUpdateParams struct {
 	// Any of "active", "archived", "inactive".
 	Status OrganizationAPIKeyUpdateParamsStatus `json:"status,omitzero"`
 	paramObj
-}
-
-func (r OrganizationAPIKeyUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationAPIKeyUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Status of the API key.
@@ -522,15 +381,6 @@ type OrganizationAPIKeyListParams struct {
 	// empty value matches the API keys that act as neither.
 	PrincipalIDs []string `query:"principal_ids,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationAPIKeyListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationAPIKeyListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Filter by API key status.

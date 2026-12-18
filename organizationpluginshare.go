@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -133,12 +130,6 @@ type PluginShare struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginShare) RawJSON() string { return r.JSON.raw }
-func (r *PluginShare) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationPluginShareListParams struct {
 	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -161,15 +152,6 @@ type OrganizationPluginShareListParams struct {
 	// Any of "organization", "organization_member", "rbac_group".
 	TargetType OrganizationPluginShareListParamsTargetType `query:"target_type,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationPluginShareListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationPluginShareListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Only shares with this kind of target: `organization` (every member),

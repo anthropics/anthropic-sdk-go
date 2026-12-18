@@ -1,7 +1,6 @@
 package anthropic
 
 import (
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 )
 
@@ -314,13 +313,6 @@ type BetaMessageThreadSendParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaMessageThreadSendParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaMessageThreadSendParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func (r BetaMessageThreadSendParams) toBetaMessageNewParams() (params BetaMessageNewParams) {

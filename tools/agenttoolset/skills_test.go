@@ -1,6 +1,9 @@
 package agenttoolset
 
 import (
+	"archive/tar"
+	"archive/zip"
+	"bytes"
 	"context"
 	"io/fs"
 	"net/http"
@@ -8,16 +11,39 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/stretchr/testify/require"
 )
+
+func zipBytes(t *testing.T, entries map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, body := range entries {
+		header := &zip.FileHeader{Name: name}
+		header.SetMode(0o644)
+		switch filepath.Ext(name) {
+		case ".sh":
+			header.SetMode(0o755)
+		case ".link":
+			header.SetMode(fs.ModeSymlink | 0o777)
+		}
+		w, err := zw.CreateHeader(header)
+		require.NoError(t, err)
+		_, err = w.Write([]byte(body))
+		require.NoError(t, err)
+	}
+	require.NoError(t, zw.Close())
+	return buf.Bytes()
+}
 
 // SetupSkills must apply the request options it is given (the environment key,
 // for self-hosted callers) to its API calls. The skill endpoints are
@@ -307,19 +333,85 @@ func TestSetupSkills_DirectoryIsReplacedByTheFirstSkillThatCanBeExtracted(t *tes
 	}
 }
 
-func TestSkillReplacesADirectoryThatCannotBeRenamed(t *testing.T) {
-	rename = func(from, to string) error {
-		return &os.LinkError{Op: "rename", Old: from, New: to, Err: syscall.EXDEV}
+func TestInstallSkill(t *testing.T) {
+	for name, c := range map[string]struct {
+		archive map[string]string
+		want    []string
+	}{
+		"flat":             {map[string]string{"SKILL.md": "", "d/x": ""}, []string{"SKILL.md", "d", "d/x"}},
+		"wrapped":          {map[string]string{"pdf/SKILL.md": "", "pdf/d/x": ""}, []string{"SKILL.md", "d", "d/x"}},
+		"dot wrapped":      {map[string]string{"./pdf/SKILL.md": "", "./pdf/d/x": ""}, []string{"SKILL.md", "d", "d/x"}},
+		"two roots":        {map[string]string{"a/x": "", "b/y": ""}, []string{"a", "b", "a/x", "b/y"}},
+		"links":            {map[string]string{"SKILL.md": "", "passwd.link": "/etc/passwd"}, []string{"SKILL.md"}},
+		"parent directory": {map[string]string{"SKILL.md": "", "d/../x": ""}, []string{"old"}},
+		"backslashes":      {map[string]string{"SKILL.md": "", `..\..\x`: ""}, []string{"old"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "demo", "old"), 0o700))
+			trusted, err := securefs.Trust(dir)
+			require.NoError(t, err)
+
+			err = installSkill(securefs.RootAt(trusted, securefs.OwnerOnly), "demo", zipBytes(t, c.archive))
+
+			require.Equal(t, slices.Equal(c.want, []string{"old"}), err != nil, err)
+			top, _ := fs.Glob(os.DirFS(dir), "demo/*")
+			below, _ := fs.Glob(os.DirFS(dir), "demo/*/*")
+			var got []string
+			for _, path := range slices.Concat(top, below) {
+				got = append(got, strings.TrimPrefix(path, "demo/"))
+			}
+			require.Equal(t, c.want, got)
+			entries, err := os.ReadDir(dir)
+			require.NoError(t, err)
+			require.Len(t, entries, 1)
+		})
 	}
-	t.Cleanup(func() { rename = os.Rename })
-	archive, dest := filepath.Join(t.TempDir(), "archive"), filepath.Join(t.TempDir(), "demo")
-	require.NoError(t, os.WriteFile(archive, zipBytes(t, map[string]string{"new": ""}), 0o600))
-	require.NoError(t, os.MkdirAll(filepath.Join(dest, "old"), 0o700))
+}
 
-	require.NoError(t, extractAndReplace(archive, dest))
+func TestInstallSkillRefusesAnArchiveThatIsNoZipOrHasAFileTwice(t *testing.T) {
+	var tarred, twice bytes.Buffer
+	tw := tar.NewWriter(&tarred)
+	require.NoError(t, tw.WriteHeader(&tar.Header{Name: "SKILL.md", Mode: 0o644}))
+	require.NoError(t, tw.Close())
+	zw := zip.NewWriter(&twice)
+	for range 2 {
+		_, err := zw.Create("SKILL.md")
+		require.NoError(t, err)
+	}
+	require.NoError(t, zw.Close())
+	for name, archive := range map[string][]byte{"tar": tarred.Bytes(), "twice": twice.Bytes()} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "demo", "old"), 0o700))
+			trusted, err := securefs.Trust(dir)
+			require.NoError(t, err)
 
-	files, _ := fs.Glob(os.DirFS(dest), "*")
-	require.Equal(t, []string{"new"}, files)
+			require.Error(t, installSkill(securefs.RootAt(trusted, securefs.OwnerOnly), "demo", archive))
+
+			require.DirExists(t, filepath.Join(dir, "demo", "old"))
+			entries, err := os.ReadDir(dir)
+			require.NoError(t, err)
+			require.Len(t, entries, 1)
+		})
+	}
+}
+
+func TestInstallSkillKeepsTheExecutableBit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix permission bits")
+	}
+	dir := t.TempDir()
+	trusted, err := securefs.Trust(dir)
+	require.NoError(t, err)
+
+	require.NoError(t, installSkill(securefs.RootAt(trusted, securefs.OwnerOnly), "demo", zipBytes(t, map[string]string{"run.sh": "", "x": ""})))
+
+	for name, mode := range map[string]fs.FileMode{"run.sh": 0o700, "x": 0o600} {
+		info, err := os.Stat(filepath.Join(dir, "demo", name))
+		require.NoError(t, err)
+		require.Equal(t, mode, info.Mode())
+	}
 }
 
 func TestSkillsWithSubagentsTracksTheGeneratedTypes(t *testing.T) {

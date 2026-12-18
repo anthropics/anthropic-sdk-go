@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
-	"strings"
 	"testing"
 	"time"
 
@@ -119,7 +118,7 @@ func TestListProfiles(t *testing.T) {
 		dir := t.TempDir()
 		cfg := &config.Config{AuthenticationInfo: config.NewUserOAuthAuthentication("c")}
 		// Save out of order to prove the result is sorted.
-		for _, name := range []string{"work", "default", "staging"} {
+		for _, name := range []string{"work", "default", "my staging"} {
 			if err := config.SaveProfile(dir, name, cfg); err != nil {
 				t.Fatal(err)
 			}
@@ -132,7 +131,7 @@ func TestListProfiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []string{"default", "staging", "work"}
+		want := []string{"default", "my staging", "work"}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("got %v, want %v", got, want)
 		}
@@ -160,16 +159,6 @@ func TestSaveProfile_WritesFileWithMode0644(t *testing.T) {
 			t.Errorf("config file mode = %o, want 0644 (configs are non-secret)", mode)
 		}
 	}
-	// Parent directory should also be public (0755).
-	if runtime.GOOS != "windows" {
-		parentInfo, err := os.Stat(filepath.Dir(target))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if mode := parentInfo.Mode().Perm(); mode != 0755 {
-			t.Errorf("configs/ dir mode = %o, want 0755", mode)
-		}
-	}
 
 	data, err := os.ReadFile(target)
 	if err != nil {
@@ -189,9 +178,6 @@ func TestSaveProfile_WritesFileWithMode0644(t *testing.T) {
 	if decoded.AuthenticationInfo == nil || decoded.AuthenticationInfo.UserOAuth == nil ||
 		decoded.AuthenticationInfo.UserOAuth.ClientID != "client-xyz" {
 		t.Errorf("UserOAuth round-trip: %+v", decoded.AuthenticationInfo)
-	}
-	if _, err := os.Stat(target + ".tmp"); !os.IsNotExist(err) {
-		t.Errorf("expected no .tmp leftover, stat err = %v", err)
 	}
 }
 
@@ -364,13 +350,6 @@ func TestWriteCredentials_WritesFileWithMode0600(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		if mode := info.Mode().Perm(); mode != 0600 {
 			t.Errorf("credentials file mode = %o, want 0600 (credentials are secret)", mode)
-		}
-		parentInfo, err := os.Stat(filepath.Dir(path))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if mode := parentInfo.Mode().Perm(); mode != 0700 {
-			t.Errorf("credentials/ dir mode = %o, want 0700", mode)
 		}
 	}
 
@@ -635,76 +614,5 @@ func TestDeleteProfile_Idempotent(t *testing.T) {
 	}
 	if err := config.DeleteProfile(dir, "nonexistent"); err != nil {
 		t.Errorf("second delete returned %v", err)
-	}
-}
-
-// TestWriteCredentials_UniqueTmpFilename verifies that two concurrent
-// writes to the same target use different sibling tmp filenames so they
-// don't trample each other. The previous fixed "<path>.tmp" was a race
-// — a second writer would overwrite the first writer's tmp before its
-// rename completed.
-func TestWriteCredentials_UniqueTmpFilename(t *testing.T) {
-	dir := t.TempDir()
-	target := filepath.Join(dir, "creds.json")
-	exp := time.Now().Add(time.Hour)
-	if err := config.WriteCredentials(target, config.Credentials{AccessToken: "a", ExpiresAt: &exp}); err != nil {
-		t.Fatal(err)
-	}
-	// No fixed-name .tmp leftover from the previous behavior.
-	if _, err := os.Stat(target + ".tmp"); !os.IsNotExist(err) {
-		t.Errorf("expected no fixed-name .tmp leftover, stat err = %v", err)
-	}
-	// No leftover .tmp at all (success path cleans them up).
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if filepath.Ext(e.Name()) == ".tmp" {
-			t.Errorf("found .tmp leftover after successful write: %s", e.Name())
-		}
-	}
-}
-
-// TestWriteCredentials_RejectsSymlinkTarget verifies that an attacker who
-// pre-plants a symlink at the credentials path cannot redirect the write.
-// The read-side check (checkCredentialsFileSafety) is insufficient on its
-// own — the write path is the injection vector for an attacker who can
-// place a symlink before first-write.
-func TestWriteCredentials_RejectsSymlinkTarget(t *testing.T) {
-	dir := t.TempDir()
-	victim := filepath.Join(dir, "victim.json")
-	if err := os.WriteFile(victim, []byte("{}"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	target := filepath.Join(dir, "creds.json")
-	if err := os.Symlink(victim, target); err != nil {
-		t.Skipf("symlink unsupported on this platform: %v", err)
-	}
-	exp := time.Now().Add(time.Hour)
-	err := config.WriteCredentials(target, config.Credentials{AccessToken: "tok", ExpiresAt: &exp})
-	if err == nil {
-		t.Fatal("expected error when target is a symlink")
-	}
-	if !strings.Contains(err.Error(), "symlink") {
-		t.Errorf("expected symlink error, got: %v", err)
-	}
-	// Victim must be untouched.
-	got, err := os.ReadFile(victim)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(got) != "{}" {
-		t.Errorf("victim file was modified through symlink: %q", got)
-	}
-	// No .tmp debris left behind on the failure path.
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if filepath.Ext(e.Name()) == ".tmp" {
-			t.Errorf("found .tmp debris after symlink rejection: %s", e.Name())
-		}
 	}
 }

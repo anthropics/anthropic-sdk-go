@@ -1,21 +1,14 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -326,12 +319,6 @@ type DeletedPlugin struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedPlugin) RawJSON() string { return r.JSON.raw }
-func (r *DeletedPlugin) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type Plugin struct {
 	// The Plugin's ID.
 	ID string `json:"id" api:"required"`
@@ -442,12 +429,6 @@ type Plugin struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r Plugin) RawJSON() string { return r.JSON.raw }
-func (r *Plugin) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // PluginActorUnion contains all possible properties and values from
 // [PluginUserActor], [PluginAPIActor].
 //
@@ -472,50 +453,6 @@ type PluginActorUnion struct {
 	} `json:"-"`
 }
 
-// anyPluginActor is implemented by each variant of [PluginActorUnion] to add type
-// safety for the return type of [PluginActorUnion.AsAny]
-type anyPluginActor interface {
-	implPluginActorUnion()
-}
-
-func (PluginUserActor) implPluginActorUnion() {}
-func (PluginAPIActor) implPluginActorUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := PluginActorUnion.AsAny().(type) {
-//	case anthropic.PluginUserActor:
-//	case anthropic.PluginAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u PluginActorUnion) AsAny() anyPluginActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u PluginActorUnion) AsUserActor() (v PluginUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u PluginActorUnion) AsAPIActor() (v PluginAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u PluginActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *PluginActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type PluginAPIActor struct {
 	// The key's ID.
 	APIKeyID string `json:"api_key_id" api:"required"`
@@ -528,12 +465,6 @@ type PluginAPIActor struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *PluginAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type PluginComponent struct {
@@ -555,12 +486,6 @@ type PluginComponent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginComponent) RawJSON() string { return r.JSON.raw }
-func (r *PluginComponent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The kind of component.
@@ -650,12 +575,6 @@ type PluginContentScan struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginContentScan) RawJSON() string { return r.JSON.raw }
-func (r *PluginContentScan) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The scan's verdict; set only when `status` is `completed`. A `warn` can mean a
@@ -776,51 +695,6 @@ type PluginInstallationTargetUnion struct {
 	} `json:"-"`
 }
 
-// anyPluginInstallationTarget is implemented by each variant of
-// [PluginInstallationTargetUnion] to add type safety for the return type of
-// [PluginInstallationTargetUnion.AsAny]
-type anyPluginInstallationTarget interface {
-	implPluginInstallationTargetUnion()
-}
-
-func (PluginTargetOrganization) implPluginInstallationTargetUnion() {}
-func (PluginTargetRBACGroup) implPluginInstallationTargetUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := PluginInstallationTargetUnion.AsAny().(type) {
-//	case anthropic.PluginTargetOrganization:
-//	case anthropic.PluginTargetRBACGroup:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u PluginInstallationTargetUnion) AsAny() anyPluginInstallationTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	}
-	return nil
-}
-
-func (u PluginInstallationTargetUnion) AsOrganization() (v PluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u PluginInstallationTargetUnion) AsRBACGroup() (v PluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u PluginInstallationTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *PluginInstallationTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // PluginOwnerUnion contains all possible properties and values from
 // [PluginOwnerOrganization], [PluginOwnerUser].
 //
@@ -839,50 +713,6 @@ type PluginOwnerUnion struct {
 	} `json:"-"`
 }
 
-// anyPluginOwner is implemented by each variant of [PluginOwnerUnion] to add type
-// safety for the return type of [PluginOwnerUnion.AsAny]
-type anyPluginOwner interface {
-	implPluginOwnerUnion()
-}
-
-func (PluginOwnerOrganization) implPluginOwnerUnion() {}
-func (PluginOwnerUser) implPluginOwnerUnion()         {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := PluginOwnerUnion.AsAny().(type) {
-//	case anthropic.PluginOwnerOrganization:
-//	case anthropic.PluginOwnerUser:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u PluginOwnerUnion) AsAny() anyPluginOwner {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "user":
-		return u.AsUser()
-	}
-	return nil
-}
-
-func (u PluginOwnerUnion) AsOrganization() (v PluginOwnerOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u PluginOwnerUnion) AsUser() (v PluginOwnerUser) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u PluginOwnerUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *PluginOwnerUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type PluginOwnerOrganization struct {
 	// The Plugin lives in a plugin marketplace the organization owns.
 	Type constant.Organization `json:"type" default:"organization"`
@@ -892,12 +722,6 @@ type PluginOwnerOrganization struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginOwnerOrganization) RawJSON() string { return r.JSON.raw }
-func (r *PluginOwnerOrganization) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type PluginOwnerType string
@@ -919,12 +743,6 @@ type PluginOwnerUser struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginOwnerUser) RawJSON() string { return r.JSON.raw }
-func (r *PluginOwnerUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type PluginReach string
@@ -957,59 +775,6 @@ type PluginShareTargetUnion struct {
 	} `json:"-"`
 }
 
-// anyPluginShareTarget is implemented by each variant of [PluginShareTargetUnion]
-// to add type safety for the return type of [PluginShareTargetUnion.AsAny]
-type anyPluginShareTarget interface {
-	implPluginShareTargetUnion()
-}
-
-func (PluginTargetOrganization) implPluginShareTargetUnion()       {}
-func (PluginTargetRBACGroup) implPluginShareTargetUnion()          {}
-func (PluginTargetOrganizationMember) implPluginShareTargetUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := PluginShareTargetUnion.AsAny().(type) {
-//	case anthropic.PluginTargetOrganization:
-//	case anthropic.PluginTargetRBACGroup:
-//	case anthropic.PluginTargetOrganizationMember:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u PluginShareTargetUnion) AsAny() anyPluginShareTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_member":
-		return u.AsOrganizationMember()
-	}
-	return nil
-}
-
-func (u PluginShareTargetUnion) AsOrganization() (v PluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u PluginShareTargetUnion) AsRBACGroup() (v PluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u PluginShareTargetUnion) AsOrganizationMember() (v PluginTargetOrganizationMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u PluginShareTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *PluginShareTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type PluginTargetOrganization struct {
 	// Every member of the organization.
 	Type constant.Organization `json:"type" default:"organization"`
@@ -1019,12 +784,6 @@ type PluginTargetOrganization struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginTargetOrganization) RawJSON() string { return r.JSON.raw }
-func (r *PluginTargetOrganization) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type PluginTargetOrganizationMember struct {
@@ -1041,12 +800,6 @@ type PluginTargetOrganizationMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginTargetOrganizationMember) RawJSON() string { return r.JSON.raw }
-func (r *PluginTargetOrganizationMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type PluginTargetRBACGroup struct {
 	// The RBAC Group's ID.
 	RBACGroupID string `json:"rbac_group_id" api:"required"`
@@ -1059,12 +812,6 @@ type PluginTargetRBACGroup struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginTargetRBACGroup) RawJSON() string { return r.JSON.raw }
-func (r *PluginTargetRBACGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type PluginUserActor struct {
@@ -1083,12 +830,6 @@ type PluginUserActor struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginUserActor) RawJSON() string { return r.JSON.raw }
-func (r *PluginUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationPluginNewParams struct {
@@ -1111,24 +852,6 @@ type OrganizationPluginNewParams struct {
 	paramObj
 }
 
-func (r OrganizationPluginNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
-}
-
 type OrganizationPluginGetParams struct {
 	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -1142,27 +865,11 @@ type OrganizationPluginGetParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationPluginGetParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationPluginGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationPluginUpdateParams struct {
 	// Serve this version of the Plugin (prefixed `pluginver_`) and pin the served
 	// version to it; `latest` is not accepted.
 	ServedVersionID string `json:"served_version_id" api:"required"`
 	paramObj
-}
-
-func (r OrganizationPluginUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationPluginUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationPluginListParams struct {
@@ -1200,13 +907,4 @@ type OrganizationPluginListParams struct {
 	// Any of "organization", "user".
 	OwnerType PluginOwnerType `query:"owner_type,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationPluginListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationPluginListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

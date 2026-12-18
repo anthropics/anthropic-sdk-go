@@ -3,9 +3,8 @@ package environments
 // Session-level memory-store download and sync.
 //
 // A session may have several memory stores attached. SessionMemoryStores
-// resolves where each store's folder goes on disk, opens a confined
-// filestore.FileStore there, and reconciles each folder with its remote
-// store — the merge rules live on Sync.
+// resolves where each store's folder goes on disk, creates it, and reconciles
+// each folder with its remote store — the merge rules live on Sync.
 
 import (
 	"cmp"
@@ -14,13 +13,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
+	"io"
 	"iter"
 	"log/slog"
 	"maps"
-	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -29,7 +28,7 @@ import (
 	"unicode/utf8"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"golang.org/x/sync/errgroup"
@@ -77,10 +76,10 @@ const MarkerPath = ".anthropic-memory-store"
 
 const markerVersion = 1
 
-// isMarker resolves rel as the file store does.
-func isMarker(rel string) bool {
-	return filestore.Fold(path.Clean("/"+strings.ReplaceAll(rel, "\\", "/"))) == "/"+MarkerPath
-}
+func isMarker(rel string) bool { return fold(strings.TrimLeft(rel, "/")) == MarkerPath }
+
+// fold gives one spelling to the names that some disk takes for the same file.
+func fold(path string) string { return securefs.FoldName(path, false) }
 
 func markerSHA(memoryStoreID string) string {
 	return contentSHA(fmt.Sprintf("version %d\n%s", markerVersion, memoryStoreID))
@@ -206,6 +205,8 @@ type memoryWriteError string
 
 func (e memoryWriteError) Error() string { return string(e) }
 
+const notUTF8 = "the file is not valid utf-8"
+
 func notSaved(reason string) memoryWriteError {
 	return memoryWriteError("not saved to memory, so the change was not made: " + reason)
 }
@@ -214,31 +215,31 @@ func notConfirmed(reason string) memoryWriteError {
 	return memoryWriteError("the memory store did not confirm the change, so read the file again before you retry: " + reason)
 }
 
-// storeFiles is the slice of [filestore.FileStore] the sync uses; an
-// interface so tests can inject disk failures.
+// storeFiles is the part of [securefs.Root] that the sync uses; an interface so tests can inject disk failures.
 type storeFiles interface {
-	Put(rel string, data []byte, opts ...filestore.PutOption) error
-	Get(rel string) ([]byte, error)
-	HashTree(under string) (map[string]string, error)
-	HashFile(rel string) (string, error)
-	IsSameFile(a, b string) (bool, error)
-	Remove(rel string) error
-	CreateRoot() error
-	Root() filestore.Root
-	Dispose() error
+	Read(path string, maxBytes securefs.Limit) (data []byte, found bool, err error)
+	ReadStream(path string, use func(securefs.File) error) (found bool, err error)
+	Stat(path string) (stat securefs.Stat, found bool, err error)
+	Walk(path string, ifUnlistable securefs.IfUnlistable, maxEntries, maxDepth securefs.Limit, visit func(securefs.Entry) error) error
+	Write(path string, data securefs.Data, ifExists securefs.IfExists) error
+	Remove(path string) error
+	PathForSubprocess(path string) (securefs.SubprocessPath, error)
 }
 
-func openFileStore(root string, opts ...filestore.Option) (storeFiles, error) {
-	return filestore.Open(root, opts...)
-}
-
-// attachedStore is one attached store: its FileStore on disk plus the sync baseline.
+// attachedStore is one attached store: its folder on disk plus the sync baseline.
 type attachedStore struct {
 	memoryStoreID string
-	files         storeFiles
-	readOnly      bool
+	// root is the configured path of the folder.
+	root string
+	// created is the same folder, for removing it.
+	created  *securefs.OwnedRoot
+	files    storeFiles
+	readOnly bool
 	// realRoot is the folder with its symlinks resolved, as in the paths that the file tools write.
 	realRoot string
+	hashMu   sync.Mutex
+	// hashes is {rel path → sha} of each file, and the stat of the file that has it. It always needs hashMu.
+	hashes map[string]hashedFile
 	// mu guards baseline, refusedSHAs, uploadErrors, sentSHAs, shasBeforeWrite, ids and toRestore while a pass fans out its
 	// fetches or uploads; the merge decisions before the fan-out run serially
 	// and take no lock.
@@ -267,6 +268,11 @@ type attachedStore struct {
 	toRestore map[string]bool
 	// afterLastTurn is the state at the end of the last sync, flush or write. It can be read while another one runs.
 	afterLastTurn atomic.Pointer[savedState]
+}
+
+type hashedFile struct {
+	stat securefs.Stat
+	sha  string
 }
 
 type fileContent struct{ rel, sha string }
@@ -318,7 +324,7 @@ type SessionMemoryStoresOptions struct {
 // SessionMemoryStores is the memory stores attached to one session,
 // materialised on disk.
 //
-// [SessionMemoryStores.Download] opens a confined store at each attached
+// [SessionMemoryStores.Download] creates each attached
 // store's directory (its mount path, or a workdir fallback — see Download),
 // pulls its memories, and records each one's content_sha256 as the sync
 // baseline. Each sync ([SessionMemoryStores.SyncIfDue] on the worker's
@@ -393,9 +399,8 @@ type SessionMemoryStores struct {
 	// now is the time source SyncIfDue measures the gap with; setClock
 	// swaps it (the worker's test hook and this package's tests).
 	now func() time.Time
-	// openStore opens the confined folder for one store's root; tests swap
-	// it to inject disk failures.
-	openStore func(root string, opts ...filestore.Option) (storeFiles, error)
+	// openFiles is swapped by tests to inject disk failures.
+	openFiles func(*securefs.Root) storeFiles
 }
 
 // checkMemorySyncInterval rejects a positive interval below the floor.
@@ -430,7 +435,7 @@ func NewSessionMemoryStores(client anthropic.Client, opts SessionMemoryStoresOpt
 		turn:          semaphore.NewWeighted(1),
 		now:           time.Now,
 		lastSync:      time.Now(),
-		openStore:     openFileStore,
+		openFiles:     func(root *securefs.Root) storeFiles { return root },
 	}, nil
 }
 
@@ -441,13 +446,12 @@ func (s *SessionMemoryStores) setClock(now func() time.Time) {
 	s.lastSync = now()
 }
 
-// Roots returns every attached store's folder. The worker lists these in the
-// file tools' AllowedRoots so a store mounted outside the working directory
-// stays reachable.
+// Roots returns every attached store's folder. The worker lists the ones outside
+// the working directory in the file tools' AllowedRoots.
 func (s *SessionMemoryStores) Roots() []string {
 	var roots []string
 	for _, st := range s.stores {
-		roots = append(roots, st.files.Root().Path)
+		roots = append(roots, st.root)
 	}
 	return roots
 }
@@ -458,7 +462,7 @@ func (s *SessionMemoryStores) ReadOnlyRoots() []string {
 	var roots []string
 	for _, st := range s.stores {
 		if st.readOnly {
-			roots = append(roots, st.files.Root().Path)
+			roots = append(roots, st.root)
 		}
 	}
 	return roots
@@ -500,45 +504,83 @@ func (s *SessionMemoryStores) Download(ctx context.Context, session *anthropic.B
 // nothing.
 func (s *SessionMemoryStores) storeRoot(resource anthropic.BetaManagedAgentsMemoryStoreResource) (string, error) {
 	if root := resource.MountPath; root != "" {
-		if !filestore.IsPathLegal(root) {
+		if !strings.HasPrefix(root, "/") || slices.Contains(strings.Split(root, "/"), "..") {
 			return "", fmt.Errorf("mount_path is not a clean absolute path: %q", root)
 		}
-		return root, nil
+		return filepath.Abs(root)
 	}
 	// No mount path at all: nothing points the agent anywhere, so the workdir
 	// is as good a home as any — {workdir}/memory/<name>, or the store id when
 	// there is no name.
-	return filepath.Join(s.workdir, "memory", cmp.Or(resource.Name, resource.MemoryStoreID)), nil
+	return filepath.Abs(filepath.Join(s.workdir, "memory", cmp.Or(resource.Name, resource.MemoryStoreID)))
 }
 
-func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthropic.BetaManagedAgentsMemoryStoreResource, root string) error {
-	// WithUTF8: a binary file is refused at Put/Get, not mid-sync.
-	files, err := s.openStore(root, filestore.WithUTF8())
+// parentOf returns the directory that holds the folder root, created if it is missing.
+func (s *SessionMemoryStores) parentOf(root string) (*securefs.Root, error) {
+	workdir, err := filepath.Abs(s.workdir)
+	if err != nil {
+		return nil, err
+	}
+	top := filepath.Dir(root)
+	var names []string
+	// A command can replace a directory in the workdir with a link that leads out of it.
+	if rel, isInside := relativePath(workdir, top); isInside && rel != "." {
+		top, names = workdir, strings.Split(rel, string(filepath.Separator))
+	}
+	trusted, err := securefs.Trust(top)
+	if err != nil {
+		return nil, err
+	}
+	parent, err := securefs.EnsureRootAt(trusted, securefs.KeepPermissions)
+	for _, name := range names {
+		if err != nil {
+			return nil, err
+		}
+		parent, err = parent.EnsureRoot(name)
+	}
+	return parent, err
+}
+
+func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthropic.BetaManagedAgentsMemoryStoreResource, root string) (err error) {
+	if runtime.GOOS == "windows" {
+		return errors.New("memory stores don't work on Windows yet")
+	}
+	var created *securefs.OwnedRoot
+	parent, err := s.parentOf(root)
+	if err == nil {
+		created, err = parent.CreateRoot(filepath.Base(root))
+	}
+	if errors.Is(err, securefs.Exists) {
+		// What is already there is a dead run's leftovers; the first sync
+		// would upload them into the customer's store.
+		return fmt.Errorf("something already exists at the memory store's path: %s; it must not exist when the session starts", root)
+	}
+	if err != nil {
+		// An unmountable root fails the item, not just one file.
+		return fmt.Errorf("cannot create the memory store's folder: %s: %w; the worker host must make this mount path writable", root, err)
+	}
+	defer func() {
+		if err != nil {
+			// A half-downloaded folder self-destructs.
+			_ = created.Destroy()
+		}
+	}()
+	files, err := parent.EnsureRoot(filepath.Base(root))
 	if err != nil {
 		return err
 	}
-	// A root Open did not create is a dead run's leftovers; the first sync
-	// would upload them into the customer's store. Left exactly as found.
-	if !files.Root().RemovedOnDispose {
-		// The configured path, not Root().Path — log the operator's own
-		// string, not our normalization of it.
-		return fmt.Errorf("something already exists at the memory store's path: %s; it must not exist when the session starts", root)
-	}
-	if err := files.CreateRoot(); err != nil {
-		// An unmountable root fails the item, not just one file.
-		_ = files.Dispose() // removes the root iff the failed mkdir got that far
-		return fmt.Errorf("cannot create the memory store's folder: %s: %w; the worker host must make this mount path writable", root, err)
-	}
-	realRoot, err := filepath.EvalSymlinks(files.Root().Path)
+	realRoot, err := securefs.ResolveTrusted(root)
 	if err != nil {
-		_ = files.Dispose()
 		return err
 	}
 	store := &attachedStore{
 		memoryStoreID:   resource.MemoryStoreID,
-		files:           files,
-		realRoot:        realRoot,
+		root:            root,
+		created:         created,
+		files:           s.openFiles(files),
+		realRoot:        realRoot[0],
 		readOnly:        resource.Access == anthropic.BetaManagedAgentsMemoryStoreResourceAccessReadOnly,
+		hashes:          map[string]hashedFile{},
 		baseline:        map[string]string{},
 		refusedSHAs:     map[string]string{},
 		uploadErrors:    map[fileContent]string{},
@@ -549,15 +591,12 @@ func (s *SessionMemoryStores) downloadStore(ctx context.Context, resource anthro
 		shasBeforeWrite: map[string]string{},
 	}
 	if err := s.stampAndPull(ctx, store, s.reqOpts); err != nil {
-		// A half-downloaded folder self-destructs; Dispose removes only what
-		// this Open created — the guard above already established it did.
-		_ = files.Dispose()
 		return err
 	}
 	s.log.Info("downloaded memories",
 		slog.Int("count", len(store.baseline)),
 		slog.String("memory_store_id", store.memoryStoreID),
-		slog.String("dir", store.files.Root().Path))
+		slog.String("dir", store.root))
 	s.stores = append(s.stores, store)
 	s.publishSavedState()
 	return nil
@@ -571,7 +610,7 @@ func (s *SessionMemoryStores) endTurn() {
 func (s *SessionMemoryStores) scanMarker(store *attachedStore) (markerScan, error) {
 	// Only a scan that starts after a stop can show that a file is back.
 	store.noteMissingAtStops()
-	local, err := store.files.HashTree("/")
+	local, err := s.hashFiles(store)
 	if err != nil {
 		return markerScan{}, err
 	}
@@ -593,9 +632,13 @@ func (s *SessionMemoryStores) scanMarker(store *attachedStore) (markerScan, erro
 // rebuild rebuilds a destroyed folder from the server; sends no deletes, no uploads.
 func (s *SessionMemoryStores) rebuild(ctx context.Context, store *attachedStore, reason string) error {
 	s.log.Warn(reason+"; re-downloading the memory store folder instead of syncing",
-		slog.String("root", store.files.Root().Path),
+		slog.String("root", store.root),
 		slog.String("memory_store_id", store.memoryStoreID))
-	if err := store.files.CreateRoot(); err != nil {
+	parent, err := s.parentOf(store.root)
+	if err == nil {
+		_, err = parent.EnsureRoot(filepath.Base(store.root))
+	}
+	if err != nil {
 		return err
 	}
 	return s.stampAndPull(ctx, store, s.timedReqOpts)
@@ -618,7 +661,7 @@ func (s *SessionMemoryStores) listAndSettle(ctx context.Context, store *attached
 	for rel, shas := range store.sentSHAs {
 		if listed, ok := remote[rel]; ok && slices.Contains(shas, listed.ContentSha256) {
 			if before, written := store.shasBeforeWrite[rel]; written {
-				if sha, _ := store.files.HashFile(rel); sha == "" || sha == before {
+				if sha, _ := hashFile(store.files, rel); sha == "" || sha == before {
 					continue
 				}
 			}
@@ -640,8 +683,8 @@ func (s *SessionMemoryStores) stampAndPull(ctx context.Context, store *attachedS
 	clear(store.sentSHAs)
 	clear(store.toRestore)
 	clear(store.pendingDeletes) // earlier absence observations no longer describe this disk
-	if err := store.files.Put(MarkerPath,
-		fmt.Appendf(nil, "version %d\n%s", markerVersion, store.memoryStoreID)); err != nil {
+	marker := fmt.Appendf(nil, "version %d\n%s", markerVersion, store.memoryStoreID)
+	if err := store.files.Write(MarkerPath, securefs.Bytes(marker), securefs.ReplaceExisting); err != nil {
 		return err
 	}
 	for item, err := range s.listMemories(ctx, store.memoryStoreID, anthropic.BetaManagedAgentsMemoryViewFull, reqOpts) {
@@ -765,7 +808,7 @@ func (s *SessionMemoryStores) SyncIfDue(ctx context.Context) {
 // a stopped tool can leave a move half done. It may be called during a sync.
 func (s *SessionMemoryStores) keepMissing() {
 	for _, store := range s.stores {
-		onDisk, _ := store.files.HashTree("/")
+		onDisk, _ := s.hashFiles(store)
 		store.mu.Lock()
 		store.onDiskAtStops = append(store.onDiskAtStops, onDisk)
 		store.mu.Unlock()
@@ -790,21 +833,14 @@ func (s *SessionMemoryStores) writeFile(ctx context.Context, path, content strin
 	var rel string
 	holder := slices.IndexFunc(s.stores, func(store *attachedStore) bool {
 		var isInside bool
-		rel, isInside = store.relativePath(path)
+		rel, isInside = relativePath(store.realRoot, path)
 		return isInside && !store.readOnly
 	})
 	if holder < 0 {
 		for _, store := range s.stores {
-			if _, isInside := store.relativePath(path); isInside {
-				continue
-			}
-			folder := store.files.Root().Path
-			switch isInside, err := filestore.IsInside(path, store.realRoot); {
-			case err != nil:
-				s.log.Warn("failed to check a memory folder", slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
-				return true, notSaved("cannot check whether the path is in the memory folder " + folder + ".")
-			case isInside:
-				return true, notSaved("the path of this memory folder is " + folder + ".")
+			_, isInside := relativePath(store.realRoot, path)
+			if _, isSimilar := relativePath(fold(store.realRoot), fold(path)); isSimilar && !isInside {
+				return true, notSaved("the path of this memory folder is " + store.root + ".")
 			}
 		}
 		return false, nil
@@ -819,12 +855,11 @@ func (s *SessionMemoryStores) writeFile(ctx context.Context, path, content strin
 		err = s.save(ctx, store, rel, content, replacing)
 	}
 
-	var refusedPath *filestore.FileStoreError
 	switch {
-	case err == nil, errors.As(err, new(memoryWriteError)), errors.As(err, new(*fs.PathError)):
+	case err == nil, errors.As(err, new(memoryWriteError)):
 		return true, err
-	case errors.As(err, &refusedPath):
-		return true, notSaved("the path " + refusedPath.Reason)
+	case errors.As(err, new(*securefs.Error)):
+		return true, notSaved(err.Error())
 	}
 
 	s.log.Warn("failed to save memory",
@@ -844,64 +879,56 @@ func (s *SessionMemoryStores) writeFile(ctx context.Context, path, content strin
 	}
 }
 
-func (store *attachedStore) relativePath(path string) (string, bool) {
-	rel, err := filepath.Rel(store.realRoot, path)
+func relativePath(folder, path string) (string, bool) {
+	rel, err := filepath.Rel(folder, path)
 	return rel, err == nil && filepath.IsLocal(rel)
 }
 
 // pathOnDisk returns rel as the folder lists it. A disk can find a file under other spellings too.
-func pathOnDisk(root, rel string) (string, error) {
-	names := strings.Split(rel, "/")
-	dir := root
-	for i, name := range names {
-		if _, err := filestore.Lstat(filepath.Join(dir, name)); err == nil && rel != "." {
-			listed, err := os.ReadDir(dir)
-			if err != nil {
-				return "", err
-			}
-			isSameFile := func(entry fs.DirEntry) bool {
-				same, _ := filestore.IsSameFile(filepath.Join(dir, entry.Name()), filepath.Join(dir, name))
-				return same
-			}
-			found := slices.IndexFunc(listed, func(entry fs.DirEntry) bool { return entry.Name() == name })
-			if found < 0 {
-				// Hard links are the same file too, so a similar name goes first.
-				found = slices.IndexFunc(listed, func(entry fs.DirEntry) bool {
-					return filestore.Fold(entry.Name()) == filestore.Fold(name) && isSameFile(entry)
-				})
-			}
-			if found < 0 {
-				found = slices.IndexFunc(listed, isSameFile)
-			}
-			if found < 0 {
-				return "", notSaved("the folder does not list this file.")
-			}
-			names[i] = listed[found].Name()
+func pathOnDisk(files storeFiles, rel string) (string, error) {
+	onDisk := ""
+	for name := range strings.SplitSeq(rel, "/") {
+		dir, wanted := onDisk, path.Join(onDisk, name)
+		onDisk = wanted
+		if _, found, err := files.Stat(wanted); err != nil {
+			return "", err
+		} else if !found {
+			continue
 		}
-		dir = filepath.Join(dir, names[i])
+		entries, err := list(files, dir)
+		if err != nil {
+			return "", err
+		}
+		if !slices.ContainsFunc(entries, func(entry securefs.Entry) bool { return entry.Path == wanted }) {
+			i := slices.IndexFunc(entries, func(entry securefs.Entry) bool { return fold(entry.Path) == fold(wanted) })
+			if i >= 0 {
+				onDisk = entries[i].Path
+			}
+		}
 	}
-	return strings.Join(names, "/"), nil
+	return onDisk, nil
 }
 
 func (s *SessionMemoryStores) save(ctx context.Context, store *attachedStore, rel, content string, replacing *string) error {
 	if _, synced := store.baseline[rel]; !synced {
 		var err error
-		if rel, err = pathOnDisk(store.realRoot, rel); err != nil {
+		if rel, err = pathOnDisk(store.files, rel); err != nil {
 			return err
 		}
 	}
 	if isMarker(rel) {
 		return notSaved("this file marks the folder as a memory store.")
 	}
-	if strings.Contains(rel, "\\") {
-		return notSaved("a path with a backslash cannot sync.")
-	}
-	if marker, err := store.files.HashFile(MarkerPath); err != nil {
+	if marker, err := hashFile(store.files, MarkerPath); err != nil {
 		return err
 	} else if marker != markerSHA(store.memoryStoreID) {
 		return notSaved("the folder cannot sync without its original " + MarkerPath + " file.")
 	}
-	onDisk, err := store.files.HashFile(rel)
+	// Or the store would save a path that is below a file on disk.
+	if _, err := store.files.PathForSubprocess(rel); err != nil && !errors.Is(err, securefs.NotFound) {
+		return err
+	}
+	onDisk, err := hashFile(store.files, rel)
 	if err != nil {
 		return err
 	}
@@ -910,7 +937,7 @@ func (s *SessionMemoryStores) save(ctx context.Context, store *attachedStore, re
 	}
 	// The request would replace the invalid bytes, so the store would save other content.
 	if !utf8.ValidString(content) {
-		return notSaved("the file " + filestore.ReasonNotUTF8)
+		return notSaved(notUTF8)
 	}
 	if _, unsettled := store.sentSHAs[rel]; unsettled {
 		if _, err := s.listAndSettle(ctx, store); err != nil {
@@ -938,11 +965,7 @@ func (s *SessionMemoryStores) save(ctx context.Context, store *attachedStore, re
 	if err != nil {
 		return err
 	}
-	var putOpts []filestore.PutOption
-	if info, err := os.Lstat(filepath.Join(store.realRoot, rel)); err == nil && info.Mode()&0o100 != 0 {
-		putOpts = append(putOpts, filestore.Executable())
-	}
-	if !s.write(store, rel, content, putOpts...) {
+	if !s.write(store, rel, content) {
 		// The next sync pulls what the store saved, unless the file has changed by then.
 		store.sentSHAs[rel] = []string{sha}
 		return memoryWriteError("the memory store saved this, but the file could not be written.")
@@ -1021,9 +1044,9 @@ func (s *SessionMemoryStores) findUnsaved() []unsavedFile {
 	var unsaved []unsavedFile
 	for _, store := range s.stores {
 		saved := store.afterLastTurn.Load()
-		files, err := store.files.HashTree("/")
+		files, err := s.hashFiles(store)
 		if err != nil {
-			unsaved = append(unsaved, unsavedFile{store.files.Root().Path, "", "the folder or a file in it cannot be read, so it cannot sync"})
+			unsaved = append(unsaved, unsavedFile{store.root, "", "the folder or a file in it cannot be read, so it cannot sync"})
 			continue
 		}
 
@@ -1037,10 +1060,8 @@ func (s *SessionMemoryStores) findUnsaved() []unsavedFile {
 				why = "the memory store is read-only"
 			case files[MarkerPath] != markerSHA(store.memoryStoreID):
 				why = "the folder cannot sync without its original " + MarkerPath + " file"
-			case strings.Contains(rel, "\\"):
-				why = "a path with a backslash cannot sync"
 			}
-			unsaved = append(unsaved, unsavedFile{filepath.Join(store.files.Root().Path, rel), files[rel], why})
+			unsaved = append(unsaved, unsavedFile{filepath.Join(store.root, rel), files[rel], why})
 		}
 	}
 	return unsaved
@@ -1089,7 +1110,7 @@ func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedSto
 	}
 	if !scan.markerOK {
 		s.log.Warn(scan.distrustReason+"; not uploading anything from the memory store folder",
-			slog.String("root", store.files.Root().Path),
+			slog.String("root", store.root),
 			slog.String("memory_store_id", store.memoryStoreID))
 		return nil
 	}
@@ -1173,27 +1194,24 @@ func (s *SessionMemoryStores) flushStore(ctx context.Context, store *attachedSto
 // leave it as found.
 func (s *SessionMemoryStores) Dispose() {
 	for _, store := range s.stores {
-		root := store.files.Root()
 		scan, err := s.scanMarker(store)
 		if err == nil && !scan.markerOK && len(scan.files) > 0 {
 			s.log.Warn(scan.distrustReason+"; leaving the memory store folder on disk",
-				slog.String("root", root.Path),
+				slog.String("root", store.root),
 				slog.String("memory_store_id", store.memoryStoreID))
 			continue
 		}
 		if err == nil {
-			err = store.files.Dispose()
+			err = store.created.Destroy()
 		}
 		if err != nil {
 			s.log.Warn("failed to remove the memory store folder",
-				slog.String("root", root.Path),
+				slog.String("root", store.root),
 				slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
 			continue
 		}
-		if root.RemovedOnDispose {
-			s.log.Info("removed memory store dir",
-				slog.String("dir", root.Path), slog.String("memory_store_id", store.memoryStoreID))
-		}
+		s.log.Info("removed memory store dir",
+			slog.String("dir", store.root), slog.String("memory_store_id", store.memoryStoreID))
 	}
 }
 
@@ -1207,7 +1225,7 @@ func (s *SessionMemoryStores) syncStore(ctx context.Context, store *attachedStor
 		if len(local) > 0 {
 			s.log.Warn(scan.distrustReason+"; leaving the memory store folder as found and not syncing. "+
 				"Delete it to recover — the server copy is intact.",
-				slog.String("root", store.files.Root().Path),
+				slog.String("root", store.root),
 				slog.String("memory_store_id", store.memoryStoreID))
 			return nil
 		}
@@ -1394,7 +1412,7 @@ func (s *SessionMemoryStores) syncPath(ctx context.Context, store *attachedStore
 // I/O error is treated as still present so the next sync retries.
 func (s *SessionMemoryStores) removeLocal(store *attachedStore, rel, expectSHA string) (freshSHA string, onDisk bool) {
 	// The scan may be stale — re-read so a mid-sync edit isn't destroyed.
-	fresh, err := store.files.HashFile(rel)
+	fresh, err := hashFile(store.files, rel)
 	if err != nil {
 		// Dropping the entry would re-create the memory the server just deleted.
 		return expectSHA, true
@@ -1414,22 +1432,98 @@ func (s *SessionMemoryStores) removeLocal(store *attachedStore, rel, expectSHA s
 }
 
 // write puts a memory's content on disk; false (and a warning) on failure.
-// A ".." component in the wire path reaches here as a *FileStoreError — that
-// is the escape guard.
-func (s *SessionMemoryStores) write(store *attachedStore, rel, content string, opts ...filestore.PutOption) bool {
-	isMarkerFile, err := store.files.IsSameFile(rel, MarkerPath)
-	if isMarkerFile {
-		err = &filestore.FileStoreError{Reason: "is the file that marks the folder as a memory store", RelPath: rel}
-	}
-	if err == nil {
-		err = store.files.Put(rel, []byte(content), opts...)
-	}
-	if err != nil {
+func (s *SessionMemoryStores) write(store *attachedStore, rel, content string) bool {
+	if err := writeAt(store.files, rel, content); err != nil {
 		s.log.Warn("failed to write memory",
 			slog.String("path", rel), slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
 		return false
 	}
 	return true
+}
+
+func writeAt(files storeFiles, rel, content string) error {
+	folder, err := files.PathForSubprocess("")
+	if err != nil {
+		return err
+	}
+	// Through a link or a "..", this would overwrite another memory's file.
+	errElsewhere := fmt.Errorf("the path %q leads to another file", rel)
+	if path.Clean(rel) != rel {
+		return errElsewhere
+	}
+	names := strings.Split(rel, "/")
+	for i := range names {
+		at := strings.Join(names[:i+1], "/")
+		found, err := files.PathForSubprocess(at)
+		if err == nil && found.Value() != folder.Value()+string(filepath.Separator)+filepath.FromSlash(at) {
+			return errElsewhere
+		}
+		if err == nil {
+			continue
+		}
+		// Nothing is there, or a link to nothing, which RefuseExisting does not follow as the last name.
+		if at != rel {
+			siblings, err := list(files, path.Dir(at))
+			if err != nil || slices.ContainsFunc(siblings, func(entry securefs.Entry) bool { return entry.Path == at }) {
+				return cmp.Or(err, errElsewhere)
+			}
+		}
+		return files.Write(rel, securefs.Bytes([]byte(content)), securefs.RefuseExisting)
+	}
+	return files.Write(rel, securefs.Bytes([]byte(content)), securefs.ReplaceExisting)
+}
+
+func list(files storeFiles, dir string) (entries []securefs.Entry, err error) {
+	err = files.Walk(dir, securefs.SkipUnlistableNames, securefs.NoLimit(), securefs.AtMost(1), func(entry securefs.Entry) error {
+		entries = append(entries, entry)
+		return nil
+	})
+	return entries, err
+}
+
+// hashFiles returns {rel path → sha} of every file, and none when the folder is gone. Links are no files.
+func (s *SessionMemoryStores) hashFiles(store *attachedStore) (map[string]string, error) {
+	store.hashMu.Lock()
+	defer store.hashMu.Unlock()
+	// Disks stamp times with coarse clocks, so a later change could get the same ones.
+	oldEnough := s.now().Add(-2 * time.Second).UnixNano()
+	shas := map[string]string{}
+	err := store.files.Walk("", securefs.SkipUnlistableNames, securefs.NoLimit(), securefs.NoLimit(), func(entry securefs.Entry) error {
+		if entry.Kind != securefs.KindFile {
+			return nil
+		}
+		hashed := store.hashes[entry.Path]
+		if hashed.stat != entry.Stat {
+			sha, err := hashFile(store.files, entry.Path)
+			if sha == "" || err != nil {
+				return err
+			}
+			hashed = hashedFile{entry.Stat, sha}
+		}
+		shas[entry.Path] = hashed.sha
+		if entry.CtimeNs < oldEnough {
+			store.hashes[entry.Path] = hashed
+		}
+		return nil
+	})
+	if errors.Is(err, securefs.NotFound) {
+		err = nil
+	}
+	return shas, err
+}
+
+// hashFile returns one file's sha, and "" when it is absent.
+func hashFile(files storeFiles, rel string) (sha string, err error) {
+	_, err = files.ReadStream(rel, func(file securefs.File) error {
+		digest := sha256.New()
+		_, err := io.Copy(digest, file)
+		sha = hex.EncodeToString(digest.Sum(nil))
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	return sha, nil
 }
 
 // pullAll fetches and writes the given memories, [fetchConcurrency] at a
@@ -1520,26 +1614,24 @@ func writeContext(ctx context.Context) (context.Context, context.CancelFunc) {
 // A refusal the server would repeat (400/413, the utf-8 gate) enters
 // refusedSHAs: warned once, retried only after the file changes.
 func (s *SessionMemoryStores) upload(ctx context.Context, store *attachedStore, rel, localSHA string, existing *anthropic.BetaManagedAgentsMemory) (string, bool) {
-	data, err := store.files.Get(rel)
+	data, found, err := store.files.Read(rel, securefs.NoLimit())
 	if err != nil {
-		var fse *filestore.FileStoreError
-		if errors.As(err, &fse) && localSHA != "" {
-			// The utf-8 gate: the same bytes would be refused again.
-			store.noteUploadError(rel, localSHA, "the file "+fse.Reason)
-			store.mu.Lock()
-			store.refusedSHAs[rel] = localSHA
-			store.mu.Unlock()
-			s.log.Warn("the server rejected this memory file, so it stays un-synced until its content changes",
-				slog.String("path", rel), slog.String("memory_store_id", store.memoryStoreID), slog.Any("rejection", err))
-			return "", false
-		}
 		s.log.Warn("failed to upload memory",
 			slog.String("path", rel), slog.String("memory_store_id", store.memoryStoreID), slog.Any("error", err))
 		return "", false
 	}
-	if data == nil {
-		// The file vanished between HashTree and Get; the next sync sees the
-		// deletion.
+	if !found {
+		// The file vanished since the scan; the next sync sees the deletion.
+		return "", false
+	}
+	if !utf8.Valid(data) {
+		// The same bytes would be refused again.
+		store.noteUploadError(rel, localSHA, notUTF8)
+		store.mu.Lock()
+		store.refusedSHAs[rel] = localSHA
+		store.mu.Unlock()
+		s.log.Warn("the server rejected this memory file, so it stays un-synced until its content changes",
+			slog.String("path", rel), slog.String("memory_store_id", store.memoryStoreID), slog.String("rejection", notUTF8))
 		return "", false
 	}
 	store.mu.Lock()
@@ -1642,11 +1734,11 @@ func (s *SessionMemoryStores) corroboratedDelete(ctx context.Context, store *att
 		return baseSHA, true
 	}
 	// The folder may have been destroyed since this sync's own scan.
-	markerNow, err := store.files.HashFile(MarkerPath)
+	markerNow, err := hashFile(store.files, MarkerPath)
 	if err != nil || markerNow != markerSHA(store.memoryStoreID) {
 		return baseSHA, true
 	}
-	fileNow, err := store.files.HashFile(rel)
+	fileNow, err := hashFile(store.files, rel)
 	if err != nil {
 		return baseSHA, true
 	}

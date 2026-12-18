@@ -1068,11 +1068,10 @@ const (
 	// details.
 	ErrorCodeToolReferenceUnresolved ErrorCode = "tool_reference_unresolved"
 
-	// In an organization managed through AWS or Google Cloud, the request would leave
-	// the Workspace with `inference_data_privacy.human_review` disabled and
-	// `inference_data_privacy.transcripts_storage` not set to External Storage. With
-	// human review disabled, the organization reviews its own flagged requests, and it
-	// receives them only in that storage.
+	// The request would leave the Workspace with `inference_data_privacy.human_review`
+	// disabled and `inference_data_privacy.transcripts_storage` not set to External
+	// Storage. With human review disabled, the organization reviews its own flagged
+	// requests, and for this Workspace it can receive them only in that storage.
 	//
 	// Returned with HTTP status 400 and
 	// [shared.BetaTranscriptsStorageRequiredErrorDetails] details.
@@ -1268,6 +1267,20 @@ const (
 	// Returned with HTTP status 403 and
 	// [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 	ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired ErrorCode = "organization_level_scoped_api_key_required"
+
+	// An admin of the organization has turned off MCP servers in the Console, so the
+	// request cannot use `mcp_servers`.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaOrganizationMCPServersDisabledErrorDetails] details.
+	ErrorCodeBetaOrganizationMCPServersDisabled ErrorCode = "organization_mcp_servers_disabled"
+
+	// An admin of the organization has turned off URL sources in the Console, so the
+	// request cannot give an image or document by URL.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.OrganizationMediaURLsDisabledErrorDetails] details.
+	ErrorCodeOrganizationMediaURLsDisabled ErrorCode = "organization_media_urls_disabled"
 
 	// Remote sessions are not enabled for the organization.
 	//
@@ -1495,6 +1508,14 @@ const (
 	// Returned with HTTP status 429 and [shared.RampLimitExceededErrorDetails]
 	// details.
 	ErrorCodeRampLimitExceeded ErrorCode = "ramp_limit_exceeded"
+
+	// The request's JSON schemas can't be compiled now, usually because the
+	// organization reached its schema compilation limit. Retry after the time in the
+	// `retry-after` header.
+	//
+	// Returned with HTTP status 429 and
+	// [shared.SchemaCompilationRateLimitExceededErrorDetails] details.
+	ErrorCodeSchemaCompilationRateLimitExceeded ErrorCode = "schema_compilation_rate_limit_exceeded"
 
 	// One of the organization's approvals from Anthropic could not be read right now,
 	// so nothing was done. Retry, after the `Retry-After` delay if the response gives

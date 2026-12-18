@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -221,12 +218,6 @@ type DeletedPluginInstallationSetting struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedPluginInstallationSetting) RawJSON() string { return r.JSON.raw }
-func (r *DeletedPluginInstallationSetting) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The installation setting an organization-owned Plugin holds for one target. It
 // has no ID of its own: it is addressed by the Plugin's ID and the target.
 type PluginInstallationSetting struct {
@@ -260,12 +251,6 @@ type PluginInstallationSetting struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginInstallationSetting) RawJSON() string { return r.JSON.raw }
-func (r *PluginInstallationSetting) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationPluginInstallationSettingUpdateParams struct {
 	// ID of the Plugin (prefixed `plugin_`).
 	PluginID string `path:"plugin_id" api:"required" json:"-"`
@@ -275,13 +260,6 @@ type OrganizationPluginInstallationSettingUpdateParams struct {
 	// Any of "auto_install", "available", "not_available", "required".
 	InstallationPreference PluginInstallationPreference `json:"installation_preference,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationPluginInstallationSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationPluginInstallationSettingUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationPluginInstallationSettingListParams struct {
@@ -306,15 +284,6 @@ type OrganizationPluginInstallationSettingListParams struct {
 	// Any of "organization", "rbac_group".
 	TargetType OrganizationPluginInstallationSettingListParamsTargetType `query:"target_type,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationPluginInstallationSettingListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationPluginInstallationSettingListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Only settings for this kind of target: `organization` (the organization-wide

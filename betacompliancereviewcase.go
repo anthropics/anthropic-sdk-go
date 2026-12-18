@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -217,12 +213,6 @@ type BetaComplianceReviewCase struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewCase) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewCase) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Why a review case closed.
 type BetaComplianceReviewCaseCloseReason struct {
 	// `responded` means that Anthropic recorded a response. `window_ended` means that
@@ -238,12 +228,6 @@ type BetaComplianceReviewCaseCloseReason struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewCaseCloseReason) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewCaseCloseReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `responded` means that Anthropic recorded a response. `window_ended` means that
@@ -272,12 +256,6 @@ type BetaComplianceReviewCaseClosed struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewCaseClosed) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewCaseClosed) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Anthropic is waiting for a response to the case.
 type BetaComplianceReviewCaseOpen struct {
 	Type constant.Open `json:"type" default:"open"`
@@ -287,12 +265,6 @@ type BetaComplianceReviewCaseOpen struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewCaseOpen) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewCaseOpen) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The field that a list of review cases is sorted by: `created_at` or
@@ -325,51 +297,6 @@ type BetaComplianceReviewCaseStatusUnion struct {
 		Reason respjson.Field
 		raw    string
 	} `json:"-"`
-}
-
-// anyBetaComplianceReviewCaseStatus is implemented by each variant of
-// [BetaComplianceReviewCaseStatusUnion] to add type safety for the return type of
-// [BetaComplianceReviewCaseStatusUnion.AsAny]
-type anyBetaComplianceReviewCaseStatus interface {
-	implBetaComplianceReviewCaseStatusUnion()
-}
-
-func (BetaComplianceReviewCaseOpen) implBetaComplianceReviewCaseStatusUnion()   {}
-func (BetaComplianceReviewCaseClosed) implBetaComplianceReviewCaseStatusUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewCaseStatusUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewCaseOpen:
-//	case anthropic.BetaComplianceReviewCaseClosed:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewCaseStatusUnion) AsAny() anyBetaComplianceReviewCaseStatus {
-	switch u.Type {
-	case "open":
-		return u.AsOpen()
-	case "closed":
-		return u.AsClosed()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewCaseStatusUnion) AsOpen() (v BetaComplianceReviewCaseOpen) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaComplianceReviewCaseStatusUnion) AsClosed() (v BetaComplianceReviewCaseClosed) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewCaseStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewCaseStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A review case status to filter by: `open` or `closed`.
@@ -409,42 +336,6 @@ type BetaComplianceReviewEnforcementActionUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaComplianceReviewEnforcementAction is implemented by each variant of
-// [BetaComplianceReviewEnforcementActionUnion] to add type safety for the return
-// type of [BetaComplianceReviewEnforcementActionUnion.AsAny]
-type anyBetaComplianceReviewEnforcementAction interface {
-	implBetaComplianceReviewEnforcementActionUnion()
-}
-
-func (BetaComplianceReviewRefusalAction) implBetaComplianceReviewEnforcementActionUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewEnforcementActionUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewRefusalAction:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewEnforcementActionUnion) AsAny() anyBetaComplianceReviewEnforcementAction {
-	switch u.Type {
-	case "refusal":
-		return u.AsRefusal()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewEnforcementActionUnion) AsRefusal() (v BetaComplianceReviewRefusalAction) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewEnforcementActionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewEnforcementActionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Anthropic's label for why messages were flagged. `radnuc` is radiological or
@@ -489,12 +380,6 @@ type BetaComplianceReviewRefusalAction struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewRefusalAction) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewRefusalAction) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // One flagged message of a review case.
 type BetaComplianceReviewTranscript struct {
 	// The ID of the flagged message.
@@ -509,12 +394,6 @@ type BetaComplianceReviewTranscript struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewTranscript) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewTranscript) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Your conclusion on one message of a review case.
@@ -537,13 +416,6 @@ type BetaComplianceReviewVerdictParam struct {
 	// "other".
 	PolicyCategory BetaComplianceReviewViolatedPolicyCategory `json:"policy_category,omitzero"`
 	paramObj
-}
-
-func (r BetaComplianceReviewVerdictParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaComplianceReviewVerdictParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A policy category that you can report as violated. `radnuc` is radiological or
@@ -626,15 +498,6 @@ type BetaComplianceReviewCaseListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaComplianceReviewCaseListParams]'s query parameters as
-// `url.Values`.
-func (r BetaComplianceReviewCaseListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaComplianceReviewCaseRespondParams struct {
 	// Your conclusion on the case as a whole. Anthropic doesn't check it against
 	// `verdicts`.
@@ -657,11 +520,4 @@ type BetaComplianceReviewCaseRespondParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaComplianceReviewCaseRespondParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaComplianceReviewCaseRespondParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -236,12 +233,6 @@ type BetaManagedAgentsDeletedVault struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeletedVault) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeletedVault) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A vault that stores credentials for use by agents during sessions.
 type BetaManagedAgentsVault struct {
 	// The unique ID of the vault (`vlt_...`).
@@ -271,12 +262,6 @@ type BetaManagedAgentsVault struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsVault) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsVault) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaVaultNewParams struct {
 	// Human-readable name for the vault. 1-255 characters.
 	DisplayName string `json:"display_name" api:"required"`
@@ -294,13 +279,6 @@ type BetaVaultNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaVaultNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaVaultNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaVaultGetParams struct {
@@ -336,13 +314,6 @@ type BetaVaultUpdateParams struct {
 	paramObj
 }
 
-func (r BetaVaultUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaVaultUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaVaultListParams struct {
 	// Whether to include archived vaults in the results. Defaults to `false`.
 	IncludeArchived param.Opt[bool] `query:"include_archived,omitzero" json:"-"`
@@ -363,14 +334,6 @@ type BetaVaultListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaVaultListParams]'s query parameters as `url.Values`.
-func (r BetaVaultListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaVaultDeleteParams struct {

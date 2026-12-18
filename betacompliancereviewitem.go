@@ -2,7 +2,6 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
@@ -110,60 +108,6 @@ type BetaComplianceReviewActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaComplianceReviewActor is implemented by each variant of
-// [BetaComplianceReviewActorUnion] to add type safety for the return type of
-// [BetaComplianceReviewActorUnion.AsAny]
-type anyBetaComplianceReviewActor interface {
-	implBetaComplianceReviewActorUnion()
-}
-
-func (BetaComplianceReviewUserActor) implBetaComplianceReviewActorUnion()           {}
-func (BetaComplianceReviewAPIActor) implBetaComplianceReviewActorUnion()            {}
-func (BetaComplianceReviewServiceAccountActor) implBetaComplianceReviewActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewActorUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewUserActor:
-//	case anthropic.BetaComplianceReviewAPIActor:
-//	case anthropic.BetaComplianceReviewServiceAccountActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewActorUnion) AsAny() anyBetaComplianceReviewActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	case "service_account_actor":
-		return u.AsServiceAccountActor()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewActorUnion) AsUserActor() (v BetaComplianceReviewUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaComplianceReviewActorUnion) AsAPIActor() (v BetaComplianceReviewAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaComplianceReviewActorUnion) AsServiceAccountActor() (v BetaComplianceReviewServiceAccountActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An API key, when the message is attributed to no user or service account.
 type BetaComplianceReviewAPIActor struct {
 	// The ID of the API key (`apikey_...`).
@@ -178,12 +122,6 @@ type BetaComplianceReviewAPIActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // No copy of the message was stored.
 type BetaComplianceReviewContentNotCaptured struct {
 	Type constant.NotCaptured `json:"type" default:"not_captured"`
@@ -193,12 +131,6 @@ type BetaComplianceReviewContentNotCaptured struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewContentNotCaptured) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewContentNotCaptured) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Why a message's content isn't returned.
@@ -220,53 +152,6 @@ type BetaComplianceReviewContentUnavailableReasonUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaComplianceReviewContentUnavailableReason is implemented by each variant
-// of [BetaComplianceReviewContentUnavailableReasonUnion] to add type safety for
-// the return type of [BetaComplianceReviewContentUnavailableReasonUnion.AsAny]
-type anyBetaComplianceReviewContentUnavailableReason interface {
-	implBetaComplianceReviewContentUnavailableReasonUnion()
-}
-
-func (BetaComplianceReviewContentNotCaptured) implBetaComplianceReviewContentUnavailableReasonUnion() {
-}
-func (BetaComplianceReviewStoredCopyUnavailable) implBetaComplianceReviewContentUnavailableReasonUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewContentUnavailableReasonUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewContentNotCaptured:
-//	case anthropic.BetaComplianceReviewStoredCopyUnavailable:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewContentUnavailableReasonUnion) AsAny() anyBetaComplianceReviewContentUnavailableReason {
-	switch u.Type {
-	case "not_captured":
-		return u.AsNotCaptured()
-	case "stored_copy_unavailable":
-		return u.AsStoredCopyUnavailable()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewContentUnavailableReasonUnion) AsNotCaptured() (v BetaComplianceReviewContentNotCaptured) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaComplianceReviewContentUnavailableReasonUnion) AsStoredCopyUnavailable() (v BetaComplianceReviewStoredCopyUnavailable) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewContentUnavailableReasonUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewContentUnavailableReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A request to create a message, and its response.
 type BetaComplianceReviewCreateMessageContent struct {
 	// The `POST /v1/messages` request body, without thinking blocks or unpublished
@@ -285,12 +170,6 @@ type BetaComplianceReviewCreateMessageContent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewCreateMessageContent) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewCreateMessageContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One stored item that the organization it belongs to can read for review.
@@ -339,12 +218,6 @@ type BetaComplianceReviewItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What is particular to one kind of review item.
 //
 // BetaComplianceReviewItemDetailsUnion contains all possible properties and values
@@ -372,42 +245,6 @@ type BetaComplianceReviewItemDetailsUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaComplianceReviewItemDetails is implemented by each variant of
-// [BetaComplianceReviewItemDetailsUnion] to add type safety for the return type of
-// [BetaComplianceReviewItemDetailsUnion.AsAny]
-type anyBetaComplianceReviewItemDetails interface {
-	implBetaComplianceReviewItemDetailsUnion()
-}
-
-func (BetaComplianceReviewMessageDetails) implBetaComplianceReviewItemDetailsUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewItemDetailsUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewMessageDetails:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewItemDetailsUnion) AsAny() anyBetaComplianceReviewItemDetails {
-	switch u.Type {
-	case "message":
-		return u.AsMessage()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewItemDetailsUnion) AsMessage() (v BetaComplianceReviewMessageDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewItemDetailsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewItemDetailsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The stored copy of one call.
 //
 // BetaComplianceReviewMessageContentUnion contains all possible properties and
@@ -432,42 +269,6 @@ type BetaComplianceReviewMessageContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaComplianceReviewMessageContent is implemented by each variant of
-// [BetaComplianceReviewMessageContentUnion] to add type safety for the return type
-// of [BetaComplianceReviewMessageContentUnion.AsAny]
-type anyBetaComplianceReviewMessageContent interface {
-	implBetaComplianceReviewMessageContentUnion()
-}
-
-func (BetaComplianceReviewCreateMessageContent) implBetaComplianceReviewMessageContentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewMessageContentUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewCreateMessageContent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewMessageContentUnion) AsAny() anyBetaComplianceReviewMessageContent {
-	switch u.Type {
-	case "create_message":
-		return u.AsCreateMessage()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewMessageContentUnion) AsCreateMessage() (v BetaComplianceReviewCreateMessageContent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewMessageContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewMessageContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A message sent to Claude.
 type BetaComplianceReviewMessageDetails struct {
 	// The stored request and response. Null when `content_unavailable_reason` is set.
@@ -490,12 +291,6 @@ type BetaComplianceReviewMessageDetails struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewMessageDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewMessageDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Why a review item is readable.
 //
 // BetaComplianceReviewReadReasonUnion contains all possible properties and values
@@ -514,42 +309,6 @@ type BetaComplianceReviewReadReasonUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaComplianceReviewReadReason is implemented by each variant of
-// [BetaComplianceReviewReadReasonUnion] to add type safety for the return type of
-// [BetaComplianceReviewReadReasonUnion.AsAny]
-type anyBetaComplianceReviewReadReason interface {
-	implBetaComplianceReviewReadReasonUnion()
-}
-
-func (BetaComplianceReviewSafeguardsReason) implBetaComplianceReviewReadReasonUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceReviewReadReasonUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceReviewSafeguardsReason:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceReviewReadReasonUnion) AsAny() anyBetaComplianceReviewReadReason {
-	switch u.Type {
-	case "safeguards_review":
-		return u.AsSafeguardsReview()
-	}
-	return nil
-}
-
-func (u BetaComplianceReviewReadReasonUnion) AsSafeguardsReview() (v BetaComplianceReviewSafeguardsReason) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceReviewReadReasonUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceReviewReadReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Anthropic flagged the item for your organization to review.
 type BetaComplianceReviewSafeguardsReason struct {
 	Type constant.SafeguardsReview `json:"type" default:"safeguards_review"`
@@ -559,12 +318,6 @@ type BetaComplianceReviewSafeguardsReason struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewSafeguardsReason) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewSafeguardsReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A service account.
@@ -581,12 +334,6 @@ type BetaComplianceReviewServiceAccountActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewServiceAccountActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewServiceAccountActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A copy of the message was stored and can't be returned.
 type BetaComplianceReviewStoredCopyUnavailable struct {
 	Type constant.StoredCopyUnavailable `json:"type" default:"stored_copy_unavailable"`
@@ -596,12 +343,6 @@ type BetaComplianceReviewStoredCopyUnavailable struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewStoredCopyUnavailable) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewStoredCopyUnavailable) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A user: the signed-in user who sent the message, the user that the sending API
@@ -621,12 +362,6 @@ type BetaComplianceReviewUserActor struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceReviewUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceReviewUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaComplianceReviewItemGetParams struct {

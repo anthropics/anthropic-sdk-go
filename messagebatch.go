@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/jsonl"
@@ -272,12 +268,6 @@ type DeletedMessageBatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedMessageBatch) RawJSON() string { return r.JSON.raw }
-func (r *DeletedMessageBatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatch struct {
 	// Unique object identifier.
 	//
@@ -338,12 +328,6 @@ type MessageBatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatch) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Processing status of the Message Batch.
 type MessageBatchProcessingStatus string
 
@@ -363,12 +347,6 @@ type MessageBatchCanceledResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatchCanceledResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchCanceledResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchErroredResult struct {
 	Error shared.ErrorResponse `json:"error" api:"required"`
 	Type  constant.Errored     `json:"type" default:"errored"`
@@ -381,12 +359,6 @@ type MessageBatchErroredResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatchErroredResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchErroredResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchExpiredResult struct {
 	Type constant.Expired `json:"type" default:"expired"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -395,12 +367,6 @@ type MessageBatchExpiredResult struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r MessageBatchExpiredResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchExpiredResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // This is a single line in the response `.jsonl` file and does not represent the
@@ -424,12 +390,6 @@ type MessageBatchIndividualResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r MessageBatchIndividualResponse) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchIndividualResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type MessageBatchRequestCounts struct {
@@ -463,12 +423,6 @@ type MessageBatchRequestCounts struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatchRequestCounts) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchRequestCounts) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Processing result for this request.
 //
 // Contains a Message output if processing was successful, an error response if
@@ -497,69 +451,6 @@ type MessageBatchResultUnion struct {
 	} `json:"-"`
 }
 
-// anyMessageBatchResult is implemented by each variant of
-// [MessageBatchResultUnion] to add type safety for the return type of
-// [MessageBatchResultUnion.AsAny]
-type anyMessageBatchResult interface {
-	implMessageBatchResultUnion()
-}
-
-func (MessageBatchSucceededResult) implMessageBatchResultUnion() {}
-func (MessageBatchErroredResult) implMessageBatchResultUnion()   {}
-func (MessageBatchCanceledResult) implMessageBatchResultUnion()  {}
-func (MessageBatchExpiredResult) implMessageBatchResultUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := MessageBatchResultUnion.AsAny().(type) {
-//	case anthropic.MessageBatchSucceededResult:
-//	case anthropic.MessageBatchErroredResult:
-//	case anthropic.MessageBatchCanceledResult:
-//	case anthropic.MessageBatchExpiredResult:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u MessageBatchResultUnion) AsAny() anyMessageBatchResult {
-	switch u.Type {
-	case "succeeded":
-		return u.AsSucceeded()
-	case "errored":
-		return u.AsErrored()
-	case "canceled":
-		return u.AsCanceled()
-	case "expired":
-		return u.AsExpired()
-	}
-	return nil
-}
-
-func (u MessageBatchResultUnion) AsSucceeded() (v MessageBatchSucceededResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u MessageBatchResultUnion) AsErrored() (v MessageBatchErroredResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u MessageBatchResultUnion) AsCanceled() (v MessageBatchCanceledResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u MessageBatchResultUnion) AsExpired() (v MessageBatchExpiredResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u MessageBatchResultUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *MessageBatchResultUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchSucceededResult struct {
 	Message Message            `json:"message" api:"required"`
 	Type    constant.Succeeded `json:"type" default:"succeeded"`
@@ -570,12 +461,6 @@ type MessageBatchSucceededResult struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r MessageBatchSucceededResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchSucceededResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type MessageBatchNewParams struct {
@@ -597,13 +482,6 @@ type MessageBatchNewParams struct {
 	paramObj
 }
 
-func (r MessageBatchNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *MessageBatchNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The properties CustomID, Params are required.
 type MessageBatchNewParamsRequest struct {
 	// Developer-provided ID created for each request in a Message Batch. Useful for
@@ -618,13 +496,6 @@ type MessageBatchNewParamsRequest struct {
 	// full documentation on available parameters.
 	Params MessageBatchNewParamsRequestParams `json:"params,omitzero" api:"required"`
 	paramObj
-}
-
-func (r MessageBatchNewParamsRequest) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *MessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Messages API creation parameters for the individual request.
@@ -879,13 +750,6 @@ type MessageBatchNewParamsRequestParams struct {
 	paramObj
 }
 
-func (r MessageBatchNewParamsRequestParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *MessageBatchNewParamsRequestParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchGetParams struct {
 	// Optional header to select the Workspace for this request. The value is a
 	// Workspace ID (for example, `wrkspc_011CZkZaBF1tNoB5wlCeusgy`).
@@ -916,14 +780,6 @@ type MessageBatchListParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [MessageBatchListParams]'s query parameters as `url.Values`.
-func (r MessageBatchListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type MessageBatchDeleteParams struct {

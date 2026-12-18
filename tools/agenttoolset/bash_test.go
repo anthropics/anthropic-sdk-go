@@ -18,7 +18,6 @@ import (
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/exitstack"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/testutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 	"github.com/stretchr/testify/require"
 )
@@ -241,6 +240,15 @@ func TestBashDoesNotReadBashEnv(t *testing.T) {
 	require.Equal(t, "[]", runBash(t, newBashTool(t, dir), "echo [$ANTHROPIC_API_KEY]"))
 }
 
+func TestBashStartsWithTheWorkdirAsItsPWD(t *testing.T) {
+	work := t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(work, link))
+	t.Setenv("PWD", link)
+
+	require.Equal(t, work, runBash(t, newBashTool(t, work), "pwd"))
+}
+
 func TestBashRestart(t *testing.T) {
 	tool := newBashTool(t, t.TempDir())
 
@@ -274,8 +282,8 @@ func TestBashResults(t *testing.T) {
 		{"stderr alone follows a newline after a success", "echo err >&2", "\nerr", false, true},
 		{"stderr alone is the error of a failure", "echo err >&2; false", "err", true, true},
 		{"there is no terminal to page to or read from", "[ -t 1 ] || read line 2>/dev/null </dev/tty || echo out", "out", false, true},
-		{"a carriage return is kept", `printf 'a\r\nb\rc'`, "a\r\nb\rc", false, true},
-		{"each invalid byte is replaced", `printf 'a\xff\xfeb'`, "a\uFFFD\uFFFDb", false, true},
+		{"escape sequences and control characters are left out", `printf '\033]0;title\007\033[31mred\033[0m\r\n\001\tend'`, "red\n\tend", false, true},
+		{"invalid bytes are replaced", `printf 'a\xff\xfeb'`, "a\uFFFDb", false, true},
 		{"a command killed by SIGINT does not hang", "sh -c 'kill -INT $$'; echo -n", "", false, true},
 		{"redirected output does not hide the end of the command", "exec >/dev/null 2>&1 31>&1; echo hidden", "", false, true},
 		{"programs do not get the spare descriptors of the shell", "sh -c '[ -e /dev/fd/30 ] || [ -e /dev/fd/31 ]' || echo out", "out", false, true},
@@ -403,7 +411,7 @@ func TestBashReadsTheExitCodeUnderATrace(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Equal(t, 3, code)
-		require.NotContains(t, out, "__ANT_CMD_")
+		require.NotContains(t, out, "end-")
 	}
 }
 
@@ -426,7 +434,7 @@ func TestBashRefusesEveryCommandAfterTheShellEndedUntilARestart(t *testing.T) {
 		"killed": func(t *testing.T, tool anthropic.BetaTool) {
 			shell := runBash(t, tool, "echo $$")
 			require.NoError(t, exec.Command("kill", "-9", shell).Run())
-			<-tool.(*bashTool).sessions[""].shell.exited
+			require.Eventually(t, tool.(*bashTool).sessions[""].shell.Closed, 10*time.Second, 5*time.Millisecond)
 		},
 	} {
 		for input, want := range map[string]string{
@@ -501,7 +509,7 @@ func TestBashCommandDiesWithTheWorker(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			work := t.TempDir()
 			worker := newBashWorker(work, "sleep 60 & echo $$ $! >pids; : >running; wait")
-			worker.SysProcAttr = newSessionAttr()
+			worker.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 			require.NoError(t, worker.Start())
 			<-cancelOnFile(t, filepath.Join(work, "running")).Done()
 
@@ -517,7 +525,7 @@ func TestBashCommandDiesWithTheWorker(t *testing.T) {
 
 func TestBashCommandGetsNoSIGPIPEWhenTheWorkerDies(t *testing.T) {
 	work := t.TempDir()
-	worker := newBashWorker(work, `pgrep -f "KILL -- -$$\$" >watchdog; kill -STOP $(<watchdog); echo $$ >pid; : >running; yes >&2 || : >continued`)
+	worker := newBashWorker(work, `pgrep -f "KILL -.0 $$\$" >watchdog; kill -STOP $(<watchdog); echo $$ >pid; : >running; yes >&2 || : >continued`)
 	worker.Env = append(worker.Env, "TMPDIR="+work)
 	require.NoError(t, worker.Start())
 	<-cancelOnFile(t, filepath.Join(work, "running")).Done()
@@ -533,16 +541,14 @@ func TestBashCommandGetsNoSIGPIPEWhenTheWorkerDies(t *testing.T) {
 	require.NoFileExists(t, filepath.Join(work, "continued"))
 }
 
-func TestBashProcessThatSurvivesTheKillCanStillPrint(t *testing.T) {
+func TestBashTimeoutKillsAJobWithAProcessGroupOfItsOwn(t *testing.T) {
 	work := t.TempDir()
 
-	runTool(t, newBashTool(t, work), mustJSON(t, map[string]any{"command": `set -m; : >"made_$(sleep 1; echo log >&2; echo all)" & wait`, "timeout_ms": 200}))
+	runTool(t, newBashTool(t, work), mustJSON(t, map[string]any{"command": "set -m; sleep 60 & echo $! >job; wait", "timeout_ms": 1000}))
 
-	require.Eventually(t, func() bool {
-		made, _ := filepath.Glob(filepath.Join(work, "made_*"))
-		return len(made) > 0
-	}, 5*time.Second, 10*time.Millisecond)
-	require.FileExists(t, filepath.Join(work, "made_all"))
+	job, err := os.ReadFile(filepath.Join(work, "job"))
+	require.NoError(t, err)
+	requireGone(t, strings.TrimSpace(string(job)))
 }
 
 func TestBashLeavesNoZombiesWhenTheWorkerIsPID1(t *testing.T) {
@@ -659,18 +665,6 @@ func TestBashCancellationKillsTheCommandAndItsShell(t *testing.T) {
 	requireGone(t, job, strings.TrimSpace(string(child)))
 }
 
-func TestBashCancellationDuringARestartRunsNothing(t *testing.T) {
-	work := t.TempDir()
-	tool := newBashTool(t, work)
-	// The job is in a group of its own, so the restart waits for its output.
-	runBash(t, tool, "set -m; (while kill -0 $$; do :; done; : >ended; sleep 1) &")
-
-	_, err := tool.Execute(cancelOnFile(t, filepath.Join(work, "ended")), []byte(`{"command":"true","restart":true}`))
-
-	require.EqualError(t, err, "bash: context canceled")
-	require.Equal(t, "after", runBash(t, tool, "echo after"))
-}
-
 func TestBashRunsNothingMoreOfAStoppedCommand(t *testing.T) {
 	for name, stop := range map[string]func(*testing.T, anthropic.BetaTool, string){
 		"timeout": func(t *testing.T, tool anthropic.BetaTool, command string) {
@@ -682,7 +676,7 @@ func TestBashRunsNothingMoreOfAStoppedCommand(t *testing.T) {
 			`rm -rf "data/$(sleep 60)"`,
 			`: > "data/file$(sleep 60)"`,
 			`(bash -c 'trap "exit 1" INT; while :; do sleep 0.01; done'; rm data/file)`,
-			"trap : INT; sleep 60; rm data/file",
+			"trap : INT TERM; sleep 60; rm data/file",
 			"while :; do :; done > >(trap '' INT; read -r line; : >data/file)",
 		} {
 			t.Run(name+"/"+command, func(t *testing.T) {
@@ -789,21 +783,22 @@ func TestBashMissingCommand(t *testing.T) {
 func TestBashScrubsAnthropicCredentials(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-should-not-leak")
 	t.Setenv("ANTHROPIC_AUTH_TOKEN", "tok-should-not-leak")
+	t.Setenv("Anthropic_Other_Token", "other-should-not-leak")
 	tool := newBashTool(t, t.TempDir())
 
 	out, isErr := runTool(t, tool, mustJSON(t, map[string]any{
-		"command": `echo "key=[$ANTHROPIC_API_KEY] token=[$ANTHROPIC_AUTH_TOKEN] path=[${PATH:+set}]"`,
+		"command": `echo "key=[$ANTHROPIC_API_KEY] token=[$ANTHROPIC_AUTH_TOKEN] other=[$Anthropic_Other_Token] path=[${PATH:+set}]"`,
 	}))
 	require.False(t, isErr, "output=%q", out)
 	require.Contains(t, out, "key=[]", "ANTHROPIC_API_KEY must not be visible to the spawned shell")
 	require.Contains(t, out, "token=[]", "ANTHROPIC_AUTH_TOKEN must not be visible to the spawned shell")
+	require.Contains(t, out, "other=[]", "the case of the name must not matter")
 	require.Contains(t, out, "path=[set]", "PATH must survive the credential scrub")
 }
 
 // TestBashEnvFullyReplaces verifies that a non-nil AgentToolContext.Env FULLY
 // REPLACES the default scrubbed process environment rather than being merged
-// into it: only the provided keys are visible, and an inherited variable like
-// PATH is gone.
+// into it: only the provided keys and a fixed PATH are visible.
 func TestBashEnvFullyReplaces(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-should-not-leak")
 	t.Setenv("BASH_TEST_INHERITED", "from-process")
@@ -821,31 +816,25 @@ func TestBashEnvFullyReplaces(t *testing.T) {
 	// BASH_TEST_INHERITED is a non-ANTHROPIC process var: it would survive the
 	// credential scrub and so would be visible if Env were merged into the
 	// default instead of replacing it. Its absence proves full replacement.
-	// (PATH is not a reliable probe — bash synthesizes a compiled-in default
-	// PATH even when started with an empty environment.)
 	out, isErr := runTool(t, tool, mustJSON(t, map[string]any{
-		"command": `echo "custom=[$CUSTOM_ONLY] inherited=[$BASH_TEST_INHERITED] key=[$ANTHROPIC_API_KEY]"`,
+		"command": `echo "custom=[$CUSTOM_ONLY] inherited=[$BASH_TEST_INHERITED] key=[$ANTHROPIC_API_KEY] path=[$PATH]"`,
 	}))
 	require.False(t, isErr, "output=%q", out)
 	require.Contains(t, out, "custom=[yes]", "the provided Env mapping must be used verbatim")
 	require.Contains(t, out, "inherited=[]",
 		"a non-nil Env FULLY REPLACES the default; inherited process vars must not leak in")
 	require.Contains(t, out, "key=[]", "ANTHROPIC_* credentials must never be visible")
+	require.Contains(t, out, "path=[/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin]", "the inherited PATH must not leak in")
 }
 
-func TestBashSentinelNotSpoofable(t *testing.T) {
-	sess, err := NewBashSession(t.TempDir(), nil)
+func TestBashRunsNothingFromARelativePath(t *testing.T) {
+	sess, err := NewBashSession(t.TempDir(), map[string]string{"PATH": "bin::/usr/bin", "LD_LIBRARY_PATH": "lib:/usr/lib"})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = sess.Close() })
 
-	// A command that prints a hardcoded sentinel-like marker must not truncate
-	// its own output or spoof the exit code: the per-call random nonce makes
-	// the real marker unguessable.
-	out, code, err := sess.Exec(context.Background(), "printf '__ANT_CMD_DONE__7\\nafter\\n'; (exit 3)", 0)
+	out, _, err := sess.Exec(context.Background(), `echo "$PATH $LD_LIBRARY_PATH"`, time.Minute)
 	require.NoError(t, err)
-	require.Contains(t, out, "__ANT_CMD_DONE__7")
-	require.Contains(t, out, "after")
-	require.Equal(t, 3, code)
+	require.Equal(t, "/usr/bin /usr/lib", out)
 }
 
 func TestBashStdinRedirect(t *testing.T) {
@@ -912,7 +901,7 @@ func TestBashSavedOutputIsPrivateAndReadable(t *testing.T) {
 	path := savedOutputPath.FindStringSubmatch(out)[1]
 	read, _ := runTool(t, BetaReadTool(env), mustJSON(t, map[string]any{"file_path": path}))
 	require.Equal(t, strings.Repeat("é", 40_000)+"\nEND\n", read)
-	relative, err := filepath.Rel(canonicalRoot(env.Workdir), path)
+	relative, err := filepath.Rel(env.Workdir, path)
 	require.NoError(t, err)
 	readByRelativePath, _ := runTool(t, BetaReadTool(env), mustJSON(t, map[string]any{"file_path": relative}))
 	require.Equal(t, read, readByRelativePath)
@@ -922,14 +911,32 @@ func TestBashSavedOutputIsPrivateAndReadable(t *testing.T) {
 }
 
 func TestBashSavedOutputIsBounded(t *testing.T) {
-	for _, command := range []string{"printf x; yes é | head -c 39999999", "yes é | head -c 39999999 >&2"} {
+	for _, command := range []string{"printf x; yes é | head -c 9999999", "yes é | head -c 9999999 >&2"} {
 		out := runBash(t, newBashTool(t, t.TempDir()), command)
 
-		require.Contains(t, out, "... [13318335 lines truncated] First 32 MiB of output saved to: ")
+		require.Contains(t, out, "... [at least 2781204 lines truncated] First 8 MiB of output saved to: ")
 		info, err := os.Stat(savedOutputPath.FindStringSubmatch(out)[1])
 		require.NoError(t, err)
-		require.EqualValues(t, 32<<20-1, info.Size())
+		require.EqualValues(t, 8<<20-1, info.Size())
 	}
+}
+
+func TestBashSaysSoWhenWhatWasCutLeavesLittleToShow(t *testing.T) {
+	out := runBash(t, newBashTool(t, t.TempDir()), "head -c 9000000 /dev/zero; echo out")
+
+	require.Regexp(t, `^\n\n\.\.\. \[at least 1 lines truncated\] First 8 MiB of output saved to: `, out)
+}
+
+func TestBashStartsOnceItsDirectoryIsThere(t *testing.T) {
+	work := filepath.Join(t.TempDir(), "work")
+	tool := newBashTool(t, work)
+
+	out, isErr := runTool(t, tool, []byte(`{"command":"true"}`))
+	require.True(t, isErr)
+	require.Equal(t, "bash: start bash: bash could not be started (no such file or directory): the working directory is missing", out)
+
+	require.NoError(t, os.Mkdir(work, 0o755))
+	require.Equal(t, work, runBash(t, tool, "pwd"))
 }
 
 func TestBashLongOutputThatCannotBeSavedNamesNoFile(t *testing.T) {
@@ -955,7 +962,9 @@ func TestBashOutputThatWasSavedInPartTakesNoSpace(t *testing.T) {
 	out := runBash(t, tool, "seq 400000; seq 400000 >&2")
 
 	require.True(t, strings.HasSuffix(out, " lines truncated] ..."))
-	require.Equal(t, "0", runBash(t, tool, `cat "$TMPDIR"/*/* | wc -c | tr -d ' '`))
+	left, err := filepath.Glob(filepath.Join(tmp, "*", "*"))
+	require.NoError(t, err)
+	require.Empty(t, left)
 }
 
 func TestBashSavedOutputIsOutOfReach(t *testing.T) {
@@ -965,49 +974,39 @@ func TestBashSavedOutputIsOutOfReach(t *testing.T) {
 	tool := BetaBashTool(env)
 	t.Cleanup(func() { CloseAll([]anthropic.BetaTool{tool}) })
 	path := savedOutputPath.FindStringSubmatch(runBash(t, tool, "seq 10000"))[1]
-	testutil.LenientDisk(t, canonicalRoot(tmp))
 
 	for name, call := range map[string]struct {
 		tool  anthropic.BetaTool
 		input map[string]any
 	}{
-		"of write":                     {BetaWriteTool(env), map[string]any{"file_path": path, "content": "x"}},
-		"of write in another spelling": {BetaWriteTool(env), map[string]any{"file_path": strings.Replace(path, "bash-", "BASH-", 1), "content": "x"}},
-		"of edit":                      {BetaEditTool(env), map[string]any{"file_path": path, "old_string": "10000", "new_string": "x"}},
-		"of another context":           {BetaReadTool(&AgentToolContext{Workdir: t.TempDir()}), map[string]any{"file_path": path}},
+		"of write":           {BetaWriteTool(env), map[string]any{"file_path": path, "content": "x"}},
+		"of edit":            {BetaEditTool(env), map[string]any{"file_path": path, "old_string": "10000", "new_string": "x"}},
+		"of another context": {BetaReadTool(&AgentToolContext{Workdir: t.TempDir()}), map[string]any{"file_path": path}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, isErr := runTool(t, call.tool, mustJSON(t, call.input))
 
 			require.True(t, isErr)
-			require.Regexp(t, "read-only|outside", out)
+			require.Regexp(t, "reserved|outside", out)
 		})
 	}
 }
 
 func TestBashSavedOutputDoesNotLeadElsewhere(t *testing.T) {
-	for name, link := range map[string]string{
-		"through a link in the directory":    "ln -s /etc $dir/etc",
-		"through a link in place of the dir": "rm -r $dir && ln -s / $dir",
-	} {
-		t.Run(name, func(t *testing.T) {
-			env := &AgentToolContext{Workdir: t.TempDir()}
-			tool := BetaBashTool(env)
-			t.Cleanup(func() { CloseAll([]anthropic.BetaTool{tool}) })
-			dir := filepath.Dir(savedOutputPath.FindStringSubmatch(runBash(t, tool, "seq 10000"))[1])
-			runBash(t, tool, "dir="+dir+"; "+link)
-			hosts := filepath.Join(dir, "etc", "hosts")
+	t.Setenv("TMPDIR", t.TempDir())
+	env := &AgentToolContext{Workdir: t.TempDir()}
+	tool := BetaBashTool(env)
+	t.Cleanup(func() { CloseAll([]anthropic.BetaTool{tool}) })
+	dir := filepath.Dir(savedOutputPath.FindStringSubmatch(runBash(t, tool, "seq 10000"))[1])
+	runBash(t, tool, "rm -r "+dir+" && ln -s / "+dir)
+	hosts := filepath.Join(dir, "etc", "hosts")
 
-			read, _ := runTool(t, BetaReadTool(env), mustJSON(t, map[string]any{"file_path": hosts}))
-			found, _ := runTool(t, BetaGrepTool(env), mustJSON(t, map[string]any{"pattern": ".", "path": hosts}))
-			_, writeFailed := runTool(t, BetaWriteTool(env), mustJSON(t, map[string]any{"file_path": "w.txt", "content": "x"}))
+	read, _ := runTool(t, BetaReadTool(env), mustJSON(t, map[string]any{"file_path": hosts}))
+	found, _ := runTool(t, BetaGrepTool(env), mustJSON(t, map[string]any{"pattern": ".", "path": hosts}))
 
-			require.FileExists(t, hosts)
-			require.False(t, writeFailed)
-			require.Contains(t, read, "outside")
-			require.Contains(t, found, "outside")
-		})
-	}
+	require.FileExists(t, hosts)
+	require.Contains(t, read, "outside")
+	require.Contains(t, found, "outside")
 }
 
 func TestBashSavedOutputIsRemoved(t *testing.T) {

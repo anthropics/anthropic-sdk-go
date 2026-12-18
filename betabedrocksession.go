@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -46,14 +41,14 @@ func NewBetaBedrockSessionService(opts ...option.RequestOption) (r BetaBedrockSe
 }
 
 // Creates a session. In a session that has an `s3_mount` or `s3_object` resource,
-// `initial_events` start the sandbox, and the request does not wait for it: if the
-// sandbox does not start, the session is still created. In such a session,
-// `session.error` events report a failed mount or copy, or a `working_directory`
-// that cannot be created, and can report other causes. Messages the session
-// accepted in `initial_events` are kept if the sandbox does not start, so do not
-// send them again. In a session with no S3 resource and no S3 skills folder, a
-// request with `initial_events` can wait for the sandbox and fail if it does not
-// start.
+// a request with `initial_events` tries to start the sandbox and does not wait for
+// it: if the sandbox does not start, the session is still created. In such a
+// session, `session.error` events report a failed mount or copy, or a
+// `working_directory` that cannot be created, and can report other causes.
+// Messages the session accepted in `initial_events` are kept if the sandbox does
+// not start, so do not send them again. In a session with no S3 resource and no S3
+// skills folder, a request with `initial_events` can wait for the sandbox and fail
+// if it does not start.
 func (r *BetaBedrockSessionService) New(ctx context.Context, params BetaBedrockSessionNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsBedrockSession, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -256,13 +251,6 @@ type BetaManagedAgentsBedrockAgentWithOverridesParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsBedrockAgentWithOverridesParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockAgentWithOverridesParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaManagedAgentsBedrockDeltaType string
 
 const (
@@ -307,12 +295,6 @@ type BetaManagedAgentsBedrockMemoryStoreResource struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMemoryStoreResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMemoryStoreResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Access mode for the store. `read_write` if the request didn't set it.
@@ -398,12 +380,6 @@ type BetaManagedAgentsBedrockSession struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSession) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSession) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Current status of the session.
 type BetaManagedAgentsBedrockSessionStatus string
 
@@ -462,12 +438,6 @@ type BetaManagedAgentsBedrockSessionAgent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionAgent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionAgent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Mid-session agent configuration update. Only `tools` and `mcp_servers` are
 // updatable. Full replacement: the provided array becomes the new value. To
 // preserve existing entries, GET the session, modify the array, and POST it back.
@@ -481,13 +451,6 @@ type BetaManagedAgentsBedrockSessionAgentUpdateParam struct {
 	// either fails with a 400 error.
 	Tools []BetaManagedAgentsBedrockAgentToolParamsUnion `json:"tools,omitzero"`
 	paramObj
-}
-
-func (r BetaManagedAgentsBedrockSessionAgentUpdateParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockSessionAgentUpdateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaManagedAgentsBedrockSessionInitialEventParamsOfUserMessage(content []BetaManagedAgentsBedrockUserContentBlockUnionParam) BetaManagedAgentsBedrockSessionInitialEventParamsUnion {
@@ -505,36 +468,6 @@ func BetaManagedAgentsBedrockSessionInitialEventParamsOfUserMessage(content []Be
 type BetaManagedAgentsBedrockSessionInitialEventParamsUnion struct {
 	OfUserMessage *BetaManagedAgentsBedrockUserMessageEventParams `json:",omitzero,inline" variant:"user.message"`
 	paramUnion    `discriminator:"type"`
-}
-
-func (u BetaManagedAgentsBedrockSessionInitialEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage)
-}
-func (u *BetaManagedAgentsBedrockSessionInitialEventParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockSessionInitialEventParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfUserMessage) {
-		return u.OfUserMessage
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionInitialEventParamsUnion) GetContent() []BetaManagedAgentsBedrockUserContentBlockUnionParam {
-	if vt := u.OfUserMessage; vt != nil {
-		return vt.Content
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionInitialEventParamsUnion) GetType() *string {
-	if vt := u.OfUserMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // A Managed Agents `session` on Amazon Bedrock, as the list of sessions returns
@@ -594,12 +527,6 @@ type BetaManagedAgentsBedrockSessionListItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionListItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionListItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Current status of the session.
 type BetaManagedAgentsBedrockSessionListItemStatus string
 
@@ -631,12 +558,6 @@ type BetaManagedAgentsBedrockSessionListItemAgent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionListItemAgent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionListItemAgent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A memory store attached to a `session`, as the list of sessions on Amazon
 // Bedrock returns it: the type tag and the two IDs only. Retrieve the session to
 // read the resource's other fields.
@@ -654,14 +575,6 @@ type BetaManagedAgentsBedrockSessionListItemMemoryStoreResource struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionListItemMemoryStoreResource) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsBedrockSessionListItemMemoryStoreResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A resource of a `session`, as the list of sessions on Amazon Bedrock returns it.
@@ -691,44 +604,6 @@ type BetaManagedAgentsBedrockSessionListItemResourceUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockSessionListItemResource is implemented by each
-// variant of [BetaManagedAgentsBedrockSessionListItemResourceUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsBedrockSessionListItemResourceUnion.AsAny]
-type anyBetaManagedAgentsBedrockSessionListItemResource interface {
-	implBetaManagedAgentsBedrockSessionListItemResourceUnion()
-}
-
-func (BetaManagedAgentsBedrockSessionListItemMemoryStoreResource) implBetaManagedAgentsBedrockSessionListItemResourceUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockSessionListItemResourceUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockSessionListItemMemoryStoreResource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockSessionListItemResourceUnion) AsAny() anyBetaManagedAgentsBedrockSessionListItemResource {
-	switch u.Type {
-	case "memory_store":
-		return u.AsMemoryStore()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockSessionListItemResourceUnion) AsMemoryStore() (v BetaManagedAgentsBedrockSessionListItemMemoryStoreResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockSessionListItemResourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockSessionListItemResourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cumulative token usage for a `session` in the list of sessions on Amazon
 // Bedrock: the input and output token counts only. Retrieve the session to read
 // the other counts.
@@ -744,12 +619,6 @@ type BetaManagedAgentsBedrockSessionListItemUsage struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionListItemUsage) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionListItemUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Resolved multiagent orchestration configuration as returned on a `session` on
@@ -775,43 +644,6 @@ type BetaManagedAgentsBedrockSessionMultiagentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockSessionMultiagent is implemented by each variant of
-// [BetaManagedAgentsBedrockSessionMultiagentUnion] to add type safety for the
-// return type of [BetaManagedAgentsBedrockSessionMultiagentUnion.AsAny]
-type anyBetaManagedAgentsBedrockSessionMultiagent interface {
-	implBetaManagedAgentsBedrockSessionMultiagentUnion()
-}
-
-func (BetaManagedAgentsBedrockSessionMultiagentCoordinator) implBetaManagedAgentsBedrockSessionMultiagentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockSessionMultiagentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockSessionMultiagentCoordinator:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockSessionMultiagentUnion) AsAny() anyBetaManagedAgentsBedrockSessionMultiagent {
-	switch u.Type {
-	case "coordinator":
-		return u.AsCoordinator()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockSessionMultiagentUnion) AsCoordinator() (v BetaManagedAgentsBedrockSessionMultiagentCoordinator) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockSessionMultiagentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockSessionMultiagentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved coordinator topology with full agent definitions for each roster
 // member.
 type BetaManagedAgentsBedrockSessionMultiagentCoordinator struct {
@@ -825,12 +657,6 @@ type BetaManagedAgentsBedrockSessionMultiagentCoordinator struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionMultiagentCoordinator) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionMultiagentCoordinator) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A resource of a session's sandbox on Amazon Bedrock, as returned in API
@@ -887,70 +713,6 @@ type BetaManagedAgentsBedrockSessionResourceUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockSessionResource is implemented by each variant of
-// [BetaManagedAgentsBedrockSessionResourceUnion] to add type safety for the return
-// type of [BetaManagedAgentsBedrockSessionResourceUnion.AsAny]
-type anyBetaManagedAgentsBedrockSessionResource interface {
-	implBetaManagedAgentsBedrockSessionResourceUnion()
-}
-
-func (BetaManagedAgentsBedrockMemoryStoreResource) implBetaManagedAgentsBedrockSessionResourceUnion() {
-}
-func (BetaManagedAgentsS3MountResource) implBetaManagedAgentsBedrockSessionResourceUnion()     {}
-func (BetaManagedAgentsS3ObjectResource) implBetaManagedAgentsBedrockSessionResourceUnion()    {}
-func (BetaManagedAgentsSandboxPathResource) implBetaManagedAgentsBedrockSessionResourceUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockSessionResourceUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockMemoryStoreResource:
-//	case anthropic.BetaManagedAgentsS3MountResource:
-//	case anthropic.BetaManagedAgentsS3ObjectResource:
-//	case anthropic.BetaManagedAgentsSandboxPathResource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockSessionResourceUnion) AsAny() anyBetaManagedAgentsBedrockSessionResource {
-	switch u.Type {
-	case "memory_store":
-		return u.AsMemoryStore()
-	case "s3_mount":
-		return u.AsS3Mount()
-	case "s3_object":
-		return u.AsS3Object()
-	case "sandbox_path":
-		return u.AsSandboxPath()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockSessionResourceUnion) AsMemoryStore() (v BetaManagedAgentsBedrockMemoryStoreResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionResourceUnion) AsS3Mount() (v BetaManagedAgentsS3MountResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionResourceUnion) AsS3Object() (v BetaManagedAgentsS3ObjectResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionResourceUnion) AsSandboxPath() (v BetaManagedAgentsSandboxPathResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockSessionResourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockSessionResourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func BetaManagedAgentsBedrockSessionResourceParamsOfMemoryStore(memoryStoreID string) BetaManagedAgentsBedrockSessionResourceParamsUnion {
 	var memoryStore BetaManagedAgentsMemoryStoreResourceParam
 	memoryStore.MemoryStoreID = memoryStoreID
@@ -984,138 +746,6 @@ type BetaManagedAgentsBedrockSessionResourceParamsUnion struct {
 	OfS3Object    *BetaManagedAgentsS3ObjectResourceParams    `json:",omitzero,inline" variant:"s3_object"`
 	OfSandboxPath *BetaManagedAgentsSandboxPathResourceParams `json:",omitzero,inline" variant:"sandbox_path"`
 	paramUnion    `discriminator:"type"`
-}
-
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfMemoryStore, u.OfS3Mount, u.OfS3Object, u.OfSandboxPath)
-}
-func (u *BetaManagedAgentsBedrockSessionResourceParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockSessionResourceParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfMemoryStore) {
-		return u.OfMemoryStore
-	} else if !param.IsOmitted(u.OfS3Mount) {
-		return u.OfS3Mount
-	} else if !param.IsOmitted(u.OfS3Object) {
-		return u.OfS3Object
-	} else if !param.IsOmitted(u.OfSandboxPath) {
-		return u.OfSandboxPath
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetMemoryStoreID() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return &vt.MemoryStoreID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetAccess() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return (*string)(&vt.Access)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetMountAs() *string {
-	if vt := u.OfS3Mount; vt != nil {
-		return (*string)(&vt.MountAs)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetPath() *string {
-	if vt := u.OfSandboxPath; vt != nil {
-		return &vt.Path
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetType() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfS3Mount; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfS3Object; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSandboxPath; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetInstructions() *string {
-	if vt := u.OfMemoryStore; vt != nil && vt.Instructions.Valid() {
-		return &vt.Instructions.Value
-	} else if vt := u.OfS3Mount; vt != nil && vt.Instructions.Valid() {
-		return &vt.Instructions.Value
-	} else if vt := u.OfS3Object; vt != nil && vt.Instructions.Valid() {
-		return &vt.Instructions.Value
-	} else if vt := u.OfSandboxPath; vt != nil && vt.Instructions.Valid() {
-		return &vt.Instructions.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetMountPath() *string {
-	if vt := u.OfS3Mount; vt != nil {
-		return (*string)(&vt.MountPath)
-	} else if vt := u.OfS3Object; vt != nil {
-		return (*string)(&vt.MountPath)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetRegion() *string {
-	if vt := u.OfS3Mount; vt != nil {
-		return (*string)(&vt.Region)
-	} else if vt := u.OfS3Object; vt != nil {
-		return (*string)(&vt.Region)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetS3URI() *string {
-	if vt := u.OfS3Mount; vt != nil {
-		return (*string)(&vt.S3URI)
-	} else if vt := u.OfS3Object; vt != nil {
-		return (*string)(&vt.S3URI)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetDescription() *string {
-	if vt := u.OfS3Mount; vt != nil && vt.Description.Valid() {
-		return &vt.Description.Value
-	} else if vt := u.OfS3Object; vt != nil && vt.Description.Valid() {
-		return &vt.Description.Value
-	} else if vt := u.OfSandboxPath; vt != nil && vt.Description.Valid() {
-		return &vt.Description.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockSessionResourceParamsUnion) GetIsOutput() *bool {
-	if vt := u.OfS3Mount; vt != nil && vt.IsOutput.Valid() {
-		return &vt.IsOutput.Value
-	} else if vt := u.OfSandboxPath; vt != nil && vt.IsOutput.Valid() {
-		return &vt.IsOutput.Value
-	}
-	return nil
 }
 
 // A session-resolved multiagent roster entry.
@@ -1163,43 +793,6 @@ type BetaManagedAgentsBedrockSessionRosterEntryUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockSessionRosterEntry is implemented by each variant of
-// [BetaManagedAgentsBedrockSessionRosterEntryUnion] to add type safety for the
-// return type of [BetaManagedAgentsBedrockSessionRosterEntryUnion.AsAny]
-type anyBetaManagedAgentsBedrockSessionRosterEntry interface {
-	implBetaManagedAgentsBedrockSessionRosterEntryUnion()
-}
-
-func (BetaManagedAgentsBedrockSessionThreadAgent) implBetaManagedAgentsBedrockSessionRosterEntryUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockSessionRosterEntryUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockSessionThreadAgent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockSessionRosterEntryUnion) AsAny() anyBetaManagedAgentsBedrockSessionRosterEntry {
-	switch u.Type {
-	case "agent":
-		return u.AsAgent()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockSessionRosterEntryUnion) AsAgent() (v BetaManagedAgentsBedrockSessionThreadAgent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockSessionRosterEntryUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockSessionRosterEntryUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved `agent` definition for a single `session_thread` on Amazon Bedrock.
 // Snapshot of the agent at thread creation time. The multiagent roster is not
 // repeated here; read it from the session's `agent`.
@@ -1238,12 +831,6 @@ type BetaManagedAgentsBedrockSessionThreadAgent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionThreadAgent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionThreadAgent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Emitted when a session update changed at least one field. The new configuration
@@ -1285,12 +872,6 @@ type BetaManagedAgentsBedrockSessionUpdatedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionUpdatedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionUpdatedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A mid-conversation system message event. Carries system-role content that is
 // appended to the session as a `role: "system"` turn.
 type BetaManagedAgentsBedrockSystemMessageEvent struct {
@@ -1314,12 +895,6 @@ type BetaManagedAgentsBedrockSystemMessageEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSystemMessageEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSystemMessageEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An S3 folder mounted into the session's sandbox.
@@ -1366,12 +941,6 @@ type BetaManagedAgentsS3MountResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsS3MountResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsS3MountResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The mode the folder is mounted in each time the sandbox starts, as set when the
 // session was created. It does not report the folder's current mode.
 type BetaManagedAgentsS3MountResourceMountAs string
@@ -1382,8 +951,8 @@ const (
 )
 
 // An S3 folder to mount into the session's sandbox. It is mounted each time the
-// sandbox starts. S3 folders and files must be turned on for your account (ask
-// your AWS contact), or the create-session request fails with a 400 error. The
+// sandbox starts. If S3 folders and files are not turned on for your account, the
+// create-session request fails with a 400 error: ask your AWS contact. The
 // session's `environment_id` must name an AgentCore Runtime on platform version
 // V2, or an endpoint of one, and that runtime's image must be able to mount S3
 // folders (the Claude Managed Agents for Amazon Bedrock guide shows how to build
@@ -1437,13 +1006,6 @@ type BetaManagedAgentsS3MountResourceParams struct {
 	// This field can be elided, and will marshal its zero value as "s3_mount".
 	Type constant.S3Mount `json:"type" default:"s3_mount"`
 	paramObj
-}
-
-func (r BetaManagedAgentsS3MountResourceParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsS3MountResourceParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The mode the folder is mounted in each time the sandbox starts. Required, so no
@@ -1503,24 +1065,18 @@ type BetaManagedAgentsS3ObjectResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsS3ObjectResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsS3ObjectResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // One S3 object to copy into the session's sandbox. It is copied when the sandbox
 // first starts, and again at a later start only if the copy is gone. To keep a
 // changed file, have the agent save it in an `s3_mount` folder mounted
 // `read_write`. An object can be up to 100 MB, and the objects of one session up
-// to 250 MB in all, where 1 MB is 1,000,000 bytes. S3 folders and files must be
-// turned on for your account (ask your AWS contact), or the create-session request
-// fails with a 400 error. The session's `environment_id` must name an AgentCore
+// to 250 MB in all, where 1 MB is 1,000,000 bytes. If S3 folders and files are not
+// turned on for your account, the create-session request fails with a 400 error:
+// ask your AWS contact. The session's `environment_id` must name an AgentCore
 // Runtime on platform version V2, or an endpoint of one, and that runtime's image
-// must be able to mount S3 folders (the Claude Managed Agents for Amazon Bedrock
+// must support S3 folders and files (the Claude Managed Agents for Amazon Bedrock
 // guide shows how to build one). Otherwise the create-session request fails with a
 // 400 error, or every start of the sandbox fails with `s3_copy_error`. The
-// session's agent must have the `read` tool enabled. The runtime's execution role
+// session's agent must have the `read` tool enabled. The sandbox's execution role
 // must be able to read the object. That role is not the one in
 // `execution_identity`.
 //
@@ -1545,21 +1101,15 @@ type BetaManagedAgentsS3ObjectResourceParams struct {
 	// Each folder name must begin with an ASCII letter or digit and hold only ASCII
 	// letters, digits, `.`, `_` and `-`.
 	//
-	// The object's own name can hold spaces and letters of any script, as in
-	// `Q3 report.xlsx`. It cannot hold a control character, a double quote, a
-	// backtick, a backslash, braces, square or angle brackets, or any of `#`, `$`,
-	// `%`, `*`, `?`, `^`, `|` and `~`. It cannot begin with `-`, begin or end with a
-	// space, or be `.` or `..`. Some invisible or unassigned characters also fail with
-	// a 400 error. Write the name as S3 stores it: a space stays a space, not `%20`.
+	// The object's own name is accepted if it follows the same rule. Other names can
+	// fail with a 400 error, as `Q3 report.xlsx` does, and a retry does not help. Copy
+	// the object to a name that follows the rule, and send that name. For more on
+	// object names, see the Claude Managed Agents for Amazon Bedrock guide.
 	//
-	// If the service does not support spaces or other such characters in the object's
-	// name, the request fails with a 400 error, and a retry does not help. Copy the
-	// object to a name that begins with an ASCII letter or digit and holds only ASCII
-	// letters, digits, `.`, `_` and `-`, and send that name.
-	//
-	// Any name after the bucket can be exactly the template variable `{session_id}`,
-	// with no other text in that name. Send those characters as written: the service
-	// replaces them with the session's ID when the session is created.
+	// Any name after the bucket can instead be exactly the template variable
+	// `{session_id}`, with no other text in that name. Send those characters as
+	// written: the service replaces them with the session's ID when the session is
+	// created.
 	S3URI string `json:"s3_uri" api:"required"`
 	// What the file holds. Given to the model as context. Up to 1024 characters.
 	Description param.Opt[string] `json:"description,omitzero"`
@@ -1569,13 +1119,6 @@ type BetaManagedAgentsS3ObjectResourceParams struct {
 	// This field can be elided, and will marshal its zero value as "s3_object".
 	Type constant.S3Object `json:"type" default:"s3_object"`
 	paramObj
-}
-
-func (r BetaManagedAgentsS3ObjectResourceParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsS3ObjectResourceParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A folder or file that the session's sandbox already holds.
@@ -1610,12 +1153,6 @@ type BetaManagedAgentsSandboxPathResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSandboxPathResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSandboxPathResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A folder or file that the session's sandbox already holds. Nothing is mounted,
 // and the path is not checked to exist. The session's agent must have the `read`
 // tool enabled.
@@ -1636,13 +1173,6 @@ type BetaManagedAgentsSandboxPathResourceParams struct {
 	// This field can be elided, and will marshal its zero value as "sandbox_path".
 	Type constant.SandboxPath `json:"type" default:"sandbox_path"`
 	paramObj
-}
-
-func (r BetaManagedAgentsSandboxPathResourceParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsSandboxPathResourceParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaBedrockSessionNewParams struct {
@@ -1709,13 +1239,6 @@ type BetaBedrockSessionNewParams struct {
 	paramObj
 }
 
-func (r BetaBedrockSessionNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaBedrockSessionNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Agent identifier. Accepts the `agent` ID string, which pins the latest version
 // for the session, or an `agent` object with both id and version specified.
 //
@@ -1727,94 +1250,6 @@ type BetaBedrockSessionNewParamsAgentUnion struct {
 	OfBetaManagedAgentsAgent                     *BetaManagedAgentsAgentParams                     `json:",omitzero,inline"`
 	OfBetaManagedAgentsBedrockAgentWithOverrides *BetaManagedAgentsBedrockAgentWithOverridesParams `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaBedrockSessionNewParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsBedrockAgentWithOverrides)
-}
-func (u *BetaBedrockSessionNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaBedrockSessionNewParamsAgentUnion) asAny() any {
-	if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
-		return u.OfBetaManagedAgentsAgent
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsBedrockAgentWithOverrides) {
-		return u.OfBetaManagedAgentsBedrockAgentWithOverrides
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetMCPServers() []BetaManagedAgentsGatewayMCPServerParamsUnion {
-	if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil {
-		return vt.MCPServers
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetModel() *BetaManagedAgentsBedrockModelConfigParams {
-	if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil {
-		return &vt.Model
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetSkills() []BetaManagedAgentsSandboxSkillParamsUnion {
-	if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil {
-		return vt.Skills
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetSystem() *string {
-	if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil && vt.System.Valid() {
-		return &vt.System.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetTools() []BetaManagedAgentsBedrockAgentToolParamsUnion {
-	if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil {
-		return vt.Tools
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetID() *string {
-	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
-		return (*string)(&vt.ID)
-	} else if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil {
-		return (*string)(&vt.ID)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetType() *string {
-	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaBedrockSessionNewParamsAgentUnion) GetVersion() *int64 {
-	if vt := u.OfBetaManagedAgentsAgent; vt != nil && vt.Version.Valid() {
-		return &vt.Version.Value
-	} else if vt := u.OfBetaManagedAgentsBedrockAgentWithOverrides; vt != nil && vt.Version.Valid() {
-		return &vt.Version.Value
-	}
-	return nil
 }
 
 type BetaBedrockSessionGetParams struct {
@@ -1860,13 +1295,6 @@ type BetaBedrockSessionUpdateParams struct {
 	paramObj
 }
 
-func (r BetaBedrockSessionUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaBedrockSessionUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaBedrockSessionListParams struct {
 	// Filter sessions created with this agent ID.
 	AgentID param.Opt[string] `query:"agent_id,omitzero" json:"-"`
@@ -1905,15 +1333,6 @@ type BetaBedrockSessionListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockSessionListParams]'s query parameters as
-// `url.Values`.
-func (r BetaBedrockSessionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Sort direction for results, ordered by `created_at`. Defaults to `desc` (newest

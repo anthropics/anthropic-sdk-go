@@ -1,20 +1,14 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -309,12 +303,6 @@ type PluginVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginVersion) RawJSON() string { return r.JSON.raw }
-func (r *PluginVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationPluginVersionNewParams struct {
 	// The version's files: one part per file, the part's filename being the file's
 	// path within the Plugin (for example `skills/review-pr/SKILL.md`), or a single
@@ -327,24 +315,6 @@ type OrganizationPluginVersionNewParams struct {
 	// claude.ai; up to 5,000 characters.
 	ReleaseNotes param.Opt[string] `json:"release_notes,omitzero"`
 	paramObj
-}
-
-func (r OrganizationPluginVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type OrganizationPluginVersionGetParams struct {
@@ -360,15 +330,6 @@ type OrganizationPluginVersionGetParams struct {
 	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationPluginVersionGetParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationPluginVersionGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type OrganizationPluginVersionListParams struct {
@@ -390,15 +351,6 @@ type OrganizationPluginVersionListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationPluginVersionListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationPluginVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationPluginVersionDownloadParams struct {
 	// ID of the Plugin (prefixed `plugin_`).
 	PluginID string `path:"plugin_id" api:"required" json:"-"`
@@ -412,13 +364,4 @@ type OrganizationPluginVersionDownloadParams struct {
 	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationPluginVersionDownloadParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationPluginVersionDownloadParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

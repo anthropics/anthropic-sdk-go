@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -148,12 +147,6 @@ type BetaClaudeTagBundleRepositories struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagBundleRepositories) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagBundleRepositories) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagBundleRepositoryGetParams struct {
 	// This endpoint is in beta: requests must send
 	// `experimental-claude-tag-2026-10-21` in this header.
@@ -174,11 +167,4 @@ type BetaOrganizationClaudeTagBundleRepositoryUpdateParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeTagBundleRepositoryUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationClaudeTagBundleRepositoryUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

@@ -395,7 +395,7 @@ func bedrockMiddleware(cfg aws.Config) option.Middleware {
 				body, _ = sjson.DeleteBytes(body, "stream")
 
 				if profileID := r.Header.Get("anthropic-user-profile-id"); profileID != "" {
-					// CountTokens is not known to take the field.
+					// CountTokens refuses the field.
 					if !countsTokens && !gjson.GetBytes(body, "user_profile_id").Exists() {
 						body, err = sjson.SetBytes(body, "user_profile_id", profileID)
 						if err != nil {
@@ -408,13 +408,7 @@ func bedrockMiddleware(cfg aws.Config) option.Middleware {
 				var method string
 				if countsTokens {
 					method = "count-tokens"
-
-					// Bedrock counts an InvokeModel body, and answers 400 when its
-					// max_tokens is missing or does not exceed the thinking budget.
-					if gjson.GetBytes(body, "max_tokens").Type == gjson.Null {
-						body, _ = sjson.SetBytes(body, "max_tokens", max(1024, gjson.GetBytes(body, "thinking.budget_tokens").Int()+1))
-					}
-					body, _ = sjson.SetBytes(nil, "input.invokeModel.body", base64.StdEncoding.EncodeToString(body))
+					body = countTokensBody(body)
 				} else if stream {
 					method = "invoke-with-response-stream"
 				} else {
@@ -486,24 +480,43 @@ func bedrockMiddleware(cfg aws.Config) option.Middleware {
 		}
 
 		if countsTokens && res.StatusCode < 400 {
-			count, err := io.ReadAll(res.Body)
-			res.Body.Close()
-			if err != nil {
+			if err := adaptCountTokensResponse(res); err != nil {
 				return nil, err
 			}
-
-			if inputTokens := gjson.GetBytes(count, "inputTokens"); inputTokens.Exists() {
-				count, _ = sjson.SetRawBytes(count, "input_tokens", []byte(inputTokens.Raw))
-				count, _ = sjson.DeleteBytes(count, "inputTokens")
-			}
-
-			res.Body = io.NopCloser(bytes.NewReader(count))
-			res.Header.Set("Content-Length", strconv.Itoa(len(count)))
-			res.ContentLength = int64(len(count))
 		}
 
 		return res, nil
 	}
+}
+
+// countTokensBody wraps an InvokeModel body for CountTokens.
+func countTokensBody(body []byte) []byte {
+	// CountTokens params have no max_tokens, but Bedrock answers 400 when the body
+	// has none, or one that does not exceed the thinking budget.
+	if gjson.GetBytes(body, "max_tokens").Type == gjson.Null {
+		body, _ = sjson.SetBytes(body, "max_tokens", max(1024, gjson.GetBytes(body, "thinking.budget_tokens").Int()+1))
+	}
+	body, _ = sjson.SetBytes(nil, "input.invokeModel.body", base64.StdEncoding.EncodeToString(body))
+	return body
+}
+
+// adaptCountTokensResponse renames the result's inputTokens to input_tokens.
+func adaptCountTokensResponse(res *http.Response) error {
+	count, err := io.ReadAll(res.Body)
+	res.Body.Close()
+	if err != nil {
+		return err
+	}
+
+	if inputTokens := gjson.GetBytes(count, "inputTokens"); inputTokens.Exists() {
+		count, _ = sjson.SetRawBytes(count, "input_tokens", []byte(inputTokens.Raw))
+		count, _ = sjson.DeleteBytes(count, "inputTokens")
+	}
+
+	res.Body = io.NopCloser(bytes.NewReader(count))
+	res.Header.Set("Content-Length", strconv.Itoa(len(count)))
+	res.ContentLength = int64(len(count))
+	return nil
 }
 
 func matchEndpoint(escapedPath string) (string, bool) {

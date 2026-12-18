@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -212,12 +209,6 @@ type BetaOrganizationUser struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationUser) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationUserRemoveResponse struct {
 	// ID of the User.
 	//
@@ -239,12 +230,6 @@ type BetaOrganizationUserRemoveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationUserRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationUserRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationUserUpdateParams struct {
 	// New role for the User.
 	//
@@ -257,13 +242,6 @@ type BetaOrganizationUserUpdateParams struct {
 	// Any of "billing", "claude_code_user", "developer", "managed", "user".
 	Role BetaOrganizationUserUpdateParamsRole `json:"role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r BetaOrganizationUserUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationUserUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // New role for the User.
@@ -305,15 +283,6 @@ type BetaOrganizationUserListParams struct {
 	// `membership_admin`, and `managed`.
 	Roles []string `query:"roles,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationUserListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationUserListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationUserSignOutParams struct {

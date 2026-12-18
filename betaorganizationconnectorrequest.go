@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -390,12 +386,6 @@ type BetaConnectorRequest struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorRequest) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaConnectorRequestResolvedByUnion contains all possible properties and values
 // from [BetaConnectorUserActor], [BetaConnectorAPIActor].
 //
@@ -424,51 +414,6 @@ type BetaConnectorRequestResolvedByUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaConnectorRequestResolvedBy is implemented by each variant of
-// [BetaConnectorRequestResolvedByUnion] to add type safety for the return type of
-// [BetaConnectorRequestResolvedByUnion.AsAny]
-type anyBetaConnectorRequestResolvedBy interface {
-	implBetaConnectorRequestResolvedByUnion()
-}
-
-func (BetaConnectorUserActor) implBetaConnectorRequestResolvedByUnion() {}
-func (BetaConnectorAPIActor) implBetaConnectorRequestResolvedByUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaConnectorRequestResolvedByUnion.AsAny().(type) {
-//	case anthropic.BetaConnectorUserActor:
-//	case anthropic.BetaConnectorAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaConnectorRequestResolvedByUnion) AsAny() anyBetaConnectorRequestResolvedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u BetaConnectorRequestResolvedByUnion) AsUserActor() (v BetaConnectorUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaConnectorRequestResolvedByUnion) AsAPIActor() (v BetaConnectorAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaConnectorRequestResolvedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaConnectorRequestResolvedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaConnectorRequestStatus string
 
 const (
@@ -491,15 +436,6 @@ type BetaOrganizationConnectorRequestGetParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorRequestGetParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationConnectorRequestGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationConnectorRequestListParams struct {
@@ -530,15 +466,6 @@ type BetaOrganizationConnectorRequestListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationConnectorRequestListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationConnectorRequestListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationConnectorRequestApproveParams struct {
 	// This endpoint is in beta: requests must send `ce-connectors-2026-09-16` in this
 	// header.
@@ -554,11 +481,4 @@ type BetaOrganizationConnectorRequestDenyParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationConnectorRequestDenyParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationConnectorRequestDenyParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

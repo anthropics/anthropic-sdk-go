@@ -2,21 +2,22 @@ package agenttoolset
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"math"
 	"net/http"
-	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/worklease"
 )
 
@@ -33,23 +34,16 @@ const (
 	defaultMaxPDFBytes         = 20 * 1024 * 1024
 )
 
-// readChunkBytes is how much readRangeStreaming reads from the file at a time.
+// readChunkBytes is how much readRange reads from the file at a time.
 const readChunkBytes = 64 * 1024
 
-// resolveMaxBytes turns a configured cap into an effective size limit. Zero
-// selects def (the built-in default); a negative value disables the size check
-// entirely (capped == false). It governs only the size guard — callers still
-// reject non-regular files, since the FIFO/device hang hazard is unrelated to
-// memory headroom.
-func resolveMaxBytes(configured, def int64) (limit int64, capped bool) {
-	switch {
-	case configured < 0:
-		return 0, false
-	case configured == 0:
-		return def, true
-	default:
-		return configured, true
+// maxBytes is the cap to use: def if none is configured, and as good as none if
+// it is negative.
+func maxBytes(configured, def int64) int64 {
+	if configured < 0 {
+		return math.MaxInt64 - 1
 	}
+	return cmp.Or(configured, def)
 }
 
 // BetaReadTool returns an anthropic.BetaTool that reads file contents under
@@ -112,74 +106,67 @@ func execRead(_ context.Context, raw json.RawMessage, env *AgentToolContext) ([]
 	if in.FilePath == "" {
 		return nil, toolErrorf("read: file_path is required")
 	}
-	path, err := resolveReadablePath(env, in.FilePath)
+	root, rel, err := locateReadable(env, in.FilePath)
 	if err != nil {
 		return nil, toolErrorf("read: %v", err)
 	}
 	if len(in.ViewRange) != 0 && len(in.ViewRange) != 2 {
 		return nil, toolErrorf("read: view_range must be [start_line, end_line]")
 	}
-	// Stat before any open: the size cap stops a multi-GB file from OOM'ing
-	// the runner, and the mode check rejects FIFOs/devices/dirs before
-	// open() can block on them.
-	info, err := os.Stat(path)
-	if err != nil {
-		return nil, toolErrorf("read %s: %s", in.FilePath, fsErrorMessage(err))
+	var content []anthropic.BetaToolResultBlockParamContentUnion
+	found, err := root.ReadStream(rel, func(file securefs.File) (err error) {
+		content, err = readMedia(file, in, env)
+		if content == nil && err == nil {
+			content, err = readText(file, in, env)
+		}
+		return err
+	})
+	if err == nil && !found {
+		err = &securefs.Error{Code: securefs.NotFound, Path: rel}
 	}
-	if !info.Mode().IsRegular() {
-		return nil, toolErrorf("read: %s is not a regular file", in.FilePath)
+	var refusal *ToolError
+	if err != nil && !errors.As(err, &refusal) {
+		err = toolErrorf("read: %v", err)
 	}
-	if media, err := readMedia(path, info, in, env); media != nil || err != nil {
-		return media, err
-	}
-	text, isErr := readText(path, info, in, env)
-	// JSON encoding would replace invalid bytes with U+FFFD.
-	if !isErr && !utf8.ValidString(text) {
-		return nil, toolErrorf("read: %s: not valid UTF-8 text, and not a PNG, JPEG, GIF, WebP or PDF file with its usual extension. The view_range parameter can still read lines that are valid UTF-8.", in.FilePath)
-	}
-	return textOrError(text, isErr)
+	return content, err
 }
 
-// readMedia returns the image or PDF at path as a base64 content block, or nil
-// for any other file. It goes by the content as well as the name, because the
-// API refuses a request that holds a block whose data is not of its media type.
-func readMedia(path string, info os.FileInfo, in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+// readMedia returns an image or PDF as a base64 content block, or nil for any
+// other file. It goes by the content as well as the name, because the API
+// refuses a request that holds a block whose data is not of its media type.
+func readMedia(file securefs.File, in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
 	switch strings.ToLower(filepath.Ext(in.FilePath)) {
 	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf":
 	default:
 		return nil, nil
 	}
-	mediaType, err := sniffMediaType(path)
+	head, err := readHead(file)
 	if err != nil {
-		return nil, toolErrorf("read %s: %s", in.FilePath, fsErrorMessage(err))
+		return nil, err
 	}
+	mediaType := http.DetectContentType(head)
 	var limit int64
-	var capped bool
 	switch mediaType {
 	case "image/png", "image/jpeg", "image/gif", "image/webp":
-		limit, capped = resolveMaxBytes(env.MaxImageBase64Bytes, defaultMaxImageBase64Bytes)
 		// n raw bytes encode to 4*ceil(n/3) base64 bytes.
-		limit = limit / 4 * 3
+		limit = maxBytes(env.MaxImageBase64Bytes, defaultMaxImageBase64Bytes) / 4 * 3
 	case "application/pdf":
-		limit, capped = resolveMaxBytes(env.MaxPDFBytes, defaultMaxPDFBytes)
+		limit = maxBytes(env.MaxPDFBytes, defaultMaxPDFBytes)
 	default:
 		return nil, nil
 	}
 	if len(in.ViewRange) != 0 {
 		return nil, toolErrorf("read: view_range is not supported for image/PDF files")
 	}
-	if env.MaxFileBytes > 0 && (!capped || env.MaxFileBytes < limit) {
-		limit, capped = env.MaxFileBytes, true
+	if env.MaxFileBytes > 0 {
+		limit = min(limit, env.MaxFileBytes)
 	}
-	if capped && info.Size() > limit {
-		return nil, toolErrorf("read: %s is %d bytes, exceeds %d-byte limit for image/PDF files.", in.FilePath, info.Size(), limit)
-	}
-	data, over, err := readFileAtMost(path, info.Size(), limit, capped)
+	data, size, err := readAtMost(file, limit)
 	if err != nil {
-		return nil, toolErrorf("read %s: %s", in.FilePath, fsErrorMessage(err))
+		return nil, err
 	}
-	if over {
-		return nil, toolErrorf("read: %s holds more than the %d-byte limit for image/PDF files.", in.FilePath, limit)
+	if size > limit {
+		return nil, toolErrorf("read: %s is %d bytes, exceeds %d-byte limit for image/PDF files.", in.FilePath, size, limit)
 	}
 	encoded := base64.StdEncoding.EncodeToString(data)
 	if mediaType == "application/pdf" {
@@ -192,87 +179,70 @@ func readMedia(path string, info os.FileInfo, in anthropic.BetaManagedAgentsAgen
 	return []anthropic.BetaToolResultBlockParamContentUnion{{OfImage: img}}, nil
 }
 
-func sniffMediaType(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
+func readText(file securefs.File, in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput, env *AgentToolContext) ([]anthropic.BetaToolResultBlockParamContentUnion, error) {
+	limit := maxBytes(env.MaxFileBytes, defaultMaxReadBytes)
+	var data []byte
+	var err error
+	if len(in.ViewRange) != 0 {
+		data, err = readRange(file, in.FilePath, in.ViewRange[0], in.ViewRange[1], limit)
+	} else {
+		var size int64
+		data, size, err = readAtMost(file, limit)
+		if size > limit {
+			return nil, toolErrorf("read: %s is %d bytes, exceeds %d-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].",
+				in.FilePath, size, limit)
+		}
 	}
-	defer f.Close()
-	head, err := io.ReadAll(io.LimitReader(f, 512))
-	return http.DetectContentType(head), err
+	if err != nil {
+		return nil, err
+	}
+	// JSON encoding would replace invalid bytes with U+FFFD.
+	if !utf8.Valid(data) {
+		return nil, toolErrorf("read: %s: not valid UTF-8 text, and not a PNG, JPEG, GIF, WebP or PDF file with its usual extension. The view_range parameter can still read lines that are valid UTF-8.", in.FilePath)
+	}
+	return textResult(string(data)), nil
 }
 
-func readText(path string, info os.FileInfo, in anthropic.BetaManagedAgentsAgentToolset20260401ReadInput, env *AgentToolContext) (string, bool) {
-	limit, capped := resolveMaxBytes(env.MaxFileBytes, defaultMaxReadBytes)
-	if capped && info.Size() > limit {
-		if len(in.ViewRange) == 0 {
-			return errorf("read: %s is %d bytes, exceeds %d-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].",
-				in.FilePath, info.Size(), limit)
-		}
-		return readRangeStreaming(path, in.FilePath, in.ViewRange[0], in.ViewRange[1], limit)
+// readHead returns the bytes that tell what kind of file it is.
+func readHead(file securefs.File) ([]byte, error) {
+	head := make([]byte, 512)
+	n, err := file.ReadAt(head, 0)
+	if err == io.EOF {
+		err = nil
 	}
-	data, over, err := readFileAtMost(path, info.Size(), limit, capped)
-	if err != nil {
-		return errorf("read %s: %s", in.FilePath, fsErrorMessage(err))
-	}
-	if over {
-		if len(in.ViewRange) == 0 {
-			return errorf("read: %s holds more than the %d-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].",
-				in.FilePath, limit)
-		}
-		return readRangeStreaming(path, in.FilePath, in.ViewRange[0], in.ViewRange[1], limit)
-	}
-	if len(in.ViewRange) == 0 {
-		return string(data), false
-	}
-	lines := strings.Split(string(data), "\n")
-	start := max(0, int(in.ViewRange[0])-1)
-	if start >= len(lines) {
-		return "", false
-	}
-	end := len(lines)
-	if endLine := int(in.ViewRange[1]); endLine > 0 && endLine < end {
-		end = endLine
-	}
-	// An inverted range selects nothing; without this lines[start:end] panics.
-	if end < start {
-		return "", false
-	}
-	return strings.Join(lines[start:end], "\n"), false
+	return head[:n], err
 }
 
-// readRangeStreaming returns lines [startLine, endLine] of the file at path,
-// capping the selected bytes at limit.
-func readRangeStreaming(path, filePath string, startLine, endLine, limit int64) (string, bool) {
+// readAtMost reads the whole file, unless size is over the limit.
+func readAtMost(file securefs.File, limit int64) (data []byte, size int64, err error) {
+	if file.Size() > limit {
+		return nil, file.Size(), nil
+	}
+	// A file under /proc holds more than the size it reports.
+	data, err = io.ReadAll(io.LimitReader(file, limit+1))
+	return data, int64(len(data)), err
+}
+
+// readRange returns lines [startLine, endLine], capping the selected bytes at limit.
+func readRange(file io.Reader, filePath string, startLine, endLine, limit int64) ([]byte, error) {
 	lines := newLineRangeCollector(filePath, startLine, endLine, limit)
-	if lines.rangeIsEmpty() {
-		return "", false
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return errorf("read %s: %s", filePath, fsErrorMessage(err))
-	}
-	defer f.Close()
 	// Raw byte chunks rather than bufio.Scanner or ReadString: a single huge
 	// line must never be buffered whole, so memory stays bounded by limit plus
 	// one chunk.
 	chunk := make([]byte, readChunkBytes)
-	for {
-		n, readErr := f.Read(chunk)
+	for !lines.rangeIsEmpty() && !lines.rangeIsCollected() {
+		n, readErr := file.Read(chunk)
 		if err := lines.collectFrom(chunk[:n]); err != nil {
-			return err.Error(), true
+			return nil, err
 		}
 		if readErr == io.EOF {
 			break
 		}
 		if readErr != nil {
-			return errorf("read %s: %s", filePath, fsErrorMessage(readErr))
-		}
-		if lines.rangeIsCollected() {
-			break
+			return nil, readErr
 		}
 	}
-	return lines.text(), false
+	return lines.collected, nil
 }
 
 // lineRangeCollector collects the bytes of lines [startLine, endLine] from
@@ -352,10 +322,6 @@ func (c *lineRangeCollector) overLimitError() error {
 		c.startLine, c.endLine, c.filePath, c.limit)}
 }
 
-func (c *lineRangeCollector) text() string {
-	return string(c.collected)
-}
-
 func execWrite(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (string, bool) {
 	var in anthropic.BetaManagedAgentsAgentToolset20260401WriteInput
 	if err := json.Unmarshal(raw, &in); err != nil {
@@ -364,12 +330,15 @@ func execWrite(ctx context.Context, raw json.RawMessage, env *AgentToolContext) 
 	if in.FilePath == "" {
 		return errorf("write: file_path is required")
 	}
-	path, err := resolveWritablePath(env, in.FilePath)
+	workdir, err := securefs.Trust(env.Workdir)
+	if err == nil {
+		_, err = securefs.EnsureRootAt(workdir, securefs.KeepPermissions)
+	}
+	if err == nil {
+		err = writeText(ctx, env, in.FilePath, in.Content, nil)
+	}
 	if err != nil {
 		return errorf("write: %v", err)
-	}
-	if err := writeText(ctx, "write", in.FilePath, path, in.Content, nil); err != nil {
-		return err.Error(), true
 	}
 	return fmt.Sprintf("wrote %d bytes to %s", len(in.Content), in.FilePath), false
 }
@@ -385,32 +354,21 @@ func execEdit(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 	if in.OldString == "" {
 		return errorf("edit: old_string is required")
 	}
-	path, err := resolveWritablePath(env, in.FilePath)
+	root, rel, err := locate(env, in.FilePath)
 	if err != nil {
 		return errorf("edit: %v", err)
 	}
-	// Stat before any open: the size cap stops a multi-GB file from OOM'ing
-	// the runner, and the mode check rejects FIFOs/devices/dirs before
-	// open() can block on them.
-	info, err := os.Stat(path)
-	if err != nil {
-		return errorf("edit %s: %s", in.FilePath, fsErrorMessage(err))
-	}
-	if !info.Mode().IsRegular() {
-		return errorf("edit: %s is not a regular file", in.FilePath)
-	}
-	limit, capped := resolveMaxBytes(env.MaxFileBytes, defaultMaxFileBytes)
-	if capped && info.Size() > limit {
-		return errorf("edit: %s is %d bytes, exceeds %d-byte limit. The edit tool loads the whole file and cannot modify a file this large.",
-			in.FilePath, info.Size(), limit)
-	}
-	data, over, err := readFileAtMost(path, info.Size(), limit, capped)
-	if err != nil {
-		return errorf("edit %s: %s", in.FilePath, fsErrorMessage(err))
-	}
-	if over {
-		return errorf("edit: %s holds more than the %d-byte limit. The edit tool loads the whole file and cannot modify a file this large.",
+	limit := maxBytes(env.MaxFileBytes, defaultMaxFileBytes)
+	data, found, err := root.Read(rel, securefs.AtMost(limit))
+	if errors.Is(err, securefs.TooLarge) {
+		return errorf("edit: %s exceeds %d-byte limit. The edit tool loads the whole file and cannot modify a file this large.",
 			in.FilePath, limit)
+	}
+	if err == nil && !found {
+		err = &securefs.Error{Code: securefs.NotFound, Path: rel}
+	}
+	if err != nil {
+		return errorf("edit: %v", err)
 	}
 	content := string(data)
 
@@ -421,7 +379,7 @@ func execEdit(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 	var updated string
 	if in.ReplaceAll {
 		size := int64(len(content)) + int64(count)*int64(len(in.NewString)-len(in.OldString))
-		if capped && count > 1 && size > limit {
+		if count > 1 && size > limit {
 			return errorf("edit: %d replacements would make %s %d bytes, exceeds %d-byte limit.",
 				count, in.FilePath, size, limit)
 		}
@@ -432,86 +390,39 @@ func execEdit(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 		}
 		updated = strings.Replace(content, in.OldString, in.NewString, 1)
 	}
-	if err := writeText(ctx, "edit", in.FilePath, path, updated, &content); err != nil {
-		return err.Error(), true
+	if err := writeText(ctx, env, in.FilePath, updated, &content); err != nil {
+		return errorf("edit: %v", err)
 	}
 	return fmt.Sprintf("edited %s (%d replacement(s))", in.FilePath, count), false
 }
 
-func writeText(ctx context.Context, op, filePath, path, text string, replacing *string) error {
+func writeText(ctx context.Context, env *AgentToolContext, filePath, text string, replacing *string) error {
+	root, rel, err := locate(env, filePath)
+	if err != nil {
+		return err
+	}
+	readOnly, err := trusted(slices.Concat(env.ReadOnlyRoots, savedOutputDirsOf(env)))
+	if err != nil {
+		return err
+	}
 	if lease, ok := worklease.FromContext(ctx); ok {
-		isMemory, err := lease.WriteMemoryFile(ctx, path, text, replacing)
-		switch {
-		case errors.As(err, new(*fs.PathError)):
-			return fmt.Errorf("%s %s: %s", op, filePath, fsErrorMessage(err))
-		case err != nil:
-			return fmt.Errorf("%s: %s: %w", op, filePath, err)
-		case isMemory:
-			return nil
+		real, err := realPath(env, filePath)
+		if err != nil {
+			return err
+		}
+		isReadOnly, err := securefs.InsideAny(readOnly)
+		if err != nil {
+			return err
+		}
+		if !isReadOnly(real) {
+			isMemory, err := lease.WriteMemoryFile(ctx, real, text, replacing)
+			if err != nil {
+				return fmt.Errorf("%s: %w", filePath, err)
+			}
+			if isMemory {
+				return nil
+			}
 		}
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return fmt.Errorf("%s %s: mkdir: %s", op, filePath, fsErrorMessage(err))
-	}
-	if err := atomicWriteFile(path, []byte(text)); err != nil {
-		return fmt.Errorf("%s %s: %s", op, filePath, fsErrorMessage(err))
-	}
-	return nil
-}
-
-// atomicWriteFile writes data to a temp file in the destination directory and
-// renames it over path, so a concurrent reader never observes a half-written
-// file and a failed write leaves the original intact. The write/edit file tools
-// go through this; rename is atomic only within a single filesystem, which
-// holds here because the temp file is created alongside the destination.
-func atomicWriteFile(path string, data []byte) error {
-	perm := os.FileMode(0o600)
-	if info, err := os.Stat(path); err == nil {
-		perm = info.Mode().Perm()
-	}
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".agenttoolset-*")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	defer func() {
-		// Best-effort cleanup if we bail before the rename succeeds.
-		_ = os.Remove(tmpName)
-	}()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Chmod(perm); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmpName, path)
-}
-
-// readFileAtMost is os.ReadFile, through readAtMost when capped.
-func readFileAtMost(path string, size, limit int64, capped bool) (data []byte, over bool, err error) {
-	if !capped {
-		data, err = os.ReadFile(path)
-		return data, false, err
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, false, err
-	}
-	defer f.Close()
-	return readAtMost(f, size, limit)
-}
-
-// readAtMost reads r to its end, or reports over once r has yielded more than
-// limit bytes: a file under /proc holds more than the size it reports, which
-// only sizes the buffer here.
-func readAtMost(r io.Reader, size, limit int64) (data []byte, over bool, err error) {
-	buf := bytes.NewBuffer(make([]byte, 0, min(size, limit)+bytes.MinRead))
-	_, err = buf.ReadFrom(io.LimitReader(r, limit+1))
-	return buf.Bytes(), int64(buf.Len()) > limit, err
+	return root.WithReadOnly(readOnly).Write(rel, securefs.Bytes([]byte(text)), securefs.ReplaceExisting)
 }

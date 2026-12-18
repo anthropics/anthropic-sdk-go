@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -271,12 +266,6 @@ type BetaDeletedUserProfile struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedUserProfile) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedUserProfile) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A record of an entity that the platform serves through the API, such as an
 // end-user of the platform's product or a company that the platform resells Claude
 // access to.
@@ -359,12 +348,6 @@ type BetaUserProfile struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfile) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfile) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How the platform uses the API for this entity: `application` (default) or
 // `passthrough`. Absent under the legacy `user-profiles-2026-03-24` beta header.
 type BetaUserProfileAccessType string
@@ -413,12 +396,6 @@ type BetaUserProfileCyberProgram struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileCyberProgram) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileCyberProgram) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What a request that names the profile must allow to get the relaxed safeguards
 // of the profile's `active` tiers. A field reads `true` when at least one of those
 // tiers has the requirement and Anthropic has not waived it on that tier for the
@@ -440,12 +417,6 @@ type BetaUserProfileCyberRequirements struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileCyberRequirements) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileCyberRequirements) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // One tier of the Cyber Verification Program.
 type BetaUserProfileCyberTier struct {
 	// `active` when the tier applies to the profile, otherwise `inactive`. The
@@ -460,12 +431,6 @@ type BetaUserProfileCyberTier struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileCyberTier) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileCyberTier) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `active` when the tier applies to the profile, otherwise `inactive`. The
@@ -492,12 +457,6 @@ type BetaUserProfileEfsFeature struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileEfsFeature) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileEfsFeature) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `active` when Anthropic has approved the entity the profile represents to use
@@ -538,12 +497,6 @@ type BetaUserProfileEfsProgram struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileEfsProgram) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileEfsProgram) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A limit Anthropic has placed on the entity this profile represents and not yet
 // resolved, discriminated by `type`: `restriction` or `ban`. More types may be
 // added; read a `type` you do not recognize as `restriction`.
@@ -577,51 +530,6 @@ type BetaUserProfileEnforcementActionUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaUserProfileEnforcementAction is implemented by each variant of
-// [BetaUserProfileEnforcementActionUnion] to add type safety for the return type
-// of [BetaUserProfileEnforcementActionUnion.AsAny]
-type anyBetaUserProfileEnforcementAction interface {
-	implBetaUserProfileEnforcementActionUnion()
-}
-
-func (BetaUserProfileEnforcementActionRestriction) implBetaUserProfileEnforcementActionUnion() {}
-func (BetaUserProfileEnforcementActionBan) implBetaUserProfileEnforcementActionUnion()         {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaUserProfileEnforcementActionUnion.AsAny().(type) {
-//	case anthropic.BetaUserProfileEnforcementActionRestriction:
-//	case anthropic.BetaUserProfileEnforcementActionBan:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaUserProfileEnforcementActionUnion) AsAny() anyBetaUserProfileEnforcementAction {
-	switch u.Type {
-	case "restriction":
-		return u.AsRestriction()
-	case "ban":
-		return u.AsBan()
-	}
-	return nil
-}
-
-func (u BetaUserProfileEnforcementActionUnion) AsRestriction() (v BetaUserProfileEnforcementActionRestriction) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaUserProfileEnforcementActionUnion) AsBan() (v BetaUserProfileEnforcementActionBan) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaUserProfileEnforcementActionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaUserProfileEnforcementActionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Anthropic has stopped serving the end user where the ban applies and does not
 // plan to serve them there again.
 type BetaUserProfileEnforcementActionBan struct {
@@ -653,12 +561,6 @@ type BetaUserProfileEnforcementActionBan struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileEnforcementActionBan) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileEnforcementActionBan) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The next step on this enforcement action: `verify` means the end user can clear
@@ -723,12 +625,6 @@ type BetaUserProfileEnforcementActionRestriction struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileEnforcementActionRestriction) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileEnforcementActionRestriction) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Anthropic's enforcement status of this profile: `unrestricted`, `pending`,
 // `restricted` or `banned`. More values may be added; read a value you do not
 // recognize as `restricted`.
@@ -759,12 +655,6 @@ type BetaUserProfileEnrollmentURL struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileEnrollmentURL) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileEnrollmentURL) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Details about the entity this profile represents, as the platform states them.
@@ -808,12 +698,6 @@ type BetaUserProfileExternalUserDetails struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfileExternalUserDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfileExternalUserDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The status of the entity's account on the platform: `active`, `suspended` or
@@ -877,13 +761,6 @@ type BetaUserProfileExternalUserDetailsParams struct {
 	paramObj
 }
 
-func (r BetaUserProfileExternalUserDetailsParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaUserProfileExternalUserDetailsParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The status of the entity's account on the platform: `active`, `suspended` or
 // `blocked`.
 type BetaUserProfileExternalUserDetailsParamsAccountStatus string
@@ -936,60 +813,6 @@ type BetaUserProfilePolicyAttestationUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaUserProfilePolicyAttestation is implemented by each variant of
-// [BetaUserProfilePolicyAttestationUnion] to add type safety for the return type
-// of [BetaUserProfilePolicyAttestationUnion.AsAny]
-type anyBetaUserProfilePolicyAttestation interface {
-	implBetaUserProfilePolicyAttestationUnion()
-}
-
-func (BetaUserProfilePolicyAttestationListMatch) implBetaUserProfilePolicyAttestationUnion()   {}
-func (BetaUserProfilePolicyAttestationDefinition) implBetaUserProfilePolicyAttestationUnion()  {}
-func (BetaUserProfilePolicyAttestationUnspecified) implBetaUserProfilePolicyAttestationUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaUserProfilePolicyAttestationUnion.AsAny().(type) {
-//	case anthropic.BetaUserProfilePolicyAttestationListMatch:
-//	case anthropic.BetaUserProfilePolicyAttestationDefinition:
-//	case anthropic.BetaUserProfilePolicyAttestationUnspecified:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaUserProfilePolicyAttestationUnion) AsAny() anyBetaUserProfilePolicyAttestation {
-	switch u.Type {
-	case "list":
-		return u.AsList()
-	case "policy":
-		return u.AsPolicy()
-	case "unspecified":
-		return u.AsUnspecified()
-	}
-	return nil
-}
-
-func (u BetaUserProfilePolicyAttestationUnion) AsList() (v BetaUserProfilePolicyAttestationListMatch) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaUserProfilePolicyAttestationUnion) AsPolicy() (v BetaUserProfilePolicyAttestationDefinition) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaUserProfilePolicyAttestationUnion) AsUnspecified() (v BetaUserProfilePolicyAttestationUnspecified) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaUserProfilePolicyAttestationUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaUserProfilePolicyAttestationUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The platform itself applied the definition in the attestation key's policy. Only
 // platforms that Anthropic has approved to apply the definition themselves may use
 // this type. Others use `list`.
@@ -1001,22 +824,6 @@ type BetaUserProfilePolicyAttestationDefinition struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfilePolicyAttestationDefinition) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfilePolicyAttestationDefinition) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaUserProfilePolicyAttestationDefinition to a
-// BetaUserProfilePolicyAttestationDefinitionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaUserProfilePolicyAttestationDefinitionParam.Overrides()
-func (r BetaUserProfilePolicyAttestationDefinition) ToParam() BetaUserProfilePolicyAttestationDefinitionParam {
-	return param.Override[BetaUserProfilePolicyAttestationDefinitionParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaUserProfilePolicyAttestationDefinitionParam() BetaUserProfilePolicyAttestationDefinitionParam {
@@ -1036,13 +843,6 @@ type BetaUserProfilePolicyAttestationDefinitionParam struct {
 	paramObj
 }
 
-func (r BetaUserProfilePolicyAttestationDefinitionParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaUserProfilePolicyAttestationDefinitionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The platform found the end customer in a version of the attestation key's
 // eligibility list.
 type BetaUserProfilePolicyAttestationListMatch struct {
@@ -1059,22 +859,6 @@ type BetaUserProfilePolicyAttestationListMatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfilePolicyAttestationListMatch) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfilePolicyAttestationListMatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaUserProfilePolicyAttestationListMatch to a
-// BetaUserProfilePolicyAttestationListMatchParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaUserProfilePolicyAttestationListMatchParam.Overrides()
-func (r BetaUserProfilePolicyAttestationListMatch) ToParam() BetaUserProfilePolicyAttestationListMatchParam {
-	return param.Override[BetaUserProfilePolicyAttestationListMatchParam](json.RawMessage(r.RawJSON()))
-}
-
 // The platform found the end customer in a version of the attestation key's
 // eligibility list.
 //
@@ -1086,13 +870,6 @@ type BetaUserProfilePolicyAttestationListMatchParam struct {
 	// This field can be elided, and will marshal its zero value as "list".
 	Type constant.List `json:"type" default:"list"`
 	paramObj
-}
-
-func (r BetaUserProfilePolicyAttestationListMatchParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaUserProfilePolicyAttestationListMatchParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaUserProfilePolicyAttestationParamsOfList(eligibilityListID string) BetaUserProfilePolicyAttestationParamsUnion {
@@ -1113,40 +890,6 @@ type BetaUserProfilePolicyAttestationParamsUnion struct {
 	paramUnion `discriminator:"type"`
 }
 
-func (u BetaUserProfilePolicyAttestationParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfList, u.OfPolicy)
-}
-func (u *BetaUserProfilePolicyAttestationParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaUserProfilePolicyAttestationParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfList) {
-		return u.OfList
-	} else if !param.IsOmitted(u.OfPolicy) {
-		return u.OfPolicy
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaUserProfilePolicyAttestationParamsUnion) GetEligibilityListID() *string {
-	if vt := u.OfList; vt != nil {
-		return &vt.EligibilityListID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaUserProfilePolicyAttestationParamsUnion) GetType() *string {
-	if vt := u.OfList; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfPolicy; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
 // The attestation was recorded without saying how it was established.
 type BetaUserProfilePolicyAttestationUnspecified struct {
 	Type constant.Unspecified `json:"type" default:"unspecified"`
@@ -1156,12 +899,6 @@ type BetaUserProfilePolicyAttestationUnspecified struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfilePolicyAttestationUnspecified) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfilePolicyAttestationUnspecified) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A user profile's status in a program. Each program's `status` field says what
@@ -1205,12 +942,6 @@ type BetaUserProfilePrograms struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaUserProfilePrograms) RawJSON() string { return r.JSON.raw }
-func (r *BetaUserProfilePrograms) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaUserProfileNewParams struct {
 	// Optional for all profiles. Real-world name of the entity this profile represents
 	// (company or individual); for a company the platform resells Claude access to
@@ -1251,13 +982,6 @@ type BetaUserProfileNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaUserProfileNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaUserProfileNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // How the platform uses the API for this entity. `application` (default): the
@@ -1327,13 +1051,6 @@ type BetaUserProfileUpdateParams struct {
 	paramObj
 }
 
-func (r BetaUserProfileUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaUserProfileUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // If present, replaces the stored access type. Omit to leave unchanged.
 type BetaUserProfileUpdateParamsAccessType string
 
@@ -1383,15 +1100,6 @@ type BetaUserProfileListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaUserProfileListParams]'s query parameters as
-// `url.Values`.
-func (r BetaUserProfileListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // The sort direction, applied to the field that `order_by` selects. Defaults to

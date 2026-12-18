@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
@@ -115,12 +111,6 @@ type BetaAccessTransparency struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAccessTransparency) RawJSON() string { return r.JSON.raw }
-func (r *BetaAccessTransparency) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAccessTransparencyType string
 
 const (
@@ -149,12 +139,6 @@ type BetaComplianceSettings struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceSettings) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceSettings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaComplianceSettingsStateUnion contains all possible properties and values
 // from [BetaComplianceSettingsStateEnabled],
 // [BetaComplianceSettingsStateDisabled].
@@ -172,51 +156,6 @@ type BetaComplianceSettingsStateUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaComplianceSettingsState is implemented by each variant of
-// [BetaComplianceSettingsStateUnion] to add type safety for the return type of
-// [BetaComplianceSettingsStateUnion.AsAny]
-type anyBetaComplianceSettingsState interface {
-	implBetaComplianceSettingsStateUnion()
-}
-
-func (BetaComplianceSettingsStateEnabled) implBetaComplianceSettingsStateUnion()  {}
-func (BetaComplianceSettingsStateDisabled) implBetaComplianceSettingsStateUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaComplianceSettingsStateUnion.AsAny().(type) {
-//	case anthropic.BetaComplianceSettingsStateEnabled:
-//	case anthropic.BetaComplianceSettingsStateDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaComplianceSettingsStateUnion) AsAny() anyBetaComplianceSettingsState {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaComplianceSettingsStateUnion) AsEnabled() (v BetaComplianceSettingsStateEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaComplianceSettingsStateUnion) AsDisabled() (v BetaComplianceSettingsStateDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaComplianceSettingsStateUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaComplianceSettingsStateUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaComplianceSettingsStateDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -225,12 +164,6 @@ type BetaComplianceSettingsStateDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceSettingsStateDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceSettingsStateDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaComplianceSettingsStateDisabledParam() BetaComplianceSettingsStateDisabledParam {
@@ -246,13 +179,6 @@ type BetaComplianceSettingsStateDisabledParam struct {
 	paramObj
 }
 
-func (r BetaComplianceSettingsStateDisabledParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaComplianceSettingsStateDisabledParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaComplianceSettingsStateEnabled struct {
 	Type constant.Enabled `json:"type" default:"enabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -261,12 +187,6 @@ type BetaComplianceSettingsStateEnabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaComplianceSettingsStateEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaComplianceSettingsStateEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaComplianceSettingsStateEnabledParam() BetaComplianceSettingsStateEnabledParam {
@@ -282,13 +202,6 @@ type BetaComplianceSettingsStateEnabledParam struct {
 	paramObj
 }
 
-func (r BetaComplianceSettingsStateEnabledParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaComplianceSettingsStateEnabledParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -296,32 +209,6 @@ type BetaComplianceSettingsStateParamUnion struct {
 	OfEnabled  *BetaComplianceSettingsStateEnabledParam  `json:",omitzero,inline" variant:"enabled"`
 	OfDisabled *BetaComplianceSettingsStateDisabledParam `json:",omitzero,inline" variant:"disabled"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u BetaComplianceSettingsStateParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
-}
-func (u *BetaComplianceSettingsStateParamUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaComplianceSettingsStateParamUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaComplianceSettingsStateParamUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 type BetaOrganizationComplianceSettingGetParams struct {
@@ -339,11 +226,4 @@ type BetaOrganizationComplianceSettingUpdateParams struct {
 	// features: additional parameters, accepted values and response fields.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationComplianceSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationComplianceSettingUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

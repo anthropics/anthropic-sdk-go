@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -42,7 +37,8 @@ func NewBetaBedrockSessionEventService(opts ...option.RequestOption) (r BetaBedr
 	return
 }
 
-// List Events
+// Lists the session's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionEventService) List(ctx context.Context, sessionID string, params BetaBedrockSessionEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsBedrockSessionEventUnion], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -77,16 +73,17 @@ func (r *BetaBedrockSessionEventService) List(ctx context.Context, sessionID str
 	return res, nil
 }
 
-// List Events
+// Lists the session's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionEventService) ListAutoPaging(ctx context.Context, sessionID string, params BetaBedrockSessionEventListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaManagedAgentsBedrockSessionEventUnion] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, sessionID, params, opts...))
 }
 
 // Sends events to the session. Unless it holds only `user.interrupt` events, the
-// request starts the session's sandbox if none is running. In a session that has
-// an `s3_mount` or `s3_object` resource, the request does not wait for the
-// sandbox: if the sandbox does not start, the request still succeeds. In such a
-// session, `session.error` events report a failed mount or copy, or a
+// request tries to start the session's sandbox if none is running. In a session
+// that has an `s3_mount` or `s3_object` resource, the request does not wait for
+// the sandbox: if the sandbox does not start, the request still succeeds. In such
+// a session, `session.error` events report a failed mount or copy, or a
 // `working_directory` that cannot be created, and can report other causes.
 // Messages the session accepted are kept if the sandbox does not start, so do not
 // send them again. In a session with no S3 resource and no S3 skills folder, the
@@ -116,7 +113,8 @@ func (r *BetaBedrockSessionEventService) Send(ctx context.Context, sessionID str
 	return res, err
 }
 
-// Stream Events
+// Streams the session's events. The result of a built-in tool call can be a
+// `user.tool_result` event or an `agent.tool_result` event, so handle both.
 func (r *BetaBedrockSessionEventService) StreamEvents(ctx context.Context, sessionID string, params BetaBedrockSessionEventStreamParams, opts ...option.RequestOption) (stream *ssestream.Stream[BetaManagedAgentsStreamBedrockSessionEventsUnion]) {
 	var (
 		raw *http.Response
@@ -206,12 +204,6 @@ type BetaManagedAgentsBedrockAgentMCPElicitationEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockAgentMCPElicitationEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockAgentMCPElicitationEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Event representing the result of an MCP tool execution.
 type BetaManagedAgentsBedrockAgentMCPToolResultEvent struct {
 	// Unique identifier for this event.
@@ -236,12 +228,6 @@ type BetaManagedAgentsBedrockAgentMCPToolResultEvent struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockAgentMCPToolResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockAgentMCPToolResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Content block in a tool result. Can be `text`, `image`, `document`, or
@@ -283,75 +269,6 @@ type BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockAgentMCPToolResultEventContent is implemented by each
-// variant of [BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsBedrockAgentMCPToolResultEventContent interface {
-	implBetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion() {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion() {
-}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion() {
-}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) AsAny() anyBetaManagedAgentsBedrockAgentMCPToolResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnion].
 // BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnionSource provides
@@ -381,11 +298,10 @@ type BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsBedrockAgentMCPToolResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Event representing the result of an agent tool execution.
+// The result of a tool call that the service ran or ended itself, such as a memory
+// tool call, or a built-in tool call that was interrupted or denied. A call that
+// goes to the sandbox normally gets a `user.tool_result` event instead, even when
+// the sandbox does not start or stops answering. Clients cannot send either event.
 type BetaManagedAgentsBedrockAgentToolResultEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
@@ -409,12 +325,6 @@ type BetaManagedAgentsBedrockAgentToolResultEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockAgentToolResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockAgentToolResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Content block in a tool result. Can be `text`, `image`, `document`, or
@@ -456,72 +366,6 @@ type BetaManagedAgentsBedrockAgentToolResultEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockAgentToolResultEventContent is implemented by each
-// variant of [BetaManagedAgentsBedrockAgentToolResultEventContentUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsBedrockAgentToolResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsBedrockAgentToolResultEventContent interface {
-	implBetaManagedAgentsBedrockAgentToolResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsBedrockAgentToolResultEventContentUnion()  {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsBedrockAgentToolResultEventContentUnion() {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsBedrockAgentToolResultEventContentUnion() {
-}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsBedrockAgentToolResultEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockAgentToolResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockAgentToolResultEventContentUnion) AsAny() anyBetaManagedAgentsBedrockAgentToolResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockAgentToolResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockAgentToolResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockAgentToolResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockAgentToolResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockAgentToolResultEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockAgentToolResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockAgentToolResultEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsBedrockAgentToolResultEventContentUnion].
 // BetaManagedAgentsBedrockAgentToolResultEventContentUnionSource provides
@@ -551,10 +395,6 @@ type BetaManagedAgentsBedrockAgentToolResultEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsBedrockAgentToolResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Document content, specified directly as base64 data or as text. Amazon Bedrock
 // does not take a document by URL or by file ID. A base64 document must be a PDF,
 // with `media_type` set to `application/pdf`.
@@ -570,13 +410,6 @@ type BetaManagedAgentsBedrockDocumentBlockParam struct {
 	// This field can be elided, and will marshal its zero value as "document".
 	Type constant.Document `json:"type" default:"document"`
 	paramObj
-}
-
-func (r BetaManagedAgentsBedrockDocumentBlockParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockDocumentBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaManagedAgentsBedrockDocumentSourceParamOfBase64(data string, mediaType string) BetaManagedAgentsBedrockDocumentSourceUnionParam {
@@ -601,52 +434,6 @@ type BetaManagedAgentsBedrockDocumentSourceUnionParam struct {
 	OfBase64   *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline" variant:"base64"`
 	OfText     *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline" variant:"text"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u BetaManagedAgentsBedrockDocumentSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64, u.OfText)
-}
-func (u *BetaManagedAgentsBedrockDocumentSourceUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockDocumentSourceUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfBase64) {
-		return u.OfBase64
-	} else if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockDocumentSourceUnionParam) GetData() *string {
-	if vt := u.OfBase64; vt != nil {
-		return (*string)(&vt.Data)
-	} else if vt := u.OfText; vt != nil {
-		return (*string)(&vt.Data)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockDocumentSourceUnionParam) GetMediaType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return (*string)(&vt.MediaType)
-	} else if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.MediaType)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockDocumentSourceUnionParam) GetType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 func BetaManagedAgentsBedrockEventParamsOfUserMessage(content []BetaManagedAgentsBedrockUserContentBlockUnionParam) BetaManagedAgentsBedrockEventParamsUnion {
@@ -705,148 +492,6 @@ type BetaManagedAgentsBedrockEventParamsUnion struct {
 	paramUnion                   `discriminator:"type"`
 }
 
-func (u BetaManagedAgentsBedrockEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage,
-		u.OfUserInterrupt,
-		u.OfUserToolConfirmation,
-		u.OfUserCustomToolResult,
-		u.OfSystemMessage,
-		u.OfUserMCPElicitationResponse)
-}
-func (u *BetaManagedAgentsBedrockEventParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockEventParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfUserMessage) {
-		return u.OfUserMessage
-	} else if !param.IsOmitted(u.OfUserInterrupt) {
-		return u.OfUserInterrupt
-	} else if !param.IsOmitted(u.OfUserToolConfirmation) {
-		return u.OfUserToolConfirmation
-	} else if !param.IsOmitted(u.OfUserCustomToolResult) {
-		return u.OfUserCustomToolResult
-	} else if !param.IsOmitted(u.OfSystemMessage) {
-		return u.OfSystemMessage
-	} else if !param.IsOmitted(u.OfUserMCPElicitationResponse) {
-		return u.OfUserMCPElicitationResponse
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetSessionThreadID() *string {
-	if vt := u.OfUserInterrupt; vt != nil && vt.SessionThreadID.Valid() {
-		return &vt.SessionThreadID.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetResult() *string {
-	if vt := u.OfUserToolConfirmation; vt != nil {
-		return (*string)(&vt.Result)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetToolUseID() *string {
-	if vt := u.OfUserToolConfirmation; vt != nil {
-		return &vt.ToolUseID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetDenyMessage() *string {
-	if vt := u.OfUserToolConfirmation; vt != nil && vt.DenyMessage.Valid() {
-		return &vt.DenyMessage.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetCustomToolUseID() *string {
-	if vt := u.OfUserCustomToolResult; vt != nil {
-		return &vt.CustomToolUseID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetIsError() *bool {
-	if vt := u.OfUserCustomToolResult; vt != nil && vt.IsError.Valid() {
-		return &vt.IsError.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetMCPElicitationID() *string {
-	if vt := u.OfUserMCPElicitationResponse; vt != nil {
-		return &vt.MCPElicitationID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetResponse() *BetaManagedAgentsBedrockMCPElicitationResponseUnionParam {
-	if vt := u.OfUserMCPElicitationResponse; vt != nil {
-		return &vt.Response
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetType() *string {
-	if vt := u.OfUserMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserInterrupt; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserToolConfirmation; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserCustomToolResult; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSystemMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserMCPElicitationResponse; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsBedrockEventParamsUnion) GetContent() (res betaManagedAgentsBedrockEventParamsUnionContent) {
-	if vt := u.OfUserMessage; vt != nil {
-		res.any = &vt.Content
-	} else if vt := u.OfUserCustomToolResult; vt != nil {
-		res.any = &vt.Content
-	} else if vt := u.OfSystemMessage; vt != nil {
-		res.any = &vt.Content
-	}
-	return
-}
-
-// Can have the runtime types
-// [*[]BetaManagedAgentsBedrockUserContentBlockUnionParam],
-// [*[]BetaManagedAgentsUserCustomToolResultEventParamsContentUnion],
-// [*[]BetaManagedAgentsSystemContentBlockParam]
-type betaManagedAgentsBedrockEventParamsUnionContent struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *[]anthropic.BetaManagedAgentsBedrockUserContentBlockUnionParam:
-//	case *[]anthropic.BetaManagedAgentsUserCustomToolResultEventParamsContentUnion:
-//	case *[]anthropic.BetaManagedAgentsSystemContentBlockParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsBedrockEventParamsUnionContent) AsAny() any { return u.any }
-
 // Image content, specified directly as base64 data. Amazon Bedrock does not take
 // an image by URL or by file ID.
 //
@@ -857,13 +502,6 @@ type BetaManagedAgentsBedrockImageBlockParam struct {
 	// This field can be elided, and will marshal its zero value as "image".
 	Type constant.Image `json:"type" default:"image"`
 	paramObj
-}
-
-func (r BetaManagedAgentsBedrockImageBlockParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockImageBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaManagedAgentsBedrockImageSourceParamOfBase64(data string, mediaType string) BetaManagedAgentsBedrockImageSourceUnionParam {
@@ -881,44 +519,6 @@ func BetaManagedAgentsBedrockImageSourceParamOfBase64(data string, mediaType str
 type BetaManagedAgentsBedrockImageSourceUnionParam struct {
 	OfBase64   *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline" variant:"base64"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u BetaManagedAgentsBedrockImageSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfBase64)
-}
-func (u *BetaManagedAgentsBedrockImageSourceUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockImageSourceUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfBase64) {
-		return u.OfBase64
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockImageSourceUnionParam) GetData() *string {
-	if vt := u.OfBase64; vt != nil {
-		return &vt.Data
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockImageSourceUnionParam) GetMediaType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return &vt.MediaType
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockImageSourceUnionParam) GetType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // Union type for events that can be sent to a session on Amazon Bedrock, as the
@@ -984,90 +584,6 @@ type BetaManagedAgentsBedrockInputEventUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockInputEvent is implemented by each variant of
-// [BetaManagedAgentsBedrockInputEventUnion] to add type safety for the return type
-// of [BetaManagedAgentsBedrockInputEventUnion.AsAny]
-type anyBetaManagedAgentsBedrockInputEvent interface {
-	implBetaManagedAgentsBedrockInputEventUnion()
-}
-
-func (BetaManagedAgentsBedrockUserMessageEvent) implBetaManagedAgentsBedrockInputEventUnion()   {}
-func (BetaManagedAgentsBedrockUserInterruptEvent) implBetaManagedAgentsBedrockInputEventUnion() {}
-func (BetaManagedAgentsBedrockUserToolConfirmationEvent) implBetaManagedAgentsBedrockInputEventUnion() {
-}
-func (BetaManagedAgentsBedrockUserCustomToolResultEvent) implBetaManagedAgentsBedrockInputEventUnion() {
-}
-func (BetaManagedAgentsBedrockSystemMessageEvent) implBetaManagedAgentsBedrockInputEventUnion() {}
-func (BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) implBetaManagedAgentsBedrockInputEventUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockInputEventUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockUserMessageEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsBedrockSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserMCPElicitationResponseEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockInputEventUnion) AsAny() anyBetaManagedAgentsBedrockInputEvent {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "system.message":
-		return u.AsSystemMessage()
-	case "user.mcp_elicitation_response":
-		return u.AsUserMCPElicitationResponse()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockInputEventUnion) AsUserMessage() (v BetaManagedAgentsBedrockUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockInputEventUnion) AsUserInterrupt() (v BetaManagedAgentsBedrockUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockInputEventUnion) AsUserToolConfirmation() (v BetaManagedAgentsBedrockUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockInputEventUnion) AsUserCustomToolResult() (v BetaManagedAgentsBedrockUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockInputEventUnion) AsSystemMessage() (v BetaManagedAgentsBedrockSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockInputEventUnion) AsUserMCPElicitationResponse() (v BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockInputEventUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockInputEventUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockInputEventUnionContent is an implicit subunion of
 // [BetaManagedAgentsBedrockInputEventUnion].
 // BetaManagedAgentsBedrockInputEventUnionContent provides convenient access to the
@@ -1099,10 +615,6 @@ type BetaManagedAgentsBedrockInputEventUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsBedrockInputEventUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Send this in any of three cases: your application has completed the consent (see
 // the parameters of `user.mcp_elicitation_response`), the person has already given
 // the same consent at a different link, or the person needs a new link. The
@@ -1121,22 +633,6 @@ type BetaManagedAgentsBedrockMCPElicitationAccept struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMCPElicitationAccept) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMCPElicitationAccept) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsBedrockMCPElicitationAccept to a
-// BetaManagedAgentsBedrockMCPElicitationAcceptParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsBedrockMCPElicitationAcceptParam.Overrides()
-func (r BetaManagedAgentsBedrockMCPElicitationAccept) ToParam() BetaManagedAgentsBedrockMCPElicitationAcceptParam {
-	return param.Override[BetaManagedAgentsBedrockMCPElicitationAcceptParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsBedrockMCPElicitationAcceptParam() BetaManagedAgentsBedrockMCPElicitationAcceptParam {
@@ -1163,13 +659,6 @@ type BetaManagedAgentsBedrockMCPElicitationAcceptParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsBedrockMCPElicitationAcceptParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockMCPElicitationAcceptParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The person left without choosing. The tool call ends with an error result.
 type BetaManagedAgentsBedrockMCPElicitationCancel struct {
 	Type constant.Cancel `json:"type" default:"cancel"`
@@ -1179,22 +668,6 @@ type BetaManagedAgentsBedrockMCPElicitationCancel struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMCPElicitationCancel) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMCPElicitationCancel) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsBedrockMCPElicitationCancel to a
-// BetaManagedAgentsBedrockMCPElicitationCancelParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsBedrockMCPElicitationCancelParam.Overrides()
-func (r BetaManagedAgentsBedrockMCPElicitationCancel) ToParam() BetaManagedAgentsBedrockMCPElicitationCancelParam {
-	return param.Override[BetaManagedAgentsBedrockMCPElicitationCancelParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsBedrockMCPElicitationCancelParam() BetaManagedAgentsBedrockMCPElicitationCancelParam {
@@ -1212,13 +685,6 @@ type BetaManagedAgentsBedrockMCPElicitationCancelParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsBedrockMCPElicitationCancelParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockMCPElicitationCancelParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The person said no. The tool call ends with an error result.
 type BetaManagedAgentsBedrockMCPElicitationDecline struct {
 	Type constant.Decline `json:"type" default:"decline"`
@@ -1228,22 +694,6 @@ type BetaManagedAgentsBedrockMCPElicitationDecline struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMCPElicitationDecline) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMCPElicitationDecline) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsBedrockMCPElicitationDecline to a
-// BetaManagedAgentsBedrockMCPElicitationDeclineParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsBedrockMCPElicitationDeclineParam.Overrides()
-func (r BetaManagedAgentsBedrockMCPElicitationDecline) ToParam() BetaManagedAgentsBedrockMCPElicitationDeclineParam {
-	return param.Override[BetaManagedAgentsBedrockMCPElicitationDeclineParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsBedrockMCPElicitationDeclineParam() BetaManagedAgentsBedrockMCPElicitationDeclineParam {
@@ -1259,13 +709,6 @@ func NewBetaManagedAgentsBedrockMCPElicitationDeclineParam() BetaManagedAgentsBe
 type BetaManagedAgentsBedrockMCPElicitationDeclineParam struct {
 	Type constant.Decline `json:"type" default:"decline"`
 	paramObj
-}
-
-func (r BetaManagedAgentsBedrockMCPElicitationDeclineParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockMCPElicitationDeclineParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A request from an MCP server to the person who created the session.
@@ -1292,43 +735,6 @@ type BetaManagedAgentsBedrockMCPElicitationRequestUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockMCPElicitationRequest is implemented by each variant
-// of [BetaManagedAgentsBedrockMCPElicitationRequestUnion] to add type safety for
-// the return type of [BetaManagedAgentsBedrockMCPElicitationRequestUnion.AsAny]
-type anyBetaManagedAgentsBedrockMCPElicitationRequest interface {
-	implBetaManagedAgentsBedrockMCPElicitationRequestUnion()
-}
-
-func (BetaManagedAgentsBedrockMCPElicitationURLRequest) implBetaManagedAgentsBedrockMCPElicitationRequestUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockMCPElicitationRequestUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockMCPElicitationURLRequest:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockMCPElicitationRequestUnion) AsAny() anyBetaManagedAgentsBedrockMCPElicitationRequest {
-	switch u.Type {
-	case "url":
-		return u.AsURL()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockMCPElicitationRequestUnion) AsURL() (v BetaManagedAgentsBedrockMCPElicitationURLRequest) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockMCPElicitationRequestUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockMCPElicitationRequestUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An answer to an MCP server's request.
 //
 // BetaManagedAgentsBedrockMCPElicitationResponseUnion contains all possible
@@ -1349,73 +755,6 @@ type BetaManagedAgentsBedrockMCPElicitationResponseUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockMCPElicitationResponse is implemented by each variant
-// of [BetaManagedAgentsBedrockMCPElicitationResponseUnion] to add type safety for
-// the return type of [BetaManagedAgentsBedrockMCPElicitationResponseUnion.AsAny]
-type anyBetaManagedAgentsBedrockMCPElicitationResponse interface {
-	implBetaManagedAgentsBedrockMCPElicitationResponseUnion()
-}
-
-func (BetaManagedAgentsBedrockMCPElicitationAccept) implBetaManagedAgentsBedrockMCPElicitationResponseUnion() {
-}
-func (BetaManagedAgentsBedrockMCPElicitationDecline) implBetaManagedAgentsBedrockMCPElicitationResponseUnion() {
-}
-func (BetaManagedAgentsBedrockMCPElicitationCancel) implBetaManagedAgentsBedrockMCPElicitationResponseUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockMCPElicitationResponseUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockMCPElicitationAccept:
-//	case anthropic.BetaManagedAgentsBedrockMCPElicitationDecline:
-//	case anthropic.BetaManagedAgentsBedrockMCPElicitationCancel:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnion) AsAny() anyBetaManagedAgentsBedrockMCPElicitationResponse {
-	switch u.Type {
-	case "accept":
-		return u.AsAccept()
-	case "decline":
-		return u.AsDecline()
-	case "cancel":
-		return u.AsCancel()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnion) AsAccept() (v BetaManagedAgentsBedrockMCPElicitationAccept) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnion) AsDecline() (v BetaManagedAgentsBedrockMCPElicitationDecline) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnion) AsCancel() (v BetaManagedAgentsBedrockMCPElicitationCancel) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockMCPElicitationResponseUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsBedrockMCPElicitationResponseUnion to a
-// BetaManagedAgentsBedrockMCPElicitationResponseUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsBedrockMCPElicitationResponseUnionParam.Overrides()
-func (r BetaManagedAgentsBedrockMCPElicitationResponseUnion) ToParam() BetaManagedAgentsBedrockMCPElicitationResponseUnionParam {
-	return param.Override[BetaManagedAgentsBedrockMCPElicitationResponseUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 // An answer to an MCP server's request.
 //
 // Only one field can be non-zero.
@@ -1426,36 +765,6 @@ type BetaManagedAgentsBedrockMCPElicitationResponseUnionParam struct {
 	OfDecline  *BetaManagedAgentsBedrockMCPElicitationDeclineParam `json:",omitzero,inline" variant:"decline"`
 	OfCancel   *BetaManagedAgentsBedrockMCPElicitationCancelParam  `json:",omitzero,inline" variant:"cancel"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfAccept, u.OfDecline, u.OfCancel)
-}
-func (u *BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfAccept) {
-		return u.OfAccept
-	} else if !param.IsOmitted(u.OfDecline) {
-		return u.OfDecline
-	} else if !param.IsOmitted(u.OfCancel) {
-		return u.OfCancel
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockMCPElicitationResponseUnionParam) GetType() *string {
-	if vt := u.OfAccept; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDecline; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfCancel; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // A link that the MCP server asks the person to open. The MCP server writes both
@@ -1490,12 +799,6 @@ type BetaManagedAgentsBedrockMCPElicitationURLRequest struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMCPElicitationURLRequest) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMCPElicitationURLRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An error event indicating a problem occurred during session execution.
 type BetaManagedAgentsBedrockSessionErrorEvent struct {
 	// Unique identifier for this event.
@@ -1513,12 +816,6 @@ type BetaManagedAgentsBedrockSessionErrorEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionErrorEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionErrorEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsBedrockSessionErrorEventErrorUnion contains all possible
@@ -1576,172 +873,6 @@ type BetaManagedAgentsBedrockSessionErrorEventErrorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockSessionErrorEventError is implemented by each variant
-// of [BetaManagedAgentsBedrockSessionErrorEventErrorUnion] to add type safety for
-// the return type of [BetaManagedAgentsBedrockSessionErrorEventErrorUnion.AsAny]
-type anyBetaManagedAgentsBedrockSessionErrorEventError interface {
-	implBetaManagedAgentsBedrockSessionErrorEventErrorUnion()
-}
-
-func (BetaManagedAgentsUnknownErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsModelOverloadedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsModelRateLimitedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsModelRequestFailedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsMCPConnectionFailedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsMCPAuthenticationFailedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsToolUseLimitReachedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsCompactionLimitReachedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsS3AccessDeniedErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsS3NotFoundErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsS3MountErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsS3CopyErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {}
-func (BetaManagedAgentsMountPathConflictErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsWorkingDirectoryErrorObject) implBetaManagedAgentsBedrockSessionErrorEventErrorUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockSessionErrorEventErrorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUnknownErrorObject:
-//	case anthropic.BetaManagedAgentsModelOverloadedErrorObject:
-//	case anthropic.BetaManagedAgentsModelRateLimitedErrorObject:
-//	case anthropic.BetaManagedAgentsModelRequestFailedErrorObject:
-//	case anthropic.BetaManagedAgentsMCPConnectionFailedErrorObject:
-//	case anthropic.BetaManagedAgentsMCPAuthenticationFailedErrorObject:
-//	case anthropic.BetaManagedAgentsToolUseLimitReachedErrorObject:
-//	case anthropic.BetaManagedAgentsCompactionLimitReachedErrorObject:
-//	case anthropic.BetaManagedAgentsS3AccessDeniedErrorObject:
-//	case anthropic.BetaManagedAgentsS3NotFoundErrorObject:
-//	case anthropic.BetaManagedAgentsS3MountErrorObject:
-//	case anthropic.BetaManagedAgentsS3CopyErrorObject:
-//	case anthropic.BetaManagedAgentsMountPathConflictErrorObject:
-//	case anthropic.BetaManagedAgentsWorkingDirectoryErrorObject:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsAny() anyBetaManagedAgentsBedrockSessionErrorEventError {
-	switch u.Type {
-	case "unknown_error":
-		return u.AsUnknownError()
-	case "model_overloaded_error":
-		return u.AsModelOverloadedError()
-	case "model_rate_limited_error":
-		return u.AsModelRateLimitedError()
-	case "model_request_failed_error":
-		return u.AsModelRequestFailedError()
-	case "mcp_connection_failed_error":
-		return u.AsMCPConnectionFailedError()
-	case "mcp_authentication_failed_error":
-		return u.AsMCPAuthenticationFailedError()
-	case "tool_use_limit_reached_error":
-		return u.AsToolUseLimitReachedError()
-	case "compaction_limit_reached_error":
-		return u.AsCompactionLimitReachedError()
-	case "s3_access_denied_error":
-		return u.AsS3AccessDeniedError()
-	case "s3_not_found_error":
-		return u.AsS3NotFoundError()
-	case "s3_mount_error":
-		return u.AsS3MountError()
-	case "s3_copy_error":
-		return u.AsS3CopyError()
-	case "mount_path_conflict_error":
-		return u.AsMountPathConflictError()
-	case "working_directory_error":
-		return u.AsWorkingDirectoryError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsUnknownError() (v BetaManagedAgentsUnknownErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsModelOverloadedError() (v BetaManagedAgentsModelOverloadedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsModelRateLimitedError() (v BetaManagedAgentsModelRateLimitedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsModelRequestFailedError() (v BetaManagedAgentsModelRequestFailedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsMCPConnectionFailedError() (v BetaManagedAgentsMCPConnectionFailedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsMCPAuthenticationFailedError() (v BetaManagedAgentsMCPAuthenticationFailedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsToolUseLimitReachedError() (v BetaManagedAgentsToolUseLimitReachedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsCompactionLimitReachedError() (v BetaManagedAgentsCompactionLimitReachedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsS3AccessDeniedError() (v BetaManagedAgentsS3AccessDeniedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsS3NotFoundError() (v BetaManagedAgentsS3NotFoundErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsS3MountError() (v BetaManagedAgentsS3MountErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsS3CopyError() (v BetaManagedAgentsS3CopyErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsMountPathConflictError() (v BetaManagedAgentsMountPathConflictErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) AsWorkingDirectoryError() (v BetaManagedAgentsWorkingDirectoryErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockSessionErrorEventErrorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockSessionErrorEventErrorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockSessionErrorEventErrorUnionRetryStatus is an implicit
 // subunion of [BetaManagedAgentsBedrockSessionErrorEventErrorUnion].
 // BetaManagedAgentsBedrockSessionErrorEventErrorUnionRetryStatus provides
@@ -1755,10 +886,6 @@ type BetaManagedAgentsBedrockSessionErrorEventErrorUnionRetryStatus struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsBedrockSessionErrorEventErrorUnionRetryStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Union type for all event types in a session on Amazon Bedrock.
@@ -1953,383 +1080,6 @@ type BetaManagedAgentsBedrockSessionEventUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockSessionEvent is implemented by each variant of
-// [BetaManagedAgentsBedrockSessionEventUnion] to add type safety for the return
-// type of [BetaManagedAgentsBedrockSessionEventUnion.AsAny]
-type anyBetaManagedAgentsBedrockSessionEvent interface {
-	implBetaManagedAgentsBedrockSessionEventUnion()
-}
-
-func (BetaManagedAgentsBedrockUserMessageEvent) implBetaManagedAgentsBedrockSessionEventUnion()   {}
-func (BetaManagedAgentsBedrockUserInterruptEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsBedrockUserToolConfirmationEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsBedrockUserCustomToolResultEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsBedrockUserDefineOutcomeEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsBedrockSessionEventUnion()       {}
-func (BetaManagedAgentsBedrockSystemMessageEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsAgentCustomToolUseEvent) implBetaManagedAgentsBedrockSessionEventUnion()   {}
-func (BetaManagedAgentsAgentMessageEvent) implBetaManagedAgentsBedrockSessionEventUnion()         {}
-func (BetaManagedAgentsAgentThinkingEvent) implBetaManagedAgentsBedrockSessionEventUnion()        {}
-func (BetaManagedAgentsAgentMCPToolUseEvent) implBetaManagedAgentsBedrockSessionEventUnion()      {}
-func (BetaManagedAgentsBedrockAgentMCPToolResultEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsAgentToolUseEvent) implBetaManagedAgentsBedrockSessionEventUnion()           {}
-func (BetaManagedAgentsBedrockAgentToolResultEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsAgentThreadMessageReceivedEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsAgentThreadMessageSentEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsAgentThreadContextCompactedEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsBedrockSessionErrorEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsSessionStatusRescheduledEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSessionStatusRunningEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsSessionStatusIdleEvent) implBetaManagedAgentsBedrockSessionEventUnion()    {}
-func (BetaManagedAgentsSessionStatusTerminatedEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSessionThreadCreatedEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsSessionThreadStatusRunningEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusIdleEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusTerminatedEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsBedrockSessionUpdatedEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsSessionDeletedEvent) implBetaManagedAgentsBedrockSessionEventUnion()        {}
-func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsBedrockSessionEventUnion()          {}
-func (BetaManagedAgentsBedrockAgentMCPElicitationEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSpanModelRequestStartEvent) implBetaManagedAgentsBedrockSessionEventUnion() {}
-func (BetaManagedAgentsSpanModelRequestEndEvent) implBetaManagedAgentsBedrockSessionEventUnion()   {}
-func (BetaManagedAgentsSpanOutcomeEvaluationStartEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationEndEvent) implBetaManagedAgentsBedrockSessionEventUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockSessionEventUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockUserMessageEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsUserToolResultEvent:
-//	case anthropic.BetaManagedAgentsBedrockSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentCustomToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentThinkingEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolUseEvent:
-//	case anthropic.BetaManagedAgentsBedrockAgentMCPToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentToolUseEvent:
-//	case anthropic.BetaManagedAgentsBedrockAgentToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageReceivedEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageSentEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadContextCompactedEvent:
-//	case anthropic.BetaManagedAgentsBedrockSessionErrorEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadCreatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsBedrockSessionUpdatedEvent:
-//	case anthropic.BetaManagedAgentsSessionDeletedEvent:
-//	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsBedrockAgentMCPElicitationEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserMCPElicitationResponseEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestStartEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestEndEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationStartEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationEndEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAny() anyBetaManagedAgentsBedrockSessionEvent {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "user.tool_result":
-		return u.AsUserToolResult()
-	case "system.message":
-		return u.AsSystemMessage()
-	case "agent.custom_tool_use":
-		return u.AsAgentCustomToolUse()
-	case "agent.message":
-		return u.AsAgentMessage()
-	case "agent.thinking":
-		return u.AsAgentThinking()
-	case "agent.mcp_tool_use":
-		return u.AsAgentMCPToolUse()
-	case "agent.mcp_tool_result":
-		return u.AsAgentMCPToolResult()
-	case "agent.tool_use":
-		return u.AsAgentToolUse()
-	case "agent.tool_result":
-		return u.AsAgentToolResult()
-	case "agent.thread_message_received":
-		return u.AsAgentThreadMessageReceived()
-	case "agent.thread_message_sent":
-		return u.AsAgentThreadMessageSent()
-	case "agent.thread_context_compacted":
-		return u.AsAgentThreadContextCompacted()
-	case "session.error":
-		return u.AsSessionError()
-	case "session.status_rescheduled":
-		return u.AsSessionStatusRescheduled()
-	case "session.status_running":
-		return u.AsSessionStatusRunning()
-	case "session.status_idle":
-		return u.AsSessionStatusIdle()
-	case "session.status_terminated":
-		return u.AsSessionStatusTerminated()
-	case "session.thread_created":
-		return u.AsSessionThreadCreated()
-	case "session.thread_status_running":
-		return u.AsSessionThreadStatusRunning()
-	case "session.thread_status_idle":
-		return u.AsSessionThreadStatusIdle()
-	case "session.thread_status_terminated":
-		return u.AsSessionThreadStatusTerminated()
-	case "session.thread_status_rescheduled":
-		return u.AsSessionThreadStatusRescheduled()
-	case "session.updated":
-		return u.AsSessionUpdated()
-	case "session.deleted":
-		return u.AsSessionDeleted()
-	case "session.usage":
-		return u.AsSessionUsage()
-	case "agent.mcp_elicitation":
-		return u.AsAgentMCPElicitation()
-	case "user.mcp_elicitation_response":
-		return u.AsUserMCPElicitationResponse()
-	case "span.model_request_start":
-		return u.AsSpanModelRequestStart()
-	case "span.model_request_end":
-		return u.AsSpanModelRequestEnd()
-	case "span.outcome_evaluation_start":
-		return u.AsSpanOutcomeEvaluationStart()
-	case "span.outcome_evaluation_ongoing":
-		return u.AsSpanOutcomeEvaluationOngoing()
-	case "span.outcome_evaluation_end":
-		return u.AsSpanOutcomeEvaluationEnd()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserMessage() (v BetaManagedAgentsBedrockUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserInterrupt() (v BetaManagedAgentsBedrockUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserToolConfirmation() (v BetaManagedAgentsBedrockUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserCustomToolResult() (v BetaManagedAgentsBedrockUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserDefineOutcome() (v BetaManagedAgentsBedrockUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserToolResult() (v BetaManagedAgentsUserToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSystemMessage() (v BetaManagedAgentsBedrockSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentCustomToolUse() (v BetaManagedAgentsAgentCustomToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentMessage() (v BetaManagedAgentsAgentMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentThinking() (v BetaManagedAgentsAgentThinkingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentMCPToolUse() (v BetaManagedAgentsAgentMCPToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentMCPToolResult() (v BetaManagedAgentsBedrockAgentMCPToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentToolUse() (v BetaManagedAgentsAgentToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentToolResult() (v BetaManagedAgentsBedrockAgentToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentThreadMessageReceived() (v BetaManagedAgentsAgentThreadMessageReceivedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentThreadMessageSent() (v BetaManagedAgentsAgentThreadMessageSentEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentThreadContextCompacted() (v BetaManagedAgentsAgentThreadContextCompactedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionError() (v BetaManagedAgentsBedrockSessionErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionStatusRescheduled() (v BetaManagedAgentsSessionStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionStatusRunning() (v BetaManagedAgentsSessionStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionStatusIdle() (v BetaManagedAgentsSessionStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionStatusTerminated() (v BetaManagedAgentsSessionStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionThreadCreated() (v BetaManagedAgentsSessionThreadCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionThreadStatusRunning() (v BetaManagedAgentsSessionThreadStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionThreadStatusIdle() (v BetaManagedAgentsSessionThreadStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionThreadStatusTerminated() (v BetaManagedAgentsSessionThreadStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionThreadStatusRescheduled() (v BetaManagedAgentsSessionThreadStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionUpdated() (v BetaManagedAgentsBedrockSessionUpdatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionDeleted() (v BetaManagedAgentsSessionDeletedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsAgentMCPElicitation() (v BetaManagedAgentsBedrockAgentMCPElicitationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsUserMCPElicitationResponse() (v BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSpanModelRequestStart() (v BetaManagedAgentsSpanModelRequestStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSpanModelRequestEnd() (v BetaManagedAgentsSpanModelRequestEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSpanOutcomeEvaluationStart() (v BetaManagedAgentsSpanOutcomeEvaluationStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSpanOutcomeEvaluationOngoing() (v BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockSessionEventUnion) AsSpanOutcomeEvaluationEnd() (v BetaManagedAgentsSpanOutcomeEvaluationEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockSessionEventUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockSessionEventUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockSessionEventUnionContent is an implicit subunion of
 // [BetaManagedAgentsBedrockSessionEventUnion].
 // BetaManagedAgentsBedrockSessionEventUnionContent provides convenient access to
@@ -2395,10 +1145,6 @@ type BetaManagedAgentsBedrockSessionEventUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsBedrockSessionEventUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockSessionEventUnionStopReason is an implicit subunion of
 // [BetaManagedAgentsBedrockSessionEventUnion].
 // BetaManagedAgentsBedrockSessionEventUnionStopReason provides convenient access
@@ -2417,10 +1163,6 @@ type BetaManagedAgentsBedrockSessionEventUnionStopReason struct {
 		EventIDs respjson.Field
 		raw      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsBedrockSessionEventUnionStopReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsBedrockSessionEventUnionUsage is an implicit subunion of
@@ -2458,10 +1200,6 @@ type BetaManagedAgentsBedrockSessionEventUnionUsage struct {
 		Speed                    respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsBedrockSessionEventUnionUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The `type` of a session event on Amazon Bedrock.
@@ -2543,121 +1281,6 @@ type BetaManagedAgentsBedrockUserContentBlockUnionParam struct {
 	paramUnion `discriminator:"type"`
 }
 
-func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfText, u.OfImage, u.OfDocument)
-}
-func (u *BetaManagedAgentsBedrockUserContentBlockUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBedrockUserContentBlockUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	} else if !param.IsOmitted(u.OfImage) {
-		return u.OfImage
-	} else if !param.IsOmitted(u.OfDocument) {
-		return u.OfDocument
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) GetText() *string {
-	if vt := u.OfText; vt != nil {
-		return &vt.Text
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) GetContext() *string {
-	if vt := u.OfDocument; vt != nil && vt.Context.Valid() {
-		return &vt.Context.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) GetTitle() *string {
-	if vt := u.OfDocument; vt != nil && vt.Title.Valid() {
-		return &vt.Title.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) GetType() *string {
-	if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfImage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDocument; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsBedrockUserContentBlockUnionParam) GetSource() (res betaManagedAgentsBedrockUserContentBlockUnionParamSource) {
-	if vt := u.OfImage; vt != nil {
-		res.any = vt.Source.asAny()
-	} else if vt := u.OfDocument; vt != nil {
-		res.any = vt.Source.asAny()
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsBase64ImageSourceParam],
-// [*BetaManagedAgentsBase64DocumentSourceParam],
-// [*BetaManagedAgentsPlainTextDocumentSourceParam]
-type betaManagedAgentsBedrockUserContentBlockUnionParamSource struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsBase64ImageSourceParam:
-//	case *anthropic.BetaManagedAgentsBase64DocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsPlainTextDocumentSourceParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsBedrockUserContentBlockUnionParamSource) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsBedrockUserContentBlockUnionParamSource) GetData() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsBedrockImageSourceUnionParam:
-		return vt.GetData()
-	case *BetaManagedAgentsBedrockDocumentSourceUnionParam:
-		return vt.GetData()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsBedrockUserContentBlockUnionParamSource) GetMediaType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsBedrockImageSourceUnionParam:
-		return vt.GetMediaType()
-	case *BetaManagedAgentsBedrockDocumentSourceUnionParam:
-		return vt.GetMediaType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsBedrockUserContentBlockUnionParamSource) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsBedrockImageSourceUnionParam:
-		return vt.GetType()
-	case *BetaManagedAgentsBedrockDocumentSourceUnionParam:
-		return vt.GetType()
-	}
-	return nil
-}
-
 // Event sent by the client providing the result of a custom tool execution.
 type BetaManagedAgentsBedrockUserCustomToolResultEvent struct {
 	// Unique identifier for this event.
@@ -2691,12 +1314,6 @@ type BetaManagedAgentsBedrockUserCustomToolResultEvent struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockUserCustomToolResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockUserCustomToolResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Content block in a tool result. Can be `text`, `image`, `document`, or
@@ -2738,76 +1355,6 @@ type BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockUserCustomToolResultEventContent is implemented by
-// each variant of [BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsBedrockUserCustomToolResultEventContent interface {
-	implBetaManagedAgentsBedrockUserCustomToolResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsBedrockUserCustomToolResultEventContentUnion() {
-}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsBedrockUserCustomToolResultEventContentUnion() {
-}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsBedrockUserCustomToolResultEventContentUnion() {
-}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsBedrockUserCustomToolResultEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) AsAny() anyBetaManagedAgentsBedrockUserCustomToolResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockUserCustomToolResultEventContentUnionSource is an
 // implicit subunion of
 // [BetaManagedAgentsBedrockUserCustomToolResultEventContentUnion].
@@ -2836,10 +1383,6 @@ type BetaManagedAgentsBedrockUserCustomToolResultEventContentUnionSource struct 
 		FileID    respjson.Field
 		raw       string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsBedrockUserCustomToolResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A stored `user.define_outcome` event. It holds the server-generated `outcome_id`
@@ -2881,12 +1424,6 @@ type BetaManagedAgentsBedrockUserDefineOutcomeEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockUserDefineOutcomeEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockUserDefineOutcomeEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How to grade the outcome.
 //
 // BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion contains all possible
@@ -2912,54 +1449,6 @@ type BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockUserDefineOutcomeEventRubric is implemented by each
-// variant of [BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion.AsAny]
-type anyBetaManagedAgentsBedrockUserDefineOutcomeEventRubric interface {
-	implBetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion()
-}
-
-func (BetaManagedAgentsFileRubric) implBetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion() {}
-func (BetaManagedAgentsTextRubric) implBetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsFileRubric:
-//	case anthropic.BetaManagedAgentsTextRubric:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion) AsAny() anyBetaManagedAgentsBedrockUserDefineOutcomeEventRubric {
-	switch u.Type {
-	case "file":
-		return u.AsFile()
-	case "text":
-		return u.AsText()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion) AsFile() (v BetaManagedAgentsFileRubric) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion) AsText() (v BetaManagedAgentsTextRubric) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsBedrockUserDefineOutcomeEventRubricUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An interrupt event that pauses agent execution and returns control to the user.
 type BetaManagedAgentsBedrockUserInterruptEvent struct {
 	// Unique identifier for this event.
@@ -2983,12 +1472,6 @@ type BetaManagedAgentsBedrockUserInterruptEvent struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockUserInterruptEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockUserInterruptEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An answer to an `agent.mcp_elicitation`, as the service returns it. The event
@@ -3026,12 +1509,6 @@ type BetaManagedAgentsBedrockUserMCPElicitationResponseEvent struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Parameters for answering an `agent.mcp_elicitation` event. Your application must
@@ -3079,13 +1556,6 @@ type BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockUserMCPElicitationResponseEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A user message event in the session conversation.
 type BetaManagedAgentsBedrockUserMessageEvent struct {
 	// Unique identifier for this event.
@@ -3108,12 +1578,6 @@ type BetaManagedAgentsBedrockUserMessageEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockUserMessageEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockUserMessageEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Content block in a user message. Can be `text`, `image`, or `document`.
@@ -3149,70 +1613,6 @@ type BetaManagedAgentsBedrockUserMessageEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockUserMessageEventContent is implemented by each
-// variant of [BetaManagedAgentsBedrockUserMessageEventContentUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsBedrockUserMessageEventContentUnion.AsAny]
-type anyBetaManagedAgentsBedrockUserMessageEventContent interface {
-	implBetaManagedAgentsBedrockUserMessageEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsBedrockUserMessageEventContentUnion()     {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsBedrockUserMessageEventContentUnion()    {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsBedrockUserMessageEventContentUnion() {}
-func (BetaManagedAgentsRedactedBlock) implBetaManagedAgentsBedrockUserMessageEventContentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockUserMessageEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsRedactedBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockUserMessageEventContentUnion) AsAny() anyBetaManagedAgentsBedrockUserMessageEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "redacted":
-		return u.AsRedacted()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockUserMessageEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserMessageEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserMessageEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockUserMessageEventContentUnion) AsRedacted() (v BetaManagedAgentsRedactedBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockUserMessageEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockUserMessageEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsBedrockUserMessageEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsBedrockUserMessageEventContentUnion].
 // BetaManagedAgentsBedrockUserMessageEventContentUnionSource provides convenient
@@ -3236,10 +1636,6 @@ type BetaManagedAgentsBedrockUserMessageEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsBedrockUserMessageEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for sending a user message to the session.
 //
 // The properties Content, Type are required.
@@ -3249,13 +1645,6 @@ type BetaManagedAgentsBedrockUserMessageEventParams struct {
 	// This field can be elided, and will marshal its zero value as "user.message".
 	Type constant.UserMessage `json:"type" default:"user.message"`
 	paramObj
-}
-
-func (r BetaManagedAgentsBedrockUserMessageEventParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsBedrockUserMessageEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A tool confirmation event that approves or denies a pending tool execution.
@@ -3297,12 +1686,6 @@ type BetaManagedAgentsBedrockUserToolConfirmationEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockUserToolConfirmationEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockUserToolConfirmationEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The confirmation result: 'allow' or 'deny'.
 type BetaManagedAgentsBedrockUserToolConfirmationEventResult string
 
@@ -3338,12 +1721,6 @@ type BetaManagedAgentsMountPathConflictErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMountPathConflictErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMountPathConflictErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the client should do next. Always `exhausted`. Create a new session with
 // another path, or change the sandbox. This error can end a running turn with the
 // stop reason `retries_exhausted`. If the session is already idle, it keeps its
@@ -3364,66 +1741,6 @@ type BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsMountPathConflictErrorObjectRetryStatus is implemented by
-// each variant of [BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsMountPathConflictErrorObjectRetryStatus interface {
-	implBetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsMountPathConflictErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsMountPathConflictErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // S3 refused the sandbox's execution role, or the bucket does not belong to the
@@ -3453,12 +1770,6 @@ type BetaManagedAgentsS3AccessDeniedErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsS3AccessDeniedErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsS3AccessDeniedErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the client should do next. Always `exhausted`. Fix the cause before trying
 // again. This error can end a running turn with the stop reason
 // `retries_exhausted`. To retry, send a new message, which tries the mounts and
@@ -3481,66 +1792,6 @@ type BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatus is implemented by each
-// variant of [BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatus interface {
-	implBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsS3AccessDeniedErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsS3AccessDeniedErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A copy failed, and no more specific error type describes the cause. An object
@@ -3570,12 +1821,6 @@ type BetaManagedAgentsS3CopyErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsS3CopyErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsS3CopyErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the client should do next. Always `exhausted`. Fix the cause before trying
 // again. This error can end a running turn with the stop reason
 // `retries_exhausted`. To retry, send a new message, which tries the mounts and
@@ -3600,63 +1845,6 @@ type BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsS3CopyErrorObjectRetryStatus is implemented by each variant
-// of [BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion] to add type safety for
-// the return type of [BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsS3CopyErrorObjectRetryStatus interface {
-	implBetaManagedAgentsS3CopyErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsS3CopyErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsS3CopyErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsS3CopyErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsS3CopyErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsS3CopyErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A mount failed, and no more specific error type describes the cause. It can also
 // be sent, with a null `path`, when the sandbox is not ready in time. No tool runs
 // in the sandbox until it starts successfully.
@@ -3670,7 +1858,8 @@ type BetaManagedAgentsS3MountErrorObject struct {
 	// `retries_exhausted`. To retry, send a new message, which tries the mounts and
 	// copies again. Messages the session already accepted are kept, so do not send
 	// them again. If the session is already idle, it keeps its stop reason, and no
-	// `session.status_idle` event follows.
+	// `session.status_idle` event follows. If the sandbox stopped while a tool call
+	// was running and the retry fails too, create a new session.
 	RetryStatus BetaManagedAgentsS3MountErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
 	Type        constant.S3MountError                               `json:"type" default:"s3_mount_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -3684,18 +1873,13 @@ type BetaManagedAgentsS3MountErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsS3MountErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsS3MountErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the client should do next. Always `exhausted`. Fix the cause, if there is
 // one, before trying again. This error can end a running turn with the stop reason
 // `retries_exhausted`. To retry, send a new message, which tries the mounts and
 // copies again. Messages the session already accepted are kept, so do not send
 // them again. If the session is already idle, it keeps its stop reason, and no
-// `session.status_idle` event follows.
+// `session.status_idle` event follows. If the sandbox stopped while a tool call
+// was running and the retry fails too, create a new session.
 //
 // BetaManagedAgentsS3MountErrorObjectRetryStatusUnion contains all possible
 // properties and values from [BetaManagedAgentsRetryStatusRetrying],
@@ -3712,63 +1896,6 @@ type BetaManagedAgentsS3MountErrorObjectRetryStatusUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsS3MountErrorObjectRetryStatus is implemented by each variant
-// of [BetaManagedAgentsS3MountErrorObjectRetryStatusUnion] to add type safety for
-// the return type of [BetaManagedAgentsS3MountErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsS3MountErrorObjectRetryStatus interface {
-	implBetaManagedAgentsS3MountErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsS3MountErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsS3MountErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsS3MountErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsS3MountErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsS3MountErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsS3MountErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsS3MountErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3MountErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3MountErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsS3MountErrorObjectRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsS3MountErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The bucket of a mount, or the object of a copy, does not exist. No tool runs in
@@ -3797,12 +1924,6 @@ type BetaManagedAgentsS3NotFoundErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsS3NotFoundErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsS3NotFoundErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the client should do next. Always `exhausted`. Fix the cause before trying
 // again. This error can end a running turn with the stop reason
 // `retries_exhausted`. To retry, send a new message, which tries the mounts and
@@ -3827,64 +1948,6 @@ type BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsS3NotFoundErrorObjectRetryStatus is implemented by each
-// variant of [BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsS3NotFoundErrorObjectRetryStatus interface {
-	implBetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsS3NotFoundErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsS3NotFoundErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Events that were successfully sent to the session.
 type BetaManagedAgentsSendBedrockSessionEvents struct {
 	// Sent events
@@ -3895,12 +1958,6 @@ type BetaManagedAgentsSendBedrockSessionEvents struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSendBedrockSessionEvents) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSendBedrockSessionEvents) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Server-sent event in the session stream.
@@ -4106,414 +2163,6 @@ type BetaManagedAgentsStreamBedrockSessionEventsUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsStreamBedrockSessionEvents is implemented by each variant of
-// [BetaManagedAgentsStreamBedrockSessionEventsUnion] to add type safety for the
-// return type of [BetaManagedAgentsStreamBedrockSessionEventsUnion.AsAny]
-type anyBetaManagedAgentsStreamBedrockSessionEvents interface {
-	implBetaManagedAgentsStreamBedrockSessionEventsUnion()
-}
-
-func (BetaManagedAgentsBedrockUserMessageEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockUserInterruptEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockUserToolConfirmationEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockUserCustomToolResultEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockUserDefineOutcomeEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {}
-func (BetaManagedAgentsBedrockSystemMessageEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentCustomToolUseEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentMessageEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion()    {}
-func (BetaManagedAgentsAgentThinkingEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion()   {}
-func (BetaManagedAgentsAgentMCPToolUseEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {}
-func (BetaManagedAgentsBedrockAgentMCPToolResultEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentToolUseEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {}
-func (BetaManagedAgentsBedrockAgentToolResultEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentThreadMessageReceivedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentThreadMessageSentEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentThreadContextCompactedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockSessionErrorEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusRescheduledEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusRunningEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusIdleEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusTerminatedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadCreatedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusRunningEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusIdleEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusTerminatedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockSessionUpdatedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionDeletedEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {}
-func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion()   {}
-func (BetaManagedAgentsBedrockAgentMCPElicitationEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanModelRequestStartEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanModelRequestEndEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationStartEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationEndEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {
-}
-func (BetaManagedAgentsStartEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {}
-func (BetaManagedAgentsDeltaEvent) implBetaManagedAgentsStreamBedrockSessionEventsUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsStreamBedrockSessionEventsUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockUserMessageEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsUserToolResultEvent:
-//	case anthropic.BetaManagedAgentsBedrockSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentCustomToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentThinkingEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolUseEvent:
-//	case anthropic.BetaManagedAgentsBedrockAgentMCPToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentToolUseEvent:
-//	case anthropic.BetaManagedAgentsBedrockAgentToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageReceivedEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageSentEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadContextCompactedEvent:
-//	case anthropic.BetaManagedAgentsBedrockSessionErrorEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadCreatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsBedrockSessionUpdatedEvent:
-//	case anthropic.BetaManagedAgentsSessionDeletedEvent:
-//	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsBedrockAgentMCPElicitationEvent:
-//	case anthropic.BetaManagedAgentsBedrockUserMCPElicitationResponseEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestStartEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestEndEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationStartEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationEndEvent:
-//	case anthropic.BetaManagedAgentsStartEvent:
-//	case anthropic.BetaManagedAgentsDeltaEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAny() anyBetaManagedAgentsStreamBedrockSessionEvents {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "user.tool_result":
-		return u.AsUserToolResult()
-	case "system.message":
-		return u.AsSystemMessage()
-	case "agent.custom_tool_use":
-		return u.AsAgentCustomToolUse()
-	case "agent.message":
-		return u.AsAgentMessage()
-	case "agent.thinking":
-		return u.AsAgentThinking()
-	case "agent.mcp_tool_use":
-		return u.AsAgentMCPToolUse()
-	case "agent.mcp_tool_result":
-		return u.AsAgentMCPToolResult()
-	case "agent.tool_use":
-		return u.AsAgentToolUse()
-	case "agent.tool_result":
-		return u.AsAgentToolResult()
-	case "agent.thread_message_received":
-		return u.AsAgentThreadMessageReceived()
-	case "agent.thread_message_sent":
-		return u.AsAgentThreadMessageSent()
-	case "agent.thread_context_compacted":
-		return u.AsAgentThreadContextCompacted()
-	case "session.error":
-		return u.AsSessionError()
-	case "session.status_rescheduled":
-		return u.AsSessionStatusRescheduled()
-	case "session.status_running":
-		return u.AsSessionStatusRunning()
-	case "session.status_idle":
-		return u.AsSessionStatusIdle()
-	case "session.status_terminated":
-		return u.AsSessionStatusTerminated()
-	case "session.thread_created":
-		return u.AsSessionThreadCreated()
-	case "session.thread_status_running":
-		return u.AsSessionThreadStatusRunning()
-	case "session.thread_status_idle":
-		return u.AsSessionThreadStatusIdle()
-	case "session.thread_status_terminated":
-		return u.AsSessionThreadStatusTerminated()
-	case "session.thread_status_rescheduled":
-		return u.AsSessionThreadStatusRescheduled()
-	case "session.updated":
-		return u.AsSessionUpdated()
-	case "session.deleted":
-		return u.AsSessionDeleted()
-	case "session.usage":
-		return u.AsSessionUsage()
-	case "agent.mcp_elicitation":
-		return u.AsAgentMCPElicitation()
-	case "user.mcp_elicitation_response":
-		return u.AsUserMCPElicitationResponse()
-	case "span.model_request_start":
-		return u.AsSpanModelRequestStart()
-	case "span.model_request_end":
-		return u.AsSpanModelRequestEnd()
-	case "span.outcome_evaluation_start":
-		return u.AsSpanOutcomeEvaluationStart()
-	case "span.outcome_evaluation_ongoing":
-		return u.AsSpanOutcomeEvaluationOngoing()
-	case "span.outcome_evaluation_end":
-		return u.AsSpanOutcomeEvaluationEnd()
-	case "event_start":
-		return u.AsEventStart()
-	case "event_delta":
-		return u.AsEventDelta()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserMessage() (v BetaManagedAgentsBedrockUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserInterrupt() (v BetaManagedAgentsBedrockUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserToolConfirmation() (v BetaManagedAgentsBedrockUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserCustomToolResult() (v BetaManagedAgentsBedrockUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserDefineOutcome() (v BetaManagedAgentsBedrockUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserToolResult() (v BetaManagedAgentsUserToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSystemMessage() (v BetaManagedAgentsBedrockSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentCustomToolUse() (v BetaManagedAgentsAgentCustomToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentMessage() (v BetaManagedAgentsAgentMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentThinking() (v BetaManagedAgentsAgentThinkingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentMCPToolUse() (v BetaManagedAgentsAgentMCPToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentMCPToolResult() (v BetaManagedAgentsBedrockAgentMCPToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentToolUse() (v BetaManagedAgentsAgentToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentToolResult() (v BetaManagedAgentsBedrockAgentToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentThreadMessageReceived() (v BetaManagedAgentsAgentThreadMessageReceivedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentThreadMessageSent() (v BetaManagedAgentsAgentThreadMessageSentEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentThreadContextCompacted() (v BetaManagedAgentsAgentThreadContextCompactedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionError() (v BetaManagedAgentsBedrockSessionErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionStatusRescheduled() (v BetaManagedAgentsSessionStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionStatusRunning() (v BetaManagedAgentsSessionStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionStatusIdle() (v BetaManagedAgentsSessionStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionStatusTerminated() (v BetaManagedAgentsSessionStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionThreadCreated() (v BetaManagedAgentsSessionThreadCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionThreadStatusRunning() (v BetaManagedAgentsSessionThreadStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionThreadStatusIdle() (v BetaManagedAgentsSessionThreadStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionThreadStatusTerminated() (v BetaManagedAgentsSessionThreadStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionThreadStatusRescheduled() (v BetaManagedAgentsSessionThreadStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionUpdated() (v BetaManagedAgentsBedrockSessionUpdatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionDeleted() (v BetaManagedAgentsSessionDeletedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsAgentMCPElicitation() (v BetaManagedAgentsBedrockAgentMCPElicitationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsUserMCPElicitationResponse() (v BetaManagedAgentsBedrockUserMCPElicitationResponseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSpanModelRequestStart() (v BetaManagedAgentsSpanModelRequestStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSpanModelRequestEnd() (v BetaManagedAgentsSpanModelRequestEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSpanOutcomeEvaluationStart() (v BetaManagedAgentsSpanOutcomeEvaluationStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSpanOutcomeEvaluationOngoing() (v BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsSpanOutcomeEvaluationEnd() (v BetaManagedAgentsSpanOutcomeEvaluationEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsEventStart() (v BetaManagedAgentsStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) AsEventDelta() (v BetaManagedAgentsDeltaEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsStreamBedrockSessionEventsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsStreamBedrockSessionEventsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsStreamBedrockSessionEventsUnionContent is an implicit subunion
 // of [BetaManagedAgentsStreamBedrockSessionEventsUnion].
 // BetaManagedAgentsStreamBedrockSessionEventsUnionContent provides convenient
@@ -4579,10 +2228,6 @@ type BetaManagedAgentsStreamBedrockSessionEventsUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamBedrockSessionEventsUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsStreamBedrockSessionEventsUnionStopReason is an implicit
 // subunion of [BetaManagedAgentsStreamBedrockSessionEventsUnion].
 // BetaManagedAgentsStreamBedrockSessionEventsUnionStopReason provides convenient
@@ -4601,10 +2246,6 @@ type BetaManagedAgentsStreamBedrockSessionEventsUnionStopReason struct {
 		EventIDs respjson.Field
 		raw      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamBedrockSessionEventsUnionStopReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamBedrockSessionEventsUnionUsage is an implicit subunion of
@@ -4644,10 +2285,6 @@ type BetaManagedAgentsStreamBedrockSessionEventsUnionUsage struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamBedrockSessionEventsUnionUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // `working_directory` does not exist, and the user the session's tools run as may
 // not create it. A retry cannot clear it: create a new session with another path,
 // or change the sandbox.
@@ -4673,12 +2310,6 @@ type BetaManagedAgentsWorkingDirectoryErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkingDirectoryErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkingDirectoryErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the client should do next. Always `exhausted`. Create a new session with
 // another path, or change the sandbox. This error can end a running turn with the
 // stop reason `retries_exhausted`. If the session is already idle, it keeps its
@@ -4699,66 +2330,6 @@ type BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatus is implemented by
-// each variant of [BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatus interface {
-	implBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion) AsAny() anyBetaManagedAgentsWorkingDirectoryErrorObjectRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsWorkingDirectoryErrorObjectRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaBedrockSessionEventListParams struct {
@@ -4795,15 +2366,6 @@ type BetaBedrockSessionEventListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaBedrockSessionEventListParams]'s query parameters as
-// `url.Values`.
-func (r BetaBedrockSessionEventListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 // Sort direction for results, ordered by the event's `processed_at`. Defaults to
 // `asc` (chronological).
 type BetaBedrockSessionEventListParamsOrder string
@@ -4822,13 +2384,6 @@ type BetaBedrockSessionEventSendParams struct {
 	paramObj
 }
 
-func (r BetaBedrockSessionEventSendParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaBedrockSessionEventSendParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaBedrockSessionEventStreamParams struct {
 	// When set, this connection also receives streaming deltas (`event_start`,
 	// `event_delta`) while an event is being produced, before the event itself
@@ -4845,13 +2400,4 @@ type BetaBedrockSessionEventStreamParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockSessionEventStreamParams]'s query parameters as
-// `url.Values`.
-func (r BetaBedrockSessionEventStreamParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

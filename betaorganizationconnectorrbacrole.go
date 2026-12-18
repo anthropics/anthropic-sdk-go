@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -172,12 +169,6 @@ type BetaConnectorRBACRole struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorRBACRole) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorRBACRole) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // null when `permission` is `blocked` or `unknown`; otherwise `connector` when a
 // tool-access grant of the role is on this connector or one of its tools, and
 // `all_connectors` when only the role's grant on all connectors grants it. It says
@@ -223,13 +214,4 @@ type BetaOrganizationConnectorRBACRoleListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorRBACRoleListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationConnectorRBACRoleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -162,12 +159,6 @@ type OrganizationInvite struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationInvite) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationInvite) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Status of the Invite.
 type OrganizationInviteStatus string
 
@@ -199,12 +190,6 @@ type OrganizationInviteDeleteResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationInviteDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationInviteDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationInviteNewParams struct {
 	// Email of the User.
 	Email string `json:"email" api:"required" format:"email"`
@@ -223,13 +208,6 @@ type OrganizationInviteNewParams struct {
 	// and requires the key to carry the `write:rbac_groups` scope.
 	RBACGroupIDs []string `json:"rbac_group_ids,omitzero"`
 	paramObj
-}
-
-func (r OrganizationInviteNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationInviteNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Role for the invited User.
@@ -277,13 +255,4 @@ type OrganizationInviteListParams struct {
 	// Any of "accepted", "expired", "pending".
 	Statuses []string `query:"statuses,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationInviteListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationInviteListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

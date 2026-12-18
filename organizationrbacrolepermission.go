@@ -2,15 +2,11 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -95,12 +91,6 @@ type RBACAllConnectorsPermissionResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACAllConnectorsPermissionResource) RawJSON() string { return r.JSON.raw }
-func (r *RBACAllConnectorsPermissionResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type RBACConnectorPermissionResource struct {
 	// ID of the connector the permission applies to.
 	ConnectorID string `json:"connector_id" api:"required"`
@@ -113,12 +103,6 @@ type RBACConnectorPermissionResource struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r RBACConnectorPermissionResource) RawJSON() string { return r.JSON.raw }
-func (r *RBACConnectorPermissionResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type RBACConnectorScopePermissionResource struct {
@@ -144,12 +128,6 @@ type RBACConnectorScopePermissionResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACConnectorScopePermissionResource) RawJSON() string { return r.JSON.raw }
-func (r *RBACConnectorScopePermissionResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type RBACConnectorToolPermissionResource struct {
 	// ID of the connector the permission applies to.
 	ConnectorID string `json:"connector_id" api:"required"`
@@ -172,12 +150,6 @@ type RBACConnectorToolPermissionResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACConnectorToolPermissionResource) RawJSON() string { return r.JSON.raw }
-func (r *RBACConnectorToolPermissionResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type RBACOrganizationPermissionResource struct {
 	// UUID of the organization the permission applies to.
 	OrganizationID string `json:"organization_id" api:"required"`
@@ -190,12 +162,6 @@ type RBACOrganizationPermissionResource struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r RBACOrganizationPermissionResource) RawJSON() string { return r.JSON.raw }
-func (r *RBACOrganizationPermissionResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type RBACRolePermission struct {
@@ -236,12 +202,6 @@ type RBACRolePermission struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACRolePermission) RawJSON() string { return r.JSON.raw }
-func (r *RBACRolePermission) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the permission applies to.
 //
 // A tagged union: `type` names the kind of resource and determines which
@@ -276,78 +236,6 @@ type RBACRolePermissionResourceUnion struct {
 	} `json:"-"`
 }
 
-// anyRBACRolePermissionResource is implemented by each variant of
-// [RBACRolePermissionResourceUnion] to add type safety for the return type of
-// [RBACRolePermissionResourceUnion.AsAny]
-type anyRBACRolePermissionResource interface {
-	implRBACRolePermissionResourceUnion()
-}
-
-func (RBACOrganizationPermissionResource) implRBACRolePermissionResourceUnion()   {}
-func (RBACConnectorToolPermissionResource) implRBACRolePermissionResourceUnion()  {}
-func (RBACConnectorScopePermissionResource) implRBACRolePermissionResourceUnion() {}
-func (RBACConnectorPermissionResource) implRBACRolePermissionResourceUnion()      {}
-func (RBACAllConnectorsPermissionResource) implRBACRolePermissionResourceUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := RBACRolePermissionResourceUnion.AsAny().(type) {
-//	case anthropic.RBACOrganizationPermissionResource:
-//	case anthropic.RBACConnectorToolPermissionResource:
-//	case anthropic.RBACConnectorScopePermissionResource:
-//	case anthropic.RBACConnectorPermissionResource:
-//	case anthropic.RBACAllConnectorsPermissionResource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u RBACRolePermissionResourceUnion) AsAny() anyRBACRolePermissionResource {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "connector_tool":
-		return u.AsConnectorTool()
-	case "connector_scope":
-		return u.AsConnectorScope()
-	case "connector":
-		return u.AsConnector()
-	case "all_connectors":
-		return u.AsAllConnectors()
-	}
-	return nil
-}
-
-func (u RBACRolePermissionResourceUnion) AsOrganization() (v RBACOrganizationPermissionResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u RBACRolePermissionResourceUnion) AsConnectorTool() (v RBACConnectorToolPermissionResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u RBACRolePermissionResourceUnion) AsConnectorScope() (v RBACConnectorScopePermissionResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u RBACRolePermissionResourceUnion) AsConnector() (v RBACConnectorPermissionResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u RBACRolePermissionResourceUnion) AsAllConnectors() (v RBACAllConnectorsPermissionResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u RBACRolePermissionResourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *RBACRolePermissionResourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationRBACRolePermissionListParams struct {
 	// Optionally set to the `next_page` token from the previous response.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -356,13 +244,4 @@ type OrganizationRBACRolePermissionListParams struct {
 	// Defaults to `20`. Ranges from `1` to `1000`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationRBACRolePermissionListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationRBACRolePermissionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

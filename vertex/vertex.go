@@ -29,6 +29,8 @@ const cloudPlatformScope = "https://www.googleapis.com/auth/cloud-platform"
 // WithGoogleAuth returns a request option which loads the [Application Default Credentials] for Google Vertex AI and registers
 // middleware that intercepts requests to the Messages API.
 //
+// Using [NewClient] instead can make your binary smaller.
+//
 // When no scopes are given, the https://www.googleapis.com/auth/cloud-platform
 // scope is used.
 //
@@ -94,21 +96,30 @@ func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes
 // apply to Vertex requests. Nor does a credential option listed before this
 // one, or that of a first-party client whose method this option is passed to.
 func WithCredentials(ctx context.Context, region string, projectID string, creds *google.Credentials) sdkoption.RequestOption {
-	defaultClient, _, err := transport.NewHTTPClient(ctx, option.WithTokenSource(creds.TokenSource))
+	platform, err := withPlatform(ctx, region, projectID, creds)
 	if err != nil {
-		panic(fmt.Errorf("failed to create HTTP client: %v", err))
+		panic(err)
 	}
-	middleware := vertexMiddleware(region, projectID)
+	return sdkoption.Join(platform, sdkoption.WithBaseURL(regionBaseURL(region)))
+}
 
-	var baseURL string
+func regionBaseURL(region string) string {
 	switch region {
 	case "global":
-		baseURL = "https://aiplatform.googleapis.com/"
+		return "https://aiplatform.googleapis.com/"
 	case "us", "eu":
-		baseURL = fmt.Sprintf("https://aiplatform.%s.rep.googleapis.com/", region)
+		return fmt.Sprintf("https://aiplatform.%s.rep.googleapis.com/", region)
 	default:
-		baseURL = fmt.Sprintf("https://%s-aiplatform.googleapis.com/", region)
+		return fmt.Sprintf("https://%s-aiplatform.googleapis.com/", region)
 	}
+}
+
+func withPlatform(ctx context.Context, region string, projectID string, creds *google.Credentials) (sdkoption.RequestOption, error) {
+	defaultClient, _, err := transport.NewHTTPClient(ctx, option.WithTokenSource(creds.TokenSource))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create HTTP client: %v", err)
+	}
+	middleware := vertexMiddleware(region, projectID)
 
 	return sdkoption.Join(sdkoption.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
 		rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = "gcp.vertex_ai", "vertex"
@@ -117,11 +128,10 @@ func WithCredentials(ctx context.Context, region string, projectID string, creds
 			client = authorizeClient(rc.HTTPClient, creds)
 		}
 		return rc.Apply(
-			sdkoption.WithBaseURL(baseURL),
 			sdkoption.WithMiddleware(middleware),
 			sdkoption.WithHTTPClient(client),
 		)
-	}))
+	})), nil
 }
 
 // authorizeClient returns a shallow copy of client whose transport attaches

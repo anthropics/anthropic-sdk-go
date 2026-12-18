@@ -883,11 +883,10 @@ const ErrorCodeToolNameConflict = apierror.ErrorCodeToolNameConflict
 // details.
 const ErrorCodeToolReferenceUnresolved = apierror.ErrorCodeToolReferenceUnresolved
 
-// In an organization managed through AWS or Google Cloud, the request would leave
-// the Workspace with `inference_data_privacy.human_review` disabled and
-// `inference_data_privacy.transcripts_storage` not set to External Storage. With
-// human review disabled, the organization reviews its own flagged requests, and it
-// receives them only in that storage.
+// The request would leave the Workspace with `inference_data_privacy.human_review`
+// disabled and `inference_data_privacy.transcripts_storage` not set to External
+// Storage. With human review disabled, the organization reviews its own flagged
+// requests, and for this Workspace it can receive them only in that storage.
 //
 // Returned with HTTP status 400 and
 // [shared.BetaTranscriptsStorageRequiredErrorDetails] details.
@@ -1083,6 +1082,20 @@ const ErrorCodeLinkedBillingRequired = apierror.ErrorCodeLinkedBillingRequired
 // Returned with HTTP status 403 and
 // [shared.BetaOrganizationLevelScopedAPIKeyRequiredErrorDetails] details.
 const ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired = apierror.ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired
+
+// An admin of the organization has turned off MCP servers in the Console, so the
+// request cannot use `mcp_servers`.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaOrganizationMCPServersDisabledErrorDetails] details.
+const ErrorCodeBetaOrganizationMCPServersDisabled = apierror.ErrorCodeBetaOrganizationMCPServersDisabled
+
+// An admin of the organization has turned off URL sources in the Console, so the
+// request cannot give an image or document by URL.
+//
+// Returned with HTTP status 403 and
+// [shared.OrganizationMediaURLsDisabledErrorDetails] details.
+const ErrorCodeOrganizationMediaURLsDisabled = apierror.ErrorCodeOrganizationMediaURLsDisabled
 
 // Remote sessions are not enabled for the organization.
 //
@@ -1311,6 +1324,14 @@ const ErrorCodeEnforcedSpendLimitReached = apierror.ErrorCodeEnforcedSpendLimitR
 // details.
 const ErrorCodeRampLimitExceeded = apierror.ErrorCodeRampLimitExceeded
 
+// The request's JSON schemas can't be compiled now, usually because the
+// organization reached its schema compilation limit. Retry after the time in the
+// `retry-after` header.
+//
+// Returned with HTTP status 429 and
+// [shared.SchemaCompilationRateLimitExceededErrorDetails] details.
+const ErrorCodeSchemaCompilationRateLimitExceeded = apierror.ErrorCodeSchemaCompilationRateLimitExceeded
+
 // One of the organization's approvals from Anthropic could not be read right now,
 // so nothing was done. Retry, after the `Retry-After` delay if the response gives
 // one.
@@ -1527,6 +1548,12 @@ type LinkedOrganizationSpendLimitReachedErrorDetails = shared.LinkedOrganization
 
 // This is an alias to an internal type.
 type NotFoundErrorObject = shared.NotFoundErrorObject
+
+// An admin of the organization has turned off URL sources in the Console, so the
+// request cannot give an image or document by URL.
+//
+// This is an alias to an internal type.
+type OrganizationMediaURLsDisabledErrorDetails = shared.OrganizationMediaURLsDisabledErrorDetails
 
 // Anthropic has disabled the organization for trust and safety reasons. An
 // organization disabled for any other reason, such as billing, does not get this
@@ -1788,6 +1815,13 @@ type ThreadNotFoundErrorDetails = shared.ThreadNotFoundErrorDetails
 // This is an alias to an internal type.
 type SkillReadBlockedUndecryptableErrorDetails = shared.SkillReadBlockedUndecryptableErrorDetails
 
+// The request's JSON schemas can't be compiled now, usually because the
+// organization reached its schema compilation limit. Retry after the time in the
+// `retry-after` header.
+//
+// This is an alias to an internal type.
+type SchemaCompilationRateLimitExceededErrorDetails = shared.SchemaCompilationRateLimitExceededErrorDetails
+
 // The compaction could not be completed for a transient server reason. Retry the
 // request.
 //
@@ -2034,6 +2068,12 @@ type ScanPendingErrorDetails = shared.ScanPendingErrorDetails
 //
 // This is an alias to an internal type.
 type BetaMCPServerNameInvalidErrorDetails = shared.BetaMCPServerNameInvalidErrorDetails
+
+// An admin of the organization has turned off MCP servers in the Console, so the
+// request cannot use `mcp_servers`.
+//
+// This is an alias to an internal type.
+type BetaOrganizationMCPServersDisabledErrorDetails = shared.BetaOrganizationMCPServersDisabledErrorDetails
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.
@@ -2451,11 +2491,10 @@ type BetaStorageCapacityReachedErrorDetails = shared.BetaStorageCapacityReachedE
 // This is an alias to an internal type.
 type BetaStorageNotAttachableErrorDetails = shared.BetaStorageNotAttachableErrorDetails
 
-// In an organization managed through AWS or Google Cloud, the request would leave
-// the Workspace with `inference_data_privacy.human_review` disabled and
-// `inference_data_privacy.transcripts_storage` not set to External Storage. With
-// human review disabled, the organization reviews its own flagged requests, and it
-// receives them only in that storage.
+// The request would leave the Workspace with `inference_data_privacy.human_review`
+// disabled and `inference_data_privacy.transcripts_storage` not set to External
+// Storage. With human review disabled, the organization reviews its own flagged
+// requests, and for this Workspace it can receive them only in that storage.
 //
 // This is an alias to an internal type.
 type BetaTranscriptsStorageRequiredErrorDetails = shared.BetaTranscriptsStorageRequiredErrorDetails

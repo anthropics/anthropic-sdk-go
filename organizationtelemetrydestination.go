@@ -2,17 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -192,12 +187,6 @@ type DeletedTelemetryDestination struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DeletedTelemetryDestination) RawJSON() string { return r.JSON.raw }
-func (r *DeletedTelemetryDestination) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An OpenTelemetry destination: an OTLP/HTTP endpoint, the request headers sent
 // with every delivery to it, what the exported spans contain, and which workspaces
 // it covers. A destination belongs to an organization. A workspace's spans go to
@@ -251,12 +240,6 @@ type TelemetryDestination struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestination) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestination) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the spans that the API exports to a telemetry destination contain.
 //
 // See the
@@ -299,12 +282,6 @@ type TelemetryDestinationDeliveryHealth struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationDeliveryHealth) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationDeliveryHealth) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Why the destination is disabled: `caller` when a caller disabled it, or the
 // reason the API disabled it automatically (`sustained_failure`,
 // `invalid_address`, or `redirect`). Every automatic disable is reversible with an
@@ -330,71 +307,6 @@ type TelemetryDestinationDisabledReasonUnion struct {
 	} `json:"-"`
 }
 
-// anyTelemetryDestinationDisabledReason is implemented by each variant of
-// [TelemetryDestinationDisabledReasonUnion] to add type safety for the return type
-// of [TelemetryDestinationDisabledReasonUnion.AsAny]
-type anyTelemetryDestinationDisabledReason interface {
-	implTelemetryDestinationDisabledReasonUnion()
-}
-
-func (TelemetryDestinationDisabledReasonCaller) implTelemetryDestinationDisabledReasonUnion() {}
-func (TelemetryDestinationDisabledReasonSustainedFailure) implTelemetryDestinationDisabledReasonUnion() {
-}
-func (TelemetryDestinationDisabledReasonInvalidAddress) implTelemetryDestinationDisabledReasonUnion() {
-}
-func (TelemetryDestinationDisabledReasonRedirect) implTelemetryDestinationDisabledReasonUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := TelemetryDestinationDisabledReasonUnion.AsAny().(type) {
-//	case anthropic.TelemetryDestinationDisabledReasonCaller:
-//	case anthropic.TelemetryDestinationDisabledReasonSustainedFailure:
-//	case anthropic.TelemetryDestinationDisabledReasonInvalidAddress:
-//	case anthropic.TelemetryDestinationDisabledReasonRedirect:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u TelemetryDestinationDisabledReasonUnion) AsAny() anyTelemetryDestinationDisabledReason {
-	switch u.Type {
-	case "caller":
-		return u.AsCaller()
-	case "sustained_failure":
-		return u.AsSustainedFailure()
-	case "invalid_address":
-		return u.AsInvalidAddress()
-	case "redirect":
-		return u.AsRedirect()
-	}
-	return nil
-}
-
-func (u TelemetryDestinationDisabledReasonUnion) AsCaller() (v TelemetryDestinationDisabledReasonCaller) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationDisabledReasonUnion) AsSustainedFailure() (v TelemetryDestinationDisabledReasonSustainedFailure) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationDisabledReasonUnion) AsInvalidAddress() (v TelemetryDestinationDisabledReasonInvalidAddress) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationDisabledReasonUnion) AsRedirect() (v TelemetryDestinationDisabledReasonRedirect) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u TelemetryDestinationDisabledReasonUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *TelemetryDestinationDisabledReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A caller disabled the destination with an update that set `state` to `disabled`.
 type TelemetryDestinationDisabledReasonCaller struct {
 	Type constant.Caller `json:"type" default:"caller"`
@@ -404,12 +316,6 @@ type TelemetryDestinationDisabledReasonCaller struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationDisabledReasonCaller) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationDisabledReasonCaller) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The API disabled the destination because deliveries to it failed for longer than
@@ -431,12 +337,6 @@ type TelemetryDestinationDisabledReasonInvalidAddress struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationDisabledReasonInvalidAddress) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationDisabledReasonInvalidAddress) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The API disabled the destination because the endpoint answered a delivery with a
 // 3xx status. Redirects are never followed, and one such answer disables the
 // destination at once.
@@ -448,12 +348,6 @@ type TelemetryDestinationDisabledReasonRedirect struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationDisabledReasonRedirect) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationDisabledReasonRedirect) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The API disabled the destination because deliveries to it failed, with no
@@ -469,12 +363,6 @@ type TelemetryDestinationDisabledReasonSustainedFailure struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationDisabledReasonSustainedFailure) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationDisabledReasonSustainedFailure) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The most recent delivery results that the API records for one signal of a
@@ -522,12 +410,6 @@ type TelemetryDestinationSignalDeliveryHealth struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationSignalDeliveryHealth) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationSignalDeliveryHealth) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Whether a telemetry destination receives deliveries.
 //
 // A caller can set either state. The API also disables an enabled destination on
@@ -556,51 +438,6 @@ type TelemetryDestinationStateUnion struct {
 	} `json:"-"`
 }
 
-// anyTelemetryDestinationState is implemented by each variant of
-// [TelemetryDestinationStateUnion] to add type safety for the return type of
-// [TelemetryDestinationStateUnion.AsAny]
-type anyTelemetryDestinationState interface {
-	implTelemetryDestinationStateUnion()
-}
-
-func (TelemetryDestinationStateEnabled) implTelemetryDestinationStateUnion()  {}
-func (TelemetryDestinationStateDisabled) implTelemetryDestinationStateUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := TelemetryDestinationStateUnion.AsAny().(type) {
-//	case anthropic.TelemetryDestinationStateEnabled:
-//	case anthropic.TelemetryDestinationStateDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u TelemetryDestinationStateUnion) AsAny() anyTelemetryDestinationState {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u TelemetryDestinationStateUnion) AsEnabled() (v TelemetryDestinationStateEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationStateUnion) AsDisabled() (v TelemetryDestinationStateDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u TelemetryDestinationStateUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *TelemetryDestinationStateUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The API doesn't deliver anything to the telemetry destination.
 //
 // Spans produced while it is disabled aren't delivered later.
@@ -616,12 +453,6 @@ type TelemetryDestinationStateDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationStateDisabled) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationStateDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewTelemetryDestinationStateDisabledParams() TelemetryDestinationStateDisabledParams {
@@ -642,13 +473,6 @@ type TelemetryDestinationStateDisabledParams struct {
 	paramObj
 }
 
-func (r TelemetryDestinationStateDisabledParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *TelemetryDestinationStateDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The telemetry destination receives the spans of the workspaces that it covers.
 type TelemetryDestinationStateEnabled struct {
 	Type constant.Enabled `json:"type" default:"enabled"`
@@ -658,12 +482,6 @@ type TelemetryDestinationStateEnabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationStateEnabled) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationStateEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewTelemetryDestinationStateEnabledParams() TelemetryDestinationStateEnabledParams {
@@ -683,13 +501,6 @@ type TelemetryDestinationStateEnabledParams struct {
 	paramObj
 }
 
-func (r TelemetryDestinationStateEnabledParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *TelemetryDestinationStateEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The state to set on a telemetry destination, by `type` alone.
 //
 // A caller can't set the `reason` of a disabled state. Only the API sets it.
@@ -701,32 +512,6 @@ type TelemetryDestinationStateParamsUnion struct {
 	OfEnabled  *TelemetryDestinationStateEnabledParams  `json:",omitzero,inline" variant:"enabled"`
 	OfDisabled *TelemetryDestinationStateDisabledParams `json:",omitzero,inline" variant:"disabled"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u TelemetryDestinationStateParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
-}
-func (u *TelemetryDestinationStateParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *TelemetryDestinationStateParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u TelemetryDestinationStateParamsUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // The test span was not delivered.
@@ -747,12 +532,6 @@ type TelemetryDestinationTestFailure struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationTestFailure) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationTestFailure) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The result of one test span sent to a destination.
 type TelemetryDestinationTestResponse struct {
 	// How the test went: `success` when the destination answered with a 2xx status,
@@ -766,12 +545,6 @@ type TelemetryDestinationTestResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationTestResponse) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationTestResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The outcome of a test: `success`, or `failure` with the reason.
@@ -795,51 +568,6 @@ type TelemetryDestinationTestResultUnion struct {
 	} `json:"-"`
 }
 
-// anyTelemetryDestinationTestResult is implemented by each variant of
-// [TelemetryDestinationTestResultUnion] to add type safety for the return type of
-// [TelemetryDestinationTestResultUnion.AsAny]
-type anyTelemetryDestinationTestResult interface {
-	implTelemetryDestinationTestResultUnion()
-}
-
-func (TelemetryDestinationTestSuccess) implTelemetryDestinationTestResultUnion() {}
-func (TelemetryDestinationTestFailure) implTelemetryDestinationTestResultUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := TelemetryDestinationTestResultUnion.AsAny().(type) {
-//	case anthropic.TelemetryDestinationTestSuccess:
-//	case anthropic.TelemetryDestinationTestFailure:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u TelemetryDestinationTestResultUnion) AsAny() anyTelemetryDestinationTestResult {
-	switch u.Type {
-	case "success":
-		return u.AsSuccess()
-	case "failure":
-		return u.AsFailure()
-	}
-	return nil
-}
-
-func (u TelemetryDestinationTestResultUnion) AsSuccess() (v TelemetryDestinationTestSuccess) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationTestResultUnion) AsFailure() (v TelemetryDestinationTestFailure) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u TelemetryDestinationTestResultUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *TelemetryDestinationTestResultUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination answered the test span with a 2xx status.
 type TelemetryDestinationTestSuccess struct {
 	Type constant.Success `json:"type" default:"success"`
@@ -849,12 +577,6 @@ type TelemetryDestinationTestSuccess struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationTestSuccess) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationTestSuccess) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A telemetry destination's settings for the traces it receives.
@@ -891,12 +613,6 @@ type TelemetryDestinationTraces struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationTraces) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationTraces) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The settings for the traces that a telemetry destination receives, as a create
 // or update request sets them. An omitted field takes its default on create and
 // keeps its stored value on update.
@@ -931,13 +647,6 @@ type TelemetryDestinationTracesParams struct {
 	paramObj
 }
 
-func (r TelemetryDestinationTracesParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *TelemetryDestinationTracesParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Which of the organization's workspaces a telemetry destination covers.
 //
 // Several destinations can cover the same workspace. Each of them receives the
@@ -966,60 +675,6 @@ type TelemetryDestinationWorkspacesUnion struct {
 	} `json:"-"`
 }
 
-// anyTelemetryDestinationWorkspaces is implemented by each variant of
-// [TelemetryDestinationWorkspacesUnion] to add type safety for the return type of
-// [TelemetryDestinationWorkspacesUnion.AsAny]
-type anyTelemetryDestinationWorkspaces interface {
-	implTelemetryDestinationWorkspacesUnion()
-}
-
-func (TelemetryDestinationWorkspacesAll) implTelemetryDestinationWorkspacesUnion()     {}
-func (TelemetryDestinationWorkspacesInclude) implTelemetryDestinationWorkspacesUnion() {}
-func (TelemetryDestinationWorkspacesExclude) implTelemetryDestinationWorkspacesUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := TelemetryDestinationWorkspacesUnion.AsAny().(type) {
-//	case anthropic.TelemetryDestinationWorkspacesAll:
-//	case anthropic.TelemetryDestinationWorkspacesInclude:
-//	case anthropic.TelemetryDestinationWorkspacesExclude:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u TelemetryDestinationWorkspacesUnion) AsAny() anyTelemetryDestinationWorkspaces {
-	switch u.Type {
-	case "all":
-		return u.AsAll()
-	case "include":
-		return u.AsInclude()
-	case "exclude":
-		return u.AsExclude()
-	}
-	return nil
-}
-
-func (u TelemetryDestinationWorkspacesUnion) AsAll() (v TelemetryDestinationWorkspacesAll) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationWorkspacesUnion) AsInclude() (v TelemetryDestinationWorkspacesInclude) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u TelemetryDestinationWorkspacesUnion) AsExclude() (v TelemetryDestinationWorkspacesExclude) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u TelemetryDestinationWorkspacesUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *TelemetryDestinationWorkspacesUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination covers every workspace of the organization, including the
 // default workspace, archived workspaces, and workspaces created later. It doesn't
 // have a list.
@@ -1031,12 +686,6 @@ type TelemetryDestinationWorkspacesAll struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationWorkspacesAll) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationWorkspacesAll) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewTelemetryDestinationWorkspacesAllParams() TelemetryDestinationWorkspacesAllParams {
@@ -1056,13 +705,6 @@ type TelemetryDestinationWorkspacesAllParams struct {
 	paramObj
 }
 
-func (r TelemetryDestinationWorkspacesAllParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *TelemetryDestinationWorkspacesAllParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination covers every workspace of the organization except the workspaces
 // on its list. A workspace created later is covered until it is added to the list.
 type TelemetryDestinationWorkspacesExclude struct {
@@ -1073,12 +715,6 @@ type TelemetryDestinationWorkspacesExclude struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationWorkspacesExclude) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationWorkspacesExclude) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cover every workspace of the organization except the workspaces on the list.
@@ -1108,13 +744,6 @@ type TelemetryDestinationWorkspacesExcludeParams struct {
 	paramObj
 }
 
-func (r TelemetryDestinationWorkspacesExcludeParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *TelemetryDestinationWorkspacesExcludeParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination covers the workspaces on its list, and no others.
 type TelemetryDestinationWorkspacesInclude struct {
 	Type constant.Include `json:"type" default:"include"`
@@ -1124,12 +753,6 @@ type TelemetryDestinationWorkspacesInclude struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r TelemetryDestinationWorkspacesInclude) RawJSON() string { return r.JSON.raw }
-func (r *TelemetryDestinationWorkspacesInclude) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cover only the workspaces on the list.
@@ -1159,13 +782,6 @@ type TelemetryDestinationWorkspacesIncludeParams struct {
 	paramObj
 }
 
-func (r TelemetryDestinationWorkspacesIncludeParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *TelemetryDestinationWorkspacesIncludeParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Which of the organization's workspaces a telemetry destination covers, as a
 // create or update request sets it.
 //
@@ -1177,46 +793,6 @@ type TelemetryDestinationWorkspacesParamsUnion struct {
 	OfInclude  *TelemetryDestinationWorkspacesIncludeParams `json:",omitzero,inline" variant:"include"`
 	OfExclude  *TelemetryDestinationWorkspacesExcludeParams `json:",omitzero,inline" variant:"exclude"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u TelemetryDestinationWorkspacesParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfAll, u.OfInclude, u.OfExclude)
-}
-func (u *TelemetryDestinationWorkspacesParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *TelemetryDestinationWorkspacesParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfAll) {
-		return u.OfAll
-	} else if !param.IsOmitted(u.OfInclude) {
-		return u.OfInclude
-	} else if !param.IsOmitted(u.OfExclude) {
-		return u.OfExclude
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u TelemetryDestinationWorkspacesParamsUnion) GetType() *string {
-	if vt := u.OfAll; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfInclude; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfExclude; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's WorkspaceIDs property, if present.
-func (u TelemetryDestinationWorkspacesParamsUnion) GetWorkspaceIDs() []string {
-	if vt := u.OfInclude; vt != nil {
-		return vt.WorkspaceIDs
-	} else if vt := u.OfExclude; vt != nil {
-		return vt.WorkspaceIDs
-	}
-	return nil
 }
 
 type OrganizationTelemetryDestinationNewParams struct {
@@ -1252,13 +828,6 @@ type OrganizationTelemetryDestinationNewParams struct {
 	// every setting takes its default.
 	Traces TelemetryDestinationTracesParams `json:"traces,omitzero"`
 	paramObj
-}
-
-func (r OrganizationTelemetryDestinationNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationTelemetryDestinationNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationTelemetryDestinationUpdateParams struct {
@@ -1305,13 +874,6 @@ type OrganizationTelemetryDestinationUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationTelemetryDestinationUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationTelemetryDestinationUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationTelemetryDestinationListParams struct {
 	// Number of destinations to return per page, between 1 and 1,000. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
@@ -1328,13 +890,4 @@ type OrganizationTelemetryDestinationListParams struct {
 	// match any destination, not even one whose type is `all`.
 	WorkspaceIDs []string `query:"workspace_ids,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationTelemetryDestinationListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationTelemetryDestinationListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

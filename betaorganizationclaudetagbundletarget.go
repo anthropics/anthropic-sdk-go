@@ -2,19 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	shimjson "github.com/anthropics/anthropic-sdk-go/v2/internal/encoding/json"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -248,51 +242,6 @@ type BetaClaudeTagBundleTargetUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaClaudeTagBundleTarget is implemented by each variant of
-// [BetaClaudeTagBundleTargetUnion] to add type safety for the return type of
-// [BetaClaudeTagBundleTargetUnion.AsAny]
-type anyBetaClaudeTagBundleTarget interface {
-	implBetaClaudeTagBundleTargetUnion()
-}
-
-func (BetaClaudeTagSlackChannelBundleTarget) implBetaClaudeTagBundleTargetUnion()   {}
-func (BetaClaudeTagSlackWorkspaceBundleTarget) implBetaClaudeTagBundleTargetUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaClaudeTagBundleTargetUnion.AsAny().(type) {
-//	case anthropic.BetaClaudeTagSlackChannelBundleTarget:
-//	case anthropic.BetaClaudeTagSlackWorkspaceBundleTarget:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaClaudeTagBundleTargetUnion) AsAny() anyBetaClaudeTagBundleTarget {
-	switch u.Type {
-	case "slack_channel":
-		return u.AsSlackChannel()
-	case "slack_workspace":
-		return u.AsSlackWorkspace()
-	}
-	return nil
-}
-
-func (u BetaClaudeTagBundleTargetUnion) AsSlackChannel() (v BetaClaudeTagSlackChannelBundleTarget) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagBundleTargetUnion) AsSlackWorkspace() (v BetaClaudeTagSlackWorkspaceBundleTarget) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaClaudeTagBundleTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaClaudeTagBundleTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func BetaClaudeTagBundleTargetCreateParamOfSlackChannel(slackChannelID string) BetaClaudeTagBundleTargetCreateUnionParam {
 	var slackChannel BetaClaudeTagSlackChannelBundleTargetCreateParam
 	slackChannel.SlackChannelID = slackChannelID
@@ -314,66 +263,24 @@ type BetaClaudeTagBundleTargetCreateUnionParam struct {
 	paramUnion       `discriminator:"type"`
 }
 
-func (u BetaClaudeTagBundleTargetCreateUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfSlackChannel, u.OfSlackWorkspace)
-}
-func (u *BetaClaudeTagBundleTargetCreateUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaClaudeTagBundleTargetCreateUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfSlackChannel) {
-		return u.OfSlackChannel
-	} else if !param.IsOmitted(u.OfSlackWorkspace) {
-		return u.OfSlackWorkspace
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaClaudeTagBundleTargetCreateUnionParam) GetSlackChannelID() *string {
-	if vt := u.OfSlackChannel; vt != nil {
-		return &vt.SlackChannelID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaClaudeTagBundleTargetCreateUnionParam) GetSlackWorkspaceID() *string {
-	if vt := u.OfSlackWorkspace; vt != nil {
-		return &vt.SlackWorkspaceID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaClaudeTagBundleTargetCreateUnionParam) GetType() *string {
-	if vt := u.OfSlackChannel; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSlackWorkspace; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
 // Confirms that a Bundle was detached.
 type BetaClaudeTagDeletedBundleTarget struct {
 	// The identifier the Bundle Target had.
-	ID   string                       `json:"id" api:"required"`
-	Type constant.BundleTargetDeleted `json:"type" default:"bundle_target_deleted"`
+	//
+	// Deprecated: Use `bundle_target_id` instead. It always has the same value as
+	// `id`.
+	ID string `json:"id" api:"required"`
+	// The identifier the Bundle Target had.
+	BundleTargetID string                       `json:"bundle_target_id" api:"required"`
+	Type           constant.BundleTargetDeleted `json:"type" default:"bundle_target_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		BundleTargetID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagDeletedBundleTarget) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagDeletedBundleTarget) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One Bundle attached to one Slack channel. The Bundle can be used in that channel
@@ -400,12 +307,6 @@ type BetaClaudeTagSlackChannelBundleTarget struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackChannelBundleTarget) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackChannelBundleTarget) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Attach the Bundle to a Slack channel.
 //
 // The properties SlackChannelID, Type are required.
@@ -416,13 +317,6 @@ type BetaClaudeTagSlackChannelBundleTargetCreateParam struct {
 	// This field can be elided, and will marshal its zero value as "slack_channel".
 	Type constant.SlackChannel `json:"type" default:"slack_channel"`
 	paramObj
-}
-
-func (r BetaClaudeTagSlackChannelBundleTargetCreateParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaClaudeTagSlackChannelBundleTargetCreateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One Bundle attached to one Slack workspace. The Bundle can be used in the
@@ -449,12 +343,6 @@ type BetaClaudeTagSlackWorkspaceBundleTarget struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackWorkspaceBundleTarget) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackWorkspaceBundleTarget) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Attach the Bundle to a Slack workspace.
 //
 // The properties SlackWorkspaceID, Type are required.
@@ -467,26 +355,12 @@ type BetaClaudeTagSlackWorkspaceBundleTargetCreateParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagSlackWorkspaceBundleTargetCreateParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaClaudeTagSlackWorkspaceBundleTargetCreateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagBundleTargetNewParams struct {
 	Target BetaClaudeTagBundleTargetCreateUnionParam
 	// This endpoint is in beta: requests must send
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeTagBundleTargetNewParams) MarshalJSON() (data []byte, err error) {
-	return shimjson.Marshal(r.Target)
-}
-func (r *BetaOrganizationClaudeTagBundleTargetNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationClaudeTagBundleTargetGetParams struct {
@@ -507,15 +381,6 @@ type BetaOrganizationClaudeTagBundleTargetListParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationClaudeTagBundleTargetListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagBundleTargetListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationClaudeTagBundleTargetDeleteParams struct {

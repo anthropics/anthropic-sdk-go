@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -187,78 +183,6 @@ type BetaManagedAgentsBedrockMemoryActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBedrockMemoryActor is implemented by each variant of
-// [BetaManagedAgentsBedrockMemoryActorUnion] to add type safety for the return
-// type of [BetaManagedAgentsBedrockMemoryActorUnion.AsAny]
-type anyBetaManagedAgentsBedrockMemoryActor interface {
-	implBetaManagedAgentsBedrockMemoryActorUnion()
-}
-
-func (BetaManagedAgentsBedrockSessionActor) implBetaManagedAgentsBedrockMemoryActorUnion() {}
-func (BetaManagedAgentsPersonActor) implBetaManagedAgentsBedrockMemoryActorUnion()         {}
-func (BetaManagedAgentsRoleActor) implBetaManagedAgentsBedrockMemoryActorUnion()           {}
-func (BetaManagedAgentsIAMUserActor) implBetaManagedAgentsBedrockMemoryActorUnion()        {}
-func (BetaManagedAgentsRootUserActor) implBetaManagedAgentsBedrockMemoryActorUnion()       {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBedrockMemoryActorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBedrockSessionActor:
-//	case anthropic.BetaManagedAgentsPersonActor:
-//	case anthropic.BetaManagedAgentsRoleActor:
-//	case anthropic.BetaManagedAgentsIAMUserActor:
-//	case anthropic.BetaManagedAgentsRootUserActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBedrockMemoryActorUnion) AsAny() anyBetaManagedAgentsBedrockMemoryActor {
-	switch u.Type {
-	case "session_actor":
-		return u.AsSessionActor()
-	case "person_actor":
-		return u.AsPersonActor()
-	case "role_actor":
-		return u.AsRoleActor()
-	case "iam_user_actor":
-		return u.AsIAMUserActor()
-	case "root_user_actor":
-		return u.AsRootUserActor()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBedrockMemoryActorUnion) AsSessionActor() (v BetaManagedAgentsBedrockSessionActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockMemoryActorUnion) AsPersonActor() (v BetaManagedAgentsPersonActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockMemoryActorUnion) AsRoleActor() (v BetaManagedAgentsRoleActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockMemoryActorUnion) AsIAMUserActor() (v BetaManagedAgentsIAMUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBedrockMemoryActorUnion) AsRootUserActor() (v BetaManagedAgentsRootUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBedrockMemoryActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBedrockMemoryActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // One entry in a memory's history on Amazon Bedrock, recording a single change and
 // who made it.
 //
@@ -320,12 +244,6 @@ type BetaManagedAgentsBedrockMemoryVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMemoryVersion) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMemoryVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A write that an agent made through a memory tool.
 type BetaManagedAgentsBedrockSessionActor struct {
 	// ID of the session (`sesn_...`).
@@ -346,12 +264,6 @@ type BetaManagedAgentsBedrockSessionActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockSessionActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockSessionActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaBedrockMemoryStoreMemoryVersionGetParams struct {
 	// The ID of the memory store that holds the version (`memstore_...`).
 	MemoryStoreID string `path:"memory_store_id" api:"required" json:"-"`
@@ -367,15 +279,6 @@ type BetaBedrockMemoryStoreMemoryVersionGetParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryVersionGetParams]'s query
-// parameters as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryVersionGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaBedrockMemoryStoreMemoryVersionListParams struct {
@@ -417,15 +320,6 @@ type BetaBedrockMemoryStoreMemoryVersionListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryVersionListParams]'s query
-// parameters as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaBedrockMemoryStoreMemoryVersionRedactParams struct {

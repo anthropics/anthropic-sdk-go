@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -292,12 +289,6 @@ type BetaServiceAccount struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServiceAccount) RawJSON() string { return r.JSON.raw }
-func (r *BetaServiceAccount) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Org-level role. A token with `org:admin` scope can do only what the service
 // account's roles allow. Rules granting `org:admin` are managed in the Console.
 type BetaServiceAccountOrganizationRole string
@@ -338,12 +329,6 @@ type BetaServiceAccountWorkspaceMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServiceAccountWorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaServiceAccountWorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationServiceAccountNewParams struct {
 	// Slug identifier (lowercase, digits, hyphens). Unique within the organization; a
 	// duplicate name returns 409.
@@ -357,13 +342,6 @@ type BetaOrganizationServiceAccountNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationServiceAccountNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationServiceAccountNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Org-level role. Defaults to `developer`.
@@ -393,13 +371,6 @@ type BetaOrganizationServiceAccountUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Replaces the org-level role. Omit or send `null` to leave unchanged.
 type BetaOrganizationServiceAccountUpdateParamsOrganizationRole string
 
@@ -418,15 +389,6 @@ type BetaOrganizationServiceAccountListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationServiceAccountListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationServiceAccountListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationServiceAccountArchiveParams struct {

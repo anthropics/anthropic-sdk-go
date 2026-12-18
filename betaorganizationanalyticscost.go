@@ -4,13 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -189,18 +186,21 @@ type BetaAnalyticsCostGroup struct {
 	// `group_by[]`; it can also be null on grouped rows whose usage cannot be
 	// attributed to a known surface. Values include `chat`, `claude_code`, `cowork`,
 	// `office_agent`, `claude_in_chrome`, `claude_design`, `claude_tag`,
-	// `chat_cowork_unified`, and `claude_meetings`. `claude_tag` is Claude Tag, the
-	// Claude product in Slack. `chat_cowork_unified` is Chat and Cowork unified,
-	// Cowork's features inside claude.ai chat: chat and Cowork usage by a member who
-	// has it turned on is reported under this value instead of `chat` or `cowork`. It
-	// is accepted as a filter only where Chat and Cowork unified is available.
-	// `claude_meetings` is work that Claude Meetings runs for the organization rather
-	// than for a user account. Some of that work is reported under `claude_code`
-	// instead, including work from before the organization's reports began to show
-	// `claude_meetings`. Other Claude Meetings usage, such as Claude using a member's
-	// connectors in a meeting, is reported as a member's own usage and not under
-	// `claude_meetings`. `cc_security_autopatch` is work that Claude Security runs for
-	// the organization. Some unattributed usage is reported as "other".
+	// `chat_cowork_unified`, `claude_meetings`, and `science`. `claude_tag` is Claude
+	// Tag, the Claude product in Slack. `chat_cowork_unified` is Chat and Cowork
+	// unified, Cowork's features inside claude.ai chat: chat and Cowork usage by a
+	// member who has it turned on is reported under this value instead of `chat` or
+	// `cowork`. It is accepted as a filter only where Chat and Cowork unified is
+	// available. `claude_meetings` is work that Claude Meetings runs for the
+	// organization rather than for a user account. Some of that work is reported under
+	// `claude_code` instead, including work from before the organization's reports
+	// began to show `claude_meetings`. Other Claude Meetings usage, such as Claude
+	// using a member's connectors in a meeting, is reported as a member's own usage
+	// and not under `claude_meetings`. `science` is Claude Science. Use of the Claude
+	// Science plugin in chat and Cowork can be reported under `chat`, `cowork`, or
+	// `chat_cowork_unified` instead. `cc_security_autopatch` is work that Claude
+	// Security runs for the organization. Some unattributed usage is reported as
+	// "other".
 	Product string `json:"product" api:"required"`
 	// RBAC group (team) the usage is attributed to, in the public tagged
 	// `rbac_group_...` spelling — the same spelling the activity resources use for
@@ -285,12 +285,6 @@ type BetaAnalyticsCostGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnalyticsCostGroupBy string
 
 const (
@@ -345,12 +339,6 @@ type BetaAnalyticsCostItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The cost of one row.
 type BetaAnalyticsCostMetrics struct {
 	// Amount (post-discount, pre-credit) in fractional cents (minor units).
@@ -374,12 +362,6 @@ type BetaAnalyticsCostMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAnalyticsCostMetrics) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnalyticsCostMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnalyticsCostOrderBy string
@@ -561,15 +543,6 @@ type BetaOrganizationAnalyticsCostListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationAnalyticsCostListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationAnalyticsCostListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 // Filters by tag value. `tags[claude_project][cost_code][]=CC4410` matches the
 // tags of the claude.ai Project the usage ran in.
 // `tags[claude_apps][cost_code][]=CC4410` matches the value that
@@ -583,13 +556,4 @@ type BetaOrganizationAnalyticsCostListParamsTags struct {
 	ClaudeApps    map[string][]string `query:"claude_apps,omitzero" json:"-"`
 	ClaudeProject map[string][]string `query:"claude_project,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAnalyticsCostListParamsTags]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAnalyticsCostListParamsTags) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

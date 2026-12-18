@@ -1,22 +1,15 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -386,12 +379,6 @@ type BetaDeletedPlugin struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedPlugin) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedPlugin) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPlugin struct {
 	// The Plugin's ID.
 	ID string `json:"id" api:"required"`
@@ -502,12 +489,6 @@ type BetaPlugin struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPlugin) RawJSON() string { return r.JSON.raw }
-func (r *BetaPlugin) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaPluginActorUnion contains all possible properties and values from
 // [BetaPluginUserActor], [BetaPluginAPIActor].
 //
@@ -532,50 +513,6 @@ type BetaPluginActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaPluginActor is implemented by each variant of [BetaPluginActorUnion] to
-// add type safety for the return type of [BetaPluginActorUnion.AsAny]
-type anyBetaPluginActor interface {
-	implBetaPluginActorUnion()
-}
-
-func (BetaPluginUserActor) implBetaPluginActorUnion() {}
-func (BetaPluginAPIActor) implBetaPluginActorUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginActorUnion.AsAny().(type) {
-//	case anthropic.BetaPluginUserActor:
-//	case anthropic.BetaPluginAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginActorUnion) AsAny() anyBetaPluginActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u BetaPluginActorUnion) AsUserActor() (v BetaPluginUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginActorUnion) AsAPIActor() (v BetaPluginAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPluginAPIActor struct {
 	// The key's ID.
 	APIKeyID string `json:"api_key_id" api:"required"`
@@ -588,12 +525,6 @@ type BetaPluginAPIActor struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaPluginComponent struct {
@@ -615,12 +546,6 @@ type BetaPluginComponent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginComponent) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginComponent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The kind of component.
@@ -710,12 +635,6 @@ type BetaPluginContentScan struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginContentScan) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginContentScan) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The scan's verdict; set only when `status` is `completed`. A `warn` can mean a
@@ -837,51 +756,6 @@ type BetaPluginInstallationTargetUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaPluginInstallationTarget is implemented by each variant of
-// [BetaPluginInstallationTargetUnion] to add type safety for the return type of
-// [BetaPluginInstallationTargetUnion.AsAny]
-type anyBetaPluginInstallationTarget interface {
-	implBetaPluginInstallationTargetUnion()
-}
-
-func (BetaPluginTargetOrganization) implBetaPluginInstallationTargetUnion() {}
-func (BetaPluginTargetRBACGroup) implBetaPluginInstallationTargetUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginInstallationTargetUnion.AsAny().(type) {
-//	case anthropic.BetaPluginTargetOrganization:
-//	case anthropic.BetaPluginTargetRBACGroup:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginInstallationTargetUnion) AsAny() anyBetaPluginInstallationTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	}
-	return nil
-}
-
-func (u BetaPluginInstallationTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginInstallationTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginInstallationTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginInstallationTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaPluginOwnerUnion contains all possible properties and values from
 // [BetaPluginOwnerOrganization], [BetaPluginOwnerUser].
 //
@@ -900,50 +774,6 @@ type BetaPluginOwnerUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaPluginOwner is implemented by each variant of [BetaPluginOwnerUnion] to
-// add type safety for the return type of [BetaPluginOwnerUnion.AsAny]
-type anyBetaPluginOwner interface {
-	implBetaPluginOwnerUnion()
-}
-
-func (BetaPluginOwnerOrganization) implBetaPluginOwnerUnion() {}
-func (BetaPluginOwnerUser) implBetaPluginOwnerUnion()         {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginOwnerUnion.AsAny().(type) {
-//	case anthropic.BetaPluginOwnerOrganization:
-//	case anthropic.BetaPluginOwnerUser:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginOwnerUnion) AsAny() anyBetaPluginOwner {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "user":
-		return u.AsUser()
-	}
-	return nil
-}
-
-func (u BetaPluginOwnerUnion) AsOrganization() (v BetaPluginOwnerOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginOwnerUnion) AsUser() (v BetaPluginOwnerUser) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginOwnerUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginOwnerUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPluginOwnerOrganization struct {
 	// The Plugin lives in a plugin marketplace the organization owns.
 	Type constant.Organization `json:"type" default:"organization"`
@@ -953,12 +783,6 @@ type BetaPluginOwnerOrganization struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginOwnerOrganization) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginOwnerOrganization) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaPluginOwnerType string
@@ -980,12 +804,6 @@ type BetaPluginOwnerUser struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginOwnerUser) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginOwnerUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaPluginReach string
@@ -1018,60 +836,6 @@ type BetaPluginShareTargetUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaPluginShareTarget is implemented by each variant of
-// [BetaPluginShareTargetUnion] to add type safety for the return type of
-// [BetaPluginShareTargetUnion.AsAny]
-type anyBetaPluginShareTarget interface {
-	implBetaPluginShareTargetUnion()
-}
-
-func (BetaPluginTargetOrganization) implBetaPluginShareTargetUnion()       {}
-func (BetaPluginTargetRBACGroup) implBetaPluginShareTargetUnion()          {}
-func (BetaPluginTargetOrganizationMember) implBetaPluginShareTargetUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginShareTargetUnion.AsAny().(type) {
-//	case anthropic.BetaPluginTargetOrganization:
-//	case anthropic.BetaPluginTargetRBACGroup:
-//	case anthropic.BetaPluginTargetOrganizationMember:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginShareTargetUnion) AsAny() anyBetaPluginShareTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_member":
-		return u.AsOrganizationMember()
-	}
-	return nil
-}
-
-func (u BetaPluginShareTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginShareTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginShareTargetUnion) AsOrganizationMember() (v BetaPluginTargetOrganizationMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginShareTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginShareTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPluginTargetOrganization struct {
 	// Every member of the organization.
 	Type constant.Organization `json:"type" default:"organization"`
@@ -1081,12 +845,6 @@ type BetaPluginTargetOrganization struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginTargetOrganization) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginTargetOrganization) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaPluginTargetOrganizationMember struct {
@@ -1103,12 +861,6 @@ type BetaPluginTargetOrganizationMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginTargetOrganizationMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginTargetOrganizationMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPluginTargetRBACGroup struct {
 	// The RBAC Group's ID.
 	RBACGroupID string `json:"rbac_group_id" api:"required"`
@@ -1121,12 +873,6 @@ type BetaPluginTargetRBACGroup struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginTargetRBACGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginTargetRBACGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaPluginUserActor struct {
@@ -1145,12 +891,6 @@ type BetaPluginUserActor struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPluginUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationPluginNewParams struct {
@@ -1175,24 +915,6 @@ type BetaOrganizationPluginNewParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationPluginNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
-}
-
 type BetaOrganizationPluginGetParams struct {
 	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -1208,15 +930,6 @@ type BetaOrganizationPluginGetParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationPluginGetParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationPluginGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationPluginUpdateParams struct {
 	// Serve this version of the Plugin (prefixed `pluginver_`) and pin the served
 	// version to it; `latest` is not accepted.
@@ -1224,13 +937,6 @@ type BetaOrganizationPluginUpdateParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationPluginUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationPluginListParams struct {
@@ -1270,15 +976,6 @@ type BetaOrganizationPluginListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationPluginListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationPluginDeleteParams struct {

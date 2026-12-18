@@ -1,20 +1,14 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -329,12 +323,6 @@ type PluginMarketplace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginMarketplace) RawJSON() string { return r.JSON.raw }
-func (r *PluginMarketplace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Outcome of the plugin marketplace's most recent synchronization: one of
 // `success`, `in_progress`, `failed_content`, `failed_transient`, `failed_auth`,
 // `failed_limits`; a value this API does not yet name is returned as stored. Null
@@ -383,12 +371,6 @@ type PluginMarketplaceValidationPluginErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginMarketplaceValidationPluginErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *PluginMarketplaceValidationPluginErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type PluginMarketplaceValidationPluginWarning struct {
 	// A stable identifier for the kind of warning. `message` says what to do, if
 	// anything. More codes may be added.
@@ -404,12 +386,6 @@ type PluginMarketplaceValidationPluginWarning struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginMarketplaceValidationPluginWarning) RawJSON() string { return r.JSON.raw }
-func (r *PluginMarketplaceValidationPluginWarning) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type PluginMarketplaceValidationPluginWarnings struct {
 	// The plugin's name, as its entry in marketplace.json declares it.
 	Name string `json:"name" api:"required"`
@@ -422,12 +398,6 @@ type PluginMarketplaceValidationPluginWarnings struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r PluginMarketplaceValidationPluginWarnings) RawJSON() string { return r.JSON.raw }
-func (r *PluginMarketplaceValidationPluginWarnings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The outcome of validating plugin marketplace content: a report, not a stored
@@ -483,12 +453,6 @@ type PluginMarketplaceValidationReport struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r PluginMarketplaceValidationReport) RawJSON() string { return r.JSON.raw }
-func (r *PluginMarketplaceValidationReport) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationPluginMarketplaceGetParams struct {
 	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -502,15 +466,6 @@ type OrganizationPluginMarketplaceGetParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationPluginMarketplaceGetParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationPluginMarketplaceGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationPluginMarketplaceUpdateParams struct {
 	// The organization-wide installation setting every Plugin in the marketplace
 	// without one of its own gets: one of `required`, `auto_install`, `available`,
@@ -519,13 +474,6 @@ type OrganizationPluginMarketplaceUpdateParams struct {
 	// Any of "auto_install", "available", "not_available", "required".
 	DefaultInstallationPreference PluginInstallationPreference `json:"default_installation_preference,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationPluginMarketplaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationPluginMarketplaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationPluginMarketplaceListParams struct {
@@ -558,15 +506,6 @@ type OrganizationPluginMarketplaceListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationPluginMarketplaceListParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationPluginMarketplaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationPluginMarketplaceValidateArchiveParams struct {
 	// A .zip of the marketplace directory (its contents at the root, or wrapped in one
 	// folder as a Git host's download produces), sent as a file part with a filename;
@@ -575,24 +514,6 @@ type OrganizationPluginMarketplaceValidateArchiveParams struct {
 	// a 413.
 	Archive io.Reader `json:"archive,omitzero" api:"required" format:"binary"`
 	paramObj
-}
-
-func (r OrganizationPluginMarketplaceValidateArchiveParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type OrganizationPluginMarketplaceValidateRepositoryParams struct {
@@ -612,11 +533,4 @@ type OrganizationPluginMarketplaceValidateRepositoryParams struct {
 	// the response is a report with `valid: false`, not a 400.
 	Ref param.Opt[string] `json:"ref,omitzero"`
 	paramObj
-}
-
-func (r OrganizationPluginMarketplaceValidateRepositoryParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationPluginMarketplaceValidateRepositoryParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

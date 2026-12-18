@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -253,12 +248,6 @@ type BetaManagedAgentsBedrockMemoryStore struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMemoryStore) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMemoryStore) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A `memory_store` on Amazon Bedrock, as the list of memory stores returns it.
 // This item has only these fields. To read the other fields, such as
 // `description`, `metadata` and `backend`, retrieve the store by its `id`.
@@ -297,12 +286,6 @@ type BetaManagedAgentsBedrockMemoryStoreListItem struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBedrockMemoryStoreListItem) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBedrockMemoryStoreListItem) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The service manages the memories. You supply no S3 bucket, and nothing is
 // mounted in the sandbox.
 type BetaManagedAgentsManagedMemoryStoreBackend struct {
@@ -313,22 +296,6 @@ type BetaManagedAgentsManagedMemoryStoreBackend struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsManagedMemoryStoreBackend) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsManagedMemoryStoreBackend) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsManagedMemoryStoreBackend to a
-// BetaManagedAgentsManagedMemoryStoreBackendParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsManagedMemoryStoreBackendParam.Overrides()
-func (r BetaManagedAgentsManagedMemoryStoreBackend) ToParam() BetaManagedAgentsManagedMemoryStoreBackendParam {
-	return param.Override[BetaManagedAgentsManagedMemoryStoreBackendParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsManagedMemoryStoreBackendParam() BetaManagedAgentsManagedMemoryStoreBackendParam {
@@ -345,13 +312,6 @@ func NewBetaManagedAgentsManagedMemoryStoreBackendParam() BetaManagedAgentsManag
 type BetaManagedAgentsManagedMemoryStoreBackendParam struct {
 	Type constant.Managed `json:"type" default:"managed"`
 	paramObj
-}
-
-func (r BetaManagedAgentsManagedMemoryStoreBackendParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsManagedMemoryStoreBackendParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Where a memory store's memories are kept. Set on create and never changed.
@@ -372,52 +332,6 @@ type BetaManagedAgentsMemoryStoreBackendUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMemoryStoreBackend is implemented by each variant of
-// [BetaManagedAgentsMemoryStoreBackendUnion] to add type safety for the return
-// type of [BetaManagedAgentsMemoryStoreBackendUnion.AsAny]
-type anyBetaManagedAgentsMemoryStoreBackend interface {
-	implBetaManagedAgentsMemoryStoreBackendUnion()
-}
-
-func (BetaManagedAgentsManagedMemoryStoreBackend) implBetaManagedAgentsMemoryStoreBackendUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMemoryStoreBackendUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsManagedMemoryStoreBackend:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMemoryStoreBackendUnion) AsAny() anyBetaManagedAgentsMemoryStoreBackend {
-	switch u.Type {
-	case "managed":
-		return u.AsManaged()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMemoryStoreBackendUnion) AsManaged() (v BetaManagedAgentsManagedMemoryStoreBackend) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMemoryStoreBackendUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMemoryStoreBackendUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsMemoryStoreBackendUnion to a
-// BetaManagedAgentsMemoryStoreBackendUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsMemoryStoreBackendUnionParam.Overrides()
-func (r BetaManagedAgentsMemoryStoreBackendUnion) ToParam() BetaManagedAgentsMemoryStoreBackendUnionParam {
-	return param.Override[BetaManagedAgentsMemoryStoreBackendUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 // Where a memory store's memories are kept. Set on create and never changed.
 //
 // Only one field can be non-zero.
@@ -426,28 +340,6 @@ func (r BetaManagedAgentsMemoryStoreBackendUnion) ToParam() BetaManagedAgentsMem
 type BetaManagedAgentsMemoryStoreBackendUnionParam struct {
 	OfManaged  *BetaManagedAgentsManagedMemoryStoreBackendParam `json:",omitzero,inline" variant:"managed"`
 	paramUnion `discriminator:"type"`
-}
-
-func (u BetaManagedAgentsMemoryStoreBackendUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfManaged)
-}
-func (u *BetaManagedAgentsMemoryStoreBackendUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMemoryStoreBackendUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfManaged) {
-		return u.OfManaged
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMemoryStoreBackendUnionParam) GetType() *string {
-	if vt := u.OfManaged; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 type BetaBedrockMemoryStoreNewParams struct {
@@ -469,13 +361,6 @@ type BetaBedrockMemoryStoreNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaBedrockMemoryStoreNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaBedrockMemoryStoreNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaBedrockMemoryStoreGetParams struct {
@@ -508,13 +393,6 @@ type BetaBedrockMemoryStoreUpdateParams struct {
 	paramObj
 }
 
-func (r BetaBedrockMemoryStoreUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaBedrockMemoryStoreUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaBedrockMemoryStoreListParams struct {
 	// Return only memory stores created at or after this time (inclusive).
 	CreatedAtGte param.Opt[time.Time] `query:"created_at[gte],omitzero" format:"date-time" json:"-"`
@@ -533,15 +411,6 @@ type BetaBedrockMemoryStoreListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreListParams]'s query parameters as
-// `url.Values`.
-func (r BetaBedrockMemoryStoreListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaBedrockMemoryStoreDeleteParams struct {

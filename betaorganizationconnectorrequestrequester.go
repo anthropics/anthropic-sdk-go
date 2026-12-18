@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -168,12 +164,6 @@ type BetaConnectorRequestRequester struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorRequestRequester) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorRequestRequester) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The member who asked, as a `user_actor`.
 //
 // BetaConnectorRequestRequesterActorUnion contains all possible properties and
@@ -204,51 +194,6 @@ type BetaConnectorRequestRequesterActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaConnectorRequestRequesterActor is implemented by each variant of
-// [BetaConnectorRequestRequesterActorUnion] to add type safety for the return type
-// of [BetaConnectorRequestRequesterActorUnion.AsAny]
-type anyBetaConnectorRequestRequesterActor interface {
-	implBetaConnectorRequestRequesterActorUnion()
-}
-
-func (BetaConnectorUserActor) implBetaConnectorRequestRequesterActorUnion() {}
-func (BetaConnectorAPIActor) implBetaConnectorRequestRequesterActorUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaConnectorRequestRequesterActorUnion.AsAny().(type) {
-//	case anthropic.BetaConnectorUserActor:
-//	case anthropic.BetaConnectorAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaConnectorRequestRequesterActorUnion) AsAny() anyBetaConnectorRequestRequesterActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u BetaConnectorRequestRequesterActorUnion) AsUserActor() (v BetaConnectorUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaConnectorRequestRequesterActorUnion) AsAPIActor() (v BetaConnectorAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaConnectorRequestRequesterActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaConnectorRequestRequesterActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationConnectorRequestRequesterListParams struct {
 	// For a `read:compliance_org_data` or `read:org_audit` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -274,13 +219,4 @@ type BetaOrganizationConnectorRequestRequesterListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorRequestRequesterListParams]'s
-// query parameters as `url.Values`.
-func (r BetaOrganizationConnectorRequestRequesterListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

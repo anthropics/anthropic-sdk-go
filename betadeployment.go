@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -292,14 +287,6 @@ type BetaManagedAgentsAgentArchivedDeploymentPausedReasonErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentArchivedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsAgentArchivedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A deployment is a configured instance of an agent — it binds the agent to
 // everything needed to run it autonomously: an environment, credentials, initial
 // events, and an optional schedule.
@@ -374,12 +361,6 @@ type BetaManagedAgentsDeployment struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeployment) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeployment) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An event sent to a session immediately after it is created. Supports
 // `user.message`, `user.define_outcome`, and `system.message`.
 //
@@ -415,63 +396,6 @@ type BetaManagedAgentsDeploymentInitialEventUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsDeploymentInitialEvent is implemented by each variant of
-// [BetaManagedAgentsDeploymentInitialEventUnion] to add type safety for the return
-// type of [BetaManagedAgentsDeploymentInitialEventUnion.AsAny]
-type anyBetaManagedAgentsDeploymentInitialEvent interface {
-	implBetaManagedAgentsDeploymentInitialEventUnion()
-}
-
-func (BetaManagedAgentsDeploymentUserMessageEvent) implBetaManagedAgentsDeploymentInitialEventUnion() {
-}
-func (BetaManagedAgentsDeploymentUserDefineOutcomeEvent) implBetaManagedAgentsDeploymentInitialEventUnion() {
-}
-func (BetaManagedAgentsDeploymentSystemMessageEvent) implBetaManagedAgentsDeploymentInitialEventUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDeploymentInitialEventUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsDeploymentUserMessageEvent:
-//	case anthropic.BetaManagedAgentsDeploymentUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsDeploymentSystemMessageEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDeploymentInitialEventUnion) AsAny() anyBetaManagedAgentsDeploymentInitialEvent {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "system.message":
-		return u.AsSystemMessage()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDeploymentInitialEventUnion) AsUserMessage() (v BetaManagedAgentsDeploymentUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentInitialEventUnion) AsUserDefineOutcome() (v BetaManagedAgentsDeploymentUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentInitialEventUnion) AsSystemMessage() (v BetaManagedAgentsDeploymentSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDeploymentInitialEventUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsDeploymentInitialEventUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsDeploymentInitialEventUnionContent is an implicit subunion of
 // [BetaManagedAgentsDeploymentInitialEventUnion].
 // BetaManagedAgentsDeploymentInitialEventUnionContent provides convenient access
@@ -496,10 +420,6 @@ type BetaManagedAgentsDeploymentInitialEventUnionContent struct {
 		OfBetaManagedAgentsSystemContentBlockArray                respjson.Field
 		raw                                                       string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsDeploymentInitialEventUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaManagedAgentsDeploymentInitialEventParamsOfUserMessage(content []BetaManagedAgentsUserMessageEventParamsContentUnion) BetaManagedAgentsDeploymentInitialEventParamsUnion {
@@ -541,87 +461,6 @@ type BetaManagedAgentsDeploymentInitialEventParamsUnion struct {
 	paramUnion          `discriminator:"type"`
 }
 
-func (u BetaManagedAgentsDeploymentInitialEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfUserMessage, u.OfUserDefineOutcome, u.OfSystemMessage)
-}
-func (u *BetaManagedAgentsDeploymentInitialEventParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsDeploymentInitialEventParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfUserMessage) {
-		return u.OfUserMessage
-	} else if !param.IsOmitted(u.OfUserDefineOutcome) {
-		return u.OfUserDefineOutcome
-	} else if !param.IsOmitted(u.OfSystemMessage) {
-		return u.OfSystemMessage
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDeploymentInitialEventParamsUnion) GetDescription() *string {
-	if vt := u.OfUserDefineOutcome; vt != nil {
-		return &vt.Description
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDeploymentInitialEventParamsUnion) GetRubric() *BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion {
-	if vt := u.OfUserDefineOutcome; vt != nil {
-		return &vt.Rubric
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDeploymentInitialEventParamsUnion) GetMaxIterations() *int64 {
-	if vt := u.OfUserDefineOutcome; vt != nil && vt.MaxIterations.Valid() {
-		return &vt.MaxIterations.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDeploymentInitialEventParamsUnion) GetType() *string {
-	if vt := u.OfUserMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserDefineOutcome; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSystemMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsDeploymentInitialEventParamsUnion) GetContent() (res betaManagedAgentsDeploymentInitialEventParamsUnionContent) {
-	if vt := u.OfUserMessage; vt != nil {
-		res.any = &vt.Content
-	} else if vt := u.OfSystemMessage; vt != nil {
-		res.any = &vt.Content
-	}
-	return
-}
-
-// Can have the runtime types
-// [*[]BetaManagedAgentsUserMessageEventParamsContentUnion],
-// [*[]BetaManagedAgentsSystemContentBlockParam]
-type betaManagedAgentsDeploymentInitialEventParamsUnionContent struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *[]anthropic.BetaManagedAgentsUserMessageEventParamsContentUnion:
-//	case *[]anthropic.BetaManagedAgentsSystemContentBlockParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsDeploymentInitialEventParamsUnionContent) AsAny() any { return u.any }
-
 // Why a deployment is paused. Non-null exactly when `status` is `paused`.
 //
 // BetaManagedAgentsDeploymentPausedReasonUnion contains all possible properties
@@ -642,53 +481,6 @@ type BetaManagedAgentsDeploymentPausedReasonUnion struct {
 		Error respjson.Field
 		raw   string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsDeploymentPausedReason is implemented by each variant of
-// [BetaManagedAgentsDeploymentPausedReasonUnion] to add type safety for the return
-// type of [BetaManagedAgentsDeploymentPausedReasonUnion.AsAny]
-type anyBetaManagedAgentsDeploymentPausedReason interface {
-	implBetaManagedAgentsDeploymentPausedReasonUnion()
-}
-
-func (BetaManagedAgentsManualDeploymentPausedReason) implBetaManagedAgentsDeploymentPausedReasonUnion() {
-}
-func (BetaManagedAgentsErrorDeploymentPausedReason) implBetaManagedAgentsDeploymentPausedReasonUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDeploymentPausedReasonUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsManualDeploymentPausedReason:
-//	case anthropic.BetaManagedAgentsErrorDeploymentPausedReason:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDeploymentPausedReasonUnion) AsAny() anyBetaManagedAgentsDeploymentPausedReason {
-	switch u.Type {
-	case "manual":
-		return u.AsManual()
-	case "error":
-		return u.AsError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonUnion) AsManual() (v BetaManagedAgentsManualDeploymentPausedReason) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonUnion) AsError() (v BetaManagedAgentsErrorDeploymentPausedReason) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDeploymentPausedReasonUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsDeploymentPausedReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The error that triggered an auto-pause. Matches the failed run's `error.type`.
@@ -728,174 +520,6 @@ type BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsDeploymentPausedReasonErrorObject is implemented by each
-// variant of [BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion.AsAny]
-type anyBetaManagedAgentsDeploymentPausedReasonErrorObject interface {
-	implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion()
-}
-
-func (BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsAgentArchivedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsVaultNotFoundDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsOrganizationDisabledDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsUnknownDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-func (BetaManagedAgentsMCPEgressBlockedDeploymentPausedReasonErrorObject) implBetaManagedAgentsDeploymentPausedReasonErrorObjectUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsAgentArchivedDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsVaultNotFoundDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsOrganizationDisabledDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsUnknownDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorObject:
-//	case anthropic.BetaManagedAgentsMCPEgressBlockedDeploymentPausedReasonErrorObject:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsAny() anyBetaManagedAgentsDeploymentPausedReasonErrorObject {
-	switch u.Type {
-	case "environment_archived_error":
-		return u.AsEnvironmentArchivedError()
-	case "agent_archived_error":
-		return u.AsAgentArchivedError()
-	case "environment_not_found_error":
-		return u.AsEnvironmentNotFoundError()
-	case "vault_not_found_error":
-		return u.AsVaultNotFoundError()
-	case "file_not_found_error":
-		return u.AsFileNotFoundError()
-	case "session_resource_not_found_error":
-		return u.AsSessionResourceNotFoundError()
-	case "workspace_archived_error":
-		return u.AsWorkspaceArchivedError()
-	case "organization_disabled_error":
-		return u.AsOrganizationDisabledError()
-	case "memory_store_archived_error":
-		return u.AsMemoryStoreArchivedError()
-	case "skill_not_found_error":
-		return u.AsSkillNotFoundError()
-	case "vault_archived_error":
-		return u.AsVaultArchivedError()
-	case "unknown_error":
-		return u.AsUnknownError()
-	case "self_hosted_resources_unsupported_error":
-		return u.AsSelfHostedResourcesUnsupportedError()
-	case "mcp_egress_blocked_error":
-		return u.AsMCPEgressBlockedError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsEnvironmentArchivedError() (v BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsAgentArchivedError() (v BetaManagedAgentsAgentArchivedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsEnvironmentNotFoundError() (v BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsVaultNotFoundError() (v BetaManagedAgentsVaultNotFoundDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsFileNotFoundError() (v BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsSessionResourceNotFoundError() (v BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsWorkspaceArchivedError() (v BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsOrganizationDisabledError() (v BetaManagedAgentsOrganizationDisabledDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsMemoryStoreArchivedError() (v BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsSkillNotFoundError() (v BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsVaultArchivedError() (v BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsUnknownError() (v BetaManagedAgentsUnknownDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsSelfHostedResourcesUnsupportedError() (v BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) AsMCPEgressBlockedError() (v BetaManagedAgentsMCPEgressBlockedDeploymentPausedReasonErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsDeploymentPausedReasonErrorObjectUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Lifecycle status of a deployment.
 type BetaManagedAgentsDeploymentStatus string
 
@@ -924,12 +548,6 @@ type BetaManagedAgentsDeploymentSystemMessageEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeploymentSystemMessageEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeploymentSystemMessageEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An outcome the agent should work toward. The agent begins work on receipt.
 type BetaManagedAgentsDeploymentUserDefineOutcomeEvent struct {
 	// What the agent should produce. This is the task specification.
@@ -948,12 +566,6 @@ type BetaManagedAgentsDeploymentUserDefineOutcomeEvent struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeploymentUserDefineOutcomeEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeploymentUserDefineOutcomeEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // How to grade the outcome. Text or file reference.
@@ -981,56 +593,6 @@ type BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsDeploymentUserDefineOutcomeEventRubric is implemented by
-// each variant of [BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion.AsAny]
-type anyBetaManagedAgentsDeploymentUserDefineOutcomeEventRubric interface {
-	implBetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion()
-}
-
-func (BetaManagedAgentsFileRubric) implBetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion() {
-}
-func (BetaManagedAgentsTextRubric) implBetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsFileRubric:
-//	case anthropic.BetaManagedAgentsTextRubric:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion) AsAny() anyBetaManagedAgentsDeploymentUserDefineOutcomeEventRubric {
-	switch u.Type {
-	case "file":
-		return u.AsFile()
-	case "text":
-		return u.AsText()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion) AsFile() (v BetaManagedAgentsFileRubric) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion) AsText() (v BetaManagedAgentsTextRubric) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsDeploymentUserDefineOutcomeEventRubricUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A user message sent to the session.
 type BetaManagedAgentsDeploymentUserMessageEvent struct {
 	// Array of content blocks for the user message.
@@ -1043,12 +605,6 @@ type BetaManagedAgentsDeploymentUserMessageEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeploymentUserMessageEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeploymentUserMessageEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Content block in a user message. Can be `text`, `image`, or `document`.
@@ -1084,70 +640,6 @@ type BetaManagedAgentsDeploymentUserMessageEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsDeploymentUserMessageEventContent is implemented by each
-// variant of [BetaManagedAgentsDeploymentUserMessageEventContentUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsDeploymentUserMessageEventContentUnion.AsAny]
-type anyBetaManagedAgentsDeploymentUserMessageEventContent interface {
-	implBetaManagedAgentsDeploymentUserMessageEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsDeploymentUserMessageEventContentUnion()     {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsDeploymentUserMessageEventContentUnion()    {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsDeploymentUserMessageEventContentUnion() {}
-func (BetaManagedAgentsRedactedBlock) implBetaManagedAgentsDeploymentUserMessageEventContentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDeploymentUserMessageEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsRedactedBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDeploymentUserMessageEventContentUnion) AsAny() anyBetaManagedAgentsDeploymentUserMessageEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "redacted":
-		return u.AsRedacted()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDeploymentUserMessageEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentUserMessageEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentUserMessageEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDeploymentUserMessageEventContentUnion) AsRedacted() (v BetaManagedAgentsRedactedBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDeploymentUserMessageEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsDeploymentUserMessageEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsDeploymentUserMessageEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsDeploymentUserMessageEventContentUnion].
 // BetaManagedAgentsDeploymentUserMessageEventContentUnionSource provides
@@ -1171,10 +663,6 @@ type BetaManagedAgentsDeploymentUserMessageEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsDeploymentUserMessageEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment's environment was archived.
 type BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject struct {
 	Type constant.EnvironmentArchivedError `json:"type" default:"environment_archived_error"`
@@ -1186,14 +674,6 @@ type BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject struc
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment's environment no longer exists.
 type BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject struct {
 	Type constant.EnvironmentNotFoundError `json:"type" default:"environment_not_found_error"`
@@ -1203,14 +683,6 @@ type BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject struc
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsEnvironmentNotFoundDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A scheduled fire recorded a failed run whose error auto-pauses the deployment.
@@ -1227,12 +699,6 @@ type BetaManagedAgentsErrorDeploymentPausedReason struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsErrorDeploymentPausedReason) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsErrorDeploymentPausedReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A file resource referenced by the deployment no longer exists.
 type BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject struct {
 	Type constant.FileNotFoundError `json:"type" default:"file_not_found_error"`
@@ -1242,14 +708,6 @@ type BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsFileNotFoundDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A file mounted into each session's container.
@@ -1267,12 +725,6 @@ type BetaManagedAgentsFileResourceConfig struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileResourceConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsFileResourceConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A GitHub repository mounted into each session's container. The authorization
@@ -1294,12 +746,6 @@ type BetaManagedAgentsGitHubRepositoryResourceConfig struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsGitHubRepositoryResourceConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsGitHubRepositoryResourceConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Branch or commit to check out. Defaults to the repository's default branch.
@@ -1327,56 +773,6 @@ type BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsGitHubRepositoryResourceConfigCheckout is implemented by
-// each variant of [BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion.AsAny]
-type anyBetaManagedAgentsGitHubRepositoryResourceConfigCheckout interface {
-	implBetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion()
-}
-
-func (BetaManagedAgentsBranchCheckout) implBetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion() {
-}
-func (BetaManagedAgentsCommitCheckout) implBetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBranchCheckout:
-//	case anthropic.BetaManagedAgentsCommitCheckout:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion) AsAny() anyBetaManagedAgentsGitHubRepositoryResourceConfigCheckout {
-	switch u.Type {
-	case "branch":
-		return u.AsBranch()
-	case "commit":
-		return u.AsCommit()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion) AsBranch() (v BetaManagedAgentsBranchCheckout) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion) AsCommit() (v BetaManagedAgentsCommitCheckout) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsGitHubRepositoryResourceConfigCheckoutUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The caller invoked the pause endpoint on the deployment.
 type BetaManagedAgentsManualDeploymentPausedReason struct {
 	Type constant.Manual `json:"type" default:"manual"`
@@ -1386,12 +782,6 @@ type BetaManagedAgentsManualDeploymentPausedReason struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsManualDeploymentPausedReason) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsManualDeploymentPausedReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An MCP server host used by the deployment's agent is blocked by the
@@ -1406,14 +796,6 @@ type BetaManagedAgentsMCPEgressBlockedDeploymentPausedReasonErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPEgressBlockedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsMCPEgressBlockedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A memory store referenced by the deployment is archived.
 type BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject struct {
 	Type constant.MemoryStoreArchivedError `json:"type" default:"memory_store_archived_error"`
@@ -1423,14 +805,6 @@ type BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject struc
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsMemoryStoreArchivedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A memory store attached to each session created from this deployment.
@@ -1458,12 +832,6 @@ type BetaManagedAgentsMemoryStoreResourceConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryStoreResourceConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryStoreResourceConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Access mode for the mounted store. Defaults to `read_write`. `read_only` mounts
 // the store as a read-only filesystem.
 type BetaManagedAgentsMemoryStoreResourceConfigAccess string
@@ -1482,14 +850,6 @@ type BetaManagedAgentsOrganizationDisabledDeploymentPausedReasonErrorObject stru
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsOrganizationDisabledDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsOrganizationDisabledDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A recurring schedule with computed runtime timestamps. Discriminated union —
@@ -1525,12 +885,6 @@ type BetaManagedAgentsSchedule struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSchedule) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSchedule) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A recurring schedule. Discriminated union — only cron is supported currently.
 //
 // The properties Expression, Timezone, Type are required.
@@ -1549,13 +903,6 @@ type BetaManagedAgentsScheduleParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsScheduleParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaManagedAgentsScheduleParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment configures resources, but its environment is self-hosted and
 // cannot mount them.
 type BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorObject struct {
@@ -1566,14 +913,6 @@ type BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorO
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsSelfHostedResourcesUnsupportedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A configured session resource. Echoes the input minus write-only credentials.
@@ -1616,61 +955,6 @@ type BetaManagedAgentsSessionResourceConfigUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsSessionResourceConfig is implemented by each variant of
-// [BetaManagedAgentsSessionResourceConfigUnion] to add type safety for the return
-// type of [BetaManagedAgentsSessionResourceConfigUnion.AsAny]
-type anyBetaManagedAgentsSessionResourceConfig interface {
-	implBetaManagedAgentsSessionResourceConfigUnion()
-}
-
-func (BetaManagedAgentsGitHubRepositoryResourceConfig) implBetaManagedAgentsSessionResourceConfigUnion() {
-}
-func (BetaManagedAgentsFileResourceConfig) implBetaManagedAgentsSessionResourceConfigUnion()        {}
-func (BetaManagedAgentsMemoryStoreResourceConfig) implBetaManagedAgentsSessionResourceConfigUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionResourceConfigUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsGitHubRepositoryResourceConfig:
-//	case anthropic.BetaManagedAgentsFileResourceConfig:
-//	case anthropic.BetaManagedAgentsMemoryStoreResourceConfig:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionResourceConfigUnion) AsAny() anyBetaManagedAgentsSessionResourceConfig {
-	switch u.Type {
-	case "github_repository":
-		return u.AsGitHubRepository()
-	case "file":
-		return u.AsFile()
-	case "memory_store":
-		return u.AsMemoryStore()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionResourceConfigUnion) AsGitHubRepository() (v BetaManagedAgentsGitHubRepositoryResourceConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionResourceConfigUnion) AsFile() (v BetaManagedAgentsFileResourceConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionResourceConfigUnion) AsMemoryStore() (v BetaManagedAgentsMemoryStoreResourceConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionResourceConfigUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionResourceConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A referenced resource no longer exists and its kind was not reported.
 type BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject struct {
 	Type constant.SessionResourceNotFoundError `json:"type" default:"session_resource_not_found_error"`
@@ -1682,14 +966,6 @@ type BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject s
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsSessionResourceNotFoundDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill referenced by the deployment's agent no longer exists.
 type BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject struct {
 	Type constant.SkillNotFoundError `json:"type" default:"skill_not_found_error"`
@@ -1699,14 +975,6 @@ type BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsSkillNotFoundDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An unrecognized error auto-paused the deployment. A fallback variant; matches a
@@ -1721,14 +989,6 @@ type BetaManagedAgentsUnknownDeploymentPausedReasonErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUnknownDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsUnknownDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A vault referenced by the deployment is archived.
 type BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject struct {
 	Type constant.VaultArchivedError `json:"type" default:"vault_archived_error"`
@@ -1738,14 +998,6 @@ type BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsVaultArchivedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A vault referenced by the deployment no longer exists.
@@ -1759,14 +1011,6 @@ type BetaManagedAgentsVaultNotFoundDeploymentPausedReasonErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsVaultNotFoundDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsVaultNotFoundDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The deployment's workspace was archived.
 type BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject struct {
 	Type constant.WorkspaceArchivedError `json:"type" default:"workspace_archived_error"`
@@ -1776,14 +1020,6 @@ type BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject struct 
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsWorkspaceArchivedDeploymentPausedReasonErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: BetaManagedAgentsEnvironmentArchivedDeploymentPausedReasonError has
@@ -1906,13 +1142,6 @@ type BetaDeploymentNewParams struct {
 	paramObj
 }
 
-func (r BetaDeploymentNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaDeploymentNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Agent to deploy. Accepts the `agent` ID string, which pins the latest version,
 // or an `agent` object with both id and version specified. The agent must exist
 // and not be archived.
@@ -1926,22 +1155,6 @@ type BetaDeploymentNewParamsAgentUnion struct {
 	paramUnion
 }
 
-func (u BetaDeploymentNewParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaManagedAgentsAgent)
-}
-func (u *BetaDeploymentNewParamsAgentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDeploymentNewParamsAgentUnion) asAny() any {
-	if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
-		return u.OfBetaManagedAgentsAgent
-	}
-	return nil
-}
-
 // Union of resources that can be mounted into a session.
 //
 // Only one field can be non-zero.
@@ -1952,102 +1165,6 @@ type BetaDeploymentNewParamsResourceUnion struct {
 	OfFile             *BetaManagedAgentsFileResourceParams             `json:",omitzero,inline" variant:"file"`
 	OfMemoryStore      *BetaManagedAgentsMemoryStoreResourceParam       `json:",omitzero,inline" variant:"memory_store"`
 	paramUnion         `discriminator:"type"`
-}
-
-func (u BetaDeploymentNewParamsResourceUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfGitHubRepository, u.OfFile, u.OfMemoryStore)
-}
-func (u *BetaDeploymentNewParamsResourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDeploymentNewParamsResourceUnion) asAny() any {
-	if !param.IsOmitted(u.OfGitHubRepository) {
-		return u.OfGitHubRepository
-	} else if !param.IsOmitted(u.OfFile) {
-		return u.OfFile
-	} else if !param.IsOmitted(u.OfMemoryStore) {
-		return u.OfMemoryStore
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetURL() *string {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return &vt.URL
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetAuthorizationToken() *string {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return &vt.AuthorizationToken
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetCheckout() *BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return &vt.Checkout
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetFileID() *string {
-	if vt := u.OfFile; vt != nil {
-		return &vt.FileID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetMemoryStoreID() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return &vt.MemoryStoreID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetAccess() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return (*string)(&vt.Access)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetInstructions() *string {
-	if vt := u.OfMemoryStore; vt != nil && vt.Instructions.Valid() {
-		return &vt.Instructions.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetType() *string {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfFile; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfMemoryStore; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentNewParamsResourceUnion) GetMountPath() *string {
-	if vt := u.OfGitHubRepository; vt != nil && vt.MountPath.Valid() {
-		return &vt.MountPath.Value
-	} else if vt := u.OfFile; vt != nil && vt.MountPath.Valid() {
-		return &vt.MountPath.Value
-	}
-	return nil
 }
 
 type BetaDeploymentGetParams struct {
@@ -2115,13 +1232,6 @@ type BetaDeploymentUpdateParams struct {
 	paramObj
 }
 
-func (r BetaDeploymentUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaDeploymentUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Agent to deploy. Accepts the `agent` ID string, which re-pins to the latest
 // version, or an `agent` object with both id and version specified. Omit to
 // preserve. Cannot be cleared.
@@ -2135,22 +1245,6 @@ type BetaDeploymentUpdateParamsAgentUnion struct {
 	paramUnion
 }
 
-func (u BetaDeploymentUpdateParamsAgentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfString, u.OfBetaManagedAgentsAgent)
-}
-func (u *BetaDeploymentUpdateParamsAgentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDeploymentUpdateParamsAgentUnion) asAny() any {
-	if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
-		return u.OfBetaManagedAgentsAgent
-	}
-	return nil
-}
-
 // Union of resources that can be mounted into a session.
 //
 // Only one field can be non-zero.
@@ -2161,102 +1255,6 @@ type BetaDeploymentUpdateParamsResourceUnion struct {
 	OfFile             *BetaManagedAgentsFileResourceParams             `json:",omitzero,inline" variant:"file"`
 	OfMemoryStore      *BetaManagedAgentsMemoryStoreResourceParam       `json:",omitzero,inline" variant:"memory_store"`
 	paramUnion         `discriminator:"type"`
-}
-
-func (u BetaDeploymentUpdateParamsResourceUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfGitHubRepository, u.OfFile, u.OfMemoryStore)
-}
-func (u *BetaDeploymentUpdateParamsResourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDeploymentUpdateParamsResourceUnion) asAny() any {
-	if !param.IsOmitted(u.OfGitHubRepository) {
-		return u.OfGitHubRepository
-	} else if !param.IsOmitted(u.OfFile) {
-		return u.OfFile
-	} else if !param.IsOmitted(u.OfMemoryStore) {
-		return u.OfMemoryStore
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetURL() *string {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return &vt.URL
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetAuthorizationToken() *string {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return &vt.AuthorizationToken
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetCheckout() *BetaManagedAgentsGitHubRepositoryResourceParamsCheckoutUnion {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return &vt.Checkout
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetFileID() *string {
-	if vt := u.OfFile; vt != nil {
-		return &vt.FileID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetMemoryStoreID() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return &vt.MemoryStoreID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetAccess() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return (*string)(&vt.Access)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetInstructions() *string {
-	if vt := u.OfMemoryStore; vt != nil && vt.Instructions.Valid() {
-		return &vt.Instructions.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetType() *string {
-	if vt := u.OfGitHubRepository; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfFile; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfMemoryStore; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDeploymentUpdateParamsResourceUnion) GetMountPath() *string {
-	if vt := u.OfGitHubRepository; vt != nil && vt.MountPath.Valid() {
-		return &vt.MountPath.Value
-	} else if vt := u.OfFile; vt != nil && vt.MountPath.Valid() {
-		return &vt.MountPath.Value
-	}
-	return nil
 }
 
 type BetaDeploymentListParams struct {
@@ -2288,15 +1286,6 @@ type BetaDeploymentListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaDeploymentListParams]'s query parameters as
-// `url.Values`.
-func (r BetaDeploymentListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaDeploymentArchiveParams struct {

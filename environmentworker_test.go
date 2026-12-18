@@ -1027,12 +1027,22 @@ func TestEnvironmentWorker_FileToolsAreGivenTheMemoryFolders(t *testing.T) {
 }
 
 func TestEnvironmentWorker_MemoryStoreWithoutAMountPathIsDownloadedToTheWorkdir(t *testing.T) {
-	workdir := t.TempDir()
+	trace := runWorkers(t, attached("").requiringAction(reading("memory/memstore_notes/note.md")), until(5).in(t.TempDir()).withTools())
+
+	require.Equal(t, [][]string{{"v1"}}, trace.textsSent())
+}
+
+func TestEnvironmentWorker_MemoryFolderInTheWorkdirStaysConfinedToIt(t *testing.T) {
+	workdir, outside := t.TempDir(), t.TempDir()
+	file := filepath.Join(outside, "a.md")
 	var contexts []*agenttoolset.AgentToolContext
-
 	runWorkers(t, attached(""), until(5).in(workdir).capturing(&contexts))
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	require.NoError(t, os.Symlink(outside, filepath.Join(workdir, "memory", "memstore_notes")))
 
-	require.Equal(t, []string{filepath.Join(workdir, "memory", "memstore_notes")}, contexts[0].AllowedRoots)
+	_, err := agenttoolset.BetaReadTool(contexts[0]).Execute(t.Context(), json.RawMessage(fmt.Sprintf(`{"file_path": %q}`, file)))
+
+	require.ErrorContains(t, err, "path leads outside the root")
 }
 
 func TestEnvironmentWorker_SessionIsReadOnceForMemoryAndThenSkills(t *testing.T) {
@@ -1075,7 +1085,7 @@ const (
 )
 
 func TestEnvironmentWorker_WriteIsSavedBeforeItsResultAndWithoutAListing(t *testing.T) {
-	eachOf(t, []string{"note.md", "new.md"}, func(t *testing.T, name string) {
+	eachOf(t, []string{"note.md", "new.md", `a\b.md`}, func(t *testing.T, name string) {
 		notes := notesIn(t)
 		note := filepath.Join(notes, name)
 
@@ -1162,7 +1172,6 @@ func TestEnvironmentWorker_BashResultSaysWhyAFileIsNotSaved(t *testing.T) {
 	}
 	each(t, map[string]test{
 		"binary":    {"read_write", `printf '\xff' >new.md`, "new.md: the file is not valid utf-8", at(1)},
-		"backslash": {"read_write", `echo >'a\b'`, `a\b: a path with a backslash cannot sync`, at(1)},
 		"read-only": {"read_only", "echo >new.md", "new.md: the memory store is read-only", at(1)},
 		"no marker": {"read_write", "rm .anthropic-memory-store; echo >new.md", "new.md: the folder cannot sync without its original .anthropic-memory-store file", at(1)},
 		"403":       {"read_write", "echo >new.md", "new.md: injected", at(1).failFor("a", "memory_write", 403, 2)},
@@ -1324,7 +1333,7 @@ func TestEnvironmentWorker_WriteThatTheStoreRefusesFailsAndChangesNothing(t *tes
 
 		require.True(t, trace.errorsSent()[0])
 		require.Equal(t, []string{c.tool + ": " + note + ": " + notSaved + ": refused"}, trace.textsSent()[0])
-		require.True(t, strings.HasSuffix(trace.textsSent()[1][0], c.read))
+		require.Contains(t, trace.textsSent()[1][0], c.read)
 		require.Len(t, trace.api.memoryWrites, 1)
 	})
 }
@@ -1534,18 +1543,15 @@ func TestEnvironmentWorker_WriteThatCannotBeSavedFailsWithoutARequest(t *testing
 				return writing("a", notes+"/"+strings.ToUpper(environments.MarkerPath), "v2")
 			}, notSaved + ": this file marks the folder as a memory store.",
 		},
-		"backslash": {
-			at(1), func(notes string) fakeCall { return writing("a", notes+`/a\b.md`, "v2") }, notSaved + ": a path with a backslash cannot sync.",
-		},
 		"marker removed": {
 			at(1).removeNote(environments.MarkerPath), func(notes string) fakeCall { return writing("a", notes+"/note.md", "v2") },
 			notSaved + ": the folder cannot sync without its original .anthropic-memory-store file.",
 		},
 		"the folder": {
-			at(1), func(notes string) fakeCall { return writing("a", notes, "v2") }, notSaved + ": the path is not a regular file",
+			at(1), func(notes string) fakeCall { return writing("a", notes, "v2") }, notSaved + `: not a regular file: "."`,
 		},
 		"below a file": {
-			at(1), func(notes string) fakeCall { return writing("a", notes+"/note.md/new.md", "v2") }, "/note.md/new.md: not a directory",
+			at(1), func(notes string) fakeCall { return writing("a", notes+"/note.md/new.md", "v2") }, notSaved + `: not a directory: "note.md/new.md"`,
 		},
 		"binary file": {
 			at(1).writeNote("new.md", "v1\xff"), func(notes string) fakeCall { return editing(notes+"/new.md", "v1", "v2") },

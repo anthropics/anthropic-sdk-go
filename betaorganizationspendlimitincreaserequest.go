@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -167,12 +163,6 @@ type BetaSpendLimitIncreaseRequest struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitIncreaseRequest) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitIncreaseRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Who submitted the increase request.
 //
 // BetaSpendLimitIncreaseRequestActorUnion contains all possible properties and
@@ -206,51 +196,6 @@ type BetaSpendLimitIncreaseRequestActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendLimitIncreaseRequestActor is implemented by each variant of
-// [BetaSpendLimitIncreaseRequestActorUnion] to add type safety for the return type
-// of [BetaSpendLimitIncreaseRequestActorUnion.AsAny]
-type anyBetaSpendLimitIncreaseRequestActor interface {
-	implBetaSpendLimitIncreaseRequestActorUnion()
-}
-
-func (BetaSpendLimitUserActor) implBetaSpendLimitIncreaseRequestActorUnion()         {}
-func (BetaSpendLimitScopedAPIKeyActor) implBetaSpendLimitIncreaseRequestActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendLimitIncreaseRequestActorUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserActor:
-//	case anthropic.BetaSpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendLimitIncreaseRequestActorUnion) AsAny() anyBetaSpendLimitIncreaseRequestActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u BetaSpendLimitIncreaseRequestActorUnion) AsUserActor() (v BetaSpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitIncreaseRequestActorUnion) AsScopedAPIKeyActor() (v BetaSpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendLimitIncreaseRequestActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendLimitIncreaseRequestActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The request was approved automatically under the organization's auto-approval
 // setting. The member's per-user limit for the request's `period` was raised by a
 // fixed amount for the rest of that period. While the raise is in place, that
@@ -277,12 +222,6 @@ type BetaSpendLimitIncreaseRequestAutoApprovalResolution struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitIncreaseRequestAutoApprovalResolution) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitIncreaseRequestAutoApprovalResolution) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The request was resolved in some way other than automatic approval: an approve
 // or deny call to this API, an admin's action in claude.ai, or an action by
 // Anthropic.
@@ -295,12 +234,6 @@ type BetaSpendLimitIncreaseRequestDecisionResolution struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitIncreaseRequestDecisionResolution) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitIncreaseRequestDecisionResolution) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // How the request was resolved: `auto_approval` when it was approved automatically
@@ -337,53 +270,6 @@ type BetaSpendLimitIncreaseRequestResolutionUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendLimitIncreaseRequestResolution is implemented by each variant of
-// [BetaSpendLimitIncreaseRequestResolutionUnion] to add type safety for the return
-// type of [BetaSpendLimitIncreaseRequestResolutionUnion.AsAny]
-type anyBetaSpendLimitIncreaseRequestResolution interface {
-	implBetaSpendLimitIncreaseRequestResolutionUnion()
-}
-
-func (BetaSpendLimitIncreaseRequestDecisionResolution) implBetaSpendLimitIncreaseRequestResolutionUnion() {
-}
-func (BetaSpendLimitIncreaseRequestAutoApprovalResolution) implBetaSpendLimitIncreaseRequestResolutionUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendLimitIncreaseRequestResolutionUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitIncreaseRequestDecisionResolution:
-//	case anthropic.BetaSpendLimitIncreaseRequestAutoApprovalResolution:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendLimitIncreaseRequestResolutionUnion) AsAny() anyBetaSpendLimitIncreaseRequestResolution {
-	switch u.Type {
-	case "decision":
-		return u.AsDecision()
-	case "auto_approval":
-		return u.AsAutoApproval()
-	}
-	return nil
-}
-
-func (u BetaSpendLimitIncreaseRequestResolutionUnion) AsDecision() (v BetaSpendLimitIncreaseRequestDecisionResolution) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitIncreaseRequestResolutionUnion) AsAutoApproval() (v BetaSpendLimitIncreaseRequestAutoApprovalResolution) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendLimitIncreaseRequestResolutionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendLimitIncreaseRequestResolutionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Who approved or denied the increase request.
 //
 // BetaSpendLimitIncreaseRequestResolvedByUnion contains all possible properties
@@ -415,51 +301,6 @@ type BetaSpendLimitIncreaseRequestResolvedByUnion struct {
 		ScopedAPIKeyID respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// anyBetaSpendLimitIncreaseRequestResolvedBy is implemented by each variant of
-// [BetaSpendLimitIncreaseRequestResolvedByUnion] to add type safety for the return
-// type of [BetaSpendLimitIncreaseRequestResolvedByUnion.AsAny]
-type anyBetaSpendLimitIncreaseRequestResolvedBy interface {
-	implBetaSpendLimitIncreaseRequestResolvedByUnion()
-}
-
-func (BetaSpendLimitUserActor) implBetaSpendLimitIncreaseRequestResolvedByUnion()         {}
-func (BetaSpendLimitScopedAPIKeyActor) implBetaSpendLimitIncreaseRequestResolvedByUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendLimitIncreaseRequestResolvedByUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserActor:
-//	case anthropic.BetaSpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) AsAny() anyBetaSpendLimitIncreaseRequestResolvedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) AsUserActor() (v BetaSpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) AsScopedAPIKeyActor() (v BetaSpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendLimitIncreaseRequestResolvedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaSpendLimitIncreaseRequestStatus string
@@ -507,12 +348,6 @@ type BetaOrganizationSpendLimitIncreaseRequestApproveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationSpendLimitIncreaseRequestApproveResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationSpendLimitIncreaseRequestApproveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationSpendLimitIncreaseRequestListParams struct {
 	// Opaque cursor from a previous response's `next_page`.
 	Page  param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -524,15 +359,6 @@ type BetaOrganizationSpendLimitIncreaseRequestListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationSpendLimitIncreaseRequestListParams]'s
-// query parameters as `url.Values`.
-func (r BetaOrganizationSpendLimitIncreaseRequestListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationSpendLimitIncreaseRequestApproveParams struct {
 	// New per-user spend limit as a non-negative integer decimal string (minor units).
 	Amount               string          `json:"amount" api:"required"`
@@ -542,21 +368,7 @@ type BetaOrganizationSpendLimitIncreaseRequestApproveParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationSpendLimitIncreaseRequestApproveParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationSpendLimitIncreaseRequestApproveParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationSpendLimitIncreaseRequestDenyParams struct {
 	SuppressNotification param.Opt[bool] `json:"suppress_notification,omitzero"`
 	paramObj
-}
-
-func (r BetaOrganizationSpendLimitIncreaseRequestDenyParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaOrganizationSpendLimitIncreaseRequestDenyParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

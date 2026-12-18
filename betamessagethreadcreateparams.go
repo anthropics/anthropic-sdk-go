@@ -1,7 +1,6 @@
 package anthropic
 
 import (
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 )
 
@@ -320,13 +319,6 @@ type BetaMessageThreadCreateParams struct {
 	// The zero value means BetaMessageThreadUnsupportedRequestBehaviorError.
 	UnsupportedRequestBehavior BetaMessageThreadUnsupportedRequestBehavior `json:"-"`
 	paramObj
-}
-
-func (r BetaMessageThreadCreateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaMessageThreadCreateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func (r BetaMessageThreadCreateParams) toBetaMessageNewParams() (params BetaMessageNewParams) {

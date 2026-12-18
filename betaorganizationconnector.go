@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -232,12 +228,6 @@ type BetaConnector struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaConnector) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnector) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Who added the connector: a `user_actor` for a member, an `api_actor` for an
 // Admin API key, or a `system_actor` for an automated Anthropic process (see its
 // `service`). null when this is not known: a connector at the URL of one of the
@@ -274,60 +264,6 @@ type BetaConnectorCreatedByUnion struct {
 		Service      respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// anyBetaConnectorCreatedBy is implemented by each variant of
-// [BetaConnectorCreatedByUnion] to add type safety for the return type of
-// [BetaConnectorCreatedByUnion.AsAny]
-type anyBetaConnectorCreatedBy interface {
-	implBetaConnectorCreatedByUnion()
-}
-
-func (BetaConnectorUserActor) implBetaConnectorCreatedByUnion()   {}
-func (BetaConnectorAPIActor) implBetaConnectorCreatedByUnion()    {}
-func (BetaConnectorSystemActor) implBetaConnectorCreatedByUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaConnectorCreatedByUnion.AsAny().(type) {
-//	case anthropic.BetaConnectorUserActor:
-//	case anthropic.BetaConnectorAPIActor:
-//	case anthropic.BetaConnectorSystemActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaConnectorCreatedByUnion) AsAny() anyBetaConnectorCreatedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	case "system_actor":
-		return u.AsSystemActor()
-	}
-	return nil
-}
-
-func (u BetaConnectorCreatedByUnion) AsUserActor() (v BetaConnectorUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaConnectorCreatedByUnion) AsAPIActor() (v BetaConnectorAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaConnectorCreatedByUnion) AsSystemActor() (v BetaConnectorSystemActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaConnectorCreatedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaConnectorCreatedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `directory` when added from a directory listing, otherwise `custom`.
@@ -369,51 +305,6 @@ type BetaConnectorUpdatedByUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaConnectorUpdatedBy is implemented by each variant of
-// [BetaConnectorUpdatedByUnion] to add type safety for the return type of
-// [BetaConnectorUpdatedByUnion.AsAny]
-type anyBetaConnectorUpdatedBy interface {
-	implBetaConnectorUpdatedByUnion()
-}
-
-func (BetaConnectorUserActor) implBetaConnectorUpdatedByUnion() {}
-func (BetaConnectorAPIActor) implBetaConnectorUpdatedByUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaConnectorUpdatedByUnion.AsAny().(type) {
-//	case anthropic.BetaConnectorUserActor:
-//	case anthropic.BetaConnectorAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaConnectorUpdatedByUnion) AsAny() anyBetaConnectorUpdatedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u BetaConnectorUpdatedByUnion) AsUserActor() (v BetaConnectorUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaConnectorUpdatedByUnion) AsAPIActor() (v BetaConnectorAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaConnectorUpdatedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaConnectorUpdatedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The Admin API key that acted, identified by its ID.
 type BetaConnectorAPIActor struct {
 	// Tagged ID of the API key (`apikey_` prefix).
@@ -427,12 +318,6 @@ type BetaConnectorAPIActor struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An automated Anthropic process, acting without a member or an API key.
@@ -453,12 +338,6 @@ type BetaConnectorSystemActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorSystemActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorSystemActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The most that members may allow for one tool, set by an owner. The `*` entry
 // applies to tools without their own entry.
 type BetaConnectorToolPolicy struct {
@@ -477,12 +356,6 @@ type BetaConnectorToolPolicy struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorToolPolicy) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorToolPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The most a member may choose for the tool: `allow` (Claude calls it without
@@ -516,12 +389,6 @@ type BetaConnectorUserActor struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaConnectorUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaConnectorUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A connector's listing in the connector directory, embedded to identify a
@@ -560,12 +427,6 @@ type BetaDirectoryConnector struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDirectoryConnector) RawJSON() string { return r.JSON.raw }
-func (r *BetaDirectoryConnector) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationConnectorGetParams struct {
 	// For a `read:compliance_org_data` or `read:org_audit` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -580,15 +441,6 @@ type BetaOrganizationConnectorGetParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorGetParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationConnectorGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationConnectorListParams struct {
@@ -626,15 +478,6 @@ type BetaOrganizationConnectorListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationConnectorListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationConnectorListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Only connectors added this way: `directory` or `custom`.

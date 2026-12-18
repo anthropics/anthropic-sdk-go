@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -163,12 +159,6 @@ type SpendLimitIncreaseRequest struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitIncreaseRequest) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitIncreaseRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Who submitted the increase request.
 //
 // SpendLimitIncreaseRequestActorUnion contains all possible properties and values
@@ -202,51 +192,6 @@ type SpendLimitIncreaseRequestActorUnion struct {
 	} `json:"-"`
 }
 
-// anySpendLimitIncreaseRequestActor is implemented by each variant of
-// [SpendLimitIncreaseRequestActorUnion] to add type safety for the return type of
-// [SpendLimitIncreaseRequestActorUnion.AsAny]
-type anySpendLimitIncreaseRequestActor interface {
-	implSpendLimitIncreaseRequestActorUnion()
-}
-
-func (SpendLimitUserActor) implSpendLimitIncreaseRequestActorUnion()         {}
-func (SpendLimitScopedAPIKeyActor) implSpendLimitIncreaseRequestActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendLimitIncreaseRequestActorUnion.AsAny().(type) {
-//	case anthropic.SpendLimitUserActor:
-//	case anthropic.SpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendLimitIncreaseRequestActorUnion) AsAny() anySpendLimitIncreaseRequestActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u SpendLimitIncreaseRequestActorUnion) AsUserActor() (v SpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitIncreaseRequestActorUnion) AsScopedAPIKeyActor() (v SpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendLimitIncreaseRequestActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendLimitIncreaseRequestActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The request was approved automatically under the organization's auto-approval
 // setting. The member's per-user limit for the request's `period` was raised by a
 // fixed amount for the rest of that period. While the raise is in place, that
@@ -273,12 +218,6 @@ type SpendLimitIncreaseRequestAutoApprovalResolution struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SpendLimitIncreaseRequestAutoApprovalResolution) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitIncreaseRequestAutoApprovalResolution) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The request was resolved in some way other than automatic approval: an approve
 // or deny call to this API, an admin's action in claude.ai, or an action by
 // Anthropic.
@@ -291,12 +230,6 @@ type SpendLimitIncreaseRequestDecisionResolution struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r SpendLimitIncreaseRequestDecisionResolution) RawJSON() string { return r.JSON.raw }
-func (r *SpendLimitIncreaseRequestDecisionResolution) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // How the request was resolved: `auto_approval` when it was approved automatically
@@ -330,52 +263,6 @@ type SpendLimitIncreaseRequestResolutionUnion struct {
 	} `json:"-"`
 }
 
-// anySpendLimitIncreaseRequestResolution is implemented by each variant of
-// [SpendLimitIncreaseRequestResolutionUnion] to add type safety for the return
-// type of [SpendLimitIncreaseRequestResolutionUnion.AsAny]
-type anySpendLimitIncreaseRequestResolution interface {
-	implSpendLimitIncreaseRequestResolutionUnion()
-}
-
-func (SpendLimitIncreaseRequestDecisionResolution) implSpendLimitIncreaseRequestResolutionUnion() {}
-func (SpendLimitIncreaseRequestAutoApprovalResolution) implSpendLimitIncreaseRequestResolutionUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendLimitIncreaseRequestResolutionUnion.AsAny().(type) {
-//	case anthropic.SpendLimitIncreaseRequestDecisionResolution:
-//	case anthropic.SpendLimitIncreaseRequestAutoApprovalResolution:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendLimitIncreaseRequestResolutionUnion) AsAny() anySpendLimitIncreaseRequestResolution {
-	switch u.Type {
-	case "decision":
-		return u.AsDecision()
-	case "auto_approval":
-		return u.AsAutoApproval()
-	}
-	return nil
-}
-
-func (u SpendLimitIncreaseRequestResolutionUnion) AsDecision() (v SpendLimitIncreaseRequestDecisionResolution) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitIncreaseRequestResolutionUnion) AsAutoApproval() (v SpendLimitIncreaseRequestAutoApprovalResolution) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendLimitIncreaseRequestResolutionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendLimitIncreaseRequestResolutionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Who approved or denied the increase request.
 //
 // SpendLimitIncreaseRequestResolvedByUnion contains all possible properties and
@@ -407,51 +294,6 @@ type SpendLimitIncreaseRequestResolvedByUnion struct {
 		ScopedAPIKeyID respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// anySpendLimitIncreaseRequestResolvedBy is implemented by each variant of
-// [SpendLimitIncreaseRequestResolvedByUnion] to add type safety for the return
-// type of [SpendLimitIncreaseRequestResolvedByUnion.AsAny]
-type anySpendLimitIncreaseRequestResolvedBy interface {
-	implSpendLimitIncreaseRequestResolvedByUnion()
-}
-
-func (SpendLimitUserActor) implSpendLimitIncreaseRequestResolvedByUnion()         {}
-func (SpendLimitScopedAPIKeyActor) implSpendLimitIncreaseRequestResolvedByUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := SpendLimitIncreaseRequestResolvedByUnion.AsAny().(type) {
-//	case anthropic.SpendLimitUserActor:
-//	case anthropic.SpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u SpendLimitIncreaseRequestResolvedByUnion) AsAny() anySpendLimitIncreaseRequestResolvedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u SpendLimitIncreaseRequestResolvedByUnion) AsUserActor() (v SpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u SpendLimitIncreaseRequestResolvedByUnion) AsScopedAPIKeyActor() (v SpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u SpendLimitIncreaseRequestResolvedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *SpendLimitIncreaseRequestResolvedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type SpendLimitIncreaseRequestStatus string
@@ -499,12 +341,6 @@ type OrganizationSpendLimitIncreaseRequestApproveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationSpendLimitIncreaseRequestApproveResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationSpendLimitIncreaseRequestApproveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationSpendLimitIncreaseRequestListParams struct {
 	// Opaque cursor from a previous response's `next_page`.
 	Page  param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -516,15 +352,6 @@ type OrganizationSpendLimitIncreaseRequestListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationSpendLimitIncreaseRequestListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationSpendLimitIncreaseRequestListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationSpendLimitIncreaseRequestApproveParams struct {
 	// New per-user spend limit as a non-negative integer decimal string (minor units).
 	Amount               string          `json:"amount" api:"required"`
@@ -534,21 +361,7 @@ type OrganizationSpendLimitIncreaseRequestApproveParams struct {
 	paramObj
 }
 
-func (r OrganizationSpendLimitIncreaseRequestApproveParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationSpendLimitIncreaseRequestApproveParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationSpendLimitIncreaseRequestDenyParams struct {
 	SuppressNotification param.Opt[bool] `json:"suppress_notification,omitzero"`
 	paramObj
-}
-
-func (r OrganizationSpendLimitIncreaseRequestDenyParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *OrganizationSpendLimitIncreaseRequestDenyParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

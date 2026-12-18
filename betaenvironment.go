@@ -2,17 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -288,12 +283,6 @@ type BetaCloudConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaCloudConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaCloudConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Network configuration policy.
 //
 // BetaCloudConfigNetworkingUnion contains all possible properties and values from
@@ -320,51 +309,6 @@ type BetaCloudConfigNetworkingUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaCloudConfigNetworking is implemented by each variant of
-// [BetaCloudConfigNetworkingUnion] to add type safety for the return type of
-// [BetaCloudConfigNetworkingUnion.AsAny]
-type anyBetaCloudConfigNetworking interface {
-	implBetaCloudConfigNetworkingUnion()
-}
-
-func (BetaUnrestrictedNetwork) implBetaCloudConfigNetworkingUnion() {}
-func (BetaLimitedNetwork) implBetaCloudConfigNetworkingUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaCloudConfigNetworkingUnion.AsAny().(type) {
-//	case anthropic.BetaUnrestrictedNetwork:
-//	case anthropic.BetaLimitedNetwork:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaCloudConfigNetworkingUnion) AsAny() anyBetaCloudConfigNetworking {
-	switch u.Type {
-	case "unrestricted":
-		return u.AsUnrestricted()
-	case "limited":
-		return u.AsLimited()
-	}
-	return nil
-}
-
-func (u BetaCloudConfigNetworkingUnion) AsUnrestricted() (v BetaUnrestrictedNetwork) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaCloudConfigNetworkingUnion) AsLimited() (v BetaLimitedNetwork) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaCloudConfigNetworkingUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaCloudConfigNetworkingUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Request params for `cloud` environment configuration.
 //
 // Fields default to null; on update, omitted fields preserve the existing value.
@@ -384,13 +328,6 @@ type BetaCloudConfigParams struct {
 	paramObj
 }
 
-func (r BetaCloudConfigParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaCloudConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Network configuration policy. Omit on update to preserve the existing value.
 //
 // Only one field can be non-zero.
@@ -400,56 +337,6 @@ type BetaCloudConfigParamsNetworkingUnion struct {
 	OfUnrestricted *BetaUnrestrictedNetworkParam `json:",omitzero,inline" variant:"unrestricted"`
 	OfLimited      *BetaLimitedNetworkParams     `json:",omitzero,inline" variant:"limited"`
 	paramUnion     `discriminator:"type"`
-}
-
-func (u BetaCloudConfigParamsNetworkingUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfUnrestricted, u.OfLimited)
-}
-func (u *BetaCloudConfigParamsNetworkingUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaCloudConfigParamsNetworkingUnion) asAny() any {
-	if !param.IsOmitted(u.OfUnrestricted) {
-		return u.OfUnrestricted
-	} else if !param.IsOmitted(u.OfLimited) {
-		return u.OfLimited
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaCloudConfigParamsNetworkingUnion) GetAllowMCPServers() *bool {
-	if vt := u.OfLimited; vt != nil && vt.AllowMCPServers.Valid() {
-		return &vt.AllowMCPServers.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaCloudConfigParamsNetworkingUnion) GetAllowPackageManagers() *bool {
-	if vt := u.OfLimited; vt != nil && vt.AllowPackageManagers.Valid() {
-		return &vt.AllowPackageManagers.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaCloudConfigParamsNetworkingUnion) GetAllowedHosts() []string {
-	if vt := u.OfLimited; vt != nil {
-		return vt.AllowedHosts
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaCloudConfigParamsNetworkingUnion) GetType() *string {
-	if vt := u.OfUnrestricted; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfLimited; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // Unified Environment resource for both cloud and self-hosted environments.
@@ -494,12 +381,6 @@ type BetaEnvironment struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaEnvironment) RawJSON() string { return r.JSON.raw }
-func (r *BetaEnvironment) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Environment configuration (either Anthropic Cloud or self-hosted)
 //
 // BetaEnvironmentConfigUnion contains all possible properties and values from
@@ -521,51 +402,6 @@ type BetaEnvironmentConfigUnion struct {
 		Type       respjson.Field
 		raw        string
 	} `json:"-"`
-}
-
-// anyBetaEnvironmentConfig is implemented by each variant of
-// [BetaEnvironmentConfigUnion] to add type safety for the return type of
-// [BetaEnvironmentConfigUnion.AsAny]
-type anyBetaEnvironmentConfig interface {
-	implBetaEnvironmentConfigUnion()
-}
-
-func (BetaCloudConfig) implBetaEnvironmentConfigUnion()      {}
-func (BetaSelfHostedConfig) implBetaEnvironmentConfigUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaEnvironmentConfigUnion.AsAny().(type) {
-//	case anthropic.BetaCloudConfig:
-//	case anthropic.BetaSelfHostedConfig:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaEnvironmentConfigUnion) AsAny() anyBetaEnvironmentConfig {
-	switch u.Type {
-	case "cloud":
-		return u.AsCloud()
-	case "self_hosted":
-		return u.AsSelfHosted()
-	}
-	return nil
-}
-
-func (u BetaEnvironmentConfigUnion) AsCloud() (v BetaCloudConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaEnvironmentConfigUnion) AsSelfHosted() (v BetaSelfHostedConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaEnvironmentConfigUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaEnvironmentConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The visibility scope for this environment. 'organization' means visible to all
@@ -597,12 +433,6 @@ type BetaEnvironmentDeleteResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaEnvironmentDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaEnvironmentDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Limited network access.
 type BetaLimitedNetwork struct {
 	// Permits outbound access to MCP server endpoints configured on the agent, beyond
@@ -626,12 +456,6 @@ type BetaLimitedNetwork struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaLimitedNetwork) RawJSON() string { return r.JSON.raw }
-func (r *BetaLimitedNetwork) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Limited network request params.
 //
 // Fields default to null; on update, omitted fields preserve the existing value.
@@ -652,13 +476,6 @@ type BetaLimitedNetworkParams struct {
 	// This field can be elided, and will marshal its zero value as "limited".
 	Type constant.Limited `json:"type" default:"limited"`
 	paramObj
-}
-
-func (r BetaLimitedNetworkParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaLimitedNetworkParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Packages (and their versions) available in this environment.
@@ -691,12 +508,6 @@ type BetaPackages struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPackages) RawJSON() string { return r.JSON.raw }
-func (r *BetaPackages) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Package configuration type
@@ -734,13 +545,6 @@ type BetaPackagesParams struct {
 	paramObj
 }
 
-func (r BetaPackagesParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaPackagesParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Package configuration type
 type BetaPackagesParamsType string
 
@@ -760,12 +564,6 @@ type BetaSelfHostedConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func NewBetaSelfHostedConfigParams() BetaSelfHostedConfigParams {
 	return BetaSelfHostedConfigParams{
 		Type: "self_hosted",
@@ -782,13 +580,6 @@ type BetaSelfHostedConfigParams struct {
 	paramObj
 }
 
-func (r BetaSelfHostedConfigParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaSelfHostedConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Unrestricted network access.
 type BetaUnrestrictedNetwork struct {
 	// Network policy type
@@ -799,21 +590,6 @@ type BetaUnrestrictedNetwork struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaUnrestrictedNetwork) RawJSON() string { return r.JSON.raw }
-func (r *BetaUnrestrictedNetwork) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaUnrestrictedNetwork to a BetaUnrestrictedNetworkParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaUnrestrictedNetworkParam.Overrides()
-func (r BetaUnrestrictedNetwork) ToParam() BetaUnrestrictedNetworkParam {
-	return param.Override[BetaUnrestrictedNetworkParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaUnrestrictedNetworkParam() BetaUnrestrictedNetworkParam {
@@ -830,13 +606,6 @@ type BetaUnrestrictedNetworkParam struct {
 	// Network policy type
 	Type constant.Unrestricted `json:"type" default:"unrestricted"`
 	paramObj
-}
-
-func (r BetaUnrestrictedNetworkParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaUnrestrictedNetworkParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaEnvironmentNewParams struct {
@@ -867,13 +636,6 @@ type BetaEnvironmentNewParams struct {
 	paramObj
 }
 
-func (r BetaEnvironmentNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaEnvironmentNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Environment configuration
 //
 // Only one field can be non-zero.
@@ -883,48 +645,6 @@ type BetaEnvironmentNewParamsConfigUnion struct {
 	OfCloud      *BetaCloudConfigParams      `json:",omitzero,inline" variant:"cloud"`
 	OfSelfHosted *BetaSelfHostedConfigParams `json:",omitzero,inline" variant:"self_hosted"`
 	paramUnion   `discriminator:"type"`
-}
-
-func (u BetaEnvironmentNewParamsConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfCloud, u.OfSelfHosted)
-}
-func (u *BetaEnvironmentNewParamsConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaEnvironmentNewParamsConfigUnion) asAny() any {
-	if !param.IsOmitted(u.OfCloud) {
-		return u.OfCloud
-	} else if !param.IsOmitted(u.OfSelfHosted) {
-		return u.OfSelfHosted
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaEnvironmentNewParamsConfigUnion) GetNetworking() *BetaCloudConfigParamsNetworkingUnion {
-	if vt := u.OfCloud; vt != nil {
-		return &vt.Networking
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaEnvironmentNewParamsConfigUnion) GetPackages() *BetaPackagesParams {
-	if vt := u.OfCloud; vt != nil {
-		return &vt.Packages
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaEnvironmentNewParamsConfigUnion) GetType() *string {
-	if vt := u.OfCloud; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSelfHosted; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // The visibility scope for this environment. 'organization' makes the environment
@@ -980,13 +700,6 @@ type BetaEnvironmentUpdateParams struct {
 	paramObj
 }
 
-func (r BetaEnvironmentUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalParam(r.paramObj, &r)
-}
-func (r *BetaEnvironmentUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Updated environment configuration
 //
 // Only one field can be non-zero.
@@ -996,48 +709,6 @@ type BetaEnvironmentUpdateParamsConfigUnion struct {
 	OfCloud      *BetaCloudConfigParams      `json:",omitzero,inline" variant:"cloud"`
 	OfSelfHosted *BetaSelfHostedConfigParams `json:",omitzero,inline" variant:"self_hosted"`
 	paramUnion   `discriminator:"type"`
-}
-
-func (u BetaEnvironmentUpdateParamsConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion[param.ParamStruct](u, u.OfCloud, u.OfSelfHosted)
-}
-func (u *BetaEnvironmentUpdateParamsConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaEnvironmentUpdateParamsConfigUnion) asAny() any {
-	if !param.IsOmitted(u.OfCloud) {
-		return u.OfCloud
-	} else if !param.IsOmitted(u.OfSelfHosted) {
-		return u.OfSelfHosted
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaEnvironmentUpdateParamsConfigUnion) GetNetworking() *BetaCloudConfigParamsNetworkingUnion {
-	if vt := u.OfCloud; vt != nil {
-		return &vt.Networking
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaEnvironmentUpdateParamsConfigUnion) GetPackages() *BetaPackagesParams {
-	if vt := u.OfCloud; vt != nil {
-		return &vt.Packages
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaEnvironmentUpdateParamsConfigUnion) GetType() *string {
-	if vt := u.OfCloud; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSelfHosted; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // The visibility scope for this environment. 'organization' makes the environment
@@ -1068,15 +739,6 @@ type BetaEnvironmentListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaEnvironmentListParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaEnvironmentDeleteParams struct {

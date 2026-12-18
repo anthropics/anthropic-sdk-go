@@ -520,3 +520,28 @@ func TestBetaMCPToolResultToParamSendsEditedImage(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+func TestBetaMCPToolResultToParamSendsEditedContent(t *testing.T) {
+	var block anthropic.BetaMCPToolResultBlock
+	if err := json.Unmarshal([]byte(`{"content":[
+		{"type":"text","text":"x","citations":[{"type":"char_location","cited_text":"x"}]},
+		{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}}
+	]}`), &block); err != nil {
+		t.Fatalf("Failed to unmarshal JSON: %v", err)
+	}
+	items := block.Content.OfBetaMCPToolResultBlockContent
+	items[0].Text = "edited"
+	items[0].Citations = nil
+	items[1].Source.Data = "BBBB"
+	items[1].Source.MediaType = anthropic.BetaBase64ImageSourceMediaTypeImageJPEG
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil {
+		t.Fatalf("Failed to marshal param: %v", err)
+	}
+	assertJSONEqual(t, `[
+		{"type":"text","text":"edited"},
+		{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"BBBB"}}
+	]`, gjson.GetBytes(sent, "content").Raw)
+}

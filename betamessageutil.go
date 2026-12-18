@@ -619,12 +619,13 @@ func (r BetaMCPToolResultBlock) ToParam() BetaRequestMCPToolResultBlockParam {
 func (u BetaMCPToolResultContentUnion) ToParam() BetaMCPToolResultContentParamUnion {
 	switch variant := u.AsAny().(type) {
 	case BetaTextBlock:
+		variant.Text, variant.Citations = u.Text, u.Citations
 		p := variant.ToParam()
 		return BetaMCPToolResultContentParamUnion{OfText: &p}
 	case BetaMCPToolResultImageBlock:
 		if source, ok := variant.Source.AsAny().(BetaBase64ImageSource); ok {
 			p := BetaMCPToolResultContentParamOfImage(BetaMCPToolResultImageBlockParamSourceUnion{
-				OfBase64: &BetaBase64ImageSourceParam{Data: source.Data, MediaType: source.MediaType},
+				OfBase64: &BetaBase64ImageSourceParam{Data: u.Source.Data, MediaType: u.Source.MediaType},
 			})
 			setExtraFields(p.OfImage, variant.JSON.ExtraFields)
 			setExtraFields(p.OfImage.Source.OfBase64, source.JSON.ExtraFields)

@@ -289,11 +289,34 @@ func WriteCredentials(path string, creds Credentials) error {
 		return fmt.Errorf("WriteCredentials: marshal: %w", err)
 	}
 	target, err := securefs.Trust(path)
-	if err == nil {
-		err = securefs.WriteSecretFile(target, body)
-	}
 	if err != nil {
 		return fmt.Errorf("WriteCredentials: write %q: %w", path, err)
+	}
+	// Hold the lock from before the file is replaced until it has been, so a
+	// login or a logout in another program is not lost to this write. A file
+	// system that cannot lock is written anyway, as it was before.
+	if unlock, lockErr := lockCredentials(path); lockErr == nil {
+		defer unlock()
+	}
+	if err := securefs.WriteSecretFile(target, body); err != nil {
+		return fmt.Errorf("WriteCredentials: write %q: %w", path, err)
+	}
+	return nil
+}
+
+// RemoveCredentials removes the credentials file at path under the same lock
+// WriteCredentials takes, so a login or a logout in another program is not
+// lost to a removal that races it. A file that is already gone is not an
+// error, and a file system that cannot lock is removed anyway.
+func RemoveCredentials(path string) error {
+	if path == "" {
+		return fmt.Errorf("RemoveCredentials: path is empty")
+	}
+	if unlock, lockErr := lockCredentials(path); lockErr == nil {
+		defer unlock()
+	}
+	if err := removeFile(path); err != nil {
+		return fmt.Errorf("RemoveCredentials: remove %q: %w", path, err)
 	}
 	return nil
 }
@@ -322,13 +345,14 @@ func DeleteProfile(dir, profile string) error {
 		return fmt.Errorf("DeleteProfile: %w", err)
 	}
 
-	for _, p := range []string{
-		ProfilePath(dir, profile),
-		ProfileCredentialsPath(dir, profile),
-	} {
-		if err := removeFile(p); err != nil {
-			return fmt.Errorf("DeleteProfile: remove %q: %w", p, err)
-		}
+	profilePath := ProfilePath(dir, profile)
+	if err := removeFile(profilePath); err != nil {
+		return fmt.Errorf("DeleteProfile: remove %q: %w", profilePath, err)
+	}
+	// The credentials file goes under the write lock, so a login in another
+	// program cannot be lost to this removal.
+	if err := RemoveCredentials(ProfileCredentialsPath(dir, profile)); err != nil {
+		return fmt.Errorf("DeleteProfile: %w", err)
 	}
 
 	if active, _ := readActiveConfigPointer(dir); active == profile {

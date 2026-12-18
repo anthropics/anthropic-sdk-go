@@ -145,6 +145,9 @@ func NewClient(ctx context.Context, cfg ClientConfig, opts ...option.RequestOpti
 }
 
 func rejectUserProfileActionURLs(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+	if strings.Contains(r.URL.Path, "/v1/organizations/academy/enrollments") {
+		return nil, errors.New("aws: the AWS gateway does not serve /v1/organizations/academy/enrollments")
+	}
 	if strings.Contains(r.URL.Path, "/v1/user_profiles/") && strings.HasSuffix(r.URL.Path, "/action_urls") {
 		return nil, errors.New("aws: the AWS gateway does not serve user profile action URLs; create them with a first-party client")
 	}

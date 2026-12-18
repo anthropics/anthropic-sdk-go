@@ -4241,6 +4241,150 @@ func (r OrganizationTelemetryDestinationWorkspaceListParams) URLQuery() (v url.V
 }
 
 // Returns the unmodified JSON received from the API
+func (r AcademyEnrollment) RawJSON() string { return r.JSON.raw }
+func (r *AcademyEnrollment) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyAcademyEnrollmentActor is implemented by each variant of
+// [AcademyEnrollmentActorUnion] to add type safety for the return type of
+// [AcademyEnrollmentActorUnion.AsAny]
+type anyAcademyEnrollmentActor interface {
+	implAcademyEnrollmentActorUnion()
+}
+
+func (AcademyEnrollmentUserActor) implAcademyEnrollmentActorUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := AcademyEnrollmentActorUnion.AsAny().(type) {
+//	case anthropic.AcademyEnrollmentUserActor:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u AcademyEnrollmentActorUnion) AsAny() anyAcademyEnrollmentActor {
+	switch u.Type {
+	case "user_actor":
+		return u.AsUserActor()
+	}
+	return nil
+}
+
+func (u AcademyEnrollmentActorUnion) AsUserActor() (v AcademyEnrollmentUserActor) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u AcademyEnrollmentActorUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *AcademyEnrollmentActorUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r AcademyEnrollmentCompletedStatus) RawJSON() string { return r.JSON.raw }
+func (r *AcademyEnrollmentCompletedStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r AcademyEnrollmentEnrolledStatus) RawJSON() string { return r.JSON.raw }
+func (r *AcademyEnrollmentEnrolledStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r AcademyEnrollmentInProgressStatus) RawJSON() string { return r.JSON.raw }
+func (r *AcademyEnrollmentInProgressStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyAcademyEnrollmentStatus is implemented by each variant of
+// [AcademyEnrollmentStatusUnion] to add type safety for the return type of
+// [AcademyEnrollmentStatusUnion.AsAny]
+type anyAcademyEnrollmentStatus interface {
+	implAcademyEnrollmentStatusUnion()
+}
+
+func (AcademyEnrollmentEnrolledStatus) implAcademyEnrollmentStatusUnion()   {}
+func (AcademyEnrollmentInProgressStatus) implAcademyEnrollmentStatusUnion() {}
+func (AcademyEnrollmentCompletedStatus) implAcademyEnrollmentStatusUnion()  {}
+func (AcademyEnrollmentWithdrawnStatus) implAcademyEnrollmentStatusUnion()  {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := AcademyEnrollmentStatusUnion.AsAny().(type) {
+//	case anthropic.AcademyEnrollmentEnrolledStatus:
+//	case anthropic.AcademyEnrollmentInProgressStatus:
+//	case anthropic.AcademyEnrollmentCompletedStatus:
+//	case anthropic.AcademyEnrollmentWithdrawnStatus:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u AcademyEnrollmentStatusUnion) AsAny() anyAcademyEnrollmentStatus {
+	switch u.Type {
+	case "enrolled":
+		return u.AsEnrolled()
+	case "in_progress":
+		return u.AsInProgress()
+	case "completed":
+		return u.AsCompleted()
+	case "withdrawn":
+		return u.AsWithdrawn()
+	}
+	return nil
+}
+
+func (u AcademyEnrollmentStatusUnion) AsEnrolled() (v AcademyEnrollmentEnrolledStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u AcademyEnrollmentStatusUnion) AsInProgress() (v AcademyEnrollmentInProgressStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u AcademyEnrollmentStatusUnion) AsCompleted() (v AcademyEnrollmentCompletedStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u AcademyEnrollmentStatusUnion) AsWithdrawn() (v AcademyEnrollmentWithdrawnStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u AcademyEnrollmentStatusUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *AcademyEnrollmentStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r AcademyEnrollmentUserActor) RawJSON() string { return r.JSON.raw }
+func (r *AcademyEnrollmentUserActor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r AcademyEnrollmentWithdrawnStatus) RawJSON() string { return r.JSON.raw }
+func (r *AcademyEnrollmentWithdrawnStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// URLQuery serializes [OrganizationAcademyEnrollmentListParams]'s query parameters
+// as `url.Values`.
+func (r OrganizationAcademyEnrollmentListParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+// Returns the unmodified JSON received from the API
 func (r BetaAPIErrorObject) RawJSON() string { return r.JSON.raw }
 func (r *BetaAPIErrorObject) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -21114,6 +21258,150 @@ func (r BetaOrganizationPluginMarketplaceValidateRepositoryParams) MarshalJSON()
 }
 func (r *BetaOrganizationPluginMarketplaceValidateRepositoryParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAcademyEnrollment) RawJSON() string { return r.JSON.raw }
+func (r *BetaAcademyEnrollment) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaAcademyEnrollmentActor is implemented by each variant of
+// [BetaAcademyEnrollmentActorUnion] to add type safety for the return type of
+// [BetaAcademyEnrollmentActorUnion.AsAny]
+type anyBetaAcademyEnrollmentActor interface {
+	implBetaAcademyEnrollmentActorUnion()
+}
+
+func (BetaAcademyEnrollmentUserActor) implBetaAcademyEnrollmentActorUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaAcademyEnrollmentActorUnion.AsAny().(type) {
+//	case anthropic.BetaAcademyEnrollmentUserActor:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaAcademyEnrollmentActorUnion) AsAny() anyBetaAcademyEnrollmentActor {
+	switch u.Type {
+	case "user_actor":
+		return u.AsUserActor()
+	}
+	return nil
+}
+
+func (u BetaAcademyEnrollmentActorUnion) AsUserActor() (v BetaAcademyEnrollmentUserActor) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaAcademyEnrollmentActorUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaAcademyEnrollmentActorUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAcademyEnrollmentCompletedStatus) RawJSON() string { return r.JSON.raw }
+func (r *BetaAcademyEnrollmentCompletedStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAcademyEnrollmentEnrolledStatus) RawJSON() string { return r.JSON.raw }
+func (r *BetaAcademyEnrollmentEnrolledStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAcademyEnrollmentInProgressStatus) RawJSON() string { return r.JSON.raw }
+func (r *BetaAcademyEnrollmentInProgressStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaAcademyEnrollmentStatus is implemented by each variant of
+// [BetaAcademyEnrollmentStatusUnion] to add type safety for the return type of
+// [BetaAcademyEnrollmentStatusUnion.AsAny]
+type anyBetaAcademyEnrollmentStatus interface {
+	implBetaAcademyEnrollmentStatusUnion()
+}
+
+func (BetaAcademyEnrollmentEnrolledStatus) implBetaAcademyEnrollmentStatusUnion()   {}
+func (BetaAcademyEnrollmentInProgressStatus) implBetaAcademyEnrollmentStatusUnion() {}
+func (BetaAcademyEnrollmentCompletedStatus) implBetaAcademyEnrollmentStatusUnion()  {}
+func (BetaAcademyEnrollmentWithdrawnStatus) implBetaAcademyEnrollmentStatusUnion()  {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaAcademyEnrollmentStatusUnion.AsAny().(type) {
+//	case anthropic.BetaAcademyEnrollmentEnrolledStatus:
+//	case anthropic.BetaAcademyEnrollmentInProgressStatus:
+//	case anthropic.BetaAcademyEnrollmentCompletedStatus:
+//	case anthropic.BetaAcademyEnrollmentWithdrawnStatus:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaAcademyEnrollmentStatusUnion) AsAny() anyBetaAcademyEnrollmentStatus {
+	switch u.Type {
+	case "enrolled":
+		return u.AsEnrolled()
+	case "in_progress":
+		return u.AsInProgress()
+	case "completed":
+		return u.AsCompleted()
+	case "withdrawn":
+		return u.AsWithdrawn()
+	}
+	return nil
+}
+
+func (u BetaAcademyEnrollmentStatusUnion) AsEnrolled() (v BetaAcademyEnrollmentEnrolledStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaAcademyEnrollmentStatusUnion) AsInProgress() (v BetaAcademyEnrollmentInProgressStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaAcademyEnrollmentStatusUnion) AsCompleted() (v BetaAcademyEnrollmentCompletedStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaAcademyEnrollmentStatusUnion) AsWithdrawn() (v BetaAcademyEnrollmentWithdrawnStatus) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaAcademyEnrollmentStatusUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaAcademyEnrollmentStatusUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAcademyEnrollmentUserActor) RawJSON() string { return r.JSON.raw }
+func (r *BetaAcademyEnrollmentUserActor) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaAcademyEnrollmentWithdrawnStatus) RawJSON() string { return r.JSON.raw }
+func (r *BetaAcademyEnrollmentWithdrawnStatus) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// URLQuery serializes [BetaOrganizationAcademyEnrollmentListParams]'s query
+// parameters as `url.Values`.
+func (r BetaOrganizationAcademyEnrollmentListParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 // Returns the unmodified JSON received from the API

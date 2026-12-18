@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -246,6 +247,82 @@ func TestTokenCache_ConcurrentFetchDeduplication(t *testing.T) {
 	if n := calls.Load(); n != 1 {
 		t.Fatalf("expected 1 provider call, got %d", n)
 	}
+}
+
+func TestTokenCache_CancelingFirstCallerDoesNotCancelSharedFetch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const baseURL = "https://example.com"
+		releaseProvider := make(chan struct{})
+		calls := 0
+		cache := newTestCache(func(ctx context.Context, _ string, _ func(*http.Request) (*http.Response, error)) (*AccessToken, error) {
+			calls++
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-releaseProvider:
+				return &AccessToken{Token: "shared"}, nil
+			}
+		})
+
+		firstCtx, cancelFirst := context.WithCancel(context.Background())
+		defer cancelFirst()
+		first := make(chan error, 1)
+		go func() {
+			_, err := cache.Token(firstCtx, baseURL)
+			first <- err
+		}()
+		synctest.Wait()
+
+		second := make(chan string, 1)
+		go func() {
+			token, err := cache.Token(context.Background(), baseURL)
+			if err != nil {
+				t.Errorf("second caller: %v", err)
+			}
+			second <- token
+		}()
+		synctest.Wait()
+
+		cancelFirst()
+		synctest.Wait()
+		select {
+		case err := <-first:
+			if !errors.Is(err, context.Canceled) {
+				t.Errorf("first caller error = %v, want context.Canceled", err)
+			}
+		default:
+			t.Error("first caller did not return while the provider was blocked")
+		}
+		close(releaseProvider)
+
+		if token := <-second; token != "shared" {
+			t.Errorf("second caller token = %q, want shared", token)
+		}
+		if calls != 1 {
+			t.Errorf("provider calls = %d, want 1", calls)
+		}
+	})
+}
+
+func TestTokenCache_SharedFetchHasOwnDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cache := newTestCache(func(ctx context.Context, _ string, _ func(*http.Request) (*http.Response, error)) (*AccessToken, error) {
+			<-ctx.Done()
+			return nil, ctx.Err()
+		})
+
+		ctx, cancel := context.WithTimeout(context.Background(), 2*sharedFetchTimeout)
+		defer cancel()
+		start := time.Now()
+
+		_, err := cache.Token(ctx, "https://example.com")
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("error = %v, want context.DeadlineExceeded", err)
+		}
+		if elapsed := time.Since(start); elapsed != sharedFetchTimeout {
+			t.Errorf("fetch took %v, want %v", elapsed, sharedFetchTimeout)
+		}
+	})
 }
 
 func TestTokenCache_ConcurrentFetchForOtherBaseURL(t *testing.T) {

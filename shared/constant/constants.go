@@ -155,7 +155,7 @@ type BetaCMEKFeatureUnsupportedErrorCode string                    // Always "cm
 type CMEKKeyDisabledErrorCode string                               // Always "cmek_key_disabled"
 type CMEKKeyNetworkBlockedErrorCode string                         // Always "cmek_key_network_blocked"
 type CMEKKeyUnreachableErrorCode string                            // Always "cmek_key_unreachable"
-type BetaCMEKNotApprovedErrorCode string                           // Always "cmek_not_approved"
+type CMEKNotApprovedErrorCode string                               // Always "cmek_not_approved"
 type BetaCMEKNotRuledOutErrorCode string                           // Always "cmek_not_ruled_out"
 type BetaCMEKOperationUnsupportedErrorCode string                  // Always "cmek_operation_unsupported"
 type CodeExecution string                                          // Always "code_execution"
@@ -1031,9 +1031,7 @@ func (c CMEKKeyNetworkBlockedErrorCode) Default() CMEKKeyNetworkBlockedErrorCode
 func (c CMEKKeyUnreachableErrorCode) Default() CMEKKeyUnreachableErrorCode {
 	return "cmek_key_unreachable"
 }
-func (c BetaCMEKNotApprovedErrorCode) Default() BetaCMEKNotApprovedErrorCode {
-	return "cmek_not_approved"
-}
+func (c CMEKNotApprovedErrorCode) Default() CMEKNotApprovedErrorCode { return "cmek_not_approved" }
 func (c BetaCMEKNotRuledOutErrorCode) Default() BetaCMEKNotRuledOutErrorCode {
 	return "cmek_not_ruled_out"
 }
@@ -2323,7 +2321,7 @@ func (c BetaCMEKFeatureUnsupportedErrorCode) MarshalJSON() ([]byte, error)   { r
 func (c CMEKKeyDisabledErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c CMEKKeyNetworkBlockedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c CMEKKeyUnreachableErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c BetaCMEKNotApprovedErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c CMEKNotApprovedErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c BetaCMEKNotRuledOutErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c BetaCMEKOperationUnsupportedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c CodeExecution) MarshalJSON() ([]byte, error)                         { return marshalString(c) }

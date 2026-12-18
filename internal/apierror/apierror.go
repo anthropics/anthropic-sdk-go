@@ -313,9 +313,8 @@ const (
 	// organization, project or user profile this request applies to, or has paused or
 	// withdrawn its approval. If you did not expect this, contact Anthropic.
 	//
-	// Returned with HTTP status 400 and [shared.BetaCMEKNotApprovedErrorDetails]
-	// details.
-	ErrorCodeBetaCMEKNotApproved ErrorCode = "cmek_not_approved"
+	// Returned with HTTP status 400 and [shared.CMEKNotApprovedErrorDetails] details.
+	ErrorCodeCMEKNotApproved ErrorCode = "cmek_not_approved"
 
 	// The request is not supported for an organization that may use customer-managed
 	// encryption keys.

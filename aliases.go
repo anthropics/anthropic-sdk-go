@@ -128,9 +128,8 @@ const ErrorCodeCMEKKeyNetworkBlocked = apierror.ErrorCodeCMEKKeyNetworkBlocked
 // organization, project or user profile this request applies to, or has paused or
 // withdrawn its approval. If you did not expect this, contact Anthropic.
 //
-// Returned with HTTP status 400 and [shared.BetaCMEKNotApprovedErrorDetails]
-// details.
-const ErrorCodeBetaCMEKNotApproved = apierror.ErrorCodeBetaCMEKNotApproved
+// Returned with HTTP status 400 and [shared.CMEKNotApprovedErrorDetails] details.
+const ErrorCodeCMEKNotApproved = apierror.ErrorCodeCMEKNotApproved
 
 // The request is not supported for an organization that may use customer-managed
 // encryption keys.
@@ -1452,6 +1451,13 @@ type CMEKKeyNetworkBlockedErrorDetails = shared.CMEKKeyNetworkBlockedErrorDetail
 // This is an alias to an internal type.
 type CMEKKeyUnreachableErrorDetails = shared.CMEKKeyUnreachableErrorDetails
 
+// Anthropic has not approved customer-managed encryption keys for the
+// organization, project or user profile this request applies to, or has paused or
+// withdrawn its approval. If you did not expect this, contact Anthropic.
+//
+// This is an alias to an internal type.
+type CMEKNotApprovedErrorDetails = shared.CMEKNotApprovedErrorDetails
+
 // The organization has reached the spend limit of its contract.
 //
 // This is an alias to an internal type.
@@ -2360,13 +2366,6 @@ const BetaExternalStorageFailedCheckRoleTranscriptsVerify = shared.BetaExternalS
 
 // Equals "verify"
 const BetaExternalStorageFailedCheckRoleVerify = shared.BetaExternalStorageFailedCheckRoleVerify
-
-// Anthropic has not approved customer-managed encryption keys for the
-// organization, project or user profile this request applies to, or has paused or
-// withdrawn its approval. If you did not expect this, contact Anthropic.
-//
-// This is an alias to an internal type.
-type BetaCMEKNotApprovedErrorDetails = shared.BetaCMEKNotApprovedErrorDetails
 
 // The organization has no active External Key with this ID. The message names the
 // field.

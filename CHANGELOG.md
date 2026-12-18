@@ -1,5 +1,76 @@
 # Changelog
 
+## [2.25.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.24.0...v2.25.0) (2026-12-18)
+
+### Features
+
+* **api:** add Claude Science to the product filter of the usage and cost reports
+* **api:** add connector file upload and download counts to user analytics
+* **api:** add each user's tagged request count to the analytics users report
+* **api:** add images in MCP tool results
+
+  Send `mcp-client-2026-11-21` in place of earlier MCP beta headers. In the beta types, the items of `mcp_tool_result` content are now text or image blocks, so code that assumes text needs to check each item's type.
+
+* **api:** add none to Workspace safeguards_storage for zero data retention
+* **api:** add organization_mcp_servers_disabled and organization_media_urls_disabled error codes
+* **api:** add resource-named ID fields to Claude Tag delete responses and deprecate `id`
+* **api:** add the schema_compilation_rate_limit_exceeded error code
+* **vertex:** add vertex.NewClient for smaller binaries
+
+
+### Bug Fixes
+
+* **api:** declare organization_mcp_servers_disabled and organization_media_urls_disabled as 403 errors
+* **client:** use HTTP/2 when http.DefaultTransport is a bare transport
+* **tools:** keep the agent toolset's file tools in their directories while symlinks change
+
+  `read`, `write`, `edit`, `glob` and `grep` now refuse a path through an absolute symlink. Relative symlinks that stay inside `Workdir`, or inside one of `AllowedRoots`, still work. Names with control or text-direction characters or invalid UTF-8 are refused, and `glob` and the built-in `grep` leave them out.
+
+* **tools:** keep the memory sync inside its folders
+
+  A symlink in the workdir can no longer lead the sync out of it. Memory files with a backslash in their name now sync, and ones with control or text-direction characters or invalid UTF-8 no longer do. A write to a memory file keeps its mode.
+
+* **tools:** refuse a skill archive with an unsafe path
+
+  An archive with `..`, a control or text-direction character or invalid UTF-8 in a path, or with the same path twice, is no longer installed at all, and only zip archives are. A `skills` directory that is an absolute symlink, or one that leads out of `Workdir`, is refused. A skill's files are now owner-only.
+
+* **tools:** run ripgrep in the grep tool with a time limit and without the process's environment
+
+  `rg` is stopped after 60 seconds. It gets only the locale, `TZ` and `TMPDIR` from the environment.
+
+
+### Chores
+
+* **api:** deprecate five webhook event types that are never sent
+* **api:** remove deprecated beta header values
+
+  Delete `message-batches-2024-09-24`, `prompt-caching-2024-07-31`, `pdfs-2024-09-25`, `token-counting-2024-11-01`, `token-efficient-tools-2025-02-19`, `extended-cache-ttl-2025-04-11`, `cache-diagnosis-2026-04-07` and `ce-user-management-2026-07-13` from your requests. `files-api-2025-04-14` and `skills-2025-10-02` select the beta response shapes, so pass them as strings until you have followed the [Files API](https://platform.claude.com/docs/en/build-with-claude/files#migrate-from-files-api-2025-04-14) and [Skills](https://platform.claude.com/docs/en/build-with-claude/skills-guide#migrate-from-skills-2025-10-02) migration guides.
+
+* **docs:** clarify sandbox, skill and S3 descriptions on Amazon Bedrock
+* **docs:** reword the transcripts_storage_required error description
+* **internal:** add file system and process modules
+* **internal:** keep edits to MCP tool results in ToParam
+* **internal:** move boilerplate to separate files
+* **internal:** move token counting on the Bedrock client into its own functions
+* **internal:** remove unreleased code
+* **internal:** use newer TLS and SSH settings in the dev container
+
+
+### Documentation
+
+* **api:** attaching safeguards storage turns retention on with zero data retention
+
+
+### Refactors
+
+* **credentials:** read credential and config files through the internal file system module
+
+  A profile name may now contain any character that a file name may, such as a space. A credentials file may now be a symlink to a file that only its owner can access, and a write replaces the symlink. A credentials file is now refused if it belongs to another user who is not root, and a config file if other users can change it.
+
+* **tools:** run the bash tool through the internal process module
+
+  When the shell is stopped, jobs in a process group or session of their own are stopped too. Control characters such as `\r` are removed from the output, and at most 8 MiB of each of stdout and stderr is kept. Empty and relative entries of `PATH` and of variables such as `LD_LIBRARY_PATH` are dropped.
+
 ## [2.24.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.23.0...v2.24.0) (2026-12-16)
 
 ### Features

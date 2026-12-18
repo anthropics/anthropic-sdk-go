@@ -370,8 +370,7 @@ func TestFirstPartyEnvironmentDoesNotLeak(t *testing.T) {
 
 // --- Service surface ---
 
-// Services Foundry does not serve. A service added to anthropic.Client fails
-// the test below until someone decides whether Foundry serves it.
+// Services Foundry does not serve, and the Admin API, which the client does not have.
 var excludedServices = map[string]bool{"Models": true, "Organization": true}
 
 func TestClientServicesMatchAnthropicClient(t *testing.T) {

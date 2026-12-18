@@ -812,8 +812,7 @@ func TestMantleUserProfileIDIsSigned(t *testing.T) {
 	}
 }
 
-// Mantle serves only the Messages API, so a user profiles service must not appear on either surface.
-func TestMantleClientExposesOnlyMessages(t *testing.T) {
+func TestMantleClientExposesOnlyWhatMantleServes(t *testing.T) {
 	for _, service := range []any{MantleClient{}, MantleBetaService{}} {
 		serviceType := reflect.TypeOf(service)
 		for i := range serviceType.NumField() {

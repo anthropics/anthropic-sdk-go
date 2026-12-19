@@ -6030,10 +6030,7 @@ const (
 	// The request could enable biological harm, such as dangerous lab methods.
 	// Beneficial life sciences work can also trigger this category.
 	RefusalStopDetailsCategoryBio RefusalStopDetailsCategory = "bio"
-	// The request could assist the development of competing AI models, which is
-	// restricted under
-	// [Anthropic's commercial terms](https://www.anthropic.com/legal/commercial-terms).
-	// Benign machine learning work can also trigger this category.
+	// The request may involve work that could speed up frontier AI development.
 	RefusalStopDetailsCategoryFrontierLLM RefusalStopDetailsCategory = "frontier_llm"
 	// The request asks the model to reproduce its internal reasoning in the response
 	// text. To get reasoning in a structured form instead, use

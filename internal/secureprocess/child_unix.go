@@ -3,6 +3,7 @@
 package secureprocess
 
 import (
+	"log/slog"
 	"maps"
 	"os"
 	"os/exec"
@@ -23,6 +24,10 @@ func startWatchdog(group int, output []*os.File) *exec.Cmd {
 		Dir:         "/",
 		SysProcAttr: sysProcAttr(true),
 	}
+	return startWatchdogCommand(watchdog, output)
+}
+
+func startWatchdogCommand(watchdog *exec.Cmd, output []*os.File) *exec.Cmd {
 	// A pipe that nobody reads ends a writer with SIGPIPE, and the shell that started it then goes on.
 	for _, pipe := range output {
 		if copied := duplicate(pipe); copied != nil {
@@ -31,7 +36,15 @@ func startWatchdog(group int, output []*os.File) *exec.Cmd {
 		}
 	}
 	// Its stdin ends when this process does, whatever ends it.
-	if _, err := watchdog.StdinPipe(); err != nil || watchdog.Start() != nil {
+	stdin, err := watchdog.StdinPipe()
+	if err == nil {
+		err = watchdog.Start()
+		if err != nil {
+			stdin.Close()
+		}
+	}
+	if err != nil {
+		slog.Warn("Could not start process watchdog; cleanup on parent-process exit is unavailable", "error", err)
 		return nil
 	}
 	return watchdog

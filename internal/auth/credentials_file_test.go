@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/config"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 )
 
 func writeCredentials(t *testing.T, path string, data map[string]any) {
@@ -245,27 +247,32 @@ func TestResolveCredentials_UserOAuthRefreshKeepsLoginDetails(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	expiredAt := time.Now().Add(-time.Minute)
-	saved := config.Credentials{
-		AccessToken:      "old-tok",
-		RefreshToken:     "old-refresh",
-		ExpiresAt:        &expiredAt,
-		Scope:            "user:inference org:admin",
-		OrganizationUUID: "org-uuid",
-		OrganizationName: "Org Name",
-		AccountEmail:     "user@example.com",
-		WorkspaceID:      "wrkspc_1",
-		WorkspaceName:    "Workspace Name",
+	saved := map[string]any{
+		"version":           "1.0",
+		"type":              "oauth_token",
+		"access_token":      "old-tok",
+		"refresh_token":     "old-refresh",
+		"expires_at":        time.Now().Add(-time.Minute).Unix(),
+		"scope":             "user:inference org:admin",
+		"organization_uuid": "org-uuid",
+		"organization_name": "Org Name",
+		"account_email":     "user@example.com",
+		"account_uuid":      "account-uuid",
+		"workspace_id":      "wrkspc_1",
+		"workspace_name":    "Workspace Name",
+		"created_by":        "other-tool",
 	}
-	fields := reflect.ValueOf(saved)
+	credPath := filepath.Join(t.TempDir(), "creds.json")
+	writeCredentials(t, credPath, saved)
+	before, err := readCredentialsFile(credPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := reflect.ValueOf(before.stored)
 	for i := range fields.NumField() {
 		if fields.Field(i).IsZero() {
 			t.Fatalf("set %s above, so that this test covers it", fields.Type().Field(i).Name)
 		}
-	}
-	credPath := filepath.Join(t.TempDir(), "creds.json")
-	if err := config.WriteCredentials(credPath, saved); err != nil {
-		t.Fatal(err)
 	}
 
 	result, err := ResolveCredentials(&config.Config{
@@ -286,12 +293,13 @@ func TestResolveCredentials_UserOAuthRefreshKeepsLoginDetails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got config.Credentials
+	var got map[string]any
 	if err := json.Unmarshal(data, &got); err != nil {
 		t.Fatal(err)
 	}
-	want := saved
-	want.AccessToken, want.RefreshToken, want.ExpiresAt = "new-tok", "new-refresh", nil
+	want := maps.Clone(saved)
+	want["access_token"], want["refresh_token"] = "new-tok", "new-refresh"
+	delete(want, "expires_at")
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("file after the refresh:\n got %+v\nwant %+v", got, want)
 	}
@@ -653,96 +661,16 @@ func TestResolveCredentials_UnknownType(t *testing.T) {
 	}
 }
 
-// TestCheckCredentialsFileSafety_RejectsWorldReadable verifies that a
-// credentials file with world-readable mode is refused. A bearer token
-// must not be readable by another UID on the host.
-func TestCheckCredentialsFileSafety_RejectsWorldReadable(t *testing.T) {
+// A bearer token must not be readable by another UID on the host.
+func TestReadCredentialsFile_RejectsWorldReadable(t *testing.T) {
 	credPath := filepath.Join(t.TempDir(), "creds.json")
 	writeCredentials(t, credPath, map[string]any{"type": "oauth_token", "access_token": "tok"})
 	if err := os.Chmod(credPath, 0644); err != nil {
 		t.Fatal(err)
 	}
 	_, err := readCredentialsFile(credPath)
-	if err == nil {
-		t.Fatal("expected error for world-readable credentials file")
-	}
-	if !strings.Contains(err.Error(), "unsafe permissions") {
-		t.Errorf("expected unsafe-permissions error, got: %v", err)
-	}
-}
-
-// TestCheckCredentialsFileSafety_RejectsGroupReadable verifies that a
-// credentials file with group-readable mode is also refused (matches TS
-// behavior; Python warns but Go is stricter to match TS).
-func TestCheckCredentialsFileSafety_RejectsGroupReadable(t *testing.T) {
-	credPath := filepath.Join(t.TempDir(), "creds.json")
-	writeCredentials(t, credPath, map[string]any{"type": "oauth_token", "access_token": "tok"})
-	if err := os.Chmod(credPath, 0640); err != nil {
-		t.Fatal(err)
-	}
-	_, err := readCredentialsFile(credPath)
-	if err == nil {
-		t.Fatal("expected error for group-readable credentials file")
-	}
-}
-
-// TestCheckCredentialsFileSafety_RejectsWorldWritable verifies that a
-// credentials file with world-writable mode is refused. A writable file
-// lets an attacker inject a token the SDK then presents as the caller's
-// identity — at least as dangerous as a readable one.
-func TestCheckCredentialsFileSafety_RejectsWorldWritable(t *testing.T) {
-	credPath := filepath.Join(t.TempDir(), "creds.json")
-	writeCredentials(t, credPath, map[string]any{"type": "oauth_token", "access_token": "tok"})
-	if err := os.Chmod(credPath, 0602); err != nil {
-		t.Fatal(err)
-	}
-	_, err := readCredentialsFile(credPath)
-	if err == nil {
-		t.Fatal("expected error for world-writable credentials file")
-	}
-	if !strings.Contains(err.Error(), "unsafe permissions") {
-		t.Errorf("expected unsafe-permissions error, got: %v", err)
-	}
-}
-
-// TestCheckCredentialsFileSafety_AcceptsOwnerOnly verifies that 0600
-// credentials read normally — the safety check is opt-in to risky modes.
-func TestCheckCredentialsFileSafety_AcceptsOwnerOnly(t *testing.T) {
-	credPath := filepath.Join(t.TempDir(), "creds.json")
-	writeCredentials(t, credPath, map[string]any{"type": "oauth_token", "access_token": "tok"})
-	if err := os.Chmod(credPath, 0600); err != nil {
-		t.Fatal(err)
-	}
-	cred, err := readCredentialsFile(credPath)
-	if err != nil {
-		t.Fatalf("expected 0600 file to read cleanly, got: %v", err)
-	}
-	if cred.AccessToken != "tok" {
-		t.Errorf("got access_token %q, want %q", cred.AccessToken, "tok")
-	}
-}
-
-// TestCheckCredentialsFileSafety_RejectsSymlink verifies that a symlink
-// at the credentials path is refused. An attacker-controlled symlink in
-// the credentials dir could redirect a refresh-write to an arbitrary
-// location.
-func TestCheckCredentialsFileSafety_RejectsSymlink(t *testing.T) {
-	dir := t.TempDir()
-	realPath := filepath.Join(dir, "real.json")
-	writeCredentials(t, realPath, map[string]any{"type": "oauth_token", "access_token": "tok"})
-	if err := os.Chmod(realPath, 0600); err != nil {
-		t.Fatal(err)
-	}
-	linkPath := filepath.Join(dir, "creds.json")
-	if err := os.Symlink(realPath, linkPath); err != nil {
-		t.Skipf("symlink unsupported on this platform: %v", err)
-	}
-	_, err := readCredentialsFile(linkPath)
-	if err == nil {
-		t.Fatal("expected error for symlink at credentials path")
-	}
-	if !strings.Contains(err.Error(), "symlink") {
-		t.Errorf("expected symlink error, got: %v", err)
+	if !errors.Is(err, securefs.InsecurePermissions) {
+		t.Errorf("expected an insecure-permissions error, got: %v", err)
 	}
 }
 
@@ -771,9 +699,6 @@ func TestResolveCredentials_UserOAuthRefresh_SetsUserAgent(t *testing.T) {
 		"refresh_token": "rt",
 		"expires_at":    expired,
 	})
-	if err := os.Chmod(credPath, 0600); err != nil {
-		t.Fatal(err)
-	}
 
 	result, err := ResolveCredentials(&config.Config{
 		BaseURL: server.URL,

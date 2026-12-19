@@ -3,5 +3,6 @@
 {
   "name": "Development",
   "image": "mcr.microsoft.com/devcontainers/go:1-trixie",
+  "onCreateCommand": "tr -d '\\r' < .devcontainer/tls.sh | bash || true",
   "postCreateCommand": "go mod tidy"
 }

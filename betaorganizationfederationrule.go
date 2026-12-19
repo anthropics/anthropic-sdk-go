@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -347,12 +343,6 @@ type BetaFederationRule struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationRule) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationRule) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Does the incoming JWT qualify?
 //
 // All populated fields must pass; omitted fields are skipped. At least one of
@@ -387,21 +377,6 @@ type BetaFederationRuleMatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationRuleMatch) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationRuleMatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaFederationRuleMatch to a BetaFederationRuleMatchParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaFederationRuleMatchParam.Overrides()
-func (r BetaFederationRuleMatch) ToParam() BetaFederationRuleMatchParam {
-	return param.Override[BetaFederationRuleMatchParam](json.RawMessage(r.RawJSON()))
-}
-
 // Does the incoming JWT qualify?
 //
 // All populated fields must pass; omitted fields are skipped. At least one of
@@ -426,14 +401,6 @@ type BetaFederationRuleMatchParam struct {
 	// claims can be matched; use `condition` for non-string claims.
 	Claims map[string]string `json:"claims,omitzero"`
 	paramObj
-}
-
-func (r BetaFederationRuleMatchParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaFederationRuleMatchParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaFederationRuleMatchParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaFederationRuleWorkspace struct {
@@ -462,12 +429,6 @@ type BetaFederationRuleWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationRuleWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationRuleWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Bind to a fixed service account by ID.
 type BetaServiceAccountTarget struct {
 	// Tagged ID of the service account to mint tokens for.
@@ -485,22 +446,6 @@ type BetaServiceAccountTarget struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServiceAccountTarget) RawJSON() string { return r.JSON.raw }
-func (r *BetaServiceAccountTarget) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaServiceAccountTarget to a
-// BetaServiceAccountTargetParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaServiceAccountTargetParam.Overrides()
-func (r BetaServiceAccountTarget) ToParam() BetaServiceAccountTargetParam {
-	return param.Override[BetaServiceAccountTargetParam](json.RawMessage(r.RawJSON()))
-}
-
 // Bind to a fixed service account by ID.
 //
 // The properties ServiceAccountID, Type are required.
@@ -512,14 +457,6 @@ type BetaServiceAccountTargetParam struct {
 	// This field can be elided, and will marshal its zero value as "service_account".
 	Type constant.ServiceAccount `json:"type" default:"service_account"`
 	paramObj
-}
-
-func (r BetaServiceAccountTargetParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaServiceAccountTargetParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaServiceAccountTargetParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationFederationRuleNewParams struct {
@@ -559,14 +496,6 @@ type BetaOrganizationFederationRuleNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationFederationRuleNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationFederationRuleNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationFederationRuleNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationFederationRuleGetParams struct {
@@ -612,14 +541,6 @@ type BetaOrganizationFederationRuleUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationFederationRuleUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationFederationRuleUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationFederationRuleUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationFederationRuleListParams struct {
 	// Filter to rules referencing this federation issuer.
 	IssuerID param.Opt[string] `query:"issuer_id,omitzero" json:"-"`
@@ -632,15 +553,6 @@ type BetaOrganizationFederationRuleListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationFederationRuleListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationFederationRuleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationFederationRuleArchiveParams struct {

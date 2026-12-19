@@ -1,59 +1,22 @@
 package apijson
 
-import (
-	"reflect"
+import "reflect"
 
-	"github.com/tidwall/gjson"
-)
+var stringShorthands = map[reflect.Type]func(item any, s string){}
 
-type UnionVariant struct {
-	TypeFilter         gjson.Type
-	DiscriminatorValue any
-	Type               reflect.Type
+// RegisterStringShorthand decodes a JSON string as a []T of one item, for every
+// T whose pointer implements the interface I. Registering each T instead would
+// link it into programs that never use it.
+func RegisterStringShorthand[I any](set func(item I, s string)) {
+	typ := reflect.TypeOf((*I)(nil)).Elem()
+	stringShorthands[typ] = func(item any, s string) { set(item.(I), s) }
 }
 
-var unionRegistry = map[reflect.Type]unionEntry{}
-var unionVariants = map[reflect.Type]any{}
-var customDecoderRegistry = map[reflect.Type]CustomDecoderFunc{}
-
-type unionEntry struct {
-	discriminatorKey string
-	variants         []UnionVariant
-}
-
-func Discriminator[T any](value any) UnionVariant {
-	var zero T
-	return UnionVariant{
-		TypeFilter:         gjson.JSON,
-		DiscriminatorValue: value,
-		Type:               reflect.TypeOf(zero),
+func stringShorthandFor(t reflect.Type) func(item any, s string) {
+	for iface, set := range stringShorthands {
+		if t == reflect.SliceOf(t.Elem()) && reflect.PointerTo(t.Elem()).Implements(iface) {
+			return set
+		}
 	}
-}
-
-func RegisterUnion[T any](discriminator string, variants ...UnionVariant) {
-	typ := reflect.TypeOf((*T)(nil)).Elem()
-	unionRegistry[typ] = unionEntry{
-		discriminatorKey: discriminator,
-		variants:         variants,
-	}
-	for _, variant := range variants {
-		unionVariants[variant.Type] = typ
-	}
-}
-
-// Useful to wrap a union type to force it to use [apijson.UnmarshalJSON] since you cannot define an
-// UnmarshalJSON function on the interface itself.
-type UnionUnmarshaler[T any] struct {
-	Value T
-}
-
-func (c *UnionUnmarshaler[T]) UnmarshalJSON(buf []byte) error {
-	return UnmarshalRoot(buf, &c.Value)
-}
-
-type CustomDecoderFunc func(node gjson.Result, value reflect.Value, defaultDecoder func(gjson.Result, reflect.Value) error) error
-
-func RegisterCustomDecoder[T any](decoder CustomDecoderFunc) {
-	typ := reflect.TypeOf((*T)(nil)).Elem()
-	customDecoderRegistry[typ] = decoder
+	return nil
 }

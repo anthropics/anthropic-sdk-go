@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -231,12 +228,6 @@ type ServiceAccount struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ServiceAccount) RawJSON() string { return r.JSON.raw }
-func (r *ServiceAccount) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Org-level role. A token with `org:admin` scope can do only what the service
 // account's roles allow. Rules granting `org:admin` are managed in the Console.
 type ServiceAccountOrganizationRole string
@@ -277,12 +268,6 @@ type ServiceAccountWorkspaceMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ServiceAccountWorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *ServiceAccountWorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationServiceAccountNewParams struct {
 	// Slug identifier (lowercase, digits, hyphens). Unique within the organization; a
 	// duplicate name returns 409.
@@ -294,14 +279,6 @@ type OrganizationServiceAccountNewParams struct {
 	// Any of "admin", "developer".
 	OrganizationRole OrganizationServiceAccountNewParamsOrganizationRole `json:"organization_role,omitzero"`
 	paramObj
-}
-
-func (r OrganizationServiceAccountNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationServiceAccountNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationServiceAccountNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Org-level role. Defaults to `developer`.
@@ -323,14 +300,6 @@ type OrganizationServiceAccountUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationServiceAccountUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Replaces the org-level role. Omit or send `null` to leave unchanged.
 type OrganizationServiceAccountUpdateParamsOrganizationRole string
 
@@ -347,13 +316,4 @@ type OrganizationServiceAccountListParams struct {
 	// Number of results per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationServiceAccountListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationServiceAccountListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

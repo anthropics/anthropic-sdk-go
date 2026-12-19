@@ -73,6 +73,11 @@ type decoderEntry struct {
 func (d *decoderBuilder) unmarshal(raw []byte, to any) error {
 	value := reflect.ValueOf(to).Elem()
 	result := gjson.ParseBytes(raw)
+	// Drops what follows the first value, because gjson's ForEach would read it too.
+	gjson.ForEachLine(result.Raw, func(first gjson.Result) bool {
+		result = first
+		return false
+	})
 	if !value.IsValid() {
 		return fmt.Errorf("apijson: cannot unmarshal into invalid value")
 	}
@@ -166,23 +171,6 @@ func unmarshalerDecoder(n gjson.Result, v reflect.Value, state *decoderState) er
 }
 
 func (d *decoderBuilder) newTypeDecoder(t reflect.Type) decoderFunc {
-	// Check for custom decoders first
-	if customDecoder, ok := customDecoderRegistry[t]; ok {
-		// Create the default decoder for this type (without the custom decoder)
-		defaultDecoder := d.newDefaultTypeDecoder(t)
-		return func(node gjson.Result, value reflect.Value, state *decoderState) error {
-			// Provide a wrapper that removes the state parameter for the custom decoder
-			defaultWrapper := func(node gjson.Result, value reflect.Value) error {
-				return defaultDecoder(node, value, state)
-			}
-			return customDecoder(node, value, defaultWrapper)
-		}
-	}
-
-	return d.newDefaultTypeDecoder(t)
-}
-
-func (d *decoderBuilder) newDefaultTypeDecoder(t reflect.Type) decoderFunc {
 	if t.ConvertibleTo(reflect.TypeOf(time.Time{})) {
 		return d.newTimeTypeDecoder(t)
 	}
@@ -200,18 +188,9 @@ func (d *decoderBuilder) newDefaultTypeDecoder(t reflect.Type) decoderFunc {
 		return unmarshalerDecoder
 	}
 	if !d.root && !isApijsonNative(t) && reflect.PointerTo(t).Implements(reflect.TypeOf((*json.Unmarshaler)(nil)).Elem()) {
-		if _, ok := unionVariants[t]; !ok {
-			return indirectUnmarshalerDecoder
-		}
+		return indirectUnmarshalerDecoder
 	}
 	d.root = false
-
-	if _, ok := unionRegistry[t]; ok {
-		if isStructUnion(t) {
-			return d.newStructUnionDecoder(t)
-		}
-		return d.newUnionDecoder(t)
-	}
 
 	switch t.Kind() {
 	case reflect.Pointer:
@@ -272,6 +251,32 @@ func anyValue(node gjson.Result) (v any, err error) {
 	decoder.UseNumber()
 	err = decoder.Decode(&v)
 	return floatNumbers(v), err
+}
+
+// objectFields is like gjson's Map, but uses the last value of a repeated key, as
+// [anyValue] does.
+func objectFields(node gjson.Result) map[string]gjson.Result {
+	fields := map[string]gjson.Result{}
+	if node.IsObject() {
+		node.ForEach(func(key, value gjson.Result) bool {
+			fields[key.Str] = value
+			return true
+		})
+	}
+	return fields
+}
+
+// objectField reads one of [objectFields].
+func objectField(node gjson.Result, name string) (field gjson.Result) {
+	if node.IsObject() {
+		node.ForEach(func(key, value gjson.Result) bool {
+			if key.Str == name {
+				field = value
+			}
+			return true
+		})
+	}
+	return field
 }
 
 // floatNumbers turns each number into a float64, or an infinity if it's too large.
@@ -340,8 +345,14 @@ func (d *decoderBuilder) newMapDecoder(t reflect.Type) decoderFunc {
 
 func (d *decoderBuilder) newArrayTypeDecoder(t reflect.Type) decoderFunc {
 	itemDecoder := d.typeDecoder(t.Elem())
+	setFromString := stringShorthandFor(t)
 
 	return func(node gjson.Result, value reflect.Value, state *decoderState) (err error) {
+		if setFromString != nil && node.Type == gjson.String {
+			value.Set(reflect.MakeSlice(t, 1, 1))
+			setFromString(value.Index(0).Addr().Interface(), node.String())
+			return nil
+		}
 		if !node.IsArray() {
 			return fmt.Errorf("apijson: could not deserialize to an array")
 		}
@@ -387,6 +398,10 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 		}
 
 		var validator *validationEntry
+		if values := parseListStructTag(field, valuesStructTag); values != nil {
+			validator = &validationEntry{field: field}
+			validator.legalValues.strings = values
+		}
 		for _, entry := range validationEntries {
 			if entry.field.Offset == field.Offset {
 				validator = &entry
@@ -503,7 +518,7 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 		}
 		seenRequired := 0
 
-		for fieldName, itemNode := range node.Map() {
+		for fieldName, itemNode := range objectFields(node) {
 			df, explicit := decoderFields[fieldName]
 			var (
 				dest reflect.Value

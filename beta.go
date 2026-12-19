@@ -1,11 +1,7 @@
 package anthropic
 
 import (
-	"encoding/json"
-
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
@@ -121,35 +117,15 @@ const (
 	AnthropicBetaMessageThreads2026_08_12               AnthropicBeta = "message-threads-2026-08-12"
 	AnthropicBetaAnalyticsUsageCost2026_08_24           AnthropicBeta = "analytics-usage-cost-2026-08-24"
 	AnthropicBetaExperimentalClaudeTag2026_10_21        AnthropicBeta = "experimental-claude-tag-2026-10-21"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaMessageBatches2024_09_24 AnthropicBeta = "message-batches-2024-09-24"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaPromptCaching2024_07_31 AnthropicBeta = "prompt-caching-2024-07-31"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaPDFs2024_09_25 AnthropicBeta = "pdfs-2024-09-25"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaTokenCounting2024_11_01 AnthropicBeta = "token-counting-2024-11-01"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaTokenEfficientTools2025_02_19 AnthropicBeta = "token-efficient-tools-2025-02-19"
-	// Deprecated: Sending this value selects the beta response shapes. Removing it
-	// moves you to the current shapes, so follow the migration steps:
-	// https://platform.claude.com/docs/en/build-with-claude/files#migrate-from-files-api-2025-04-14
-	AnthropicBetaFilesAPI2025_04_14 AnthropicBeta = "files-api-2025-04-14"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaExtendedCacheTTL2025_04_11 AnthropicBeta = "extended-cache-ttl-2025-04-11"
-	// Deprecated: Sending this value selects the beta response shapes. Removing it
-	// moves you to the current shapes, so follow the migration steps:
-	// https://platform.claude.com/docs/en/build-with-claude/skills-guide#migrate-from-skills-2025-10-02
-	AnthropicBetaSkills2025_10_02 AnthropicBeta = "skills-2025-10-02"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaCacheDiagnosis2026_04_07 AnthropicBeta = "cache-diagnosis-2026-04-07"
-	// Deprecated: This value is no longer needed. Remove it from your requests.
-	AnthropicBetaCEUserManagement2026_07_13            AnthropicBeta = "ce-user-management-2026-07-13"
-	AnthropicBetaCEClaudeCodeManagedSettings2026_10_06 AnthropicBeta = "ce-claude-code-managed-settings-2026-10-06"
-	AnthropicBetaEfs2026_10_01                         AnthropicBeta = "efs-2026-10-01"
-	AnthropicBetaGoogleManagedDataControls2026_09_01   AnthropicBeta = "google-managed-data-controls-2026-09-01"
-	AnthropicBetaPlatformEFSAttestation2026_11_05      AnthropicBeta = "platform-efs-attestation-2026-11-05"
-	AnthropicBetaUserProfilesBilling2026_10_01         AnthropicBeta = "user-profiles-billing-2026-10-01"
+	AnthropicBetaAdminIPAllowlist2026_10_22             AnthropicBeta = "admin-ip-allowlist-2026-10-22"
+	AnthropicBetaCEClaudeCodeManagedSettings2026_10_06  AnthropicBeta = "ce-claude-code-managed-settings-2026-10-06"
+	AnthropicBetaCEConnectors2026_09_16                 AnthropicBeta = "ce-connectors-2026-09-16"
+	AnthropicBetaCEProjectTags2026_10_09                AnthropicBeta = "ce-project-tags-2026-10-09"
+	AnthropicBetaEfs2026_10_01                          AnthropicBeta = "efs-2026-10-01"
+	AnthropicBetaGoogleManagedDataControls2026_09_01    AnthropicBeta = "google-managed-data-controls-2026-09-01"
+	AnthropicBetaMCPClient2026_11_21                    AnthropicBeta = "mcp-client-2026-11-21"
+	AnthropicBetaPlatformEFSAttestation2026_11_05       AnthropicBeta = "platform-efs-attestation-2026-11-05"
+	AnthropicBetaUserProfilesBilling2026_10_01          AnthropicBeta = "user-profiles-billing-2026-10-01"
 )
 
 type BetaAPIErrorObject struct {
@@ -167,12 +143,6 @@ type BetaAPIErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAPIErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaAPIErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAuthenticationErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -188,12 +158,6 @@ type BetaAuthenticationErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAuthenticationErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaAuthenticationErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaBillingErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -207,12 +171,6 @@ type BetaBillingErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaBillingErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaBillingErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaCurrency string
@@ -244,113 +202,6 @@ type BetaErrorObjectUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaErrorObject is implemented by each variant of [BetaErrorObjectUnion] to
-// add type safety for the return type of [BetaErrorObjectUnion.AsAny]
-type anyBetaErrorObject interface {
-	implBetaErrorObjectUnion()
-}
-
-func (BetaInvalidRequestErrorObject) implBetaErrorObjectUnion() {}
-func (BetaAuthenticationErrorObject) implBetaErrorObjectUnion() {}
-func (BetaBillingErrorObject) implBetaErrorObjectUnion()        {}
-func (BetaPermissionErrorObject) implBetaErrorObjectUnion()     {}
-func (BetaNotFoundErrorObject) implBetaErrorObjectUnion()       {}
-func (BetaRateLimitErrorObject) implBetaErrorObjectUnion()      {}
-func (BetaGatewayTimeoutErrorObject) implBetaErrorObjectUnion() {}
-func (BetaAPIErrorObject) implBetaErrorObjectUnion()            {}
-func (BetaOverloadedErrorObject) implBetaErrorObjectUnion()     {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaErrorObjectUnion.AsAny().(type) {
-//	case anthropic.BetaInvalidRequestErrorObject:
-//	case anthropic.BetaAuthenticationErrorObject:
-//	case anthropic.BetaBillingErrorObject:
-//	case anthropic.BetaPermissionErrorObject:
-//	case anthropic.BetaNotFoundErrorObject:
-//	case anthropic.BetaRateLimitErrorObject:
-//	case anthropic.BetaGatewayTimeoutErrorObject:
-//	case anthropic.BetaAPIErrorObject:
-//	case anthropic.BetaOverloadedErrorObject:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaErrorObjectUnion) AsAny() anyBetaErrorObject {
-	switch u.Type {
-	case "invalid_request_error":
-		return u.AsInvalidRequestError()
-	case "authentication_error":
-		return u.AsAuthenticationError()
-	case "billing_error":
-		return u.AsBillingError()
-	case "permission_error":
-		return u.AsPermissionError()
-	case "not_found_error":
-		return u.AsNotFoundError()
-	case "rate_limit_error":
-		return u.AsRateLimitError()
-	case "timeout_error":
-		return u.AsTimeoutError()
-	case "api_error":
-		return u.AsAPIError()
-	case "overloaded_error":
-		return u.AsOverloadedError()
-	}
-	return nil
-}
-
-func (u BetaErrorObjectUnion) AsInvalidRequestError() (v BetaInvalidRequestErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsAuthenticationError() (v BetaAuthenticationErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsBillingError() (v BetaBillingErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsPermissionError() (v BetaPermissionErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsNotFoundError() (v BetaNotFoundErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsRateLimitError() (v BetaRateLimitErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsTimeoutError() (v BetaGatewayTimeoutErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsAPIError() (v BetaAPIErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaErrorObjectUnion) AsOverloadedError() (v BetaOverloadedErrorObject) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaErrorObjectUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaErrorObjectUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaErrorResponse struct {
 	Error     BetaErrorObjectUnion `json:"error" api:"required"`
 	RequestID string               `json:"request_id" api:"required"`
@@ -363,12 +214,6 @@ type BetaErrorResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaErrorResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaErrorResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaGatewayTimeoutErrorObject struct {
@@ -386,12 +231,6 @@ type BetaGatewayTimeoutErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGatewayTimeoutErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaGatewayTimeoutErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaInvalidRequestErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -405,12 +244,6 @@ type BetaInvalidRequestErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaInvalidRequestErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaInvalidRequestErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A monetary amount in a specific currency.
@@ -434,21 +267,6 @@ type BetaMonetaryAmount struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaMonetaryAmount) RawJSON() string { return r.JSON.raw }
-func (r *BetaMonetaryAmount) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaMonetaryAmount to a BetaMonetaryAmountParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaMonetaryAmountParam.Overrides()
-func (r BetaMonetaryAmount) ToParam() BetaMonetaryAmountParam {
-	return param.Override[BetaMonetaryAmountParam](json.RawMessage(r.RawJSON()))
-}
-
 // A monetary amount in a specific currency.
 //
 // The properties Amount, Currency are required.
@@ -466,14 +284,6 @@ type BetaMonetaryAmountParam struct {
 	paramObj
 }
 
-func (r BetaMonetaryAmountParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMonetaryAmountParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMonetaryAmountParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaNotFoundErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -487,12 +297,6 @@ type BetaNotFoundErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaNotFoundErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaNotFoundErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOverloadedErrorObject struct {
@@ -510,12 +314,6 @@ type BetaOverloadedErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOverloadedErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaOverloadedErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaPermissionErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -531,12 +329,6 @@ type BetaPermissionErrorObject struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPermissionErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaPermissionErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaRateLimitErrorObject struct {
 	// A human-readable explanation of the error. Its wording can change, so don't
 	// match on it.
@@ -550,12 +342,6 @@ type BetaRateLimitErrorObject struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaRateLimitErrorObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaRateLimitErrorObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Deprecated: BetaErrorUnion has been renamed to BetaErrorObjectUnion

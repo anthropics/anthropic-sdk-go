@@ -60,7 +60,7 @@ func TestBetaOrganizationPluginMarketplaceUpdateWithOptionalParams(t *testing.T)
 		context.TODO(),
 		"marketplace_id",
 		anthropic.BetaOrganizationPluginMarketplaceUpdateParams{
-			DefaultInstallationPreference: anthropic.BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreferenceAvailable,
+			DefaultInstallationPreference: anthropic.BetaPluginInstallationPreferenceAvailable,
 			Betas:                         []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
@@ -89,9 +89,9 @@ func TestBetaOrganizationPluginMarketplaceListWithOptionalParams(t *testing.T) {
 	_, err := client.Beta.Organization.PluginMarketplaces.List(context.TODO(), anthropic.BetaOrganizationPluginMarketplaceListParams{
 		Limit:          anthropic.Int(1),
 		OrganizationID: anthropic.String("organization_id"),
-		OwnerType:      anthropic.BetaOrganizationPluginMarketplaceListParamsOwnerTypeOrganization,
+		OwnerType:      anthropic.BetaPluginOwnerTypeOrganization,
 		Page:           anthropic.String("page"),
-		Source:         anthropic.BetaOrganizationPluginMarketplaceListParamsSourceDirectory,
+		Source:         anthropic.BetaPluginMarketplaceSourceDirectory,
 		Betas:          []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {

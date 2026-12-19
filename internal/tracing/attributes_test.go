@@ -186,17 +186,23 @@ func TestSetSpanResponseAttributes(t *testing.T) {
 			{key: "id", property: "id", typ: stringType},
 			{key: "available", property: "balance", path: "available", typ: numberType},
 		},
+		responseSums: &responseSums{
+			over:       "cost.attempts",
+			types:      []string{"charge"},
+			otherwise:  "cost",
+			attributes: []sumAttribute{{key: "total", paths: []string{"amount", "tax"}}},
+		},
 	}}
-	if got, want := SpanResponsePaths("acme.cards.create"), []string{"id", "balance.available"}; !reflect.DeepEqual(got, want) {
+	if got, want := SpanResponsePaths("acme.cards.create"), []string{"id", "balance.available", "cost.amount", "cost.tax"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the paths of the response: got %v, want %v", got, want)
 	}
-	body := `{"id":"card_1"}`
+	body := `{"id":"card_1","cost":{"amount":4,"attempts":[{"type":"charge","amount":1,"tax":2},{"type":"hold","amount":50},{"type":"charge","amount":4}]}}`
 	cases := map[string]struct {
 		span    string
 		records bool
 		want    map[attribute.Key]any
 	}{
-		"a span that records":         {"acme.cards.create", true, map[attribute.Key]any{"id": "card_1"}},
+		"a span that records":         {"acme.cards.create", true, map[attribute.Key]any{"id": "card_1", "total": int64(7)}},
 		"a span that does not record": {"acme.cards.create", false, map[attribute.Key]any{}},
 		"a span without a table":      {"acme.cards.list", true, map[attribute.Key]any{}},
 	}

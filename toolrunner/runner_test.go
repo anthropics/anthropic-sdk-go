@@ -113,7 +113,7 @@ func TestToolRunner_All_Basic(t *testing.T) {
 
 	// Extract assistant text content concisely
 	got := []byte(assistantText(last) + "\n")
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_basic.golden", got)
+	compareGolden(t, "testdata/snapshots/tool_runner_basic.golden", got)
 }
 
 func TestToolRunner_RunToCompletion(t *testing.T) {
@@ -140,7 +140,7 @@ func TestToolRunner_RunToCompletion(t *testing.T) {
 
 	// Extract assistant text content concisely
 	got := []byte(assistantText(last) + "\n")
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_run_to_completion.golden", got)
+	compareGolden(t, "testdata/snapshots/tool_runner_run_to_completion.golden", got)
 }
 
 // Test NextMessage step-wise, ensuring an intermediate tool_result is appended, then final answer
@@ -172,7 +172,7 @@ func TestToolRunner_NextMessage_Step(t *testing.T) {
 	}
 
 	got := []byte(assistantText(msg) + "\n")
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_next_message_step_1.golden", got)
+	compareGolden(t, "testdata/snapshots/tool_runner_next_message_step_1.golden", got)
 	// Turn 2: tool results sent, expect final assistant
 	msg, err = runner.NextMessage(ctx)
 	if err != nil {
@@ -183,7 +183,7 @@ func TestToolRunner_NextMessage_Step(t *testing.T) {
 	}
 
 	got = []byte(assistantText(msg) + "\n")
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_next_message_step_2.golden", got)
+	compareGolden(t, "testdata/snapshots/tool_runner_next_message_step_2.golden", got)
 }
 
 // Test AllStreaming end-to-end collects final text and compares
@@ -224,7 +224,7 @@ func TestToolRunner_AllStreaming(t *testing.T) {
 	}
 
 	got := []byte(strings.Join(assistantMessages, "\n"))
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_streaming_all.golden", got)
+	compareGolden(t, "testdata/snapshots/tool_runner_streaming_all.golden", got)
 }
 
 // Test NextStreaming for a single turn; verify event types set is stable
@@ -256,7 +256,7 @@ func TestToolRunner_NextStreaming_EventTypes(t *testing.T) {
 	sort.Strings(eventsTypes)
 
 	got := []byte(strings.Join(eventsTypes, "\n") + "\n")
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_next_streaming_types.golden", got)
+	compareGolden(t, "testdata/snapshots/tool_runner_next_streaming_types.golden", got)
 }
 
 // Test that tool error is surfaced as a tool_result with is_error and the flow completes
@@ -336,7 +336,7 @@ func TestToolRunner_ToolCallError_ThenSuccess(t *testing.T) {
 	}
 
 	// Final assistant golden snapshot and iteration count
-	testutil.CompareGolden(t, "testdata/snapshots/tool_runner_tool_call_error_assistant.golden", []byte(assistantText(msg)+"\n"))
+	compareGolden(t, "testdata/snapshots/tool_runner_tool_call_error_assistant.golden", []byte(assistantText(msg)+"\n"))
 	if runner.IterationCount() != 3 {
 		t.Fatalf("expected 3 iterations, got %d", runner.IterationCount())
 	}

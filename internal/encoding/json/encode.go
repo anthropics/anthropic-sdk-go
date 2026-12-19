@@ -18,6 +18,7 @@ import (
 	"cmp"
 	"encoding"
 	"encoding/base64"
+	stdjson "encoding/json"
 	"fmt"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/encoding/json/sentinel"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/encoding/json/shims"
@@ -413,6 +414,12 @@ var (
 // newTypeEncoder constructs an encoderFunc for a type.
 // The returned encoder only checks CanAddr when allowAddr is true.
 func newTypeEncoder(t reflect.Type, allowAddr bool) encoderFunc {
+	// EDIT(begin): encode a struct without calling its MarshalJSON
+	if t == fieldsType {
+		return fieldsEncoder
+	}
+	// EDIT(end)
+
 	// EDIT(begin): add custom time encoder
 	if t == timeType {
 		return newTimeEncoder()
@@ -630,8 +637,12 @@ var (
 	float64Encoder = (floatEncoder(64)).encode
 )
 
+// EDIT(begin): callers pass the standard library's Number, not this package's
+var stdNumberType = shims.TypeFor[stdjson.Number]()
+
 func stringEncoder(e *encodeState, v reflect.Value, opts encOpts) {
-	if v.Type() == numberType {
+	if v.Type() == numberType || v.Type() == stdNumberType {
+		// EDIT(end)
 		numStr := v.String()
 		// In Go1.5 the empty string encodes to "0", while this is not a valid number literal
 		// we keep compatibility so check validity after this.

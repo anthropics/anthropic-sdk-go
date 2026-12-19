@@ -1,21 +1,15 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -52,6 +46,7 @@ func NewBetaSkillVersionService(opts ...option.RequestOption) (r BetaSkillVersio
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *BetaSkillVersionService) New(ctx context.Context, skillID string, params BetaSkillVersionNewParams, opts ...option.RequestOption) (res *BetaSkillVersion, err error) {
 	opts = slices.Clip(opts)
@@ -248,24 +243,23 @@ func (r *BetaSkillVersionService) Download(ctx context.Context, version string, 
 type BetaDeletedSkillVersion struct {
 	// Unique identifier for this Skill Version. The id addresses the version in paths
 	// and pins it in references.
+	//
+	// Deprecated: Use `skill_version_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill Version.
+	SkillVersionID string `json:"skill_version_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skill Versions, this is always `"skill_version_deleted"`.
 	Type constant.SkillVersionDeleted `json:"type" default:"skill_version_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		SkillVersionID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedSkillVersion) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedSkillVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaSkillVersion struct {
@@ -304,12 +298,6 @@ type BetaSkillVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSkillVersion) RawJSON() string { return r.JSON.raw }
-func (r *BetaSkillVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSkillVersionNewParams struct {
 	// Files to upload for the skill.
 	//
@@ -326,24 +314,6 @@ type BetaSkillVersionNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaSkillVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type BetaSkillVersionGetParams struct {
@@ -380,15 +350,6 @@ type BetaSkillVersionListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaSkillVersionListParams]'s query parameters as
-// `url.Values`.
-func (r BetaSkillVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaSkillVersionDeleteParams struct {

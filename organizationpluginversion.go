@@ -1,0 +1,367 @@
+package anthropic
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
+	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
+	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
+	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
+)
+
+// OrganizationPluginVersionService contains methods and other services that help
+// with interacting with the anthropic API.
+//
+// Note, unlike clients, this service does not read variables from the environment
+// automatically. You should not instantiate this service directly, and instead use
+// the [NewOrganizationPluginVersionService] method instead.
+type OrganizationPluginVersionService struct {
+	Options []option.RequestOption
+}
+
+// NewOrganizationPluginVersionService generates a new service that applies the
+// given options to each request. These options are applied after the parent
+// client's options (if there is one), and before any request-specific options.
+func NewOrganizationPluginVersionService(opts ...option.RequestOption) (r OrganizationPluginVersionService) {
+	r = OrganizationPluginVersionService{}
+	r.Options = opts
+	return
+}
+
+// Add a version to an organization-owned Plugin by uploading the new version's
+// files; it becomes the version served to members unless the Plugin's served
+// version has been pinned.
+//
+// The upload is the same `multipart/form-data` as creating a Plugin: the version's
+// files (`files`, each part sent as `files[]`) and optional `release_notes`. The
+// uploaded manifest's `name` must equal the Plugin's `name`. Returns the stored
+// version; read the Plugin back to see which version it serves.
+//
+// Only a Plugin in a `manual` marketplace takes uploads; a Plugin synchronized
+// from a repository gets its versions from the repository. When the Plugin is in
+// the organization's library marketplace, a version that adds a skill with the
+// name of an organization skill that this API does not list is refused with a 409:
+// `error_code` `skill_name_taken`, with that name in `details.skill_name`. A 503
+// with `error_code` `registration_pending` means the version was stored but is not
+// yet usable; a later version create on the Plugin completes it.
+//
+// For a worked example, see
+// [Create a version](/docs/en/manage-claude/plugins-api#create-a-version) in the
+// Plugins API guide.
+//
+// **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+//
+// **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+// API requests that create, change, or delete something.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
+//   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
+//   - [ErrorCodeUnsupportedCharset] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+//   - [ErrorCodeSkillNameTaken] (HTTP 409)
+//   - [ErrorCodeRegistrationPending] (HTTP 503)
+func (r *OrganizationPluginVersionService) New(ctx context.Context, pluginID string, body OrganizationPluginVersionNewParams, opts ...option.RequestOption) (res *PluginVersion, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if pluginID == "" {
+		err = errors.New("missing required plugin_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/plugins/%s/versions", requestconfig.EscapePathSegment(pluginID))
+	opts = append(opts, requestconfig.WithConservativeRetries())
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.versions.create", "/v1/organizations/plugins/{plugin_id}/versions"), requestconfig.WithSpanAttribute("anthropic.organization.plugin.id", pluginID), requestconfig.WithSpanCreatedID("anthropic.organization.plugin.version.id", &res, func(created *PluginVersion) string { return created.ID }))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
+// Retrieve one version of a Plugin by its ID, or the Plugin's newest version.
+//
+// **Accepted credentials:** an Admin API key with the `read:plugins` or
+// `read:org_audit` scope, or a Compliance Access Key with the
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
+func (r *OrganizationPluginVersionService) Get(ctx context.Context, version string, params OrganizationPluginVersionGetParams, opts ...option.RequestOption) (res *PluginVersion, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if params.PluginID == "" {
+		err = errors.New("missing required plugin_id parameter")
+		return nil, err
+	}
+	if version == "" {
+		err = errors.New("missing required version parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/plugins/%s/versions/%s", requestconfig.EscapePathSegment(params.PluginID), requestconfig.EscapePathSegment(version))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.versions.retrieve", "/v1/organizations/plugins/{plugin_id}/versions/{version}", "organization_id"), requestconfig.WithSpanAttribute("anthropic.organization.plugin.id", params.PluginID), requestconfig.WithSpanAttribute("anthropic.organization.plugin.version.id", version))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, params, &res, opts...)
+	return res, err
+}
+
+// List a Plugin's versions, newest first.
+//
+// The first item of the first page is the version the Plugin's `latest_version_id`
+// refers to.
+//
+// **Accepted credentials:** an Admin API key with the `read:plugins` or
+// `read:org_audit` scope, or a Compliance Access Key with the
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
+func (r *OrganizationPluginVersionService) List(ctx context.Context, pluginID string, query OrganizationPluginVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[PluginVersion], err error) {
+	var raw *http.Response
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
+	if pluginID == "" {
+		err = errors.New("missing required plugin_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/plugins/%s/versions", requestconfig.EscapePathSegment(pluginID))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.versions.list", "/v1/organizations/plugins/{plugin_id}/versions", "limit", "organization_id", "page"), requestconfig.WithSpanAttribute("anthropic.organization.plugin.id", pluginID))
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// List a Plugin's versions, newest first.
+//
+// The first item of the first page is the version the Plugin's `latest_version_id`
+// refers to.
+//
+// **Accepted credentials:** an Admin API key with the `read:plugins` or
+// `read:org_audit` scope, or a Compliance Access Key with the
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
+func (r *OrganizationPluginVersionService) ListAutoPaging(ctx context.Context, pluginID string, query OrganizationPluginVersionListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[PluginVersion] {
+	return pagination.NewPageCursorAutoPager(r.List(ctx, pluginID, query, opts...))
+}
+
+// Download one version's `.zip` archive, exactly as stored. Downloads of Plugins
+// from members' personal plugin marketplaces can be recorded on the Compliance API
+// activity feed.
+//
+// The response body is the archive (`Content-Type: application/zip`), sent as an
+// attachment whose filename is derived from the Plugin's name; name saved files
+// from the IDs in the request path, since that filename is not unique.
+//
+// **Accepted credentials:** an Admin API key with the `read:plugins` or
+// `read:org_audit` scope, or a Compliance Access Key with the
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
+//
+// Every read scope above (`read:plugins`, `read:org_audit`, and
+// `read:compliance_org_data`) can download the files of plugins in members'
+// personal marketplaces, including files that claude.ai's admin settings do not
+// show, and a `read:org_audit` or `read:compliance_org_data` key created for all
+// of your parent organization's linked organizations can do this in any
+// organization under it that has access to this API, by passing `organization_id`.
+// The Compliance API activity feed can record such a download as a
+// `claude_plugin_archive_accessed` event, which identifies the key, the plugin,
+// the version, and the member. It does so only while activity events are captured
+// for the plugin's organization, and a record is not guaranteed even then. The
+// files are served whether or not the download is recorded. Downloads of
+// organization-owned plugins are not recorded.
+//
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
+//   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+func (r *OrganizationPluginVersionService) Download(ctx context.Context, version string, params OrganizationPluginVersionDownloadParams, opts ...option.RequestOption) (res *http.Response, err error) {
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithHeader("Accept", "application/binary")}, opts...)
+	if params.PluginID == "" {
+		err = errors.New("missing required plugin_id parameter")
+		return nil, err
+	}
+	if version == "" {
+		err = errors.New("missing required version parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("v1/organizations/plugins/%s/versions/%s/content", requestconfig.EscapePathSegment(params.PluginID), requestconfig.EscapePathSegment(version))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.plugins.versions.download", "/v1/organizations/plugins/{plugin_id}/versions/{version}/content", "organization_id"), requestconfig.WithSpanAttribute("anthropic.organization.plugin.id", params.PluginID), requestconfig.WithSpanAttribute("anthropic.organization.plugin.version.id", version))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, params, &res, opts...)
+	return res, err
+}
+
+type PluginVersion struct {
+	// The version's ID.
+	ID string `json:"id" api:"required"`
+	// What the version contains; null when not enumerated.
+	Components []PluginComponent `json:"components" api:"required"`
+	// This version's content scan; null when it has not been scanned.
+	ContentScan PluginContentScan `json:"content_scan" api:"required"`
+	// RFC 3339.
+	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
+	// Who uploaded this version; null when not recorded.
+	CreatedBy PluginActorUnion `json:"created_by" api:"required"`
+	// The manifest's description; null when it declares none. The value can be longer
+	// than 500 characters, the limit on `description` in an uploaded manifest. A
+	// description that the manifest takes from a `SKILL.md` is cut to its first 500
+	// characters. So if the manifest's description is the first 500 characters of
+	// exactly one distinct skill `description` in `components`, that skill
+	// `description` is returned instead.
+	Description string `json:"description" api:"required"`
+	// The manifest's display name; null when it declares none.
+	DisplayName string `json:"display_name" api:"required"`
+	// The manifest's `version`, normalized for display: one leading `v` or `V` is
+	// dropped, and the result is returned only if it is 1 to 64 characters, starts
+	// with a digit, and uses only ASCII letters, digits, `.`, `+`, and `-`; otherwise
+	// `null`. For example, `"v1.4.0"` is returned as `"1.4.0"`, and `"latest"` as
+	// `null`. For a synchronized plugin, the `version` of its `marketplace.json` entry
+	// can take the place of the manifest's `version`. It is also `null` for a version
+	// stored before claude.ai began recording this field (August 2026).
+	ManifestVersion string `json:"manifest_version" api:"required"`
+	// The Plugin's ID.
+	PluginID string `json:"plugin_id" api:"required"`
+	// How far the version reaches: `remote`, `privileged`, `contained`, or `null`, as
+	// defined on the Plugin's `reach`.
+	//
+	// Any of "contained", "privileged", "remote".
+	Reach PluginReach `json:"reach" api:"required"`
+	// As supplied with the upload; null when none were supplied.
+	ReleaseNotes string `json:"release_notes" api:"required"`
+	// Always `plugin_version`.
+	Type constant.PluginVersion `json:"type" default:"plugin_version"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ID              respjson.Field
+		Components      respjson.Field
+		ContentScan     respjson.Field
+		CreatedAt       respjson.Field
+		CreatedBy       respjson.Field
+		Description     respjson.Field
+		DisplayName     respjson.Field
+		ManifestVersion respjson.Field
+		PluginID        respjson.Field
+		Reach           respjson.Field
+		ReleaseNotes    respjson.Field
+		Type            respjson.Field
+		ExtraFields     map[string]respjson.Field
+		raw             string
+	} `json:"-"`
+}
+
+type OrganizationPluginVersionNewParams struct {
+	// The version's files: one part per file, the part's filename being the file's
+	// path within the Plugin (for example `skills/review-pr/SKILL.md`), or a single
+	// `.zip` or `.plugin` archive holding them all. On the wire each part is named
+	// `files[]`, and a part named plain `files` is not read; with cURL,
+	// `-F 'files[]=@SKILL.md;filename=skills/review-pr/SKILL.md'`. The files must
+	// include the manifest, `.claude-plugin/plugin.json`.
+	Files []io.Reader `json:"files,omitzero" api:"required" format:"binary"`
+	// Release notes stored with the version and shown in its version history in
+	// claude.ai; up to 5,000 characters.
+	ReleaseNotes param.Opt[string] `json:"release_notes,omitzero"`
+	paramObj
+}
+
+type OrganizationPluginVersionGetParams struct {
+	// ID of the Plugin (prefixed `plugin_`).
+	PluginID string `path:"plugin_id" api:"required" json:"-"`
+	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
+	// parent organization's linked organizations: a child organization of that parent
+	// to read instead of the organization the key was created in, given as the
+	// organization's UUID or its `org_`-prefixed ID. A value that is neither returns a
+	// 400; an organization that is not a child of the key's parent, or where the
+	// Plugins API is not available, returns a 404. Any other key may pass only its own
+	// organization's ID here; another organization returns a 404. A key with no
+	// organization of its own must always pass `organization_id`.
+	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
+	paramObj
+}
+
+type OrganizationPluginVersionListParams struct {
+	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
+	// parent organization's linked organizations: a child organization of that parent
+	// to read instead of the organization the key was created in, given as the
+	// organization's UUID or its `org_`-prefixed ID. A value that is neither returns a
+	// 400; an organization that is not a child of the key's parent, or where the
+	// Plugins API is not available, returns a 404. Any other key may pass only its own
+	// organization's ID here; another organization returns a 404. A key with no
+	// organization of its own must always pass `organization_id`.
+	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
+	// Optionally set to the `next_page` token from the previous response.
+	Page param.Opt[string] `query:"page,omitzero" json:"-"`
+	// Number of items to return per page.
+	//
+	// Defaults to `20`. Ranges from `1` to `1000`.
+	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
+	paramObj
+}
+
+type OrganizationPluginVersionDownloadParams struct {
+	// ID of the Plugin (prefixed `plugin_`).
+	PluginID string `path:"plugin_id" api:"required" json:"-"`
+	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
+	// parent organization's linked organizations: a child organization of that parent
+	// to read instead of the organization the key was created in, given as the
+	// organization's UUID or its `org_`-prefixed ID. A value that is neither returns a
+	// 400; an organization that is not a child of the key's parent, or where the
+	// Plugins API is not available, returns a 404. Any other key may pass only its own
+	// organization's ID here; another organization returns a 404. A key with no
+	// organization of its own must always pass `organization_id`.
+	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
+	paramObj
+}

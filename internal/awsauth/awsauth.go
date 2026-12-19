@@ -18,6 +18,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"go.opentelemetry.io/otel"
 
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
@@ -26,6 +27,7 @@ import (
 // mantle packages.
 type ClientConfig struct {
 	APIKey             string
+	AWSCredentials     awssdk.CredentialsProvider
 	AWSAccessKey       string
 	AWSSecretAccessKey string
 	AWSSessionToken    string
@@ -119,7 +121,7 @@ func ResolveConfig(cfg ClientConfig, params ResolveParams) (ResolvedConfig, erro
 		switch {
 		case cfg.APIKey != "":
 			rc.APIKey = cfg.APIKey
-		case (cfg.AWSAccessKey != "" && cfg.AWSSecretAccessKey != "") || cfg.AWSProfile != "":
+		case cfg.AWSCredentials != nil || (cfg.AWSAccessKey != "" && cfg.AWSSecretAccessKey != "") || cfg.AWSProfile != "":
 			rc.UseSigV4 = true
 		default:
 			envKey := envLookup(params.EnvAPIKey, params.EnvAPIKeyFallback)
@@ -161,6 +163,10 @@ func envLookup(names ...string) string {
 // BuildAWSConfig creates an [awssdk.Config] from explicit credentials or the default
 // AWS credential chain.
 func BuildAWSConfig(ctx context.Context, cfg ClientConfig, region string) (awssdk.Config, error) {
+	if cfg.AWSCredentials != nil {
+		return verifyCredentials(ctx, awssdk.Config{Region: region, Credentials: cfg.AWSCredentials})
+	}
+
 	if cfg.AWSAccessKey != "" && cfg.AWSSecretAccessKey != "" {
 		return awssdk.Config{
 			Region: region,
@@ -185,23 +191,26 @@ func BuildAWSConfig(ctx context.Context, cfg ClientConfig, region string) (awssd
 		return awssdk.Config{}, fmt.Errorf("failed to load AWS config: %w", err)
 	}
 
-	// Eagerly verify that credentials can be resolved so callers get a clear
-	// error at setup time rather than on the first request.
+	return verifyCredentials(ctx, awsCfg)
+}
+
+// verifyCredentials returns awsCfg if its credentials can be resolved, so callers
+// get a clear error at setup time rather than on the first request.
+func verifyCredentials(ctx context.Context, awsCfg awssdk.Config) (awssdk.Config, error) {
 	if _, err := awsCfg.Credentials.Retrieve(ctx); err != nil {
 		return awssdk.Config{}, fmt.Errorf("failed to resolve AWS credentials: %w", err)
 	}
-
 	return awsCfg, nil
 }
 
-// SignHTTP signs r as signer.SignHTTP does, but leaves the trace context headers
+// SignHTTP signs r as v4.Signer does, but leaves the trace context headers
 // out of the signature: traceparent, tracestate, baggage, and the fields of the
 // registered OpenTelemetry propagator. They stay on the request. An HTTP client
 // instrumentation may replace them with those of its own span after the request
 // is signed, and a signature that covered them would then no longer match. The
 // signer cannot be told to skip a header, so they are taken off the request
 // while it signs.
-func SignHTTP(ctx context.Context, signer *v4.Signer, creds awssdk.Credentials, r *http.Request, payloadHash, service, region string, signingTime time.Time) error {
+func SignHTTP(ctx context.Context, creds awssdk.Credentials, r *http.Request, payloadHash, service, region string, signingTime time.Time) error {
 	unsigned := map[string]bool{"traceparent": true, "tracestate": true, "baggage": true}
 	for _, field := range otel.GetTextMapPropagator().Fields() {
 		unsigned[strings.ToLower(field)] = true
@@ -218,12 +227,13 @@ func SignHTTP(ctx context.Context, signer *v4.Signer, creds awssdk.Credentials, 
 			r.Header[name] = values
 		}
 	}()
-	return signer.SignHTTP(ctx, creds, r, payloadHash, service, region, signingTime)
+	// A reused signer keeps its signing key for an access key ID even if the secret changes.
+	return v4.NewSigner().SignHTTP(ctx, creds, r, payloadHash, service, region, signingTime)
 }
 
 // SigV4Middleware returns an HTTP middleware that signs requests using AWS SigV4
 // with the given service name.
-func SigV4Middleware(signer *v4.Signer, cfg awssdk.Config, serviceName string) option.Middleware {
+func SigV4Middleware(cfg awssdk.Config, serviceName string) option.Middleware {
 	return func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 		var body []byte
 		var err error
@@ -254,7 +264,7 @@ func SigV4Middleware(signer *v4.Signer, cfg awssdk.Config, serviceName string) o
 		}
 
 		hash := sha256.Sum256(body)
-		if err = SignHTTP(ctx, signer, creds, r, hex.EncodeToString(hash[:]), serviceName, cfg.Region, time.Now()); err != nil {
+		if err = SignHTTP(ctx, creds, r, hex.EncodeToString(hash[:]), serviceName, cfg.Region, time.Now()); err != nil {
 			return nil, fmt.Errorf("failed to sign request: %w", err)
 		}
 
@@ -276,7 +286,7 @@ func CreateClientOptions(ctx context.Context, cfg ClientConfig, params ResolvePa
 		return nil, err
 	}
 
-	var opts []option.RequestOption
+	opts := []option.RequestOption{requestconfig.DropCredentials()}
 
 	if resolved.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(resolved.BaseURL))
@@ -301,8 +311,7 @@ func CreateClientOptions(ctx context.Context, cfg ClientConfig, params ResolvePa
 			return nil, err
 		}
 
-		signer := v4.NewSigner()
-		opts = append(opts, option.WithMiddleware(SigV4Middleware(signer, awsCfg, params.ServiceName)))
+		opts = append(opts, option.WithMiddleware(SigV4Middleware(awsCfg, params.ServiceName)))
 	}
 
 	return opts, nil

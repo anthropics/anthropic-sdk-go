@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -239,12 +236,6 @@ type BetaManagedAgentsDeletedMemoryStore struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeletedMemoryStore) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeletedMemoryStore) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A `memory_store`: a named container for agent memories, scoped to a workspace.
 // Attach a store to a session via `resources[]` to mount it as a directory the
 // agent can read and write.
@@ -298,12 +289,6 @@ type BetaManagedAgentsMemoryStore struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryStore) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryStore) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMemoryStoreNewParams struct {
 	// The name of the memory store, 1 to 255 characters long, without control
 	// characters. Names don't have to be unique in a workspace.
@@ -338,14 +323,6 @@ type BetaMemoryStoreNewParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaMemoryStoreNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMemoryStoreNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaMemoryStoreGetParams struct {
@@ -392,14 +369,6 @@ type BetaMemoryStoreUpdateParams struct {
 	paramObj
 }
 
-func (r BetaMemoryStoreUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMemoryStoreUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMemoryStoreListParams struct {
 	// Return only memory stores created at or after this time (inclusive).
 	CreatedAtGte param.Opt[time.Time] `query:"created_at[gte],omitzero" format:"date-time" json:"-"`
@@ -425,15 +394,6 @@ type BetaMemoryStoreListParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMemoryStoreListParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMemoryStoreDeleteParams struct {

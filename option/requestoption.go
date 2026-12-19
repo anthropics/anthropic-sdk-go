@@ -380,6 +380,18 @@ func WithRequestBody(contentType string, body any) RequestOption {
 	})
 }
 
+// WithStreamIdleTimeout returns a RequestOption that limits how long a stream waits to receive
+// more data from the server. Defaults to 5 minutes. Use 0 for no limit.
+//
+// A stream that exceeds the limit fails with an error that wraps context.DeadlineExceeded, and
+// is not retried.
+func WithStreamIdleTimeout(dur time.Duration) RequestOption {
+	return requestconfig.RequestOptionFunc(func(r *requestconfig.RequestConfig) error {
+		r.StreamIdleTimeout = dur
+		return nil
+	})
+}
+
 // WithRequestTimeout returns a RequestOption that sets the timeout for
 // each request attempt. This should be smaller than the timeout defined in
 // the context, which spans all retries.

@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -271,12 +266,6 @@ type BetaActiveExternalStorageStatus struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaActiveExternalStorageStatus) RawJSON() string { return r.JSON.raw }
-func (r *BetaActiveExternalStorageStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The storage is verified, no Workspace has it attached, and Anthropic doesn't use
 // the bucket.
 type BetaAvailableExternalStorageStatus struct {
@@ -294,12 +283,6 @@ type BetaAvailableExternalStorageStatus struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaAvailableExternalStorageStatus) RawJSON() string { return r.JSON.raw }
-func (r *BetaAvailableExternalStorageStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An Amazon S3 bucket.
@@ -322,12 +305,6 @@ type BetaAWSExternalStorageConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAWSExternalStorageConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaAWSExternalStorageConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An Amazon S3 bucket.
 //
 // The properties AccountID, BucketName, Region, Type are required.
@@ -345,34 +322,28 @@ type BetaAWSExternalStorageConfigParam struct {
 	paramObj
 }
 
-func (r BetaAWSExternalStorageConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAWSExternalStorageConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaAWSExternalStorageConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaDeletedExternalStorage struct {
 	// The External Storage ID, which starts with `estrg_`. Through Claude Platform on
 	// AWS, storage whose `provider_config.type` is `aws` has its bucket ARN as its ID
 	// instead: `arn:<partition>:s3:::<bucket_name>`, where `<partition>` is the
 	// partition of the bucket's region.
-	ID   string                          `json:"id" api:"required"`
-	Type constant.ExternalStorageDeleted `json:"type" default:"external_storage_deleted"`
+	//
+	// Deprecated: Use `external_storage_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// The External Storage ID, which starts with `estrg_`. Through Claude Platform on
+	// AWS, storage whose `provider_config.type` is `aws` has its bucket ARN as its ID
+	// instead: `arn:<partition>:s3:::<bucket_name>`, where `<partition>` is the
+	// partition of the bucket's region.
+	ExternalStorageID string                          `json:"external_storage_id" api:"required"`
+	Type              constant.ExternalStorageDeleted `json:"type" default:"external_storage_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                respjson.Field
+		ExternalStorageID respjson.Field
+		Type              respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedExternalStorage) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedExternalStorage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // No Workspace has the storage attached. A Workspace can attach it again, unless
@@ -396,12 +367,6 @@ type BetaDrainingExternalStorageStatus struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDrainingExternalStorageStatus) RawJSON() string { return r.JSON.raw }
-func (r *BetaDrainingExternalStorageStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A storage bucket in the organization's own cloud account. Anthropic writes
@@ -441,12 +406,6 @@ type BetaExternalStorage struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaExternalStorage) RawJSON() string { return r.JSON.raw }
-func (r *BetaExternalStorage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaExternalStorageProviderConfigUnion contains all possible properties and
 // values from [BetaAWSExternalStorageConfig], [BetaGCPExternalStorageConfig].
 //
@@ -473,51 +432,6 @@ type BetaExternalStorageProviderConfigUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaExternalStorageProviderConfig is implemented by each variant of
-// [BetaExternalStorageProviderConfigUnion] to add type safety for the return type
-// of [BetaExternalStorageProviderConfigUnion.AsAny]
-type anyBetaExternalStorageProviderConfig interface {
-	implBetaExternalStorageProviderConfigUnion()
-}
-
-func (BetaAWSExternalStorageConfig) implBetaExternalStorageProviderConfigUnion() {}
-func (BetaGCPExternalStorageConfig) implBetaExternalStorageProviderConfigUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaExternalStorageProviderConfigUnion.AsAny().(type) {
-//	case anthropic.BetaAWSExternalStorageConfig:
-//	case anthropic.BetaGCPExternalStorageConfig:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaExternalStorageProviderConfigUnion) AsAny() anyBetaExternalStorageProviderConfig {
-	switch u.Type {
-	case "aws":
-		return u.AsAWS()
-	case "gcp":
-		return u.AsGCP()
-	}
-	return nil
-}
-
-func (u BetaExternalStorageProviderConfigUnion) AsAWS() (v BetaAWSExternalStorageConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalStorageProviderConfigUnion) AsGCP() (v BetaGCPExternalStorageConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaExternalStorageProviderConfigUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaExternalStorageProviderConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaExternalStorageStatusUnion contains all possible properties and values from
 // [BetaPendingConfigurationExternalStorageStatus],
 // [BetaAvailableExternalStorageStatus], [BetaActiveExternalStorageStatus],
@@ -542,69 +456,6 @@ type BetaExternalStorageStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaExternalStorageStatus is implemented by each variant of
-// [BetaExternalStorageStatusUnion] to add type safety for the return type of
-// [BetaExternalStorageStatusUnion.AsAny]
-type anyBetaExternalStorageStatus interface {
-	implBetaExternalStorageStatusUnion()
-}
-
-func (BetaPendingConfigurationExternalStorageStatus) implBetaExternalStorageStatusUnion() {}
-func (BetaAvailableExternalStorageStatus) implBetaExternalStorageStatusUnion()            {}
-func (BetaActiveExternalStorageStatus) implBetaExternalStorageStatusUnion()               {}
-func (BetaDrainingExternalStorageStatus) implBetaExternalStorageStatusUnion()             {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaExternalStorageStatusUnion.AsAny().(type) {
-//	case anthropic.BetaPendingConfigurationExternalStorageStatus:
-//	case anthropic.BetaAvailableExternalStorageStatus:
-//	case anthropic.BetaActiveExternalStorageStatus:
-//	case anthropic.BetaDrainingExternalStorageStatus:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaExternalStorageStatusUnion) AsAny() anyBetaExternalStorageStatus {
-	switch u.Type {
-	case "pending_configuration":
-		return u.AsPendingConfiguration()
-	case "available":
-		return u.AsAvailable()
-	case "active":
-		return u.AsActive()
-	case "draining":
-		return u.AsDraining()
-	}
-	return nil
-}
-
-func (u BetaExternalStorageStatusUnion) AsPendingConfiguration() (v BetaPendingConfigurationExternalStorageStatus) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalStorageStatusUnion) AsAvailable() (v BetaAvailableExternalStorageStatus) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalStorageStatusUnion) AsActive() (v BetaActiveExternalStorageStatus) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaExternalStorageStatusUnion) AsDraining() (v BetaDrainingExternalStorageStatus) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaExternalStorageStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaExternalStorageStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A Google Cloud Storage bucket.
 type BetaGCPExternalStorageConfig struct {
 	// The bucket's name, without `gs://`.
@@ -623,12 +474,6 @@ type BetaGCPExternalStorageConfig struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGCPExternalStorageConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaGCPExternalStorageConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A Google Cloud Storage bucket.
@@ -650,14 +495,6 @@ type BetaGCPExternalStorageConfigParam struct {
 	paramObj
 }
 
-func (r BetaGCPExternalStorageConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGCPExternalStorageConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaGCPExternalStorageConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The storage isn't verified yet.
 type BetaPendingConfigurationExternalStorageStatus struct {
 	Type constant.PendingConfiguration `json:"type" default:"pending_configuration"`
@@ -667,12 +504,6 @@ type BetaPendingConfigurationExternalStorageStatus struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaPendingConfigurationExternalStorageStatus) RawJSON() string { return r.JSON.raw }
-func (r *BetaPendingConfigurationExternalStorageStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationExternalStorageNewParams struct {
@@ -688,91 +519,13 @@ type BetaOrganizationExternalStorageNewParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationExternalStorageNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationExternalStorageNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationExternalStorageNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationExternalStorageNewParamsProviderConfigUnion struct {
-	OfAWS *BetaAWSExternalStorageConfigParam `json:",omitzero,inline"`
-	OfGCP *BetaGCPExternalStorageConfigParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAWS, u.OfGCP)
-}
-func (u *BetaOrganizationExternalStorageNewParamsProviderConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOrganizationExternalStorageNewParamsProviderConfigUnion) asAny() any {
-	if !param.IsOmitted(u.OfAWS) {
-		return u.OfAWS
-	} else if !param.IsOmitted(u.OfGCP) {
-		return u.OfGCP
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) GetAccountID() *string {
-	if vt := u.OfAWS; vt != nil {
-		return &vt.AccountID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) GetProjectNumber() *string {
-	if vt := u.OfGCP; vt != nil {
-		return &vt.ProjectNumber
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) GetBucketName() *string {
-	if vt := u.OfAWS; vt != nil {
-		return (*string)(&vt.BucketName)
-	} else if vt := u.OfGCP; vt != nil {
-		return (*string)(&vt.BucketName)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) GetRegion() *string {
-	if vt := u.OfAWS; vt != nil {
-		return (*string)(&vt.Region)
-	} else if vt := u.OfGCP; vt != nil {
-		return (*string)(&vt.Region)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationExternalStorageNewParamsProviderConfigUnion) GetType() *string {
-	if vt := u.OfAWS; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfGCP; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOrganizationExternalStorageNewParamsProviderConfigUnion](
-		"type",
-		apijson.Discriminator[BetaAWSExternalStorageConfigParam]("aws"),
-		apijson.Discriminator[BetaGCPExternalStorageConfigParam]("gcp"),
-	)
+	OfAWS      *BetaAWSExternalStorageConfigParam `json:",omitzero,inline" variant:"aws"`
+	OfGCP      *BetaGCPExternalStorageConfigParam `json:",omitzero,inline" variant:"gcp"`
+	paramUnion `discriminator:"type"`
 }
 
 type BetaOrganizationExternalStorageGetParams struct {
@@ -789,14 +542,6 @@ type BetaOrganizationExternalStorageUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationExternalStorageUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationExternalStorageUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationExternalStorageUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationExternalStorageListParams struct {
 	// Opaque cursor from a previous response's `next_page`.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -809,15 +554,6 @@ type BetaOrganizationExternalStorageListParams struct {
 	// This endpoint is in beta: requests must send `efs-2026-10-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationExternalStorageListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationExternalStorageListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationExternalStorageDeleteParams struct {

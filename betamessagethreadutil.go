@@ -68,8 +68,9 @@ type betaThreadCreate struct {
 type betaThreadContinue struct {
 	previousMessageID string
 	createdWith       betaThreadCreateOnlyFields
-	// afterNotFound is set on the first request that continues such a replay.
-	afterNotFound bool
+	// replayedWith holds the fields of such a replay on the first request that
+	// continues it, and is "" on any other.
+	replayedWith string
 }
 
 // betaThreadNone sends no thread field, for the life of the thread.
@@ -105,6 +106,9 @@ type betaThreadRequest struct {
 	// createOnly holds the create-only fields of the turn. A request that
 	// continues a thread leaves them out, and they equal what it was created with.
 	createOnly betaThreadCreateOnlyFields
+	// fields holds the request JSON of every other field of the turn but the
+	// messages. It is never "".
+	fields string
 }
 
 // NewThread creates a [BetaMessageThread] and sends no request. params holds what
@@ -233,7 +237,7 @@ func (t *BetaMessageThread) Send(ctx context.Context, params BetaMessageThreadSe
 			t.recordReply(request, message)
 			return message, err
 		}
-		if !t.recoversFrom(err) {
+		if !t.recoversFrom(request, err) {
 			return nil, err
 		}
 	}
@@ -256,7 +260,7 @@ func (t *BetaMessageThread) SendStreaming(ctx context.Context, params BetaMessag
 		if stream.Err() == nil {
 			return &BetaMessageThreadStream{stream: stream, turn: &betaThreadStreamTurn{thread: t, request: request}}
 		}
-		if !t.recoversFrom(stream.Err()) {
+		if !t.recoversFrom(request, stream.Err()) {
 			t.endTurn()
 			return &BetaMessageThreadStream{stream: stream}
 		}
@@ -307,6 +311,9 @@ func (t *BetaMessageThread) planRequest(params BetaMessageThreadSendParams, opts
 		system: betaThreadJSON(request.params.System),
 		tools:  betaThreadJSON(request.params.Tools),
 	}
+	fields := request.params
+	fields.Messages, fields.System, fields.Tools = nil, nil, nil
+	request.fields = betaThreadJSON(fields)
 
 	messages := t.Params.Messages
 	for _, message := range messages[len(t.stored):] {
@@ -398,7 +405,11 @@ func (t *BetaMessageThread) recordReply(request betaThreadRequest, message *Beta
 		t.Params.System, t.Params.Tools = request.params.System, request.params.Tools
 	}
 	if _, unthreaded := t.link.(betaThreadNone); !unthreaded {
-		t.link = betaThreadContinue{previousMessageID: message.ID, createdWith: request.createOnly, afterNotFound: create.afterNotFound}
+		next := betaThreadContinue{previousMessageID: message.ID, createdWith: request.createOnly}
+		if create.afterNotFound {
+			next.replayedWith = request.fields
+		}
+		t.link = next
 		// A thread keeps one model, so the API does not store a turn that a fallback
 		// model wrote.
 		for _, iteration := range message.Usage.Iterations {
@@ -452,10 +463,10 @@ func adoptBetaContainer(container *BetaMessageNewParamsContainerUnion, message *
 	}
 }
 
-// recoversFrom reports whether the turn should be sent again because err is a
-// rejection of the thread field that the thread has now adjusted for. The link
+// recoversFrom reports whether the turn should be sent again because err rejects
+// the thread field of request and the thread has now adjusted for that. The link
 // only moves from continue to create to none: at most three requests a turn.
-func (t *BetaMessageThread) recoversFrom(err error) bool {
+func (t *BetaMessageThread) recoversFrom(request betaThreadRequest, err error) bool {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		return false
@@ -465,9 +476,9 @@ func (t *BetaMessageThread) recoversFrom(err error) bool {
 	case "thread_not_found", "thread_already_continued", "thread_continue_in_flight":
 		if link, ok := t.link.(betaThreadContinue); ok {
 			notFound := code == "thread_not_found"
-			// The API does not hold the thread that it has just created, so it may be
-			// unable to store this conversation.
-			if notFound && link.afterNotFound && continueUnthreaded {
+			// The API does not hold the thread that it has just created from the same
+			// fields, so it may be unable to store this conversation.
+			if notFound && continueUnthreaded && link.replayedWith == request.fields {
 				t.link = betaThreadNone{}
 			} else {
 				t.link = betaThreadCreate{afterNotFound: notFound}

@@ -62,7 +62,7 @@ func TestBaseURLForRegion(t *testing.T) {
 			}
 			opt := WithCredentials(context.Background(), tc.region, "test-project", creds)
 
-			cfg := &requestconfig.RequestConfig{}
+			cfg := &requestconfig.RequestConfig{Request: httptest.NewRequest(http.MethodPost, "/v1/messages", nil)}
 			if err := opt.Apply(cfg); err != nil {
 				t.Fatalf("Failed to apply option: %v", err)
 			}
@@ -116,9 +116,6 @@ func TestVertexURLEncoding(t *testing.T) {
 			params := anthropic.MessageNewParams{
 				Model:     anthropic.Model(tc.model),
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			}
 			var err error
 			if tc.stream {
@@ -157,7 +154,6 @@ func TestVertexRefusesEmptyModel(t *testing.T) {
 
 				params := anthropic.MessageNewParams{
 					MaxTokens: 1,
-					Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 				}
 				var err error
 				if stream {
@@ -337,6 +333,21 @@ func TestVertexProjectAndRegionURLEncoding(t *testing.T) {
 			expectedErr: `contains segment ";" which starts with ";" and is not allowed`,
 		},
 		{
+			name:        "empty project",
+			projectID:   "",
+			region:      "us-east5",
+			model:       "claude-sonnet-4-5@20250929",
+			expectedErr: "no projectId was given and it could not be resolved from credentials",
+		},
+		{
+			name:        "empty project counting tokens",
+			projectID:   "",
+			region:      "us-east5",
+			model:       "claude-sonnet-4-5@20250929",
+			countTokens: true,
+			expectedErr: "no projectId was given and it could not be resolved from credentials",
+		},
+		{
 			name:        "empty region",
 			projectID:   "my-proj-123",
 			region:      "",
@@ -417,18 +428,15 @@ func TestVertexProjectAndRegionURLEncoding(t *testing.T) {
 				sdkoption.WithMaxRetries(0),
 			)
 
-			messages := []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))}
 			var err error
 			if tc.countTokens {
 				_, err = client.Messages.CountTokens(context.Background(), anthropic.MessageCountTokensParams{
-					Model:    anthropic.Model(tc.model),
-					Messages: messages,
+					Model: anthropic.Model(tc.model),
 				})
 			} else {
 				_, err = client.Messages.New(context.Background(), anthropic.MessageNewParams{
 					Model:     anthropic.Model(tc.model),
 					MaxTokens: 1,
-					Messages:  messages,
 				})
 			}
 
@@ -454,14 +462,12 @@ func TestVertexProjectAndRegionURLEncoding(t *testing.T) {
 
 func TestVertexRefusesValuesWithNoNameBeforeSemicolon(t *testing.T) {
 	const ordinaryModel = "claude-sonnet-4-5@20250929"
-	messages := []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))}
 
 	calls := map[string]func(client anthropic.Client, model string) error{
 		"new": func(client anthropic.Client, model string) error {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     anthropic.Model(model),
 				MaxTokens: 1,
-				Messages:  messages,
 			})
 			return err
 		},
@@ -469,7 +475,6 @@ func TestVertexRefusesValuesWithNoNameBeforeSemicolon(t *testing.T) {
 			events := client.Messages.NewStreaming(context.Background(), anthropic.MessageNewParams{
 				Model:     anthropic.Model(model),
 				MaxTokens: 1,
-				Messages:  messages,
 			})
 			for events.Next() {
 			}
@@ -477,8 +482,7 @@ func TestVertexRefusesValuesWithNoNameBeforeSemicolon(t *testing.T) {
 		},
 		"count tokens": func(client anthropic.Client, model string) error {
 			_, err := client.Messages.CountTokens(context.Background(), anthropic.MessageCountTokensParams{
-				Model:    anthropic.Model(model),
-				Messages: messages,
+				Model: anthropic.Model(model),
 			})
 			return err
 		},
@@ -599,9 +603,6 @@ func TestVertexUserMiddlewareObservesAnthropicShape(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -682,9 +683,6 @@ func TestVertexBodyAPIVersion(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			})
 			if err != nil {
 				t.Fatalf("Request failed: %v", err)
@@ -738,7 +736,7 @@ func TestWithGoogleAuthDefaultsCloudPlatformScope(t *testing.T) {
 	}
 	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", credFile)
 
-	var rc requestconfig.RequestConfig
+	rc := requestconfig.RequestConfig{Request: httptest.NewRequest(http.MethodPost, "/v1/messages", nil)}
 	if err := rc.Apply(WithGoogleAuth(context.Background(), "us-east5", "proj")); err != nil {
 		t.Fatalf("Expected option to apply, got: %v", err)
 	}
@@ -811,9 +809,6 @@ func TestWithCredentialsPreservesUserHTTPClient(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-5",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -832,7 +827,7 @@ func TestWithCredentialsPreservesUserHTTPClient(t *testing.T) {
 
 	// The applied client keeps the user's settings and the user's client is
 	// left untouched.
-	rc := requestconfig.RequestConfig{HTTPClient: userClient}
+	rc := requestconfig.RequestConfig{HTTPClient: userClient, Request: httptest.NewRequest(http.MethodPost, "/v1/messages", nil)}
 	if err := rc.Apply(WithCredentials(context.Background(), "us-east5", "proj", creds)); err != nil {
 		t.Fatalf("Failed to apply option: %v", err)
 	}
@@ -861,7 +856,7 @@ func TestWithCredentialsInstallsGoogleClientByDefault(t *testing.T) {
 		{name: "http.DefaultClient", client: http.DefaultClient},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rc := requestconfig.RequestConfig{HTTPClient: tc.client}
+			rc := requestconfig.RequestConfig{HTTPClient: tc.client, Request: httptest.NewRequest(http.MethodPost, "/v1/messages", nil)}
 			if err := rc.Apply(WithCredentials(context.Background(), "us-east5", "proj", creds)); err != nil {
 				t.Fatalf("Failed to apply option: %v", err)
 			}
@@ -912,9 +907,6 @@ func TestVertexClientIgnoresConfigStore(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -1030,8 +1022,6 @@ func newUserProfileTestClient(t *testing.T, handler http.HandlerFunc) anthropic.
 
 func TestUserProfileIDHeader(t *testing.T) {
 	ctx := context.Background()
-	messages := []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))}
-	betaMessages := []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("hi"))}
 	const model = "claude-3-sonnet"
 
 	tests := []struct {
@@ -1043,7 +1033,7 @@ func TestUserProfileIDHeader(t *testing.T) {
 			name: "messages",
 			send: func(client anthropic.Client) error {
 				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-					Model: model, MaxTokens: 1, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},
@@ -1053,7 +1043,7 @@ func TestUserProfileIDHeader(t *testing.T) {
 			name: "beta messages",
 			send: func(client anthropic.Client) error {
 				_, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-					Model: model, MaxTokens: 1, Messages: betaMessages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, MaxTokens: 1, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},
@@ -1063,7 +1053,7 @@ func TestUserProfileIDHeader(t *testing.T) {
 			name: "count tokens",
 			send: func(client anthropic.Client) error {
 				_, err := client.Messages.CountTokens(ctx, anthropic.MessageCountTokensParams{
-					Model: model, Messages: messages, UserProfileID: anthropic.String("uprof_1"),
+					Model: model, UserProfileID: anthropic.String("uprof_1"),
 				})
 				return err
 			},

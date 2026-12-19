@@ -41,10 +41,11 @@ func setMetadataSubField(root reflect.Value, index []int, name string, meta Fiel
 		return
 	}
 
-	if target.Type() == reflect.TypeOf(meta) {
-		target.Set(reflect.ValueOf(meta))
-	} else if respMeta := meta.toRespField(); target.Type() == reflect.TypeOf(respMeta) {
-		target.Set(reflect.ValueOf(respMeta))
+	switch target := target.Addr().Interface().(type) {
+	case *Field:
+		*target = meta
+	case *respjson.Field:
+		*target = meta.toRespField()
 	}
 }
 

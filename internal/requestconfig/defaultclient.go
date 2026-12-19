@@ -2,6 +2,7 @@ package requestconfig
 
 import (
 	"net/http"
+	"slices"
 	"time"
 )
 
@@ -18,6 +19,10 @@ const defaultResponseHeaderTimeout = 10 * time.Minute
 func DefaultHTTPClient() *http.Client {
 	if t, ok := http.DefaultTransport.(*http.Transport); ok {
 		t = t.Clone()
+		// The clone offers HTTP/2 if the original does, but speaks it only when forced.
+		if t.TLSClientConfig != nil && slices.Contains(t.TLSClientConfig.NextProtos, "h2") {
+			t.ForceAttemptHTTP2 = true
+		}
 		t.ResponseHeaderTimeout = defaultResponseHeaderTimeout
 		return &http.Client{Transport: t}
 	}

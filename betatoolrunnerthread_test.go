@@ -307,6 +307,66 @@ func TestBetaToolRunner_Thread_AReplayedThreadThatIsNotFoundEitherGoesOnWithoutA
 	})
 }
 
+func TestBetaToolRunner_Thread_AReplayedThreadThatIsNotFoundEitherKeepsItsThreadOnlyWhenAFieldOfParamsChanged(t *testing.T) {
+	for name, test := range map[string]struct {
+		afterReplay    func(runner *turnRunner)
+		keepsThreading bool
+	}{
+		"a field of Params assigned": {
+			afterReplay:    func(runner *turnRunner) { runner.Params.MaxTokens = 2048 },
+			keepsThreading: true,
+		},
+		"messages appended": {
+			afterReplay: func(runner *turnRunner) { runner.AppendMessages(userMessage("In Celsius.")) },
+		},
+		"a tool added": {
+			afterReplay: func(runner *turnRunner) { runner.AddTools(&stubBetaTool{name: "time"}) },
+		},
+		"a tool removed": {
+			afterReplay: func(runner *turnRunner) { runner.RemoveToolsByNames("weather") },
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			forEachRunner(t, func(t *testing.T, stream bool) {
+				runner, server, _ := newThreadRunner(t, stream, threadRunnerParams(), weatherCall("a"), notFound(), weatherCall("b"), notFound(), weatherCall("c"), reply("msg_d", "Sunny"))
+
+				runner.run(t, onReply("msg_b", func(*BetaMessage) { test.afterReplay(runner) }))
+
+				requests := server.requireRequests(t, 6)
+				requireJSONEqual(t, requests[3].field("thread"), continueJSON("msg_b"))
+				if test.keepsThreading {
+					requireJSONEqual(t, requests[4].field("thread"), createJSON)
+					requireContinue(t, requests[5], "msg_c", messagesOf(weatherResultJSON("c")))
+				} else {
+					require.Empty(t, requests[4].field("thread"))
+					require.Empty(t, requests[5].field("thread"))
+				}
+			})
+		})
+	}
+}
+
+func TestBetaToolRunner_Thread_ACompactionAfterAReplayLeavesTheNextTwoNotFoundsToStopTheThread(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		runner, server, _ := newThreadRunner(t, stream, threadRunnerParams(),
+			weatherCall("a"), notFound(), weatherCall("b"), threadResponse{body: compactionResponseJSON},
+			weatherCall("c"), notFound(), weatherCall("d"), notFound(), reply("msg_e", "Sunny"))
+
+		runner.run(t, onReply("msg_b", func(*BetaMessage) {
+			runner.CompactBeforeNextTurn(BetaCompactionConfigUnionParam{})
+		}))
+
+		requests := server.requireRequests(t, 9)
+		requireJSONEqual(t, requests[3].field("compaction"), `{"type":"summarize"}`)
+		history := []string{summaryJSON(), weatherCallJSON("c"), weatherResultJSON("c"), weatherCallJSON("d"), weatherResultJSON("d")}
+		requireCreate(t, requests[4], messagesOf(history[:1]...))
+		requireContinue(t, requests[5], "msg_c", messagesOf(weatherResultJSON("c")))
+		requireCreate(t, requests[6], messagesOf(history[:3]...))
+		requireContinue(t, requests[7], "msg_d", messagesOf(weatherResultJSON("d")))
+		requireUnthreaded(t, requests[8], messagesOf(history...))
+	})
+}
+
 func TestBetaToolRunner_Thread_AnUnsupportedRequestGoesOnWithoutAThread(t *testing.T) {
 	forEachRunner(t, func(t *testing.T, stream bool) {
 		runner, server, _ := newThreadRunner(t, stream, threadRunnerParams(), unsupportedRequest(`["inference_hooks"]`), weatherCall("a"), reply("msg_b", "Sunny"))

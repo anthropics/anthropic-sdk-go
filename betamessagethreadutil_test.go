@@ -1226,6 +1226,158 @@ func TestBetaMessageThread_Send_ContinueUnthreadedKeepsThreadingWhenOneOfTheTwoR
 	}
 }
 
+// turnWithMaxTokens is turn with MaxTokens for that turn only, or with the
+// thread's when maxTokens is 0.
+func turnWithMaxTokens(text string, maxTokens int64) BetaMessageThreadSendParams {
+	params := turn(text)
+	params.MaxTokens = maxTokens
+	return params
+}
+
+func TestBetaMessageThread_Send_ContinueUnthreadedStopsThreadingOnlyWhenTheFieldsAreThoseOfTheReplay(t *testing.T) {
+	for name, test := range map[string]struct {
+		replayMaxTokens int64
+		afterReplay     func(thread *BetaMessageThread)
+		nextMaxTokens   int64
+		nextOptions     []option.RequestOption
+		keepsThreading  bool
+	}{
+		"Params assigned after the replay": {
+			afterReplay:    func(thread *BetaMessageThread) { thread.Params.MaxTokens = 2048 },
+			keepsThreading: true,
+		},
+		"a field given to the replayed turn only": {replayMaxTokens: 2048, keepsThreading: true},
+		"a field given to the next turn only":     {nextMaxTokens: 2048, keepsThreading: true},
+		"the same field given to both turns":      {replayMaxTokens: 2048, nextMaxTokens: 2048},
+		"a slice of Params changed in place after the replay": {
+			afterReplay:    func(thread *BetaMessageThread) { thread.Params.StopSequences[0] = "STOP" },
+			keepsThreading: true,
+		},
+		"Params assigned the value they had": {
+			afterReplay: func(thread *BetaMessageThread) { thread.Params.MaxTokens = 1024 },
+		},
+		"messages appended after the replay": {
+			afterReplay: func(thread *BetaMessageThread) { thread.Append(userMessage("One thing first")) },
+		},
+		"an option given to the next turn only": {
+			nextOptions: []option.RequestOption{option.WithHeader("x-test", "1")},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			forEachRunner(t, func(t *testing.T, stream bool) {
+				params := continueUnthreadedParams()
+				params.StopSequences = []string{"END"}
+				thread, server := newThread(t, params, reply("msg_a", "Reply A"), notFound(), reply("msg_b", "Reply B"), notFound(), reply("msg_c", "Reply C"))
+				send(t, thread, turn("Hello"))
+				require.NoError(t, sendOrStream(thread, stream, turnWithMaxTokens("Again", test.replayMaxTokens)))
+				if test.afterReplay != nil {
+					test.afterReplay(thread)
+				}
+
+				require.NoError(t, sendOrStream(thread, stream, turnWithMaxTokens("Once more", test.nextMaxTokens), test.nextOptions...))
+
+				requests := server.requireRequests(t, 5)
+				requireJSONEqual(t, requests[3].field("thread"), continueJSON("msg_b"))
+				require.Equal(t, requests[3].field("max_tokens"), requests[4].field("max_tokens"))
+				if test.keepsThreading {
+					requireJSONEqual(t, requests[4].field("thread"), createJSON)
+					require.Equal(t, "msg_c", thread.PreviousMessageID())
+				} else {
+					require.Empty(t, requests[4].field("thread"))
+					require.Equal(t, "", thread.PreviousMessageID())
+				}
+			})
+		})
+	}
+}
+
+func TestBetaMessageThread_Send_ContinueUnthreadedTakesAContainerAdoptedFromTheReplayForAChangeOnce(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, server := newThread(t, continueUnthreadedParams(), reply("msg_a", "Reply A"), notFound(), replyInContainer("msg_b", "Reply B", "container_1"), notFound(), replyInContainer("msg_c", "Reply C", "container_1"), notFound(), reply("msg_d", "Reply D"))
+		send(t, thread, turn("Hello"))
+		require.NoError(t, sendOrStream(thread, stream, turn("Again")))
+
+		require.NoError(t, sendOrStream(thread, stream, turn("Once more")))
+		require.NoError(t, sendOrStream(thread, stream, turn("Last")))
+
+		requests := server.requireRequests(t, 7)
+		require.Empty(t, requests[2].field("container"))
+		requireJSONEqual(t, requests[3].field("container"), `"container_1"`)
+		requireJSONEqual(t, requests[4].field("thread"), createJSON)
+		requireJSONEqual(t, requests[5].field("thread"), continueJSON("msg_c"))
+		require.Empty(t, requests[6].field("thread"))
+	})
+}
+
+func TestBetaMessageThread_Send_ContinueUnthreadedComparesWithTheTurnWhoseReplayWasAnswered(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, server := newThread(t, continueUnthreadedParams(), reply("msg_a", "Reply A"), notFound(), plainError(http.StatusInternalServerError, "Internal server error"), reply("msg_b", "Reply B"), notFound(), reply("msg_c", "Reply C"))
+		send(t, thread, turn("Hello"))
+		requireStatus(t, sendOrStream(thread, stream, turnWithMaxTokens("Again", 2048)), http.StatusInternalServerError)
+		require.NoError(t, sendOrStream(thread, stream, turn("Again")))
+
+		require.NoError(t, sendOrStream(thread, stream, turn("Once more")))
+
+		requests := server.requireRequests(t, 6)
+		require.Equal(t, "2048", requests[2].field("max_tokens"))
+		requireJSONEqual(t, requests[3].field("thread"), createJSON)
+		require.Equal(t, "1024", requests[3].field("max_tokens"))
+		requireJSONEqual(t, requests[4].field("thread"), continueJSON("msg_b"))
+		require.Empty(t, requests[5].field("thread"))
+	})
+}
+
+func TestBetaMessageThread_Send_ContinueUnthreadedStopsThreadingOnceTheChangedFieldsAreNotFoundTwice(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, server := newThread(t, continueUnthreadedParams(), reply("msg_a", "Reply A"), notFound(), reply("msg_b", "Reply B"), notFound(), reply("msg_c", "Reply C"), notFound(), reply("msg_d", "Reply D"))
+		send(t, thread, turn("Hello"))
+		require.NoError(t, sendOrStream(thread, stream, turn("Again")))
+		thread.Params.MaxTokens = 2048
+		require.NoError(t, sendOrStream(thread, stream, turn("Once more")))
+
+		require.NoError(t, sendOrStream(thread, stream, turn("Last")))
+
+		requests := server.requireRequests(t, 7)
+		history := []string{userJSON("Hello"), assistantJSON("Reply A"), userJSON("Again"), assistantJSON("Reply B"), userJSON("Once more"), assistantJSON("Reply C"), userJSON("Last")}
+		requireCreate(t, requests[4], messagesOf(history[:5]...))
+		requireContinue(t, requests[5], "msg_c", messagesOf(userJSON("Last")))
+		requireUnthreaded(t, requests[6], messagesOf(history...))
+		for _, request := range requests[3:] {
+			require.Equal(t, "2048", request.field("max_tokens"))
+		}
+	})
+}
+
+func TestBetaMessageThread_SendStreaming_ParamsChangedWhileTheReplayStreamsCountForTheNextTurn(t *testing.T) {
+	for name, change := range map[string]func(thread *BetaMessageThread){
+		"a field assigned":         func(thread *BetaMessageThread) { thread.Params.StopSequences = []string{"STOP"} },
+		"a slice changed in place": func(thread *BetaMessageThread) { thread.Params.StopSequences[0] = "STOP" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			params := continueUnthreadedParams()
+			params.StopSequences = []string{"END"}
+			thread, server := newThread(t, params, reply("msg_a", "Reply A"), notFound(), reply("msg_b", "Reply B"), notFound(), reply("msg_c", "Reply C"))
+			send(t, thread, turn("Hello"))
+			stream := thread.SendStreaming(context.Background(), turn("Again"))
+			defer stream.Close()
+			require.True(t, stream.Next())
+			change(thread)
+			for stream.Next() {
+			}
+			require.NoError(t, stream.Err())
+
+			send(t, thread, turn("Once more"))
+
+			requests := server.requireRequests(t, 5)
+			requireJSONEqual(t, requests[2].field("stop_sequences"), `["END"]`)
+			requireContinue(t, requests[3], "msg_b", messagesOf(userJSON("Once more")))
+			requireJSONEqual(t, requests[4].field("thread"), createJSON)
+			requireJSONEqual(t, requests[4].field("stop_sequences"), `["STOP"]`)
+			require.Equal(t, "msg_c", thread.PreviousMessageID())
+		})
+	}
+}
+
 func TestBetaMessageThread_Params_GivenToNewThreadKeepTheUnsupportedRequestBehavior(t *testing.T) {
 	server := newThreadServer(t, unsupportedRequest(`["inference_hooks"]`), reply("msg_a", "Reply A"))
 	client := server.client()

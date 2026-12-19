@@ -123,7 +123,7 @@ func TestBetaOrganizationPluginListWithOptionalParams(t *testing.T) {
 		Limit:          anthropic.Int(1),
 		MarketplaceID:  anthropic.String("marketplace_id"),
 		OrganizationID: anthropic.String("organization_id"),
-		OwnerType:      anthropic.BetaOrganizationPluginListParamsOwnerTypeOrganization,
+		OwnerType:      anthropic.BetaPluginOwnerTypeOrganization,
 		OwnerUserID:    anthropic.String("owner_user_id"),
 		Page:           anthropic.String("page"),
 		Betas:          []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},

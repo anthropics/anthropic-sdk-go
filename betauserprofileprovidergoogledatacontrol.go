@@ -2,7 +2,6 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,8 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
@@ -114,22 +111,6 @@ type BetaGoogleManagedBucketReference struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedBucketReference) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedBucketReference) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaGoogleManagedBucketReference to a
-// BetaGoogleManagedBucketReferenceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaGoogleManagedBucketReferenceParam.Overrides()
-func (r BetaGoogleManagedBucketReference) ToParam() BetaGoogleManagedBucketReferenceParam {
-	return param.Override[BetaGoogleManagedBucketReferenceParam](json.RawMessage(r.RawJSON()))
-}
-
 // A Cloud Storage bucket, named by the project that holds it and by its own name.
 //
 // The properties BucketName, ProjectNumber are required.
@@ -139,14 +120,6 @@ type BetaGoogleManagedBucketReferenceParam struct {
 	// The number of the Google Cloud project that holds the bucket, in decimal.
 	ProjectNumber string `json:"project_number" api:"required"`
 	paramObj
-}
-
-func (r BetaGoogleManagedBucketReferenceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedBucketReferenceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaGoogleManagedBucketReferenceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The customer-managed encryption key control, discriminated by `type`.
@@ -175,102 +148,15 @@ type BetaGoogleManagedCMEKControlUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaGoogleManagedCMEKControl is implemented by each variant of
-// [BetaGoogleManagedCMEKControlUnion] to add type safety for the return type of
-// [BetaGoogleManagedCMEKControlUnion.AsAny]
-type anyBetaGoogleManagedCMEKControl interface {
-	implBetaGoogleManagedCMEKControlUnion()
-}
-
-func (BetaGoogleManagedCMEKDisabled) implBetaGoogleManagedCMEKControlUnion() {}
-func (BetaGoogleManagedCMEKEnabled) implBetaGoogleManagedCMEKControlUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaGoogleManagedCMEKControlUnion.AsAny().(type) {
-//	case anthropic.BetaGoogleManagedCMEKDisabled:
-//	case anthropic.BetaGoogleManagedCMEKEnabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaGoogleManagedCMEKControlUnion) AsAny() anyBetaGoogleManagedCMEKControl {
-	switch u.Type {
-	case "disabled":
-		return u.AsDisabled()
-	case "enabled":
-		return u.AsEnabled()
-	}
-	return nil
-}
-
-func (u BetaGoogleManagedCMEKControlUnion) AsDisabled() (v BetaGoogleManagedCMEKDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedCMEKControlUnion) AsEnabled() (v BetaGoogleManagedCMEKEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaGoogleManagedCMEKControlUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaGoogleManagedCMEKControlUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How to set the `cmek` control, discriminated by `type`.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaGoogleManagedCMEKControlParamsUnion struct {
-	OfDisabled *BetaGoogleManagedCMEKDisabledParams `json:",omitzero,inline"`
-	OfEnabled  *BetaGoogleManagedCMEKEnabledParams  `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaGoogleManagedCMEKControlParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDisabled, u.OfEnabled)
-}
-func (u *BetaGoogleManagedCMEKControlParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaGoogleManagedCMEKControlParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	} else if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaGoogleManagedCMEKControlParamsUnion) GetExternalKeyIDs() map[string]string {
-	if vt := u.OfEnabled; vt != nil {
-		return vt.ExternalKeyIDs
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaGoogleManagedCMEKControlParamsUnion) GetType() *string {
-	if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaGoogleManagedCMEKControlParamsUnion](
-		"type",
-		apijson.Discriminator[BetaGoogleManagedCMEKDisabledParams]("disabled"),
-		apijson.Discriminator[BetaGoogleManagedCMEKEnabledParams]("enabled"),
-	)
+	OfDisabled *BetaGoogleManagedCMEKDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	OfEnabled  *BetaGoogleManagedCMEKEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	paramUnion `discriminator:"type"`
 }
 
 // The control is off and has no keys.
@@ -287,12 +173,6 @@ type BetaGoogleManagedCMEKDisabled struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func NewBetaGoogleManagedCMEKDisabledParams() BetaGoogleManagedCMEKDisabledParams {
 	return BetaGoogleManagedCMEKDisabledParams{
 		Type: "disabled",
@@ -306,14 +186,6 @@ func NewBetaGoogleManagedCMEKDisabledParams() BetaGoogleManagedCMEKDisabledParam
 type BetaGoogleManagedCMEKDisabledParams struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
 	paramObj
-}
-
-func (r BetaGoogleManagedCMEKDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedCMEKDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaGoogleManagedCMEKDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The control is on and has a key for at least one region.
@@ -338,12 +210,6 @@ type BetaGoogleManagedCMEKEnabled struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Turns the control on, or changes its keys while it is on.
 //
 // The property Type is required.
@@ -356,14 +222,6 @@ type BetaGoogleManagedCMEKEnabledParams struct {
 	// This field can be elided, and will marshal its zero value as "enabled".
 	Type constant.Enabled `json:"type" default:"enabled"`
 	paramObj
-}
-
-func (r BetaGoogleManagedCMEKEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedCMEKEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaGoogleManagedCMEKEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The configured key passed validation, and the region applies it.
@@ -393,12 +251,6 @@ type BetaGoogleManagedCMEKRegionActive struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKRegionActive) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKRegionActive) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The region stopped retrying validation before the configured key passed. To
 // restart validation, send the region a key again. It can be the same key.
 type BetaGoogleManagedCMEKRegionFailed struct {
@@ -419,12 +271,6 @@ type BetaGoogleManagedCMEKRegionFailed struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKRegionFailed) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKRegionFailed) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // No key is set for this region.
 type BetaGoogleManagedCMEKRegionNotConfigured struct {
 	// The ID of the External Key that the region applies now (`ekey_...`). While a
@@ -439,12 +285,6 @@ type BetaGoogleManagedCMEKRegionNotConfigured struct {
 		ExtraFields            map[string]respjson.Field
 		raw                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKRegionNotConfigured) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKRegionNotConfigured) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The region is validating the configured key, or the key has passed validation
@@ -465,12 +305,6 @@ type BetaGoogleManagedCMEKRegionPending struct {
 		ExtraFields            map[string]respjson.Field
 		raw                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKRegionPending) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKRegionPending) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One region's status for the `cmek` control, discriminated by `type`.
@@ -503,78 +337,6 @@ type BetaGoogleManagedCMEKRegionStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaGoogleManagedCMEKRegionStatus is implemented by each variant of
-// [BetaGoogleManagedCMEKRegionStatusUnion] to add type safety for the return type
-// of [BetaGoogleManagedCMEKRegionStatusUnion.AsAny]
-type anyBetaGoogleManagedCMEKRegionStatus interface {
-	implBetaGoogleManagedCMEKRegionStatusUnion()
-}
-
-func (BetaGoogleManagedCMEKRegionNotConfigured) implBetaGoogleManagedCMEKRegionStatusUnion() {}
-func (BetaGoogleManagedCMEKRegionPending) implBetaGoogleManagedCMEKRegionStatusUnion()       {}
-func (BetaGoogleManagedCMEKRegionActive) implBetaGoogleManagedCMEKRegionStatusUnion()        {}
-func (BetaGoogleManagedCMEKRegionFailed) implBetaGoogleManagedCMEKRegionStatusUnion()        {}
-func (BetaGoogleManagedCMEKRegionSuspended) implBetaGoogleManagedCMEKRegionStatusUnion()     {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaGoogleManagedCMEKRegionStatusUnion.AsAny().(type) {
-//	case anthropic.BetaGoogleManagedCMEKRegionNotConfigured:
-//	case anthropic.BetaGoogleManagedCMEKRegionPending:
-//	case anthropic.BetaGoogleManagedCMEKRegionActive:
-//	case anthropic.BetaGoogleManagedCMEKRegionFailed:
-//	case anthropic.BetaGoogleManagedCMEKRegionSuspended:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaGoogleManagedCMEKRegionStatusUnion) AsAny() anyBetaGoogleManagedCMEKRegionStatus {
-	switch u.Type {
-	case "not_configured":
-		return u.AsNotConfigured()
-	case "pending":
-		return u.AsPending()
-	case "active":
-		return u.AsActive()
-	case "failed":
-		return u.AsFailed()
-	case "suspended":
-		return u.AsSuspended()
-	}
-	return nil
-}
-
-func (u BetaGoogleManagedCMEKRegionStatusUnion) AsNotConfigured() (v BetaGoogleManagedCMEKRegionNotConfigured) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedCMEKRegionStatusUnion) AsPending() (v BetaGoogleManagedCMEKRegionPending) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedCMEKRegionStatusUnion) AsActive() (v BetaGoogleManagedCMEKRegionActive) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedCMEKRegionStatusUnion) AsFailed() (v BetaGoogleManagedCMEKRegionFailed) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedCMEKRegionStatusUnion) AsSuspended() (v BetaGoogleManagedCMEKRegionSuspended) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaGoogleManagedCMEKRegionStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaGoogleManagedCMEKRegionStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Anthropic has withdrawn or paused its approval of customer-managed keys for this
 // profile, so the region does not apply the control.
 type BetaGoogleManagedCMEKRegionSuspended struct {
@@ -590,12 +352,6 @@ type BetaGoogleManagedCMEKRegionSuspended struct {
 		ExtraFields            map[string]respjson.Field
 		raw                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedCMEKRegionSuspended) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedCMEKRegionSuspended) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A user profile's encryption key and storage bucket settings for Claude on Google
@@ -638,12 +394,6 @@ type BetaGoogleManagedDataControls struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedDataControls) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedDataControls) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A bucket that a region has retired. Until `expires_at`, keep the bucket and
 // Anthropic's access to it as they were when the bucket passed verification.
 type BetaGoogleManagedRetiredBucket struct {
@@ -666,12 +416,6 @@ type BetaGoogleManagedRetiredBucket struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedRetiredBucket) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedRetiredBucket) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A key that a region has retired. Keep the key usable until `expires_at`.
 type BetaGoogleManagedRetiredKey struct {
 	// When this entry is removed, in RFC 3339 format.
@@ -688,12 +432,6 @@ type BetaGoogleManagedRetiredKey struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedRetiredKey) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedRetiredKey) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The bucket configured for a region.
@@ -724,12 +462,6 @@ type BetaGoogleManagedStorageBucket struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageBucket) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageBucket) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The customer-owned storage control, discriminated by `type`.
 //
 // BetaGoogleManagedStorageControlUnion contains all possible properties and values
@@ -756,102 +488,15 @@ type BetaGoogleManagedStorageControlUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaGoogleManagedStorageControl is implemented by each variant of
-// [BetaGoogleManagedStorageControlUnion] to add type safety for the return type of
-// [BetaGoogleManagedStorageControlUnion.AsAny]
-type anyBetaGoogleManagedStorageControl interface {
-	implBetaGoogleManagedStorageControlUnion()
-}
-
-func (BetaGoogleManagedStorageDisabled) implBetaGoogleManagedStorageControlUnion() {}
-func (BetaGoogleManagedStorageEnabled) implBetaGoogleManagedStorageControlUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaGoogleManagedStorageControlUnion.AsAny().(type) {
-//	case anthropic.BetaGoogleManagedStorageDisabled:
-//	case anthropic.BetaGoogleManagedStorageEnabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaGoogleManagedStorageControlUnion) AsAny() anyBetaGoogleManagedStorageControl {
-	switch u.Type {
-	case "disabled":
-		return u.AsDisabled()
-	case "enabled":
-		return u.AsEnabled()
-	}
-	return nil
-}
-
-func (u BetaGoogleManagedStorageControlUnion) AsDisabled() (v BetaGoogleManagedStorageDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedStorageControlUnion) AsEnabled() (v BetaGoogleManagedStorageEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaGoogleManagedStorageControlUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaGoogleManagedStorageControlUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How to set the `storage` control, discriminated by `type`.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaGoogleManagedStorageControlParamsUnion struct {
-	OfDisabled *BetaGoogleManagedStorageDisabledParams `json:",omitzero,inline"`
-	OfEnabled  *BetaGoogleManagedStorageEnabledParams  `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaGoogleManagedStorageControlParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfDisabled, u.OfEnabled)
-}
-func (u *BetaGoogleManagedStorageControlParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaGoogleManagedStorageControlParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	} else if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaGoogleManagedStorageControlParamsUnion) GetBuckets() map[string]BetaGoogleManagedBucketReferenceParam {
-	if vt := u.OfEnabled; vt != nil {
-		return vt.Buckets
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaGoogleManagedStorageControlParamsUnion) GetType() *string {
-	if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaGoogleManagedStorageControlParamsUnion](
-		"type",
-		apijson.Discriminator[BetaGoogleManagedStorageDisabledParams]("disabled"),
-		apijson.Discriminator[BetaGoogleManagedStorageEnabledParams]("enabled"),
-	)
+	OfDisabled *BetaGoogleManagedStorageDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	OfEnabled  *BetaGoogleManagedStorageEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	paramUnion `discriminator:"type"`
 }
 
 // The control is off and has no buckets.
@@ -868,12 +513,6 @@ type BetaGoogleManagedStorageDisabled struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func NewBetaGoogleManagedStorageDisabledParams() BetaGoogleManagedStorageDisabledParams {
 	return BetaGoogleManagedStorageDisabledParams{
 		Type: "disabled",
@@ -887,14 +526,6 @@ func NewBetaGoogleManagedStorageDisabledParams() BetaGoogleManagedStorageDisable
 type BetaGoogleManagedStorageDisabledParams struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
 	paramObj
-}
-
-func (r BetaGoogleManagedStorageDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedStorageDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaGoogleManagedStorageDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The control is on and has a bucket for at least one region.
@@ -919,12 +550,6 @@ type BetaGoogleManagedStorageEnabled struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Turns the control on, or changes its buckets while it is on.
 //
 // The property Type is required.
@@ -937,14 +562,6 @@ type BetaGoogleManagedStorageEnabledParams struct {
 	// This field can be elided, and will marshal its zero value as "enabled".
 	Type constant.Enabled `json:"type" default:"enabled"`
 	paramObj
-}
-
-func (r BetaGoogleManagedStorageEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaGoogleManagedStorageEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaGoogleManagedStorageEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One check that a verification attempt failed.
@@ -972,12 +589,6 @@ type BetaGoogleManagedStorageFailedCheck struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageFailedCheck) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageFailedCheck) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Which check failed, such as `label_mismatch` or `grant_mismatch`. Anthropic may
@@ -1034,12 +645,6 @@ type BetaGoogleManagedStorageRegionActive struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageRegionActive) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageRegionActive) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The region stopped retrying verification before the configured bucket passed. To
 // restart verification, send the region a bucket again. It can be the same bucket.
 type BetaGoogleManagedStorageRegionFailed struct {
@@ -1060,12 +665,6 @@ type BetaGoogleManagedStorageRegionFailed struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageRegionFailed) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageRegionFailed) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // No bucket is set for this region.
 type BetaGoogleManagedStorageRegionNotConfigured struct {
 	// The bucket that the region applies now. While a replacement bucket is `pending`
@@ -1080,12 +679,6 @@ type BetaGoogleManagedStorageRegionNotConfigured struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageRegionNotConfigured) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageRegionNotConfigured) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The region is verifying the configured bucket.
@@ -1106,12 +699,6 @@ type BetaGoogleManagedStorageRegionPending struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageRegionPending) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageRegionPending) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One region's status for the `storage` control, discriminated by `type`.
@@ -1143,78 +730,6 @@ type BetaGoogleManagedStorageRegionStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaGoogleManagedStorageRegionStatus is implemented by each variant of
-// [BetaGoogleManagedStorageRegionStatusUnion] to add type safety for the return
-// type of [BetaGoogleManagedStorageRegionStatusUnion.AsAny]
-type anyBetaGoogleManagedStorageRegionStatus interface {
-	implBetaGoogleManagedStorageRegionStatusUnion()
-}
-
-func (BetaGoogleManagedStorageRegionNotConfigured) implBetaGoogleManagedStorageRegionStatusUnion() {}
-func (BetaGoogleManagedStorageRegionPending) implBetaGoogleManagedStorageRegionStatusUnion()       {}
-func (BetaGoogleManagedStorageRegionActive) implBetaGoogleManagedStorageRegionStatusUnion()        {}
-func (BetaGoogleManagedStorageRegionFailed) implBetaGoogleManagedStorageRegionStatusUnion()        {}
-func (BetaGoogleManagedStorageRegionSuspended) implBetaGoogleManagedStorageRegionStatusUnion()     {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaGoogleManagedStorageRegionStatusUnion.AsAny().(type) {
-//	case anthropic.BetaGoogleManagedStorageRegionNotConfigured:
-//	case anthropic.BetaGoogleManagedStorageRegionPending:
-//	case anthropic.BetaGoogleManagedStorageRegionActive:
-//	case anthropic.BetaGoogleManagedStorageRegionFailed:
-//	case anthropic.BetaGoogleManagedStorageRegionSuspended:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaGoogleManagedStorageRegionStatusUnion) AsAny() anyBetaGoogleManagedStorageRegionStatus {
-	switch u.Type {
-	case "not_configured":
-		return u.AsNotConfigured()
-	case "pending":
-		return u.AsPending()
-	case "active":
-		return u.AsActive()
-	case "failed":
-		return u.AsFailed()
-	case "suspended":
-		return u.AsSuspended()
-	}
-	return nil
-}
-
-func (u BetaGoogleManagedStorageRegionStatusUnion) AsNotConfigured() (v BetaGoogleManagedStorageRegionNotConfigured) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedStorageRegionStatusUnion) AsPending() (v BetaGoogleManagedStorageRegionPending) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedStorageRegionStatusUnion) AsActive() (v BetaGoogleManagedStorageRegionActive) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedStorageRegionStatusUnion) AsFailed() (v BetaGoogleManagedStorageRegionFailed) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaGoogleManagedStorageRegionStatusUnion) AsSuspended() (v BetaGoogleManagedStorageRegionSuspended) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaGoogleManagedStorageRegionStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaGoogleManagedStorageRegionStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Anthropic has withdrawn or paused its approval of customer-owned storage for
 // this profile, so the region does not apply the control.
 type BetaGoogleManagedStorageRegionSuspended struct {
@@ -1230,12 +745,6 @@ type BetaGoogleManagedStorageRegionSuspended struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaGoogleManagedStorageRegionSuspended) RawJSON() string { return r.JSON.raw }
-func (r *BetaGoogleManagedStorageRegionSuspended) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaUserProfileProviderGoogleDataControlGetParams struct {
@@ -1270,12 +779,4 @@ type BetaUserProfileProviderGoogleDataControlUpdateParams struct {
 	// `google-managed-data-controls-2026-09-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaUserProfileProviderGoogleDataControlUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaUserProfileProviderGoogleDataControlUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaUserProfileProviderGoogleDataControlUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

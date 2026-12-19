@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	shimjson "github.com/anthropics/anthropic-sdk-go/v2/internal/encoding/json"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -460,12 +457,6 @@ type BetaSelfHostedWork struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWork) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWork) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Current state of the work item
 type BetaSelfHostedWorkState string
 
@@ -504,12 +495,6 @@ type BetaSelfHostedWorkHeartbeatResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWorkHeartbeatResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWorkHeartbeatResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Current state of the work item (active/stopping/stopped)
 type BetaSelfHostedWorkHeartbeatResponseState string
 
@@ -535,12 +520,6 @@ type BetaSelfHostedWorkListResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWorkListResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWorkListResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Statistics about the work queue for an environment.
@@ -569,25 +548,11 @@ type BetaSelfHostedWorkQueueStats struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWorkQueueStats) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWorkQueueStats) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Request to stop a work item.
 type BetaSelfHostedWorkStopRequestParam struct {
 	// If true, immediately stop work without graceful shutdown
 	Force param.Opt[bool] `json:"force,omitzero"`
 	paramObj
-}
-
-func (r BetaSelfHostedWorkStopRequestParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedWorkStopRequestParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSelfHostedWorkStopRequestParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Request to update work item metadata.
@@ -598,14 +563,6 @@ type BetaSelfHostedWorkUpdateRequestParam struct {
 	// Omit the field to preserve existing metadata.
 	Metadata map[string]string `json:"metadata,omitzero" api:"required"`
 	paramObj
-}
-
-func (r BetaSelfHostedWorkUpdateRequestParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedWorkUpdateRequestParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSelfHostedWorkUpdateRequestParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Work data for session work items.
@@ -624,12 +581,6 @@ type BetaSessionWorkData struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSessionWorkData) RawJSON() string { return r.JSON.raw }
-func (r *BetaSessionWorkData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaEnvironmentWorkGetParams struct {
@@ -662,13 +613,6 @@ type BetaEnvironmentWorkUpdateParams struct {
 	paramObj
 }
 
-func (r BetaEnvironmentWorkUpdateParams) MarshalJSON() (data []byte, err error) {
-	return shimjson.Marshal(r.BetaSelfHostedWorkUpdateRequest)
-}
-func (r *BetaEnvironmentWorkUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaEnvironmentWorkListParams struct {
 	// Opaque cursor from previous response for pagination
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -677,15 +621,6 @@ type BetaEnvironmentWorkListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaEnvironmentWorkListParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentWorkListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaEnvironmentWorkAckParams struct {
@@ -710,15 +645,6 @@ type BetaEnvironmentWorkHeartbeatParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaEnvironmentWorkHeartbeatParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentWorkHeartbeatParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaEnvironmentWorkPollParams struct {
 	// How long to wait for work to arrive before returning. Must be 1-999 in
 	// milliseconds. Defaults to non-blocking (returns immediately if no work is
@@ -733,15 +659,6 @@ type BetaEnvironmentWorkPollParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaEnvironmentWorkPollParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentWorkPollParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaEnvironmentWorkStatsParams struct {
@@ -771,11 +688,4 @@ type BetaEnvironmentWorkStopParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaEnvironmentWorkStopParams) MarshalJSON() (data []byte, err error) {
-	return shimjson.Marshal(r.BetaSelfHostedWorkStopRequest)
-}
-func (r *BetaEnvironmentWorkStopParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

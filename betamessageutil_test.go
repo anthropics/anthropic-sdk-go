@@ -170,6 +170,41 @@ func TestBetaContentBlockToParamKeepsUnmodeledBlock(t *testing.T) {
 	}
 }
 
+func TestBetaToolResultToParamKeepsUnmodeledContent(t *testing.T) {
+	block := `{"content":{"type":"some_future_result","error_code":"unavailable"},"tool_use_id":"srvtoolu_1","type":"web_search_tool_result"}`
+
+	sent, err := json.Marshal(unmarshalBetaContentBlockParam(t, block))
+
+	if err != nil || string(sent) != block {
+		t.Errorf("Expected %s, got %s (error: %v)", block, sent, err)
+	}
+}
+
+func TestBetaToolResultToParamConvertsContentWithoutType(t *testing.T) {
+	var block anthropic.BetaBashCodeExecutionToolResultBlock
+	block.Content.Stdout = "x"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "x" {
+		t.Errorf("Expected stdout to survive ToParam, got %s (error: %v)", sent, err)
+	}
+}
+
+func TestBetaToolResultToParamSendsEditedContent(t *testing.T) {
+	var block anthropic.BetaBashCodeExecutionToolResultBlock
+	if err := json.Unmarshal([]byte(`{"content":{"type":"bash_code_execution_result","stdout":"x"}}`), &block); err != nil {
+		t.Fatalf("Failed to unmarshal JSON: %v", err)
+	}
+	block.Content.Stdout = "edited"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "edited" {
+		t.Errorf("Expected the edited stdout, got %s (error: %v)", sent, err)
+	}
+}
+
 func TestBetaAccumulatePreservesWireJSON(t *testing.T) {
 	toolResult := `{"type":"bash_code_execution_tool_result","tool_use_id":"srvtoolu_01","content":{"type":"bash_code_execution_result","stdout":"","stderr":"","return_code":0,"content":[{"type":"bash_code_execution_output","file_id":"file_011ABC"}]}}`
 	events := []string{
@@ -472,4 +507,41 @@ func TestBetaMCPToolListingToParamEchoesBlock(t *testing.T) {
 	if string(sent) != block {
 		t.Errorf("ToParam changed the block\n want: %s\n  got: %s", block, sent)
 	}
+}
+
+func TestBetaMCPToolResultToParamSendsEditedImage(t *testing.T) {
+	result := unmarshalBetaContentBlockParam(t, `{"type":"mcp_tool_result","tool_use_id":"mcptoolu_1","is_error":false,"content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}}]}`)
+	result.OfMCPToolResult.Content.OfBetaMCPToolResultBlockContent[0].OfImage.Source.OfBase64.Data = "BBBB"
+	sent, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := gjson.GetBytes(sent, "content.0.source").Raw, `{"data":"BBBB","media_type":"image/png","type":"base64"}`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestBetaMCPToolResultToParamSendsEditedContent(t *testing.T) {
+	var block anthropic.BetaMCPToolResultBlock
+	if err := json.Unmarshal([]byte(`{"content":[
+		{"type":"text","text":"x","citations":[{"type":"char_location","cited_text":"x"}]},
+		{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}}
+	]}`), &block); err != nil {
+		t.Fatalf("Failed to unmarshal JSON: %v", err)
+	}
+	items := block.Content.OfBetaMCPToolResultBlockContent
+	items[0].Text = "edited"
+	items[0].Citations = nil
+	items[1].Source.Data = "BBBB"
+	items[1].Source.MediaType = anthropic.BetaBase64ImageSourceMediaTypeImageJPEG
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil {
+		t.Fatalf("Failed to marshal param: %v", err)
+	}
+	assertJSONEqual(t, `[
+		{"type":"text","text":"edited"},
+		{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"BBBB"}}
+	]`, gjson.GetBytes(sent, "content").Raw)
 }

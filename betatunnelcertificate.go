@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -240,12 +237,6 @@ type BetaTunnelCertificate struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTunnelCertificate) RawJSON() string { return r.JSON.raw }
-func (r *BetaTunnelCertificate) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaTunnelCertificateNewParams struct {
 	// PEM-encoded X.509 CA certificate. Must contain exactly one certificate and no
 	// private-key material. Maximum 8KB.
@@ -261,14 +252,6 @@ type BetaTunnelCertificateNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaTunnelCertificateNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTunnelCertificateNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTunnelCertificateNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaTunnelCertificateGetParams struct {
@@ -305,15 +288,6 @@ type BetaTunnelCertificateListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaTunnelCertificateListParams]'s query parameters as
-// `url.Values`.
-func (r BetaTunnelCertificateListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaTunnelCertificateArchiveParams struct {

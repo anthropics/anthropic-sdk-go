@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -210,12 +205,6 @@ type BetaManagedAgentsAdvisor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAdvisor) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAdvisor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A Managed Agents `agent`.
 type BetaManagedAgentsAgent struct {
 	ID string `json:"id" api:"required"`
@@ -267,12 +256,6 @@ type BetaManagedAgentsAgent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved skill as returned in API responses.
 //
 // BetaManagedAgentsAgentSkillUnion contains all possible properties and values
@@ -293,51 +276,6 @@ type BetaManagedAgentsAgentSkillUnion struct {
 		Version respjson.Field
 		raw     string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsAgentSkill is implemented by each variant of
-// [BetaManagedAgentsAgentSkillUnion] to add type safety for the return type of
-// [BetaManagedAgentsAgentSkillUnion.AsAny]
-type anyBetaManagedAgentsAgentSkill interface {
-	implBetaManagedAgentsAgentSkillUnion()
-}
-
-func (BetaManagedAgentsAnthropicSkill) implBetaManagedAgentsAgentSkillUnion() {}
-func (BetaManagedAgentsCustomSkill) implBetaManagedAgentsAgentSkillUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentSkillUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAnthropicSkill:
-//	case anthropic.BetaManagedAgentsCustomSkill:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentSkillUnion) AsAny() anyBetaManagedAgentsAgentSkill {
-	switch u.Type {
-	case "anthropic":
-		return u.AsAnthropic()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentSkillUnion) AsAnthropic() (v BetaManagedAgentsAnthropicSkill) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentSkillUnion) AsCustom() (v BetaManagedAgentsCustomSkill) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentSkillUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentSkillUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Union type for tool configurations returned in API responses.
@@ -366,70 +304,19 @@ type BetaManagedAgentsAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsAgentTool is implemented by each variant of
-// [BetaManagedAgentsAgentToolUnion] to add type safety for the return type of
-// [BetaManagedAgentsAgentToolUnion.AsAny]
-type anyBetaManagedAgentsAgentTool interface {
-	implBetaManagedAgentsAgentToolUnion()
-}
-
-func (BetaManagedAgentsAgentToolset20260401) implBetaManagedAgentsAgentToolUnion() {}
-func (BetaManagedAgentsMCPToolset) implBetaManagedAgentsAgentToolUnion()           {}
-func (BetaManagedAgentsCustomTool) implBetaManagedAgentsAgentToolUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentToolUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAgentToolset20260401:
-//	case anthropic.BetaManagedAgentsMCPToolset:
-//	case anthropic.BetaManagedAgentsCustomTool:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentToolUnion) AsAny() anyBetaManagedAgentsAgentTool {
-	switch u.Type {
-	case "agent_toolset_20260401":
-		return u.AsAgentToolset20260401()
-	case "mcp_toolset":
-		return u.AsMCPToolset()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentToolUnion) AsAgentToolset20260401() (v BetaManagedAgentsAgentToolset20260401) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolUnion) AsMCPToolset() (v BetaManagedAgentsMCPToolset) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolUnion) AsCustom() (v BetaManagedAgentsCustomTool) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentToolUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentToolUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsAgentToolUnionConfigs is an implicit subunion of
@@ -456,10 +343,6 @@ type BetaManagedAgentsAgentToolUnionConfigs struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsAgentToolUnionConfigs) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentToolUnionDefaultConfig is an implicit subunion of
 // [BetaManagedAgentsAgentToolUnion]. BetaManagedAgentsAgentToolUnionDefaultConfig
 // provides convenient access to the sub-properties of the union.
@@ -479,10 +362,6 @@ type BetaManagedAgentsAgentToolUnionDefaultConfig struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsAgentToolUnionDefaultConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentToolUnionDefaultConfigPermissionPolicy is an implicit
 // subunion of [BetaManagedAgentsAgentToolUnion].
 // BetaManagedAgentsAgentToolUnionDefaultConfigPermissionPolicy provides convenient
@@ -498,10 +377,6 @@ type BetaManagedAgentsAgentToolUnionDefaultConfigPermissionPolicy struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsAgentToolUnionDefaultConfigPermissionPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A resolved agent reference with a concrete version.
 type BetaManagedAgentsAgentReference struct {
 	ID      string         `json:"id" api:"required"`
@@ -515,12 +390,6 @@ type BetaManagedAgentsAgentReference struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentReference) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentReference) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration for a specific agent tool.
@@ -573,105 +442,6 @@ type BetaManagedAgentsAgentToolConfigUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentToolConfig is implemented by each variant of
-// [BetaManagedAgentsAgentToolConfigUnion] to add type safety for the return type
-// of [BetaManagedAgentsAgentToolConfigUnion.AsAny]
-type anyBetaManagedAgentsAgentToolConfig interface {
-	implBetaManagedAgentsAgentToolConfigUnion()
-}
-
-func (BetaManagedAgentsBashToolConfig) implBetaManagedAgentsAgentToolConfigUnion()      {}
-func (BetaManagedAgentsEditToolConfig) implBetaManagedAgentsAgentToolConfigUnion()      {}
-func (BetaManagedAgentsReadToolConfig) implBetaManagedAgentsAgentToolConfigUnion()      {}
-func (BetaManagedAgentsWriteToolConfig) implBetaManagedAgentsAgentToolConfigUnion()     {}
-func (BetaManagedAgentsGlobToolConfig) implBetaManagedAgentsAgentToolConfigUnion()      {}
-func (BetaManagedAgentsGrepToolConfig) implBetaManagedAgentsAgentToolConfigUnion()      {}
-func (BetaManagedAgentsWebFetchToolConfig) implBetaManagedAgentsAgentToolConfigUnion()  {}
-func (BetaManagedAgentsWebSearchToolConfig) implBetaManagedAgentsAgentToolConfigUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentToolConfigUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBashToolConfig:
-//	case anthropic.BetaManagedAgentsEditToolConfig:
-//	case anthropic.BetaManagedAgentsReadToolConfig:
-//	case anthropic.BetaManagedAgentsWriteToolConfig:
-//	case anthropic.BetaManagedAgentsGlobToolConfig:
-//	case anthropic.BetaManagedAgentsGrepToolConfig:
-//	case anthropic.BetaManagedAgentsWebFetchToolConfig:
-//	case anthropic.BetaManagedAgentsWebSearchToolConfig:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentToolConfigUnion) AsAny() anyBetaManagedAgentsAgentToolConfig {
-	switch u.Type {
-	case "bash":
-		return u.AsBash()
-	case "edit":
-		return u.AsEdit()
-	case "read":
-		return u.AsRead()
-	case "write":
-		return u.AsWrite()
-	case "glob":
-		return u.AsGlob()
-	case "grep":
-		return u.AsGrep()
-	case "web_fetch":
-		return u.AsWebFetch()
-	case "web_search":
-		return u.AsWebSearch()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsBash() (v BetaManagedAgentsBashToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsEdit() (v BetaManagedAgentsEditToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsRead() (v BetaManagedAgentsReadToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsWrite() (v BetaManagedAgentsWriteToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsGlob() (v BetaManagedAgentsGlobToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsGrep() (v BetaManagedAgentsGrepToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsWebFetch() (v BetaManagedAgentsWebFetchToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolConfigUnion) AsWebSearch() (v BetaManagedAgentsWebSearchToolConfig) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentToolConfigUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentToolConfigUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentToolConfigUnionPermissionPolicy is an implicit subunion of
 // [BetaManagedAgentsAgentToolConfigUnion].
 // BetaManagedAgentsAgentToolConfigUnionPermissionPolicy provides convenient access
@@ -687,248 +457,21 @@ type BetaManagedAgentsAgentToolConfigUnionPermissionPolicy struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsAgentToolConfigUnionPermissionPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration override for a specific tool within a toolset.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsAgentToolConfigParamsUnion struct {
-	OfBash      *BetaManagedAgentsBashToolConfigParams      `json:",omitzero,inline"`
-	OfEdit      *BetaManagedAgentsEditToolConfigParams      `json:",omitzero,inline"`
-	OfRead      *BetaManagedAgentsReadToolConfigParams      `json:",omitzero,inline"`
-	OfWrite     *BetaManagedAgentsWriteToolConfigParams     `json:",omitzero,inline"`
-	OfGlob      *BetaManagedAgentsGlobToolConfigParams      `json:",omitzero,inline"`
-	OfGrep      *BetaManagedAgentsGrepToolConfigParams      `json:",omitzero,inline"`
-	OfWebFetch  *BetaManagedAgentsWebFetchToolConfigParams  `json:",omitzero,inline"`
-	OfWebSearch *BetaManagedAgentsWebSearchToolConfigParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBash,
-		u.OfEdit,
-		u.OfRead,
-		u.OfWrite,
-		u.OfGlob,
-		u.OfGrep,
-		u.OfWebFetch,
-		u.OfWebSearch)
-}
-func (u *BetaManagedAgentsAgentToolConfigParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsAgentToolConfigParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfBash) {
-		return u.OfBash
-	} else if !param.IsOmitted(u.OfEdit) {
-		return u.OfEdit
-	} else if !param.IsOmitted(u.OfRead) {
-		return u.OfRead
-	} else if !param.IsOmitted(u.OfWrite) {
-		return u.OfWrite
-	} else if !param.IsOmitted(u.OfGlob) {
-		return u.OfGlob
-	} else if !param.IsOmitted(u.OfGrep) {
-		return u.OfGrep
-	} else if !param.IsOmitted(u.OfWebFetch) {
-		return u.OfWebFetch
-	} else if !param.IsOmitted(u.OfWebSearch) {
-		return u.OfWebSearch
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetMaxContentTokens() *int64 {
-	if vt := u.OfWebFetch; vt != nil && vt.MaxContentTokens.Valid() {
-		return &vt.MaxContentTokens.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetURLSources() *BetaManagedAgentsWebFetchURLSourcesParams {
-	if vt := u.OfWebFetch; vt != nil {
-		return &vt.URLSources
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetUserLocation() *BetaManagedAgentsUserLocationParam {
-	if vt := u.OfWebSearch; vt != nil {
-		return &vt.UserLocation
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetName() *string {
-	if vt := u.OfBash; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfEdit; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfRead; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfWrite; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfGlob; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfGrep; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfWebFetch; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	} else if vt := u.OfWebSearch; vt != nil {
-		return paramutil.AddrOrDefault(vt.Name)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetEnabled() *bool {
-	if vt := u.OfBash; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfEdit; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfRead; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfWrite; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfGlob; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfGrep; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfWebFetch; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	} else if vt := u.OfWebSearch; vt != nil && vt.Enabled.Valid() {
-		return &vt.Enabled.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetType() *string {
-	if vt := u.OfBash; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfEdit; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfRead; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfWrite; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfGlob; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfGrep; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfWebFetch; vt != nil {
-		return (*string)(&vt.Type)
-	} else if vt := u.OfWebSearch; vt != nil {
-		return (*string)(&vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetPermissionPolicy() (res betaManagedAgentsAgentToolConfigParamsUnionPermissionPolicy) {
-	if vt := u.OfBash; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfEdit; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfRead; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfWrite; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfGlob; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfGrep; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfWebFetch; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	} else if vt := u.OfWebSearch; vt != nil {
-		res.any = vt.PermissionPolicy.asAny()
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsAlwaysAllowPolicyParam],
-// [*BetaManagedAgentsAlwaysAskPolicyParam], [*BetaManagedAgentsAutoPolicyParam]
-type betaManagedAgentsAgentToolConfigParamsUnionPermissionPolicy struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsAlwaysAllowPolicyParam:
-//	case *anthropic.BetaManagedAgentsAlwaysAskPolicyParam:
-//	case *anthropic.BetaManagedAgentsAutoPolicyParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsAgentToolConfigParamsUnionPermissionPolicy) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsAgentToolConfigParamsUnionPermissionPolicy) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's AllowedDomains property, if
-// present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetAllowedDomains() []string {
-	if vt := u.OfWebFetch; vt != nil {
-		return vt.AllowedDomains
-	} else if vt := u.OfWebSearch; vt != nil {
-		return vt.AllowedDomains
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's BlockedDomains property, if
-// present.
-func (u BetaManagedAgentsAgentToolConfigParamsUnion) GetBlockedDomains() []string {
-	if vt := u.OfWebFetch; vt != nil {
-		return vt.BlockedDomains
-	} else if vt := u.OfWebSearch; vt != nil {
-		return vt.BlockedDomains
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsAgentToolConfigParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBashToolConfigParams]("bash"),
-		apijson.Discriminator[BetaManagedAgentsEditToolConfigParams]("edit"),
-		apijson.Discriminator[BetaManagedAgentsReadToolConfigParams]("read"),
-		apijson.Discriminator[BetaManagedAgentsWriteToolConfigParams]("write"),
-		apijson.Discriminator[BetaManagedAgentsGlobToolConfigParams]("glob"),
-		apijson.Discriminator[BetaManagedAgentsGrepToolConfigParams]("grep"),
-		apijson.Discriminator[BetaManagedAgentsWebFetchToolConfigParams]("web_fetch"),
-		apijson.Discriminator[BetaManagedAgentsWebSearchToolConfigParams]("web_search"),
-	)
+	OfBash      *BetaManagedAgentsBashToolConfigParams      `json:",omitzero,inline" variant:"bash"`
+	OfEdit      *BetaManagedAgentsEditToolConfigParams      `json:",omitzero,inline" variant:"edit"`
+	OfRead      *BetaManagedAgentsReadToolConfigParams      `json:",omitzero,inline" variant:"read"`
+	OfWrite     *BetaManagedAgentsWriteToolConfigParams     `json:",omitzero,inline" variant:"write"`
+	OfGlob      *BetaManagedAgentsGlobToolConfigParams      `json:",omitzero,inline" variant:"glob"`
+	OfGrep      *BetaManagedAgentsGrepToolConfigParams      `json:",omitzero,inline" variant:"grep"`
+	OfWebFetch  *BetaManagedAgentsWebFetchToolConfigParams  `json:",omitzero,inline" variant:"web_fetch"`
+	OfWebSearch *BetaManagedAgentsWebSearchToolConfigParams `json:",omitzero,inline" variant:"web_search"`
+	paramUnion  `discriminator:"type"`
 }
 
 // Resolved default configuration for agent tools.
@@ -943,12 +486,6 @@ type BetaManagedAgentsAgentToolsetDefaultConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolsetDefaultConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolsetDefaultConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -970,67 +507,6 @@ type BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicy is implemented by
-// each variant of
-// [BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicy interface {
-	implBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsAgentToolsetDefaultConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Default configuration for all tools in a toolset.
 type BetaManagedAgentsAgentToolsetDefaultConfigParams struct {
 	// Whether tools are enabled and available to Claude by default. Defaults to true
@@ -1042,14 +518,6 @@ type BetaManagedAgentsAgentToolsetDefaultConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsAgentToolsetDefaultConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAgentToolsetDefaultConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAgentToolsetDefaultConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Default permission policy for tools. Controls whether tool calls are
 // auto-approved or require confirmation.
 //
@@ -1057,49 +525,10 @@ func (r *BetaManagedAgentsAgentToolsetDefaultConfigParams) UnmarshalJSON(data []
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsAgentToolset20260401 struct {
@@ -1115,12 +544,6 @@ type BetaManagedAgentsAgentToolset20260401 struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Input payload for the `bash` tool of the `agent_toolset_20260401` toolset. All
@@ -1143,12 +566,6 @@ type BetaManagedAgentsAgentToolset20260401BashInput struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401BashInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401BashInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Input payload for the `edit` tool. Performs a string replacement in the named
@@ -1174,12 +591,6 @@ type BetaManagedAgentsAgentToolset20260401EditInput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401EditInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401EditInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Input payload for the `glob` tool. Returns paths matching a doublestar glob
 // pattern, newest first.
 type BetaManagedAgentsAgentToolset20260401GlobInput struct {
@@ -1196,12 +607,6 @@ type BetaManagedAgentsAgentToolset20260401GlobInput struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401GlobInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401GlobInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Input payload for the `grep` tool. Searches file contents for a regular
@@ -1221,12 +626,6 @@ type BetaManagedAgentsAgentToolset20260401GrepInput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401GrepInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401GrepInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration for built-in agent tools. Use this to enable or disable groups of
 // tools available to the agent.
 //
@@ -1240,14 +639,6 @@ type BetaManagedAgentsAgentToolset20260401Params struct {
 	// "agent_toolset_20260401".
 	Type constant.AgentToolset20260401 `json:"type" default:"agent_toolset_20260401"`
 	paramObj
-}
-
-func (r BetaManagedAgentsAgentToolset20260401Params) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAgentToolset20260401Params
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAgentToolset20260401Params) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Input payload for the `read` tool. Reads file contents relative to the runner's
@@ -1267,12 +658,6 @@ type BetaManagedAgentsAgentToolset20260401ReadInput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401ReadInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401ReadInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Input payload for the `write` tool. Writes (overwriting) the entire file
 // contents.
 type BetaManagedAgentsAgentToolset20260401WriteInput struct {
@@ -1289,12 +674,6 @@ type BetaManagedAgentsAgentToolset20260401WriteInput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolset20260401WriteInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolset20260401WriteInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Tool calls are automatically approved without user confirmation.
 type BetaManagedAgentsAlwaysAllowPolicy struct {
 	Type constant.AlwaysAllow `json:"type" default:"always_allow"`
@@ -1304,22 +683,6 @@ type BetaManagedAgentsAlwaysAllowPolicy struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAlwaysAllowPolicy) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAlwaysAllowPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsAlwaysAllowPolicy to a
-// BetaManagedAgentsAlwaysAllowPolicyParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsAlwaysAllowPolicyParam.Overrides()
-func (r BetaManagedAgentsAlwaysAllowPolicy) ToParam() BetaManagedAgentsAlwaysAllowPolicyParam {
-	return param.Override[BetaManagedAgentsAlwaysAllowPolicyParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsAlwaysAllowPolicyParam() BetaManagedAgentsAlwaysAllowPolicyParam {
@@ -1337,14 +700,6 @@ type BetaManagedAgentsAlwaysAllowPolicyParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsAlwaysAllowPolicyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAlwaysAllowPolicyParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAlwaysAllowPolicyParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Tool calls require user confirmation before execution.
 type BetaManagedAgentsAlwaysAskPolicy struct {
 	Type constant.AlwaysAsk `json:"type" default:"always_ask"`
@@ -1354,22 +709,6 @@ type BetaManagedAgentsAlwaysAskPolicy struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAlwaysAskPolicy) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAlwaysAskPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsAlwaysAskPolicy to a
-// BetaManagedAgentsAlwaysAskPolicyParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsAlwaysAskPolicyParam.Overrides()
-func (r BetaManagedAgentsAlwaysAskPolicy) ToParam() BetaManagedAgentsAlwaysAskPolicyParam {
-	return param.Override[BetaManagedAgentsAlwaysAskPolicyParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsAlwaysAskPolicyParam() BetaManagedAgentsAlwaysAskPolicyParam {
@@ -1387,14 +726,6 @@ type BetaManagedAgentsAlwaysAskPolicyParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsAlwaysAskPolicyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAlwaysAskPolicyParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAlwaysAskPolicyParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A resolved Anthropic-managed skill.
 type BetaManagedAgentsAnthropicSkill struct {
 	SkillID string             `json:"skill_id" api:"required"`
@@ -1410,12 +741,6 @@ type BetaManagedAgentsAnthropicSkill struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAnthropicSkill) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAnthropicSkill) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An Anthropic-managed skill.
 //
 // The properties SkillID, Type are required.
@@ -1427,14 +752,6 @@ type BetaManagedAgentsAnthropicSkillParams struct {
 	// This field can be elided, and will marshal its zero value as "anthropic".
 	Type constant.Anthropic `json:"type" default:"anthropic"`
 	paramObj
-}
-
-func (r BetaManagedAgentsAnthropicSkillParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAnthropicSkillParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAnthropicSkillParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The server decides each tool call individually: it judges, from the tool, its
@@ -1451,22 +768,6 @@ type BetaManagedAgentsAutoPolicy struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAutoPolicy) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAutoPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsAutoPolicy to a
-// BetaManagedAgentsAutoPolicyParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsAutoPolicyParam.Overrides()
-func (r BetaManagedAgentsAutoPolicy) ToParam() BetaManagedAgentsAutoPolicyParam {
-	return param.Override[BetaManagedAgentsAutoPolicyParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsAutoPolicyParam() BetaManagedAgentsAutoPolicyParam {
@@ -1489,14 +790,6 @@ type BetaManagedAgentsAutoPolicyParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsAutoPolicyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAutoPolicyParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAutoPolicyParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An AWS IAM role principal as returned in API responses.
 type BetaManagedAgentsAWSRoleExecutionIdentity struct {
 	// The IAM role's ARN.
@@ -1511,12 +804,6 @@ type BetaManagedAgentsAWSRoleExecutionIdentity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAWSRoleExecutionIdentity) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAWSRoleExecutionIdentity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An AWS IAM role principal.
 //
 // The properties RoleARN, Type are required.
@@ -1527,14 +814,6 @@ type BetaManagedAgentsAWSRoleExecutionIdentityParams struct {
 	// This field can be elided, and will marshal its zero value as "aws_role".
 	Type constant.AWSRole `json:"type" default:"aws_role"`
 	paramObj
-}
-
-func (r BetaManagedAgentsAWSRoleExecutionIdentityParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsAWSRoleExecutionIdentityParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsAWSRoleExecutionIdentityParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration for the bash tool.
@@ -1553,12 +832,6 @@ type BetaManagedAgentsBashToolConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBashToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBashToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -1580,62 +853,6 @@ type BetaManagedAgentsBashToolConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsBashToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsBashToolConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsBashToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsBashToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsBashToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsBashToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsBashToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsBashToolConfigPermissionPolicyUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBashToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBashToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsBashToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBashToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBashToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBashToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBashToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBashToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration override for the bash tool.
 //
 // The property Name is required.
@@ -1655,14 +872,6 @@ type BetaManagedAgentsBashToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsBashToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBashToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsBashToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -1670,49 +879,10 @@ func (r *BetaManagedAgentsBashToolConfigParams) UnmarshalJSON(data []byte) error
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsBashToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsBashToolConfigParamsType string
@@ -1736,12 +906,6 @@ type BetaManagedAgentsCustomSkill struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCustomSkill) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCustomSkill) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A user-created custom skill.
 //
 // The properties SkillID, Type are required.
@@ -1755,14 +919,6 @@ type BetaManagedAgentsCustomSkillParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsCustomSkillParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsCustomSkillParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsCustomSkillParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A custom tool as returned in API responses.
 type BetaManagedAgentsCustomTool struct {
 	Description string `json:"description" api:"required"`
@@ -1770,21 +926,39 @@ type BetaManagedAgentsCustomTool struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema" api:"required"`
 	Name        string                                 `json:"name" api:"required"`
 	Type        constant.Custom                        `json:"type" default:"custom"`
+	// Permission policy for this tool. Can be absent when none was set, which means
+	// always_allow.
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Description respjson.Field
-		InputSchema respjson.Field
-		Name        respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		Type             respjson.Field
+		PermissionPolicy respjson.Field
+		ExtraFields      map[string]respjson.Field
+		raw              string
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCustomTool) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCustomTool) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// Permission policy for this tool. Can be absent when none was set, which means
+// always_allow.
+//
+// BetaManagedAgentsCustomToolPermissionPolicyUnion contains all possible
+// properties and values from [BetaManagedAgentsAlwaysAllowPolicy],
+// [BetaManagedAgentsAlwaysAskPolicy], [BetaManagedAgentsAutoPolicy].
+//
+// Use the [BetaManagedAgentsCustomToolPermissionPolicyUnion.AsAny] method to
+// switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsCustomToolPermissionPolicyUnion struct {
+	// Any of "always_allow", "always_ask", "auto".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
 }
 
 // JSON Schema for custom tool input parameters.
@@ -1803,22 +977,6 @@ type BetaManagedAgentsCustomToolInputSchema struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCustomToolInputSchema) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCustomToolInputSchema) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsCustomToolInputSchema to a
-// BetaManagedAgentsCustomToolInputSchemaParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsCustomToolInputSchemaParam.Overrides()
-func (r BetaManagedAgentsCustomToolInputSchema) ToParam() BetaManagedAgentsCustomToolInputSchemaParam {
-	return param.Override[BetaManagedAgentsCustomToolInputSchemaParam](json.RawMessage(r.RawJSON()))
-}
-
 // JSON Schema for custom tool input parameters.
 //
 // The property Type is required.
@@ -1831,18 +989,11 @@ type BetaManagedAgentsCustomToolInputSchemaParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsCustomToolInputSchemaParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsCustomToolInputSchemaParam
-	return param.MarshalWithExtras(r, (*shadow)(&r), r.ExtraFields)
-}
-func (r *BetaManagedAgentsCustomToolInputSchemaParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// A custom tool that is executed by the API client rather than the agent. When the
-// agent calls this tool, an `agent.custom_tool_use` event is emitted and the
-// session goes idle, waiting for the client to provide the result via a
-// `user.custom_tool_result` event.
+// A custom tool that the API client runs rather than the agent. Calls reach the
+// client as `agent.custom_tool_use` events, and each event says what the client
+// does next. The tool's `permission_policy` sets how the server decides each call:
+// it allows the call (`always_allow`), asks for a `user.tool_confirmation` first
+// (`always_ask`), or judges each call and can allow it, ask or refuse it (`auto`).
 //
 // The properties Description, InputSchema, Name, Type are required.
 type BetaManagedAgentsCustomToolParams struct {
@@ -1854,17 +1005,37 @@ type BetaManagedAgentsCustomToolParams struct {
 	// Unique name for the tool. 1-128 characters; letters, digits, underscores, and
 	// hyphens.
 	Name string `json:"name" api:"required"`
+	// Permission policy for this tool, evaluated by the server for each call. The
+	// decision is in `evaluated_permission` on the call's `agent.custom_tool_use`
+	// event. On allow the client runs the tool and sends `user.custom_tool_result`. On
+	// ask the client first answers with `user.tool_confirmation` naming the event id
+	// and, if it allowed the call, runs the tool and sends `user.custom_tool_result`
+	// for the same id. On deny the client does not run the tool: the server closes the
+	// call with an error result itself, any result the client sends for that id has no
+	// effect, and the agent continues. Defaults to always_allow.
+	PermissionPolicy BetaManagedAgentsCustomToolParamsPermissionPolicyUnion `json:"permission_policy,omitzero"`
 	// This field can be elided, and will marshal its zero value as "custom".
 	Type constant.Custom `json:"type" default:"custom"`
 	paramObj
 }
 
-func (r BetaManagedAgentsCustomToolParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsCustomToolParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsCustomToolParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// Permission policy for this tool, evaluated by the server for each call. The
+// decision is in `evaluated_permission` on the call's `agent.custom_tool_use`
+// event. On allow the client runs the tool and sends `user.custom_tool_result`. On
+// ask the client first answers with `user.tool_confirmation` naming the event id
+// and, if it allowed the call, runs the tool and sends `user.custom_tool_result`
+// for the same id. On deny the client does not run the tool: the server closes the
+// call with an error result itself, any result the client sends for that id has no
+// effect, and the agent continues. Defaults to always_allow.
+//
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaManagedAgentsCustomToolParamsPermissionPolicyUnion struct {
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 // Configuration for the edit tool.
@@ -1883,12 +1054,6 @@ type BetaManagedAgentsEditToolConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEditToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEditToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -1910,62 +1075,6 @@ type BetaManagedAgentsEditToolConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsEditToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsEditToolConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsEditToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsEditToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsEditToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsEditToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsEditToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsEditToolConfigPermissionPolicyUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsEditToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsEditToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsEditToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsEditToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsEditToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsEditToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsEditToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsEditToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration override for the edit tool.
 //
 // The property Name is required.
@@ -1985,14 +1094,6 @@ type BetaManagedAgentsEditToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEditToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEditToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEditToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -2000,49 +1101,10 @@ func (r *BetaManagedAgentsEditToolConfigParams) UnmarshalJSON(data []byte) error
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsEditToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsEditToolConfigParamsType string
@@ -2062,22 +1124,6 @@ type BetaManagedAgentsEffortHigh struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEffortHigh) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEffortHigh) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsEffortHigh to a
-// BetaManagedAgentsEffortHighParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsEffortHighParam.Overrides()
-func (r BetaManagedAgentsEffortHigh) ToParam() BetaManagedAgentsEffortHighParam {
-	return param.Override[BetaManagedAgentsEffortHighParam](json.RawMessage(r.RawJSON()))
-}
-
 func NewBetaManagedAgentsEffortHighParam() BetaManagedAgentsEffortHighParam {
 	return BetaManagedAgentsEffortHighParam{
 		Type: "high",
@@ -2093,14 +1139,6 @@ type BetaManagedAgentsEffortHighParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEffortHighParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEffortHighParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEffortHighParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Low effort. Favors latency over reasoning depth.
 type BetaManagedAgentsEffortLow struct {
 	Type constant.Low `json:"type" default:"low"`
@@ -2110,22 +1148,6 @@ type BetaManagedAgentsEffortLow struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEffortLow) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEffortLow) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsEffortLow to a
-// BetaManagedAgentsEffortLowParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsEffortLowParam.Overrides()
-func (r BetaManagedAgentsEffortLow) ToParam() BetaManagedAgentsEffortLowParam {
-	return param.Override[BetaManagedAgentsEffortLowParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsEffortLowParam() BetaManagedAgentsEffortLowParam {
@@ -2143,14 +1165,6 @@ type BetaManagedAgentsEffortLowParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEffortLowParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEffortLowParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEffortLowParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Maximum effort. Favors reasoning depth over latency.
 type BetaManagedAgentsEffortMax struct {
 	Type constant.Max `json:"type" default:"max"`
@@ -2160,22 +1174,6 @@ type BetaManagedAgentsEffortMax struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEffortMax) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEffortMax) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsEffortMax to a
-// BetaManagedAgentsEffortMaxParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsEffortMaxParam.Overrides()
-func (r BetaManagedAgentsEffortMax) ToParam() BetaManagedAgentsEffortMaxParam {
-	return param.Override[BetaManagedAgentsEffortMaxParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsEffortMaxParam() BetaManagedAgentsEffortMaxParam {
@@ -2193,14 +1191,6 @@ type BetaManagedAgentsEffortMaxParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEffortMaxParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEffortMaxParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEffortMaxParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Medium effort. Balances latency and reasoning depth.
 type BetaManagedAgentsEffortMedium struct {
 	Type constant.Medium `json:"type" default:"medium"`
@@ -2210,22 +1200,6 @@ type BetaManagedAgentsEffortMedium struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEffortMedium) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEffortMedium) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsEffortMedium to a
-// BetaManagedAgentsEffortMediumParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsEffortMediumParam.Overrides()
-func (r BetaManagedAgentsEffortMedium) ToParam() BetaManagedAgentsEffortMediumParam {
-	return param.Override[BetaManagedAgentsEffortMediumParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsEffortMediumParam() BetaManagedAgentsEffortMediumParam {
@@ -2243,14 +1217,6 @@ type BetaManagedAgentsEffortMediumParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEffortMediumParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEffortMediumParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEffortMediumParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Extra-high effort. Not all models accept this level.
 type BetaManagedAgentsEffortXhigh struct {
 	Type constant.Xhigh `json:"type" default:"xhigh"`
@@ -2260,22 +1226,6 @@ type BetaManagedAgentsEffortXhigh struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEffortXhigh) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEffortXhigh) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsEffortXhigh to a
-// BetaManagedAgentsEffortXhighParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsEffortXhighParam.Overrides()
-func (r BetaManagedAgentsEffortXhigh) ToParam() BetaManagedAgentsEffortXhighParam {
-	return param.Override[BetaManagedAgentsEffortXhighParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsEffortXhighParam() BetaManagedAgentsEffortXhighParam {
@@ -2291,14 +1241,6 @@ func NewBetaManagedAgentsEffortXhighParam() BetaManagedAgentsEffortXhighParam {
 type BetaManagedAgentsEffortXhighParam struct {
 	Type constant.Xhigh `json:"type" default:"xhigh"`
 	paramObj
-}
-
-func (r BetaManagedAgentsEffortXhighParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEffortXhighParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEffortXhighParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Execution principal for runs of this agent as returned in API responses.
@@ -2323,52 +1265,6 @@ type BetaManagedAgentsExecutionIdentityUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsExecutionIdentity is implemented by each variant of
-// [BetaManagedAgentsExecutionIdentityUnion] to add type safety for the return type
-// of [BetaManagedAgentsExecutionIdentityUnion.AsAny]
-type anyBetaManagedAgentsExecutionIdentity interface {
-	implBetaManagedAgentsExecutionIdentityUnion()
-}
-
-func (BetaManagedAgentsAWSRoleExecutionIdentity) implBetaManagedAgentsExecutionIdentityUnion() {}
-func (BetaManagedAgentsServiceAccountExecutionIdentity) implBetaManagedAgentsExecutionIdentityUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsExecutionIdentityUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAWSRoleExecutionIdentity:
-//	case anthropic.BetaManagedAgentsServiceAccountExecutionIdentity:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsExecutionIdentityUnion) AsAny() anyBetaManagedAgentsExecutionIdentity {
-	switch u.Type {
-	case "aws_role":
-		return u.AsAWSRole()
-	case "service_account":
-		return u.AsServiceAccount()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsExecutionIdentityUnion) AsAWSRole() (v BetaManagedAgentsAWSRoleExecutionIdentity) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsExecutionIdentityUnion) AsServiceAccount() (v BetaManagedAgentsServiceAccountExecutionIdentity) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsExecutionIdentityUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsExecutionIdentityUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func BetaManagedAgentsExecutionIdentityParamsOfAWSRole(roleARN string) BetaManagedAgentsExecutionIdentityParamsUnion {
 	var awsRole BetaManagedAgentsAWSRoleExecutionIdentityParams
 	awsRole.RoleARN = roleARN
@@ -2382,51 +1278,9 @@ func BetaManagedAgentsExecutionIdentityParamsOfAWSRole(roleARN string) BetaManag
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsExecutionIdentityParamsUnion struct {
-	OfAWSRole        *BetaManagedAgentsAWSRoleExecutionIdentityParams        `json:",omitzero,inline"`
-	OfServiceAccount *BetaManagedAgentsServiceAccountExecutionIdentityParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsExecutionIdentityParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAWSRole, u.OfServiceAccount)
-}
-func (u *BetaManagedAgentsExecutionIdentityParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsExecutionIdentityParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfAWSRole) {
-		return u.OfAWSRole
-	} else if !param.IsOmitted(u.OfServiceAccount) {
-		return u.OfServiceAccount
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsExecutionIdentityParamsUnion) GetRoleARN() *string {
-	if vt := u.OfAWSRole; vt != nil {
-		return &vt.RoleARN
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsExecutionIdentityParamsUnion) GetType() *string {
-	if vt := u.OfAWSRole; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfServiceAccount; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsExecutionIdentityParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAWSRoleExecutionIdentityParams]("aws_role"),
-		apijson.Discriminator[BetaManagedAgentsServiceAccountExecutionIdentityParams]("service_account"),
-	)
+	OfAWSRole        *BetaManagedAgentsAWSRoleExecutionIdentityParams        `json:",omitzero,inline" variant:"aws_role"`
+	OfServiceAccount *BetaManagedAgentsServiceAccountExecutionIdentityParams `json:",omitzero,inline" variant:"service_account"`
+	paramUnion       `discriminator:"type"`
 }
 
 // Configuration for the glob tool.
@@ -2445,12 +1299,6 @@ type BetaManagedAgentsGlobToolConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsGlobToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsGlobToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -2472,62 +1320,6 @@ type BetaManagedAgentsGlobToolConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsGlobToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsGlobToolConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsGlobToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsGlobToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsGlobToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsGlobToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsGlobToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsGlobToolConfigPermissionPolicyUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsGlobToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsGlobToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsGlobToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsGlobToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsGlobToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsGlobToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsGlobToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsGlobToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration override for the glob tool.
 //
 // The property Name is required.
@@ -2547,14 +1339,6 @@ type BetaManagedAgentsGlobToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsGlobToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsGlobToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsGlobToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -2562,49 +1346,10 @@ func (r *BetaManagedAgentsGlobToolConfigParams) UnmarshalJSON(data []byte) error
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsGlobToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsGlobToolConfigParamsType string
@@ -2631,12 +1376,6 @@ type BetaManagedAgentsGrepToolConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsGrepToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsGrepToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for tool execution.
 //
 // BetaManagedAgentsGrepToolConfigPermissionPolicyUnion contains all possible
@@ -2654,62 +1393,6 @@ type BetaManagedAgentsGrepToolConfigPermissionPolicyUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsGrepToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsGrepToolConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsGrepToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsGrepToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsGrepToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsGrepToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsGrepToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsGrepToolConfigPermissionPolicyUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsGrepToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsGrepToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsGrepToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsGrepToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsGrepToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsGrepToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsGrepToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsGrepToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration override for the grep tool.
@@ -2731,14 +1414,6 @@ type BetaManagedAgentsGrepToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsGrepToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsGrepToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsGrepToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -2746,49 +1421,10 @@ func (r *BetaManagedAgentsGrepToolConfigParams) UnmarshalJSON(data []byte) error
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsGrepToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsGrepToolConfigParamsType string
@@ -2813,12 +1449,6 @@ type BetaManagedAgentsMCPServerURLDefinition struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPServerURLDefinition) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPServerURLDefinition) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved configuration for a specific MCP tool.
 type BetaManagedAgentsMCPToolConfig struct {
 	Enabled bool   `json:"enabled" api:"required"`
@@ -2833,12 +1463,6 @@ type BetaManagedAgentsMCPToolConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -2860,60 +1484,6 @@ type BetaManagedAgentsMCPToolConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMCPToolConfigPermissionPolicy is implemented by each variant
-// of [BetaManagedAgentsMCPToolConfigPermissionPolicyUnion] to add type safety for
-// the return type of [BetaManagedAgentsMCPToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsMCPToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsMCPToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsMCPToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsMCPToolConfigPermissionPolicyUnion()   {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsMCPToolConfigPermissionPolicyUnion()        {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMCPToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsMCPToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMCPToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMCPToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration override for a specific MCP tool.
 //
 // The property Name is required.
@@ -2927,63 +1497,16 @@ type BetaManagedAgentsMCPToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMCPToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Overrides the `default_config` setting.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMCPToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMCPToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsMCPToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMCPToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMCPToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsMCPToolset struct {
@@ -3003,12 +1526,6 @@ type BetaManagedAgentsMCPToolset struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPToolset) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPToolset) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved default configuration for all tools from an MCP server.
 type BetaManagedAgentsMCPToolsetDefaultConfig struct {
 	Enabled bool `json:"enabled" api:"required"`
@@ -3021,12 +1538,6 @@ type BetaManagedAgentsMCPToolsetDefaultConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPToolsetDefaultConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPToolsetDefaultConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -3048,66 +1559,6 @@ type BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicy is implemented by
-// each variant of [BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicy interface {
-	implBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsMCPToolsetDefaultConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Default configuration for all tools from an MCP server.
 type BetaManagedAgentsMCPToolsetDefaultConfigParams struct {
 	// Whether tools are enabled by default. Defaults to true if not specified.
@@ -3117,63 +1568,16 @@ type BetaManagedAgentsMCPToolsetDefaultConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMCPToolsetDefaultConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPToolsetDefaultConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPToolsetDefaultConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Default permission policy for tools from this server.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 // Configuration for tools from an MCP server defined in `mcp_servers`.
@@ -3190,14 +1594,6 @@ type BetaManagedAgentsMCPToolsetParams struct {
 	// This field can be elided, and will marshal its zero value as "mcp_toolset".
 	Type constant.MCPToolset `json:"type" default:"mcp_toolset"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMCPToolsetParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPToolsetParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPToolsetParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The model that will power your agent.
@@ -3283,12 +1679,6 @@ type BetaManagedAgentsModelConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsModelConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsModelConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How hard Claude works on each inference call. One of `low`, `medium`, `high`,
 // `xhigh`, `max`. Always present; resolved to the per-model default at save time
 // when not supplied.
@@ -3309,78 +1699,6 @@ type BetaManagedAgentsModelConfigEffortUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsModelConfigEffort is implemented by each variant of
-// [BetaManagedAgentsModelConfigEffortUnion] to add type safety for the return type
-// of [BetaManagedAgentsModelConfigEffortUnion.AsAny]
-type anyBetaManagedAgentsModelConfigEffort interface {
-	implBetaManagedAgentsModelConfigEffortUnion()
-}
-
-func (BetaManagedAgentsEffortLow) implBetaManagedAgentsModelConfigEffortUnion()    {}
-func (BetaManagedAgentsEffortMedium) implBetaManagedAgentsModelConfigEffortUnion() {}
-func (BetaManagedAgentsEffortHigh) implBetaManagedAgentsModelConfigEffortUnion()   {}
-func (BetaManagedAgentsEffortXhigh) implBetaManagedAgentsModelConfigEffortUnion()  {}
-func (BetaManagedAgentsEffortMax) implBetaManagedAgentsModelConfigEffortUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsModelConfigEffortUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsEffortLow:
-//	case anthropic.BetaManagedAgentsEffortMedium:
-//	case anthropic.BetaManagedAgentsEffortHigh:
-//	case anthropic.BetaManagedAgentsEffortXhigh:
-//	case anthropic.BetaManagedAgentsEffortMax:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsModelConfigEffortUnion) AsAny() anyBetaManagedAgentsModelConfigEffort {
-	switch u.Type {
-	case "low":
-		return u.AsLow()
-	case "medium":
-		return u.AsMedium()
-	case "high":
-		return u.AsHigh()
-	case "xhigh":
-		return u.AsXhigh()
-	case "max":
-		return u.AsMax()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsModelConfigEffortUnion) AsLow() (v BetaManagedAgentsEffortLow) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelConfigEffortUnion) AsMedium() (v BetaManagedAgentsEffortMedium) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelConfigEffortUnion) AsHigh() (v BetaManagedAgentsEffortHigh) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelConfigEffortUnion) AsXhigh() (v BetaManagedAgentsEffortXhigh) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelConfigEffortUnion) AsMax() (v BetaManagedAgentsEffortMax) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsModelConfigEffortUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsModelConfigEffortUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Inference speed mode. `fast` provides significantly faster output token
@@ -3419,14 +1737,6 @@ type BetaManagedAgentsModelConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsModelConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsModelConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsModelConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How hard Claude works on each inference call. Accepts a bare level string
 // (`"high"`) or `{"type": "high"}`. On create, omitting it resolves the per-model
 // default; on update, omitting it leaves the stored value unchanged.
@@ -3444,51 +1754,6 @@ type BetaManagedAgentsModelConfigParamsEffortUnion struct {
 	OfBetaManagedAgentsEffortXhigh                                   *BetaManagedAgentsEffortXhighParam  `json:",omitzero,inline"`
 	OfBetaManagedAgentsEffortMax                                     *BetaManagedAgentsEffortMaxParam    `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaManagedAgentsModelConfigParamsEffortUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel,
-		u.OfBetaManagedAgentsEffortLow,
-		u.OfBetaManagedAgentsEffortMedium,
-		u.OfBetaManagedAgentsEffortHigh,
-		u.OfBetaManagedAgentsEffortXhigh,
-		u.OfBetaManagedAgentsEffortMax)
-}
-func (u *BetaManagedAgentsModelConfigParamsEffortUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsModelConfigParamsEffortUnion) asAny() any {
-	if !param.IsOmitted(u.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel) {
-		return &u.OfBetaManagedAgentsModelConfigEffortBetaManagedAgentsEffortLevel
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortLow) {
-		return u.OfBetaManagedAgentsEffortLow
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortMedium) {
-		return u.OfBetaManagedAgentsEffortMedium
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortHigh) {
-		return u.OfBetaManagedAgentsEffortHigh
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortXhigh) {
-		return u.OfBetaManagedAgentsEffortXhigh
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsEffortMax) {
-		return u.OfBetaManagedAgentsEffortMax
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsModelConfigParamsEffortUnion) GetType() *string {
-	if vt := u.OfBetaManagedAgentsEffortLow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsEffortMedium; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsEffortHigh; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsEffortXhigh; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsEffortMax; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
 }
 
 // How hard Claude works on each turn. Higher levels favor reasoning depth over
@@ -3541,51 +1806,6 @@ type BetaManagedAgentsMultiagentAdvisorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMultiagentAdvisor is implemented by each variant of
-// [BetaManagedAgentsMultiagentAdvisorUnion] to add type safety for the return type
-// of [BetaManagedAgentsMultiagentAdvisorUnion.AsAny]
-type anyBetaManagedAgentsMultiagentAdvisor interface {
-	implBetaManagedAgentsMultiagentAdvisorUnion()
-}
-
-func (BetaManagedAgentsMultiagentAdvisorEnabled) implBetaManagedAgentsMultiagentAdvisorUnion()  {}
-func (BetaManagedAgentsMultiagentAdvisorDisabled) implBetaManagedAgentsMultiagentAdvisorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMultiagentAdvisorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMultiagentAdvisorEnabled:
-//	case anthropic.BetaManagedAgentsMultiagentAdvisorDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMultiagentAdvisorUnion) AsAny() anyBetaManagedAgentsMultiagentAdvisor {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMultiagentAdvisorUnion) AsEnabled() (v BetaManagedAgentsMultiagentAdvisorEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMultiagentAdvisorUnion) AsDisabled() (v BetaManagedAgentsMultiagentAdvisorDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMultiagentAdvisorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMultiagentAdvisorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent has no advisor.
 type BetaManagedAgentsMultiagentAdvisorDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
@@ -3595,12 +1815,6 @@ type BetaManagedAgentsMultiagentAdvisorDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentAdvisorDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentAdvisorDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaManagedAgentsMultiagentAdvisorDisabledParams() BetaManagedAgentsMultiagentAdvisorDisabledParams {
@@ -3618,14 +1832,6 @@ type BetaManagedAgentsMultiagentAdvisorDisabledParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMultiagentAdvisorDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentAdvisorDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentAdvisorDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The session's primary thread can consult `model` mid-turn.
 type BetaManagedAgentsMultiagentAdvisorEnabled struct {
 	// The advisor model id.
@@ -3640,12 +1846,6 @@ type BetaManagedAgentsMultiagentAdvisorEnabled struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentAdvisorEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentAdvisorEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The session's primary thread can consult `model` mid-turn.
 //
 // The properties Model, Type are required.
@@ -3656,14 +1856,6 @@ type BetaManagedAgentsMultiagentAdvisorEnabledParams struct {
 	// This field can be elided, and will marshal its zero value as "enabled".
 	Type constant.Enabled `json:"type" default:"enabled"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMultiagentAdvisorEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentAdvisorEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentAdvisorEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaManagedAgentsMultiagentAdvisorParamsOfEnabled(model string) BetaManagedAgentsMultiagentAdvisorParamsUnion {
@@ -3678,51 +1870,9 @@ func BetaManagedAgentsMultiagentAdvisorParamsOfEnabled(model string) BetaManaged
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentAdvisorParamsUnion struct {
-	OfEnabled  *BetaManagedAgentsMultiagentAdvisorEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaManagedAgentsMultiagentAdvisorDisabledParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMultiagentAdvisorParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
-}
-func (u *BetaManagedAgentsMultiagentAdvisorParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMultiagentAdvisorParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentAdvisorParamsUnion) GetModel() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return &vt.Model
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentAdvisorParamsUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMultiagentAdvisorParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMultiagentAdvisorEnabledParams]("enabled"),
-		apijson.Discriminator[BetaManagedAgentsMultiagentAdvisorDisabledParams]("disabled"),
-	)
+	OfEnabled  *BetaManagedAgentsMultiagentAdvisorEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaManagedAgentsMultiagentAdvisorDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 // Resolved coordinator topology with a concrete agent roster.
@@ -3738,12 +1888,6 @@ type BetaManagedAgentsMultiagentCoordinator struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentCoordinator) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentCoordinator) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A resolved multiagent roster entry.
@@ -3774,51 +1918,6 @@ type BetaManagedAgentsMultiagentCoordinatorAgentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMultiagentCoordinatorAgent is implemented by each variant of
-// [BetaManagedAgentsMultiagentCoordinatorAgentUnion] to add type safety for the
-// return type of [BetaManagedAgentsMultiagentCoordinatorAgentUnion.AsAny]
-type anyBetaManagedAgentsMultiagentCoordinatorAgent interface {
-	implBetaManagedAgentsMultiagentCoordinatorAgentUnion()
-}
-
-func (BetaManagedAgentsAgentReference) implBetaManagedAgentsMultiagentCoordinatorAgentUnion() {}
-func (BetaManagedAgentsAdvisor) implBetaManagedAgentsMultiagentCoordinatorAgentUnion()        {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMultiagentCoordinatorAgentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAgentReference:
-//	case anthropic.BetaManagedAgentsAdvisor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMultiagentCoordinatorAgentUnion) AsAny() anyBetaManagedAgentsMultiagentCoordinatorAgent {
-	switch u.Type {
-	case "agent":
-		return u.AsAgent()
-	case "advisor":
-		return u.AsAdvisor()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMultiagentCoordinatorAgentUnion) AsAgent() (v BetaManagedAgentsAgentReference) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMultiagentCoordinatorAgentUnion) AsAdvisor() (v BetaManagedAgentsAdvisor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMultiagentCoordinatorAgentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMultiagentCoordinatorAgentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Recommendation: use `multiagent_20261001` instead of `coordinator`. A
 // coordinator topology: the session's primary thread orchestrates work by spawning
 // session threads, each running an agent drawn from the `agents` roster.
@@ -3835,14 +1934,6 @@ type BetaManagedAgentsMultiagentCoordinatorParams struct {
 	// This field can be elided, and will marshal its zero value as "coordinator".
 	Type constant.Coordinator `json:"type" default:"coordinator"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMultiagentCoordinatorParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentCoordinatorParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentCoordinatorParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Whether the agent can define inline agents. The agent defines an inline agent
@@ -3866,53 +1957,6 @@ type BetaManagedAgentsMultiagentInlineAgentsUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMultiagentInlineAgents is implemented by each variant of
-// [BetaManagedAgentsMultiagentInlineAgentsUnion] to add type safety for the return
-// type of [BetaManagedAgentsMultiagentInlineAgentsUnion.AsAny]
-type anyBetaManagedAgentsMultiagentInlineAgents interface {
-	implBetaManagedAgentsMultiagentInlineAgentsUnion()
-}
-
-func (BetaManagedAgentsMultiagentInlineAgentsEnabled) implBetaManagedAgentsMultiagentInlineAgentsUnion() {
-}
-func (BetaManagedAgentsMultiagentInlineAgentsDisabled) implBetaManagedAgentsMultiagentInlineAgentsUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMultiagentInlineAgentsUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMultiagentInlineAgentsEnabled:
-//	case anthropic.BetaManagedAgentsMultiagentInlineAgentsDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMultiagentInlineAgentsUnion) AsAny() anyBetaManagedAgentsMultiagentInlineAgents {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMultiagentInlineAgentsUnion) AsEnabled() (v BetaManagedAgentsMultiagentInlineAgentsEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMultiagentInlineAgentsUnion) AsDisabled() (v BetaManagedAgentsMultiagentInlineAgentsDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMultiagentInlineAgentsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMultiagentInlineAgentsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent cannot define inline agents.
 type BetaManagedAgentsMultiagentInlineAgentsDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
@@ -3922,12 +1966,6 @@ type BetaManagedAgentsMultiagentInlineAgentsDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentInlineAgentsDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentInlineAgentsDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaManagedAgentsMultiagentInlineAgentsDisabledParams() BetaManagedAgentsMultiagentInlineAgentsDisabledParams {
@@ -3945,14 +1983,6 @@ type BetaManagedAgentsMultiagentInlineAgentsDisabledParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMultiagentInlineAgentsDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentInlineAgentsDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentInlineAgentsDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent can define inline agents.
 type BetaManagedAgentsMultiagentInlineAgentsEnabled struct {
 	Type constant.Enabled `json:"type" default:"enabled"`
@@ -3962,12 +1992,6 @@ type BetaManagedAgentsMultiagentInlineAgentsEnabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentInlineAgentsEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentInlineAgentsEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaManagedAgentsMultiagentInlineAgentsEnabledParams() BetaManagedAgentsMultiagentInlineAgentsEnabledParams {
@@ -3985,14 +2009,6 @@ type BetaManagedAgentsMultiagentInlineAgentsEnabledParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMultiagentInlineAgentsEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentInlineAgentsEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentInlineAgentsEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Whether the agent can define inline agents. The agent defines an inline agent
 // itself, in a workflow run's plan or when it spawns a session thread, and the
 // inline agent is not saved.
@@ -4001,43 +2017,9 @@ func (r *BetaManagedAgentsMultiagentInlineAgentsEnabledParams) UnmarshalJSON(dat
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentInlineAgentsParamsUnion struct {
-	OfEnabled  *BetaManagedAgentsMultiagentInlineAgentsEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaManagedAgentsMultiagentInlineAgentsDisabledParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMultiagentInlineAgentsParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
-}
-func (u *BetaManagedAgentsMultiagentInlineAgentsParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMultiagentInlineAgentsParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentInlineAgentsParamsUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMultiagentInlineAgentsParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMultiagentInlineAgentsEnabledParams]("enabled"),
-		apijson.Discriminator[BetaManagedAgentsMultiagentInlineAgentsDisabledParams]("disabled"),
-	)
+	OfEnabled  *BetaManagedAgentsMultiagentInlineAgentsEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaManagedAgentsMultiagentInlineAgentsDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 func BetaManagedAgentsMultiagentPredefinedAgentParamsOfBetaManagedAgentsAgent(id string) BetaManagedAgentsMultiagentPredefinedAgentParamsUnion {
@@ -4060,50 +2042,6 @@ type BetaManagedAgentsMultiagentPredefinedAgentParamsUnion struct {
 	paramUnion
 }
 
-func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaManagedAgentsAgent, u.OfBetaManagedAgentsMultiagentSelf)
-}
-func (u *BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsAgent) {
-		return u.OfBetaManagedAgentsAgent
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsMultiagentSelf) {
-		return u.OfBetaManagedAgentsMultiagentSelf
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetID() *string {
-	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
-		return &vt.ID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetVersion() *int64 {
-	if vt := u.OfBetaManagedAgentsAgent; vt != nil && vt.Version.Valid() {
-		return &vt.Version.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentPredefinedAgentParamsUnion) GetType() *string {
-	if vt := u.OfBetaManagedAgentsAgent; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfBetaManagedAgentsMultiagentSelf; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
 func NewBetaManagedAgentsMultiagentSelfParams() BetaManagedAgentsMultiagentSelfParams {
 	return BetaManagedAgentsMultiagentSelfParams{
 		Type: "self",
@@ -4118,14 +2056,6 @@ func NewBetaManagedAgentsMultiagentSelfParams() BetaManagedAgentsMultiagentSelfP
 type BetaManagedAgentsMultiagentSelfParams struct {
 	Type constant.Self `json:"type" default:"self"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMultiagentSelfParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentSelfParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentSelfParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Whether the agent can spawn session threads.
@@ -4153,51 +2083,6 @@ type BetaManagedAgentsMultiagentSubagentsUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMultiagentSubagents is implemented by each variant of
-// [BetaManagedAgentsMultiagentSubagentsUnion] to add type safety for the return
-// type of [BetaManagedAgentsMultiagentSubagentsUnion.AsAny]
-type anyBetaManagedAgentsMultiagentSubagents interface {
-	implBetaManagedAgentsMultiagentSubagentsUnion()
-}
-
-func (BetaManagedAgentsMultiagentSubagentsEnabled) implBetaManagedAgentsMultiagentSubagentsUnion()  {}
-func (BetaManagedAgentsMultiagentSubagentsDisabled) implBetaManagedAgentsMultiagentSubagentsUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMultiagentSubagentsUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMultiagentSubagentsEnabled:
-//	case anthropic.BetaManagedAgentsMultiagentSubagentsDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMultiagentSubagentsUnion) AsAny() anyBetaManagedAgentsMultiagentSubagents {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMultiagentSubagentsUnion) AsEnabled() (v BetaManagedAgentsMultiagentSubagentsEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMultiagentSubagentsUnion) AsDisabled() (v BetaManagedAgentsMultiagentSubagentsDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMultiagentSubagentsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMultiagentSubagentsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent cannot spawn session threads.
 type BetaManagedAgentsMultiagentSubagentsDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
@@ -4207,12 +2092,6 @@ type BetaManagedAgentsMultiagentSubagentsDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentSubagentsDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentSubagentsDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaManagedAgentsMultiagentSubagentsDisabledParams() BetaManagedAgentsMultiagentSubagentsDisabledParams {
@@ -4228,14 +2107,6 @@ func NewBetaManagedAgentsMultiagentSubagentsDisabledParams() BetaManagedAgentsMu
 type BetaManagedAgentsMultiagentSubagentsDisabledParams struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMultiagentSubagentsDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentSubagentsDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentSubagentsDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The agent can spawn session threads.
@@ -4255,12 +2126,6 @@ type BetaManagedAgentsMultiagentSubagentsEnabled struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentSubagentsEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentSubagentsEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The agent can spawn session threads. Each thread runs a predefined agent, which
@@ -4283,73 +2148,15 @@ type BetaManagedAgentsMultiagentSubagentsEnabledParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMultiagentSubagentsEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentSubagentsEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentSubagentsEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Whether the agent can spawn session threads.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentSubagentsParamsUnion struct {
-	OfEnabled  *BetaManagedAgentsMultiagentSubagentsEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaManagedAgentsMultiagentSubagentsDisabledParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMultiagentSubagentsParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
-}
-func (u *BetaManagedAgentsMultiagentSubagentsParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMultiagentSubagentsParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentSubagentsParamsUnion) GetInlineAgents() *BetaManagedAgentsMultiagentInlineAgentsParamsUnion {
-	if vt := u.OfEnabled; vt != nil {
-		return &vt.InlineAgents
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentSubagentsParamsUnion) GetPredefinedAgents() []BetaManagedAgentsMultiagentPredefinedAgentParamsUnion {
-	if vt := u.OfEnabled; vt != nil {
-		return vt.PredefinedAgents
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentSubagentsParamsUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMultiagentSubagentsParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMultiagentSubagentsEnabledParams]("enabled"),
-		apijson.Discriminator[BetaManagedAgentsMultiagentSubagentsDisabledParams]("disabled"),
-	)
+	OfEnabled  *BetaManagedAgentsMultiagentSubagentsEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaManagedAgentsMultiagentSubagentsDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 // Whether the agent can start workflow runs.
@@ -4377,51 +2184,6 @@ type BetaManagedAgentsMultiagentWorkflowsUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMultiagentWorkflows is implemented by each variant of
-// [BetaManagedAgentsMultiagentWorkflowsUnion] to add type safety for the return
-// type of [BetaManagedAgentsMultiagentWorkflowsUnion.AsAny]
-type anyBetaManagedAgentsMultiagentWorkflows interface {
-	implBetaManagedAgentsMultiagentWorkflowsUnion()
-}
-
-func (BetaManagedAgentsMultiagentWorkflowsEnabled) implBetaManagedAgentsMultiagentWorkflowsUnion()  {}
-func (BetaManagedAgentsMultiagentWorkflowsDisabled) implBetaManagedAgentsMultiagentWorkflowsUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMultiagentWorkflowsUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMultiagentWorkflowsEnabled:
-//	case anthropic.BetaManagedAgentsMultiagentWorkflowsDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMultiagentWorkflowsUnion) AsAny() anyBetaManagedAgentsMultiagentWorkflows {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMultiagentWorkflowsUnion) AsEnabled() (v BetaManagedAgentsMultiagentWorkflowsEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMultiagentWorkflowsUnion) AsDisabled() (v BetaManagedAgentsMultiagentWorkflowsDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMultiagentWorkflowsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsMultiagentWorkflowsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent cannot start workflow runs.
 type BetaManagedAgentsMultiagentWorkflowsDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
@@ -4431,12 +2193,6 @@ type BetaManagedAgentsMultiagentWorkflowsDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentWorkflowsDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentWorkflowsDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaManagedAgentsMultiagentWorkflowsDisabledParams() BetaManagedAgentsMultiagentWorkflowsDisabledParams {
@@ -4452,14 +2208,6 @@ func NewBetaManagedAgentsMultiagentWorkflowsDisabledParams() BetaManagedAgentsMu
 type BetaManagedAgentsMultiagentWorkflowsDisabledParams struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMultiagentWorkflowsDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentWorkflowsDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentWorkflowsDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The agent can start workflow runs.
@@ -4478,12 +2226,6 @@ type BetaManagedAgentsMultiagentWorkflowsEnabled struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagentWorkflowsEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagentWorkflowsEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The agent can start workflow runs. Each run follows a plan, a program that the
@@ -4506,73 +2248,15 @@ type BetaManagedAgentsMultiagentWorkflowsEnabledParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMultiagentWorkflowsEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagentWorkflowsEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagentWorkflowsEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Whether the agent can start workflow runs.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMultiagentWorkflowsParamsUnion struct {
-	OfEnabled  *BetaManagedAgentsMultiagentWorkflowsEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaManagedAgentsMultiagentWorkflowsDisabledParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMultiagentWorkflowsParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
-}
-func (u *BetaManagedAgentsMultiagentWorkflowsParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMultiagentWorkflowsParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentWorkflowsParamsUnion) GetInlineAgents() *BetaManagedAgentsMultiagentInlineAgentsParamsUnion {
-	if vt := u.OfEnabled; vt != nil {
-		return &vt.InlineAgents
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentWorkflowsParamsUnion) GetPredefinedAgents() []BetaManagedAgentsMultiagentPredefinedAgentParamsUnion {
-	if vt := u.OfEnabled; vt != nil {
-		return vt.PredefinedAgents
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMultiagentWorkflowsParamsUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMultiagentWorkflowsParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMultiagentWorkflowsEnabledParams]("enabled"),
-		apijson.Discriminator[BetaManagedAgentsMultiagentWorkflowsDisabledParams]("disabled"),
-	)
+	OfEnabled  *BetaManagedAgentsMultiagentWorkflowsEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaManagedAgentsMultiagentWorkflowsDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 // Resolved multiagent configuration with three members, each enabled or disabled
@@ -4594,12 +2278,6 @@ type BetaManagedAgentsMultiagent20261001 struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMultiagent20261001) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMultiagent20261001) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Multiagent configuration with three members, each enabled or disabled on its
@@ -4628,14 +2306,6 @@ type BetaManagedAgentsMultiagent20261001Params struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMultiagent20261001Params) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMultiagent20261001Params
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMultiagent20261001Params) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration for the read tool.
 type BetaManagedAgentsReadToolConfig struct {
 	Enabled bool          `json:"enabled" api:"required"`
@@ -4652,12 +2322,6 @@ type BetaManagedAgentsReadToolConfig struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsReadToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsReadToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Permission policy for tool execution.
@@ -4679,62 +2343,6 @@ type BetaManagedAgentsReadToolConfigPermissionPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsReadToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsReadToolConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsReadToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsReadToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsReadToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsReadToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsReadToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsReadToolConfigPermissionPolicyUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsReadToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsReadToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsReadToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsReadToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsReadToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsReadToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsReadToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsReadToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Configuration override for the read tool.
 //
 // The property Name is required.
@@ -4754,14 +2362,6 @@ type BetaManagedAgentsReadToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsReadToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsReadToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsReadToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -4769,49 +2369,10 @@ func (r *BetaManagedAgentsReadToolConfigParams) UnmarshalJSON(data []byte) error
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsReadToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsReadToolConfigParamsType string
@@ -4831,12 +2392,6 @@ type BetaManagedAgentsServiceAccountExecutionIdentity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsServiceAccountExecutionIdentity) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsServiceAccountExecutionIdentity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func NewBetaManagedAgentsServiceAccountExecutionIdentityParams() BetaManagedAgentsServiceAccountExecutionIdentityParams {
 	return BetaManagedAgentsServiceAccountExecutionIdentityParams{
 		Type: "service_account",
@@ -4851,14 +2406,6 @@ func NewBetaManagedAgentsServiceAccountExecutionIdentityParams() BetaManagedAgen
 type BetaManagedAgentsServiceAccountExecutionIdentityParams struct {
 	Type constant.ServiceAccount `json:"type" default:"service_account"`
 	paramObj
-}
-
-func (r BetaManagedAgentsServiceAccountExecutionIdentityParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsServiceAccountExecutionIdentityParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsServiceAccountExecutionIdentityParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Resolved `agent` definition for a single `session_thread`. Snapshot of the agent
@@ -4899,12 +2446,6 @@ type BetaManagedAgentsSessionThreadAgent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadAgent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadAgent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved skill as returned in API responses.
 //
 // BetaManagedAgentsSessionThreadAgentSkillUnion contains all possible properties
@@ -4926,51 +2467,6 @@ type BetaManagedAgentsSessionThreadAgentSkillUnion struct {
 		Version respjson.Field
 		raw     string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsSessionThreadAgentSkill is implemented by each variant of
-// [BetaManagedAgentsSessionThreadAgentSkillUnion] to add type safety for the
-// return type of [BetaManagedAgentsSessionThreadAgentSkillUnion.AsAny]
-type anyBetaManagedAgentsSessionThreadAgentSkill interface {
-	implBetaManagedAgentsSessionThreadAgentSkillUnion()
-}
-
-func (BetaManagedAgentsAnthropicSkill) implBetaManagedAgentsSessionThreadAgentSkillUnion() {}
-func (BetaManagedAgentsCustomSkill) implBetaManagedAgentsSessionThreadAgentSkillUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionThreadAgentSkillUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAnthropicSkill:
-//	case anthropic.BetaManagedAgentsCustomSkill:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionThreadAgentSkillUnion) AsAny() anyBetaManagedAgentsSessionThreadAgentSkill {
-	switch u.Type {
-	case "anthropic":
-		return u.AsAnthropic()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionThreadAgentSkillUnion) AsAnthropic() (v BetaManagedAgentsAnthropicSkill) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadAgentSkillUnion) AsCustom() (v BetaManagedAgentsCustomSkill) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionThreadAgentSkillUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionThreadAgentSkillUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Union type for tool configurations returned in API responses.
@@ -5000,70 +2496,19 @@ type BetaManagedAgentsSessionThreadAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsSessionThreadAgentTool is implemented by each variant of
-// [BetaManagedAgentsSessionThreadAgentToolUnion] to add type safety for the return
-// type of [BetaManagedAgentsSessionThreadAgentToolUnion.AsAny]
-type anyBetaManagedAgentsSessionThreadAgentTool interface {
-	implBetaManagedAgentsSessionThreadAgentToolUnion()
-}
-
-func (BetaManagedAgentsAgentToolset20260401) implBetaManagedAgentsSessionThreadAgentToolUnion() {}
-func (BetaManagedAgentsMCPToolset) implBetaManagedAgentsSessionThreadAgentToolUnion()           {}
-func (BetaManagedAgentsCustomTool) implBetaManagedAgentsSessionThreadAgentToolUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionThreadAgentToolUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAgentToolset20260401:
-//	case anthropic.BetaManagedAgentsMCPToolset:
-//	case anthropic.BetaManagedAgentsCustomTool:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionThreadAgentToolUnion) AsAny() anyBetaManagedAgentsSessionThreadAgentTool {
-	switch u.Type {
-	case "agent_toolset_20260401":
-		return u.AsAgentToolset20260401()
-	case "mcp_toolset":
-		return u.AsMCPToolset()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionThreadAgentToolUnion) AsAgentToolset20260401() (v BetaManagedAgentsAgentToolset20260401) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadAgentToolUnion) AsMCPToolset() (v BetaManagedAgentsMCPToolset) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadAgentToolUnion) AsCustom() (v BetaManagedAgentsCustomTool) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionThreadAgentToolUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionThreadAgentToolUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionThreadAgentToolUnionConfigs is an implicit subunion of
@@ -5091,10 +2536,6 @@ type BetaManagedAgentsSessionThreadAgentToolUnionConfigs struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSessionThreadAgentToolUnionConfigs) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfig is an implicit
 // subunion of [BetaManagedAgentsSessionThreadAgentToolUnion].
 // BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfig provides convenient
@@ -5115,10 +2556,6 @@ type BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfig struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfigPermissionPolicy is an
 // implicit subunion of [BetaManagedAgentsSessionThreadAgentToolUnion].
 // BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfigPermissionPolicy
@@ -5132,10 +2569,6 @@ type BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfigPermissionPolicy s
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionThreadAgentToolUnionDefaultConfigPermissionPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaManagedAgentsSkillParamsOfAnthropic(skillID string) BetaManagedAgentsSkillParamsUnion {
@@ -5156,63 +2589,9 @@ func BetaManagedAgentsSkillParamsOfCustom(skillID string) BetaManagedAgentsSkill
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsSkillParamsUnion struct {
-	OfAnthropic *BetaManagedAgentsAnthropicSkillParams `json:",omitzero,inline"`
-	OfCustom    *BetaManagedAgentsCustomSkillParams    `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsSkillParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAnthropic, u.OfCustom)
-}
-func (u *BetaManagedAgentsSkillParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsSkillParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfAnthropic) {
-		return u.OfAnthropic
-	} else if !param.IsOmitted(u.OfCustom) {
-		return u.OfCustom
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsSkillParamsUnion) GetSkillID() *string {
-	if vt := u.OfAnthropic; vt != nil {
-		return (*string)(&vt.SkillID)
-	} else if vt := u.OfCustom; vt != nil {
-		return (*string)(&vt.SkillID)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsSkillParamsUnion) GetType() *string {
-	if vt := u.OfAnthropic; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfCustom; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsSkillParamsUnion) GetVersion() *string {
-	if vt := u.OfAnthropic; vt != nil && vt.Version.Valid() {
-		return &vt.Version.Value
-	} else if vt := u.OfCustom; vt != nil && vt.Version.Valid() {
-		return &vt.Version.Value
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsSkillParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAnthropicSkillParams]("anthropic"),
-		apijson.Discriminator[BetaManagedAgentsCustomSkillParams]("custom"),
-	)
+	OfAnthropic *BetaManagedAgentsAnthropicSkillParams `json:",omitzero,inline" variant:"anthropic"`
+	OfCustom    *BetaManagedAgentsCustomSkillParams    `json:",omitzero,inline" variant:"custom"`
+	paramUnion  `discriminator:"type"`
 }
 
 // URL-based MCP server connection.
@@ -5227,14 +2606,6 @@ type BetaManagedAgentsURLMCPServerParams struct {
 	// This field can be elided, and will marshal its zero value as "url".
 	Type constant.URL `json:"type" default:"url"`
 	paramObj
-}
-
-func (r BetaManagedAgentsURLMCPServerParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsURLMCPServerParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsURLMCPServerParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Approximate user location for search result localization.
@@ -5261,22 +2632,6 @@ type BetaManagedAgentsUserLocation struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserLocation) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserLocation) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsUserLocation to a
-// BetaManagedAgentsUserLocationParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsUserLocationParam.Overrides()
-func (r BetaManagedAgentsUserLocation) ToParam() BetaManagedAgentsUserLocationParam {
-	return param.Override[BetaManagedAgentsUserLocationParam](json.RawMessage(r.RawJSON()))
-}
-
 // Approximate user location for search result localization.
 //
 // The property Type is required.
@@ -5294,14 +2649,6 @@ type BetaManagedAgentsUserLocationParam struct {
 	// This field can be elided, and will marshal its zero value as "approximate".
 	Type constant.Approximate `json:"type" default:"approximate"`
 	paramObj
-}
-
-func (r BetaManagedAgentsUserLocationParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserLocationParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserLocationParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration for the web_fetch tool.
@@ -5332,12 +2679,6 @@ type BetaManagedAgentsWebFetchToolConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for tool execution.
 //
 // BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion contains all possible
@@ -5355,63 +2696,6 @@ type BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsWebFetchToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsWebFetchToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsWebFetchToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsWebFetchToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration override for the web_fetch tool.
@@ -5448,14 +2732,6 @@ type BetaManagedAgentsWebFetchToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsWebFetchToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -5463,49 +2739,10 @@ func (r *BetaManagedAgentsWebFetchToolConfigParams) UnmarshalJSON(data []byte) e
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsWebFetchToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsWebFetchToolConfigParamsType string
@@ -5525,22 +2762,6 @@ type BetaManagedAgentsWebFetchURLSourceAll struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchURLSourceAll) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchURLSourceAll) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceAll to a
-// BetaManagedAgentsWebFetchURLSourceAllParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceAllParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceAll) ToParam() BetaManagedAgentsWebFetchURLSourceAllParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceAllParam](json.RawMessage(r.RawJSON()))
-}
-
 func NewBetaManagedAgentsWebFetchURLSourceAllParam() BetaManagedAgentsWebFetchURLSourceAllParam {
 	return BetaManagedAgentsWebFetchURLSourceAllParam{
 		Type: "all",
@@ -5554,14 +2775,6 @@ func NewBetaManagedAgentsWebFetchURLSourceAllParam() BetaManagedAgentsWebFetchUR
 type BetaManagedAgentsWebFetchURLSourceAllParam struct {
 	Type constant.All `json:"type" default:"all"`
 	paramObj
-}
-
-func (r BetaManagedAgentsWebFetchURLSourceAllParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchURLSourceAllParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchURLSourceAllParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Every tool's results contribute URLs that may be fetched, except the named
@@ -5581,22 +2794,6 @@ type BetaManagedAgentsWebFetchURLSourceExcept struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchURLSourceExcept) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchURLSourceExcept) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceExcept to a
-// BetaManagedAgentsWebFetchURLSourceExceptParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceExceptParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceExcept) ToParam() BetaManagedAgentsWebFetchURLSourceExceptParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceExceptParam](json.RawMessage(r.RawJSON()))
-}
-
 // Every tool's results contribute URLs that may be fetched, except the named
 // tools' results.
 //
@@ -5611,14 +2808,6 @@ type BetaManagedAgentsWebFetchURLSourceExceptParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsWebFetchURLSourceExceptParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchURLSourceExceptParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchURLSourceExceptParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // This source contributes no URLs that may be fetched.
 type BetaManagedAgentsWebFetchURLSourceNone struct {
 	Type constant.None `json:"type" default:"none"`
@@ -5628,22 +2817,6 @@ type BetaManagedAgentsWebFetchURLSourceNone struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchURLSourceNone) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchURLSourceNone) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceNone to a
-// BetaManagedAgentsWebFetchURLSourceNoneParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceNoneParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceNone) ToParam() BetaManagedAgentsWebFetchURLSourceNoneParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceNoneParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsWebFetchURLSourceNoneParam() BetaManagedAgentsWebFetchURLSourceNoneParam {
@@ -5659,14 +2832,6 @@ func NewBetaManagedAgentsWebFetchURLSourceNoneParam() BetaManagedAgentsWebFetchU
 type BetaManagedAgentsWebFetchURLSourceNoneParam struct {
 	Type constant.None `json:"type" default:"none"`
 	paramObj
-}
-
-func (r BetaManagedAgentsWebFetchURLSourceNoneParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchURLSourceNoneParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchURLSourceNoneParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Only the named tools' results contribute URLs that may be fetched.
@@ -5685,22 +2850,6 @@ type BetaManagedAgentsWebFetchURLSourceOnly struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchURLSourceOnly) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchURLSourceOnly) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceOnly to a
-// BetaManagedAgentsWebFetchURLSourceOnlyParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceOnlyParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceOnly) ToParam() BetaManagedAgentsWebFetchURLSourceOnlyParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceOnlyParam](json.RawMessage(r.RawJSON()))
-}
-
 // Only the named tools' results contribute URLs that may be fetched.
 //
 // The properties Tools, Type are required.
@@ -5712,14 +2861,6 @@ type BetaManagedAgentsWebFetchURLSourceOnlyParam struct {
 	// This field can be elided, and will marshal its zero value as "only".
 	Type constant.Only `json:"type" default:"only"`
 	paramObj
-}
-
-func (r BetaManagedAgentsWebFetchURLSourceOnlyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchURLSourceOnlyParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchURLSourceOnlyParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // String form of a url_sources value that has no field other than its type: "all"
@@ -5754,83 +2895,6 @@ type BetaManagedAgentsWebFetchURLSourceToolFilterUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsWebFetchURLSourceToolFilter is implemented by each variant
-// of [BetaManagedAgentsWebFetchURLSourceToolFilterUnion] to add type safety for
-// the return type of [BetaManagedAgentsWebFetchURLSourceToolFilterUnion.AsAny]
-type anyBetaManagedAgentsWebFetchURLSourceToolFilter interface {
-	implBetaManagedAgentsWebFetchURLSourceToolFilterUnion()
-}
-
-func (BetaManagedAgentsWebFetchURLSourceAll) implBetaManagedAgentsWebFetchURLSourceToolFilterUnion() {
-}
-func (BetaManagedAgentsWebFetchURLSourceNone) implBetaManagedAgentsWebFetchURLSourceToolFilterUnion() {
-}
-func (BetaManagedAgentsWebFetchURLSourceOnly) implBetaManagedAgentsWebFetchURLSourceToolFilterUnion() {
-}
-func (BetaManagedAgentsWebFetchURLSourceExcept) implBetaManagedAgentsWebFetchURLSourceToolFilterUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWebFetchURLSourceToolFilterUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsWebFetchURLSourceAll:
-//	case anthropic.BetaManagedAgentsWebFetchURLSourceNone:
-//	case anthropic.BetaManagedAgentsWebFetchURLSourceOnly:
-//	case anthropic.BetaManagedAgentsWebFetchURLSourceExcept:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnion) AsAny() anyBetaManagedAgentsWebFetchURLSourceToolFilter {
-	switch u.Type {
-	case "all":
-		return u.AsAll()
-	case "none":
-		return u.AsNone()
-	case "only":
-		return u.AsOnly()
-	case "except":
-		return u.AsExcept()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnion) AsAll() (v BetaManagedAgentsWebFetchURLSourceAll) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnion) AsNone() (v BetaManagedAgentsWebFetchURLSourceNone) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnion) AsOnly() (v BetaManagedAgentsWebFetchURLSourceOnly) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnion) AsExcept() (v BetaManagedAgentsWebFetchURLSourceExcept) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsWebFetchURLSourceToolFilterUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceToolFilterUnion to a
-// BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceToolFilterUnion) ToParam() BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 func BetaManagedAgentsWebFetchURLSourceToolFilterParamOfOnly(tools []BetaManagedAgentsWebFetchURLSourceToolReferenceParam) BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam {
 	var only BetaManagedAgentsWebFetchURLSourceOnlyParam
 	only.Tools = tools
@@ -5849,65 +2913,11 @@ func BetaManagedAgentsWebFetchURLSourceToolFilterParamOfExcept(tools []BetaManag
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam struct {
-	OfAll    *BetaManagedAgentsWebFetchURLSourceAllParam    `json:",omitzero,inline"`
-	OfNone   *BetaManagedAgentsWebFetchURLSourceNoneParam   `json:",omitzero,inline"`
-	OfOnly   *BetaManagedAgentsWebFetchURLSourceOnlyParam   `json:",omitzero,inline"`
-	OfExcept *BetaManagedAgentsWebFetchURLSourceExceptParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAll, u.OfNone, u.OfOnly, u.OfExcept)
-}
-func (u *BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfAll) {
-		return u.OfAll
-	} else if !param.IsOmitted(u.OfNone) {
-		return u.OfNone
-	} else if !param.IsOmitted(u.OfOnly) {
-		return u.OfOnly
-	} else if !param.IsOmitted(u.OfExcept) {
-		return u.OfExcept
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam) GetType() *string {
-	if vt := u.OfAll; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfNone; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfOnly; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfExcept; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's Tools property, if present.
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam) GetTools() []BetaManagedAgentsWebFetchURLSourceToolReferenceParam {
-	if vt := u.OfOnly; vt != nil {
-		return vt.Tools
-	} else if vt := u.OfExcept; vt != nil {
-		return vt.Tools
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsWebFetchURLSourceAllParam]("all"),
-		apijson.Discriminator[BetaManagedAgentsWebFetchURLSourceNoneParam]("none"),
-		apijson.Discriminator[BetaManagedAgentsWebFetchURLSourceOnlyParam]("only"),
-		apijson.Discriminator[BetaManagedAgentsWebFetchURLSourceExceptParam]("except"),
-	)
+	OfAll      *BetaManagedAgentsWebFetchURLSourceAllParam    `json:",omitzero,inline" variant:"all"`
+	OfNone     *BetaManagedAgentsWebFetchURLSourceNoneParam   `json:",omitzero,inline" variant:"none"`
+	OfOnly     *BetaManagedAgentsWebFetchURLSourceOnlyParam   `json:",omitzero,inline" variant:"only"`
+	OfExcept   *BetaManagedAgentsWebFetchURLSourceExceptParam `json:",omitzero,inline" variant:"except"`
+	paramUnion `discriminator:"type"`
 }
 
 // Which tools' results contribute URLs that may be fetched. Accepts the string
@@ -5923,38 +2933,6 @@ type BetaManagedAgentsWebFetchURLSourceToolFilterParamsUnion struct {
 	OfBetaManagedAgentsWebFetchURLSourceShorthand       param.Opt[BetaManagedAgentsWebFetchURLSourceShorthand]  `json:",omitzero,inline"`
 	OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion *BetaManagedAgentsWebFetchURLSourceToolFilterUnionParam `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBetaManagedAgentsWebFetchURLSourceShorthand, u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion)
-}
-func (u *BetaManagedAgentsWebFetchURLSourceToolFilterParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWebFetchURLSourceToolFilterParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfBetaManagedAgentsWebFetchURLSourceShorthand) {
-		return &u.OfBetaManagedAgentsWebFetchURLSourceShorthand
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion) {
-		return u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion.asAny()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterParamsUnion) GetType() *string {
-	if u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion != nil {
-		return u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion.GetType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's Tools property, if present.
-func (u BetaManagedAgentsWebFetchURLSourceToolFilterParamsUnion) GetTools() []BetaManagedAgentsWebFetchURLSourceToolReferenceParam {
-	if u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion != nil {
-		return u.OfBetaManagedAgentsWebFetchURLSourceToolFilterUnion.GetTools()
-	}
-	return nil
 }
 
 // Names one tool in an only or except list.
@@ -5973,22 +2951,6 @@ type BetaManagedAgentsWebFetchURLSourceToolReference struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchURLSourceToolReference) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchURLSourceToolReference) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceToolReference to a
-// BetaManagedAgentsWebFetchURLSourceToolReferenceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceToolReferenceParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceToolReference) ToParam() BetaManagedAgentsWebFetchURLSourceToolReferenceParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceToolReferenceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Names one tool in an only or except list.
 //
 // The properties Name, Type are required.
@@ -6001,14 +2963,6 @@ type BetaManagedAgentsWebFetchURLSourceToolReferenceParam struct {
 	// This field can be elided, and will marshal its zero value as "tool_reference".
 	Type constant.ToolReference `json:"type" default:"tool_reference"`
 	paramObj
-}
-
-func (r BetaManagedAgentsWebFetchURLSourceToolReferenceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchURLSourceToolReferenceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchURLSourceToolReferenceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Whether URLs in the text of user messages may be fetched.
@@ -6030,105 +2984,15 @@ type BetaManagedAgentsWebFetchURLSourceUserInputUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsWebFetchURLSourceUserInput is implemented by each variant of
-// [BetaManagedAgentsWebFetchURLSourceUserInputUnion] to add type safety for the
-// return type of [BetaManagedAgentsWebFetchURLSourceUserInputUnion.AsAny]
-type anyBetaManagedAgentsWebFetchURLSourceUserInput interface {
-	implBetaManagedAgentsWebFetchURLSourceUserInputUnion()
-}
-
-func (BetaManagedAgentsWebFetchURLSourceAll) implBetaManagedAgentsWebFetchURLSourceUserInputUnion() {}
-func (BetaManagedAgentsWebFetchURLSourceNone) implBetaManagedAgentsWebFetchURLSourceUserInputUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWebFetchURLSourceUserInputUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsWebFetchURLSourceAll:
-//	case anthropic.BetaManagedAgentsWebFetchURLSourceNone:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWebFetchURLSourceUserInputUnion) AsAny() anyBetaManagedAgentsWebFetchURLSourceUserInput {
-	switch u.Type {
-	case "all":
-		return u.AsAll()
-	case "none":
-		return u.AsNone()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceUserInputUnion) AsAll() (v BetaManagedAgentsWebFetchURLSourceAll) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceUserInputUnion) AsNone() (v BetaManagedAgentsWebFetchURLSourceNone) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWebFetchURLSourceUserInputUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsWebFetchURLSourceUserInputUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsWebFetchURLSourceUserInputUnion to a
-// BetaManagedAgentsWebFetchURLSourceUserInputUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsWebFetchURLSourceUserInputUnionParam.Overrides()
-func (r BetaManagedAgentsWebFetchURLSourceUserInputUnion) ToParam() BetaManagedAgentsWebFetchURLSourceUserInputUnionParam {
-	return param.Override[BetaManagedAgentsWebFetchURLSourceUserInputUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 // Whether URLs in the text of user messages may be fetched.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsWebFetchURLSourceUserInputUnionParam struct {
-	OfAll  *BetaManagedAgentsWebFetchURLSourceAllParam  `json:",omitzero,inline"`
-	OfNone *BetaManagedAgentsWebFetchURLSourceNoneParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceUserInputUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAll, u.OfNone)
-}
-func (u *BetaManagedAgentsWebFetchURLSourceUserInputUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWebFetchURLSourceUserInputUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfAll) {
-		return u.OfAll
-	} else if !param.IsOmitted(u.OfNone) {
-		return u.OfNone
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWebFetchURLSourceUserInputUnionParam) GetType() *string {
-	if vt := u.OfAll; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfNone; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsWebFetchURLSourceUserInputUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsWebFetchURLSourceAllParam]("all"),
-		apijson.Discriminator[BetaManagedAgentsWebFetchURLSourceNoneParam]("none"),
-	)
+	OfAll      *BetaManagedAgentsWebFetchURLSourceAllParam  `json:",omitzero,inline" variant:"all"`
+	OfNone     *BetaManagedAgentsWebFetchURLSourceNoneParam `json:",omitzero,inline" variant:"none"`
+	paramUnion `discriminator:"type"`
 }
 
 // Whether URLs in the text of user messages may be fetched. Accepts the string
@@ -6144,30 +3008,6 @@ type BetaManagedAgentsWebFetchURLSourceUserInputParamsUnion struct {
 	OfBetaManagedAgentsWebFetchURLSourceShorthand      param.Opt[BetaManagedAgentsWebFetchURLSourceShorthand] `json:",omitzero,inline"`
 	OfBetaManagedAgentsWebFetchURLSourceUserInputUnion *BetaManagedAgentsWebFetchURLSourceUserInputUnionParam `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaManagedAgentsWebFetchURLSourceUserInputParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBetaManagedAgentsWebFetchURLSourceShorthand, u.OfBetaManagedAgentsWebFetchURLSourceUserInputUnion)
-}
-func (u *BetaManagedAgentsWebFetchURLSourceUserInputParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWebFetchURLSourceUserInputParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfBetaManagedAgentsWebFetchURLSourceShorthand) {
-		return &u.OfBetaManagedAgentsWebFetchURLSourceShorthand
-	} else if !param.IsOmitted(u.OfBetaManagedAgentsWebFetchURLSourceUserInputUnion) {
-		return u.OfBetaManagedAgentsWebFetchURLSourceUserInputUnion.asAny()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWebFetchURLSourceUserInputParamsUnion) GetType() *string {
-	if u.OfBetaManagedAgentsWebFetchURLSourceUserInputUnion != nil {
-		return u.OfBetaManagedAgentsWebFetchURLSourceUserInputUnion.GetType()
-	}
-	return nil
 }
 
 // Which sources contribute URLs the web_fetch tool may fetch. A key that is null
@@ -6192,12 +3032,6 @@ type BetaManagedAgentsWebFetchURLSources struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebFetchURLSources) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebFetchURLSources) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Which sources contribute URLs the web_fetch tool may fetch. When web_fetch is
 // limited to URLs the conversation has already shown the model (in a user message,
 // a custom tool's result, or an earlier web_search or web_fetch result), each key
@@ -6216,14 +3050,6 @@ type BetaManagedAgentsWebFetchURLSourcesParams struct {
 	// "none".
 	UserInput BetaManagedAgentsWebFetchURLSourceUserInputParamsUnion `json:"user_input,omitzero"`
 	paramObj
-}
-
-func (r BetaManagedAgentsWebFetchURLSourcesParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebFetchURLSourcesParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebFetchURLSourcesParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration for the web_search tool.
@@ -6251,12 +3077,6 @@ type BetaManagedAgentsWebSearchToolConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWebSearchToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWebSearchToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for tool execution.
 //
 // BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion contains all possible
@@ -6274,65 +3094,6 @@ type BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsWebSearchToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsWebSearchToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsWebSearchToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsWebSearchToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration override for the web_search tool.
@@ -6366,14 +3127,6 @@ type BetaManagedAgentsWebSearchToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsWebSearchToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWebSearchToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWebSearchToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -6381,49 +3134,10 @@ func (r *BetaManagedAgentsWebSearchToolConfigParams) UnmarshalJSON(data []byte) 
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsWebSearchToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsWebSearchToolConfigParamsType string
@@ -6450,12 +3164,6 @@ type BetaManagedAgentsWriteToolConfig struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWriteToolConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWriteToolConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for tool execution.
 //
 // BetaManagedAgentsWriteToolConfigPermissionPolicyUnion contains all possible
@@ -6473,62 +3181,6 @@ type BetaManagedAgentsWriteToolConfigPermissionPolicyUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsWriteToolConfigPermissionPolicy is implemented by each
-// variant of [BetaManagedAgentsWriteToolConfigPermissionPolicyUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsWriteToolConfigPermissionPolicyUnion.AsAny]
-type anyBetaManagedAgentsWriteToolConfigPermissionPolicy interface {
-	implBetaManagedAgentsWriteToolConfigPermissionPolicyUnion()
-}
-
-func (BetaManagedAgentsAlwaysAllowPolicy) implBetaManagedAgentsWriteToolConfigPermissionPolicyUnion() {
-}
-func (BetaManagedAgentsAlwaysAskPolicy) implBetaManagedAgentsWriteToolConfigPermissionPolicyUnion() {}
-func (BetaManagedAgentsAutoPolicy) implBetaManagedAgentsWriteToolConfigPermissionPolicyUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWriteToolConfigPermissionPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAlwaysAllowPolicy:
-//	case anthropic.BetaManagedAgentsAlwaysAskPolicy:
-//	case anthropic.BetaManagedAgentsAutoPolicy:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWriteToolConfigPermissionPolicyUnion) AsAny() anyBetaManagedAgentsWriteToolConfigPermissionPolicy {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWriteToolConfigPermissionPolicyUnion) AsAlwaysAllow() (v BetaManagedAgentsAlwaysAllowPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWriteToolConfigPermissionPolicyUnion) AsAlwaysAsk() (v BetaManagedAgentsAlwaysAskPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWriteToolConfigPermissionPolicyUnion) AsAuto() (v BetaManagedAgentsAutoPolicy) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWriteToolConfigPermissionPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsWriteToolConfigPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Configuration override for the write tool.
@@ -6550,14 +3202,6 @@ type BetaManagedAgentsWriteToolConfigParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsWriteToolConfigParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsWriteToolConfigParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsWriteToolConfigParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permission policy for this tool. Controls whether tool calls are auto-approved
 // or require confirmation.
 //
@@ -6565,49 +3209,10 @@ func (r *BetaManagedAgentsWriteToolConfigParams) UnmarshalJSON(data []byte) erro
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion struct {
-	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline"`
-	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline"`
-	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAlwaysAllow, u.OfAlwaysAsk, u.OfAuto)
-}
-func (u *BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion) asAny() any {
-	if !param.IsOmitted(u.OfAlwaysAllow) {
-		return u.OfAlwaysAllow
-	} else if !param.IsOmitted(u.OfAlwaysAsk) {
-		return u.OfAlwaysAsk
-	} else if !param.IsOmitted(u.OfAuto) {
-		return u.OfAuto
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion) GetType() *string {
-	if vt := u.OfAlwaysAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAsk; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAuto; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsWriteToolConfigParamsPermissionPolicyUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAlwaysAllowPolicyParam]("always_allow"),
-		apijson.Discriminator[BetaManagedAgentsAlwaysAskPolicyParam]("always_ask"),
-		apijson.Discriminator[BetaManagedAgentsAutoPolicyParam]("auto"),
-	)
+	OfAlwaysAllow *BetaManagedAgentsAlwaysAllowPolicyParam `json:",omitzero,inline" variant:"always_allow"`
+	OfAlwaysAsk   *BetaManagedAgentsAlwaysAskPolicyParam   `json:",omitzero,inline" variant:"always_ask"`
+	OfAuto        *BetaManagedAgentsAutoPolicyParam        `json:",omitzero,inline" variant:"auto"`
+	paramUnion    `discriminator:"type"`
 }
 
 type BetaManagedAgentsWriteToolConfigParamsType string
@@ -6659,197 +3264,16 @@ type BetaAgentNewParams struct {
 	paramObj
 }
 
-func (r BetaAgentNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAgentNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaAgentNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Union type for tool configurations in the tools array.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaAgentNewParamsToolUnion struct {
-	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline"`
-	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline"`
-	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaAgentNewParamsToolUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAgentToolset20260401, u.OfMCPToolset, u.OfCustom)
-}
-func (u *BetaAgentNewParamsToolUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaAgentNewParamsToolUnion) asAny() any {
-	if !param.IsOmitted(u.OfAgentToolset20260401) {
-		return u.OfAgentToolset20260401
-	} else if !param.IsOmitted(u.OfMCPToolset) {
-		return u.OfMCPToolset
-	} else if !param.IsOmitted(u.OfCustom) {
-		return u.OfCustom
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentNewParamsToolUnion) GetMCPServerName() *string {
-	if vt := u.OfMCPToolset; vt != nil {
-		return &vt.MCPServerName
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentNewParamsToolUnion) GetDescription() *string {
-	if vt := u.OfCustom; vt != nil {
-		return &vt.Description
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentNewParamsToolUnion) GetInputSchema() *BetaManagedAgentsCustomToolInputSchemaParam {
-	if vt := u.OfCustom; vt != nil {
-		return &vt.InputSchema
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentNewParamsToolUnion) GetName() *string {
-	if vt := u.OfCustom; vt != nil {
-		return &vt.Name
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentNewParamsToolUnion) GetType() *string {
-	if vt := u.OfAgentToolset20260401; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfMCPToolset; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfCustom; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaAgentNewParamsToolUnion) GetConfigs() (res betaAgentNewParamsToolUnionConfigs) {
-	if vt := u.OfAgentToolset20260401; vt != nil {
-		res.any = &vt.Configs
-	} else if vt := u.OfMCPToolset; vt != nil {
-		res.any = &vt.Configs
-	}
-	return
-}
-
-// Can have the runtime types [*[]BetaManagedAgentsAgentToolConfigParamsUnion],
-// [*[]BetaManagedAgentsMCPToolConfigParams]
-type betaAgentNewParamsToolUnionConfigs struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *[]anthropic.BetaManagedAgentsAgentToolConfigParamsUnion:
-//	case *[]anthropic.BetaManagedAgentsMCPToolConfigParams:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaAgentNewParamsToolUnionConfigs) AsAny() any { return u.any }
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaAgentNewParamsToolUnion) GetDefaultConfig() (res betaAgentNewParamsToolUnionDefaultConfig) {
-	if vt := u.OfAgentToolset20260401; vt != nil {
-		res.any = &vt.DefaultConfig
-	} else if vt := u.OfMCPToolset; vt != nil {
-		res.any = &vt.DefaultConfig
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsAgentToolsetDefaultConfigParams],
-// [*BetaManagedAgentsMCPToolsetDefaultConfigParams]
-type betaAgentNewParamsToolUnionDefaultConfig struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsAgentToolsetDefaultConfigParams:
-//	case *anthropic.BetaManagedAgentsMCPToolsetDefaultConfigParams:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaAgentNewParamsToolUnionDefaultConfig) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaAgentNewParamsToolUnionDefaultConfig) GetEnabled() *bool {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsAgentToolsetDefaultConfigParams:
-		return paramutil.AddrIfPresent(vt.Enabled)
-	case *BetaManagedAgentsMCPToolsetDefaultConfigParams:
-		return paramutil.AddrIfPresent(vt.Enabled)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u betaAgentNewParamsToolUnionDefaultConfig) GetPermissionPolicy() (res betaAgentNewParamsToolUnionDefaultConfigPermissionPolicy) {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsAgentToolsetDefaultConfigParams:
-		res.any = vt.PermissionPolicy
-	case *BetaManagedAgentsMCPToolsetDefaultConfigParams:
-		res.any = vt.PermissionPolicy
-	}
-	return res
-}
-
-// Can have the runtime types [*BetaManagedAgentsAlwaysAllowPolicyParam],
-// [*BetaManagedAgentsAlwaysAskPolicyParam], [*BetaManagedAgentsAutoPolicyParam]
-type betaAgentNewParamsToolUnionDefaultConfigPermissionPolicy struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsAlwaysAllowPolicyParam:
-//	case *anthropic.BetaManagedAgentsAlwaysAskPolicyParam:
-//	case *anthropic.BetaManagedAgentsAutoPolicyParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaAgentNewParamsToolUnionDefaultConfigPermissionPolicy) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaAgentNewParamsToolUnionDefaultConfigPermissionPolicy) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaAgentNewParamsToolUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAgentToolset20260401Params]("agent_toolset_20260401"),
-		apijson.Discriminator[BetaManagedAgentsMCPToolsetParams]("mcp_toolset"),
-		apijson.Discriminator[BetaManagedAgentsCustomToolParams]("custom"),
-	)
+	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline" variant:"agent_toolset_20260401"`
+	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline" variant:"mcp_toolset"`
+	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline" variant:"custom"`
+	paramUnion             `discriminator:"type"`
 }
 
 type BetaAgentGetParams struct {
@@ -6867,14 +3291,6 @@ type BetaAgentGetParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaAgentGetParams]'s query parameters as `url.Values`.
-func (r BetaAgentGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaAgentUpdateParams struct {
@@ -6929,197 +3345,16 @@ type BetaAgentUpdateParams struct {
 	paramObj
 }
 
-func (r BetaAgentUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAgentUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaAgentUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Union type for tool configurations in the tools array.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaAgentUpdateParamsToolUnion struct {
-	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline"`
-	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline"`
-	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaAgentUpdateParamsToolUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAgentToolset20260401, u.OfMCPToolset, u.OfCustom)
-}
-func (u *BetaAgentUpdateParamsToolUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaAgentUpdateParamsToolUnion) asAny() any {
-	if !param.IsOmitted(u.OfAgentToolset20260401) {
-		return u.OfAgentToolset20260401
-	} else if !param.IsOmitted(u.OfMCPToolset) {
-		return u.OfMCPToolset
-	} else if !param.IsOmitted(u.OfCustom) {
-		return u.OfCustom
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentUpdateParamsToolUnion) GetMCPServerName() *string {
-	if vt := u.OfMCPToolset; vt != nil {
-		return &vt.MCPServerName
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentUpdateParamsToolUnion) GetDescription() *string {
-	if vt := u.OfCustom; vt != nil {
-		return &vt.Description
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentUpdateParamsToolUnion) GetInputSchema() *BetaManagedAgentsCustomToolInputSchemaParam {
-	if vt := u.OfCustom; vt != nil {
-		return &vt.InputSchema
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentUpdateParamsToolUnion) GetName() *string {
-	if vt := u.OfCustom; vt != nil {
-		return &vt.Name
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaAgentUpdateParamsToolUnion) GetType() *string {
-	if vt := u.OfAgentToolset20260401; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfMCPToolset; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfCustom; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaAgentUpdateParamsToolUnion) GetConfigs() (res betaAgentUpdateParamsToolUnionConfigs) {
-	if vt := u.OfAgentToolset20260401; vt != nil {
-		res.any = &vt.Configs
-	} else if vt := u.OfMCPToolset; vt != nil {
-		res.any = &vt.Configs
-	}
-	return
-}
-
-// Can have the runtime types [*[]BetaManagedAgentsAgentToolConfigParamsUnion],
-// [*[]BetaManagedAgentsMCPToolConfigParams]
-type betaAgentUpdateParamsToolUnionConfigs struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *[]anthropic.BetaManagedAgentsAgentToolConfigParamsUnion:
-//	case *[]anthropic.BetaManagedAgentsMCPToolConfigParams:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaAgentUpdateParamsToolUnionConfigs) AsAny() any { return u.any }
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaAgentUpdateParamsToolUnion) GetDefaultConfig() (res betaAgentUpdateParamsToolUnionDefaultConfig) {
-	if vt := u.OfAgentToolset20260401; vt != nil {
-		res.any = &vt.DefaultConfig
-	} else if vt := u.OfMCPToolset; vt != nil {
-		res.any = &vt.DefaultConfig
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsAgentToolsetDefaultConfigParams],
-// [*BetaManagedAgentsMCPToolsetDefaultConfigParams]
-type betaAgentUpdateParamsToolUnionDefaultConfig struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsAgentToolsetDefaultConfigParams:
-//	case *anthropic.BetaManagedAgentsMCPToolsetDefaultConfigParams:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaAgentUpdateParamsToolUnionDefaultConfig) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaAgentUpdateParamsToolUnionDefaultConfig) GetEnabled() *bool {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsAgentToolsetDefaultConfigParams:
-		return paramutil.AddrIfPresent(vt.Enabled)
-	case *BetaManagedAgentsMCPToolsetDefaultConfigParams:
-		return paramutil.AddrIfPresent(vt.Enabled)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u betaAgentUpdateParamsToolUnionDefaultConfig) GetPermissionPolicy() (res betaAgentUpdateParamsToolUnionDefaultConfigPermissionPolicy) {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsAgentToolsetDefaultConfigParams:
-		res.any = vt.PermissionPolicy
-	case *BetaManagedAgentsMCPToolsetDefaultConfigParams:
-		res.any = vt.PermissionPolicy
-	}
-	return res
-}
-
-// Can have the runtime types [*BetaManagedAgentsAlwaysAllowPolicyParam],
-// [*BetaManagedAgentsAlwaysAskPolicyParam], [*BetaManagedAgentsAutoPolicyParam]
-type betaAgentUpdateParamsToolUnionDefaultConfigPermissionPolicy struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsAlwaysAllowPolicyParam:
-//	case *anthropic.BetaManagedAgentsAlwaysAskPolicyParam:
-//	case *anthropic.BetaManagedAgentsAutoPolicyParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaAgentUpdateParamsToolUnionDefaultConfigPermissionPolicy) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaAgentUpdateParamsToolUnionDefaultConfigPermissionPolicy) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsAgentToolsetDefaultConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	case *BetaManagedAgentsMCPToolsetDefaultConfigParamsPermissionPolicyUnion:
-		return vt.GetType()
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaAgentUpdateParamsToolUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsAgentToolset20260401Params]("agent_toolset_20260401"),
-		apijson.Discriminator[BetaManagedAgentsMCPToolsetParams]("mcp_toolset"),
-		apijson.Discriminator[BetaManagedAgentsCustomToolParams]("custom"),
-	)
+	OfAgentToolset20260401 *BetaManagedAgentsAgentToolset20260401Params `json:",omitzero,inline" variant:"agent_toolset_20260401"`
+	OfMCPToolset           *BetaManagedAgentsMCPToolsetParams           `json:",omitzero,inline" variant:"mcp_toolset"`
+	OfCustom               *BetaManagedAgentsCustomToolParams           `json:",omitzero,inline" variant:"custom"`
+	paramUnion             `discriminator:"type"`
 }
 
 type BetaAgentListParams struct {
@@ -7144,14 +3379,6 @@ type BetaAgentListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaAgentListParams]'s query parameters as `url.Values`.
-func (r BetaAgentListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaAgentArchiveParams struct {

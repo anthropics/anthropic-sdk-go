@@ -3,11 +3,9 @@ package anthropic
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -86,9 +84,11 @@ type BetaOrganizationAnalyticsSkillListParams struct {
 	EndingDate param.Opt[time.Time] `query:"ending_date,omitzero" format:"date" json:"-"`
 	// Number of results per page (1-1000, default 100).
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
-	// Sort field. Restricted to the endpoint's sort column plus its rankable metrics
-	// (metrics default to descending; a few metrics rank in date-range mode only, per
-	// the endpoint's documented orderable set).
+	// Sort field. Supported on this endpoint: `skill_name`, `attributed_list_price`,
+	// `distinct_user_count`, `estimated_overage_spend`, `invocation_count`. An
+	// unsupported value returns 400. The default is `skill_name`. Sending it, or
+	// `order` without `order_by`, returns 400 if the request also has `group_by[]` or
+	// a filter on `product`, `rbac_group_id`, or `user_id`.
 	OrderBy param.Opt[string] `query:"order_by,omitzero" json:"-"`
 	// Opaque cursor from a previous response's `next_page` field.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -96,9 +96,9 @@ type BetaOrganizationAnalyticsSkillListParams struct {
 	// mode: one row per entity aggregated over the whole range — addable counters are
 	// summed across days, and a distinct count is never summed where summing could
 	// double-count (a field's range value is recomputed exactly over the window,
-	// approximate via HLL with typical error under 2%, null, or — for the
-	// creation-event counts, whose per-day values cannot overlap — a per-day sum that
-	// is itself exact; each field's own description says which). Use either `date` or
+	// approximate with typical error under 2%, null, or — for the creation-event
+	// counts, whose per-day values cannot overlap — a per-day sum that is itself
+	// exact; each field's own description says which). Use either `date` or
 	// `starting_date`, not both. Data is typically available with a 1-day lag (varies
 	// by query; the error for a too-recent date names the latest available day) and
 	// may be revised by a few percent over the following days. No earlier than
@@ -134,13 +134,4 @@ type BetaOrganizationAnalyticsSkillListParams struct {
 	// Any of "asc", "desc".
 	Order BetaAnalyticsOrder `query:"order,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAnalyticsSkillListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAnalyticsSkillListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

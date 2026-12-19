@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -184,12 +180,6 @@ type BetaManagedAgentsInlineAgent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsInlineAgent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsInlineAgent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved skill as returned in API responses.
 //
 // BetaManagedAgentsInlineAgentSkillUnion contains all possible properties and
@@ -210,51 +200,6 @@ type BetaManagedAgentsInlineAgentSkillUnion struct {
 		Version respjson.Field
 		raw     string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsInlineAgentSkill is implemented by each variant of
-// [BetaManagedAgentsInlineAgentSkillUnion] to add type safety for the return type
-// of [BetaManagedAgentsInlineAgentSkillUnion.AsAny]
-type anyBetaManagedAgentsInlineAgentSkill interface {
-	implBetaManagedAgentsInlineAgentSkillUnion()
-}
-
-func (BetaManagedAgentsAnthropicSkill) implBetaManagedAgentsInlineAgentSkillUnion() {}
-func (BetaManagedAgentsCustomSkill) implBetaManagedAgentsInlineAgentSkillUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsInlineAgentSkillUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAnthropicSkill:
-//	case anthropic.BetaManagedAgentsCustomSkill:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsInlineAgentSkillUnion) AsAny() anyBetaManagedAgentsInlineAgentSkill {
-	switch u.Type {
-	case "anthropic":
-		return u.AsAnthropic()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsInlineAgentSkillUnion) AsAnthropic() (v BetaManagedAgentsAnthropicSkill) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsInlineAgentSkillUnion) AsCustom() (v BetaManagedAgentsCustomSkill) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsInlineAgentSkillUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsInlineAgentSkillUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Union type for tool configurations returned in API responses.
@@ -284,70 +229,19 @@ type BetaManagedAgentsInlineAgentToolUnion struct {
 	InputSchema BetaManagedAgentsCustomToolInputSchema `json:"input_schema"`
 	// This field is from variant [BetaManagedAgentsCustomTool].
 	Name string `json:"name"`
-	JSON struct {
-		Configs       respjson.Field
-		DefaultConfig respjson.Field
-		Type          respjson.Field
-		MCPServerName respjson.Field
-		Description   respjson.Field
-		InputSchema   respjson.Field
-		Name          respjson.Field
-		raw           string
+	// This field is from variant [BetaManagedAgentsCustomTool].
+	PermissionPolicy BetaManagedAgentsCustomToolPermissionPolicyUnion `json:"permission_policy"`
+	JSON             struct {
+		Configs          respjson.Field
+		DefaultConfig    respjson.Field
+		Type             respjson.Field
+		MCPServerName    respjson.Field
+		Description      respjson.Field
+		InputSchema      respjson.Field
+		Name             respjson.Field
+		PermissionPolicy respjson.Field
+		raw              string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsInlineAgentTool is implemented by each variant of
-// [BetaManagedAgentsInlineAgentToolUnion] to add type safety for the return type
-// of [BetaManagedAgentsInlineAgentToolUnion.AsAny]
-type anyBetaManagedAgentsInlineAgentTool interface {
-	implBetaManagedAgentsInlineAgentToolUnion()
-}
-
-func (BetaManagedAgentsAgentToolset20260401) implBetaManagedAgentsInlineAgentToolUnion() {}
-func (BetaManagedAgentsMCPToolset) implBetaManagedAgentsInlineAgentToolUnion()           {}
-func (BetaManagedAgentsCustomTool) implBetaManagedAgentsInlineAgentToolUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsInlineAgentToolUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAgentToolset20260401:
-//	case anthropic.BetaManagedAgentsMCPToolset:
-//	case anthropic.BetaManagedAgentsCustomTool:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsInlineAgentToolUnion) AsAny() anyBetaManagedAgentsInlineAgentTool {
-	switch u.Type {
-	case "agent_toolset_20260401":
-		return u.AsAgentToolset20260401()
-	case "mcp_toolset":
-		return u.AsMCPToolset()
-	case "custom":
-		return u.AsCustom()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsInlineAgentToolUnion) AsAgentToolset20260401() (v BetaManagedAgentsAgentToolset20260401) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsInlineAgentToolUnion) AsMCPToolset() (v BetaManagedAgentsMCPToolset) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsInlineAgentToolUnion) AsCustom() (v BetaManagedAgentsCustomTool) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsInlineAgentToolUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsInlineAgentToolUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsInlineAgentToolUnionConfigs is an implicit subunion of
@@ -375,10 +269,6 @@ type BetaManagedAgentsInlineAgentToolUnionConfigs struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsInlineAgentToolUnionConfigs) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsInlineAgentToolUnionDefaultConfig is an implicit subunion of
 // [BetaManagedAgentsInlineAgentToolUnion].
 // BetaManagedAgentsInlineAgentToolUnionDefaultConfig provides convenient access to
@@ -399,10 +289,6 @@ type BetaManagedAgentsInlineAgentToolUnionDefaultConfig struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsInlineAgentToolUnionDefaultConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsInlineAgentToolUnionDefaultConfigPermissionPolicy is an
 // implicit subunion of [BetaManagedAgentsInlineAgentToolUnion].
 // BetaManagedAgentsInlineAgentToolUnionDefaultConfigPermissionPolicy provides
@@ -416,10 +302,6 @@ type BetaManagedAgentsInlineAgentToolUnionDefaultConfigPermissionPolicy struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsInlineAgentToolUnionDefaultConfigPermissionPolicy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An execution thread within a `session`. Each session has one primary thread plus
@@ -474,12 +356,6 @@ type BetaManagedAgentsSessionThread struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThread) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThread) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Resolved agent definition for this thread. Snapshot of the agent at thread
 // creation time.
 //
@@ -529,60 +405,6 @@ type BetaManagedAgentsSessionThreadAgentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsSessionThreadAgent is implemented by each variant of
-// [BetaManagedAgentsSessionThreadAgentUnion] to add type safety for the return
-// type of [BetaManagedAgentsSessionThreadAgentUnion.AsAny]
-type anyBetaManagedAgentsSessionThreadAgent interface {
-	implBetaManagedAgentsSessionThreadAgentUnion()
-}
-
-func (BetaManagedAgentsSessionThreadAgent) implBetaManagedAgentsSessionThreadAgentUnion() {}
-func (BetaManagedAgentsAdvisor) implBetaManagedAgentsSessionThreadAgentUnion()            {}
-func (BetaManagedAgentsInlineAgent) implBetaManagedAgentsSessionThreadAgentUnion()        {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionThreadAgentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsSessionThreadAgent:
-//	case anthropic.BetaManagedAgentsAdvisor:
-//	case anthropic.BetaManagedAgentsInlineAgent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionThreadAgentUnion) AsAny() anyBetaManagedAgentsSessionThreadAgent {
-	switch u.Type {
-	case "agent":
-		return u.AsAgent()
-	case "advisor":
-		return u.AsAdvisor()
-	case "inline":
-		return u.AsInline()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionThreadAgentUnion) AsAgent() (v BetaManagedAgentsSessionThreadAgent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadAgentUnion) AsAdvisor() (v BetaManagedAgentsAdvisor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadAgentUnion) AsInline() (v BetaManagedAgentsInlineAgent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionThreadAgentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionThreadAgentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionThreadAgentUnionModel is an implicit subunion of
 // [BetaManagedAgentsSessionThreadAgentUnion].
 // BetaManagedAgentsSessionThreadAgentUnionModel provides convenient access to the
@@ -614,10 +436,6 @@ type BetaManagedAgentsSessionThreadAgentUnionModel struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSessionThreadAgentUnionModel) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionThreadAgentUnionSkills is an implicit subunion of
 // [BetaManagedAgentsSessionThreadAgentUnion].
 // BetaManagedAgentsSessionThreadAgentUnionSkills provides convenient access to the
@@ -641,10 +459,6 @@ type BetaManagedAgentsSessionThreadAgentUnionSkills struct {
 		OfBetaManagedAgentsInlineAgentSkills        respjson.Field
 		raw                                         string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionThreadAgentUnionSkills) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionThreadAgentUnionTools is an implicit subunion of
@@ -672,10 +486,6 @@ type BetaManagedAgentsSessionThreadAgentUnionTools struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSessionThreadAgentUnionTools) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Timing statistics for a session thread.
 type BetaManagedAgentsSessionThreadStats struct {
 	// Cumulative time in seconds the thread spent actively running. Excludes idle
@@ -695,12 +505,6 @@ type BetaManagedAgentsSessionThreadStats struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadStats) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadStats) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaManagedAgentsSessionThreadStatus string
@@ -748,12 +552,6 @@ type BetaManagedAgentsSessionThreadUsage struct {
 		ExtraFields          map[string]respjson.Field
 		raw                  string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadUsage) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Server-sent event in a single thread's stream.
@@ -847,12 +645,12 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -925,9 +723,9 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -960,457 +758,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnion struct {
 		PhaseStartedID           respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsStreamSessionThreadEvents is implemented by each variant of
-// [BetaManagedAgentsStreamSessionThreadEventsUnion] to add type safety for the
-// return type of [BetaManagedAgentsStreamSessionThreadEventsUnion.AsAny]
-type anyBetaManagedAgentsStreamSessionThreadEvents interface {
-	implBetaManagedAgentsStreamSessionThreadEventsUnion()
-}
-
-func (BetaManagedAgentsUserMessageEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()   {}
-func (BetaManagedAgentsUserInterruptEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsUserToolConfirmationEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsUserCustomToolResultEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsAgentCustomToolUseEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsAgentMessageEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()    {}
-func (BetaManagedAgentsAgentThinkingEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()   {}
-func (BetaManagedAgentsAgentMCPToolUseEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsAgentMCPToolResultEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsAgentToolUseEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()    {}
-func (BetaManagedAgentsAgentToolResultEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsAgentThreadMessageReceivedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsAgentThreadMessageSentEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsAgentThreadContextCompactedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionErrorEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsSessionStatusRescheduledEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusRunningEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusIdleEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusTerminatedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadCreatedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationStartEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationEndEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSpanModelRequestStartEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSpanModelRequestEndEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsUserDefineOutcomeEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionDeletedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsSessionThreadStatusRunningEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusIdleEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusTerminatedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsSessionUpdatedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-func (BetaManagedAgentsStartEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()          {}
-func (BetaManagedAgentsDeltaEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()          {}
-func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()  {}
-func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion()   {}
-func (BetaManagedAgentsWorkflowRunCreatedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunStatusEndedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunPhaseStartedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunPhaseEndedEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunStatusRunningEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunStatusIdleEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunErrorEvent) implBetaManagedAgentsStreamSessionThreadEventsUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsStreamSessionThreadEventsUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUserMessageEvent:
-//	case anthropic.BetaManagedAgentsUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentCustomToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentThinkingEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageReceivedEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageSentEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadContextCompactedEvent:
-//	case anthropic.BetaManagedAgentsSessionErrorEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadCreatedEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationStartEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationEndEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestStartEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestEndEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent:
-//	case anthropic.BetaManagedAgentsUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsSessionDeletedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsUserToolResultEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionUpdatedEvent:
-//	case anthropic.BetaManagedAgentsStartEvent:
-//	case anthropic.BetaManagedAgentsDeltaEvent:
-//	case anthropic.BetaManagedAgentsSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunCreatedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusEndedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunPhaseStartedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunPhaseEndedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunErrorEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAny() anyBetaManagedAgentsStreamSessionThreadEvents {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "agent.custom_tool_use":
-		return u.AsAgentCustomToolUse()
-	case "agent.message":
-		return u.AsAgentMessage()
-	case "agent.thinking":
-		return u.AsAgentThinking()
-	case "agent.mcp_tool_use":
-		return u.AsAgentMCPToolUse()
-	case "agent.mcp_tool_result":
-		return u.AsAgentMCPToolResult()
-	case "agent.tool_use":
-		return u.AsAgentToolUse()
-	case "agent.tool_result":
-		return u.AsAgentToolResult()
-	case "agent.thread_message_received":
-		return u.AsAgentThreadMessageReceived()
-	case "agent.thread_message_sent":
-		return u.AsAgentThreadMessageSent()
-	case "agent.thread_context_compacted":
-		return u.AsAgentThreadContextCompacted()
-	case "session.error":
-		return u.AsSessionError()
-	case "session.status_rescheduled":
-		return u.AsSessionStatusRescheduled()
-	case "session.status_running":
-		return u.AsSessionStatusRunning()
-	case "session.status_idle":
-		return u.AsSessionStatusIdle()
-	case "session.status_terminated":
-		return u.AsSessionStatusTerminated()
-	case "session.thread_created":
-		return u.AsSessionThreadCreated()
-	case "span.outcome_evaluation_start":
-		return u.AsSpanOutcomeEvaluationStart()
-	case "span.outcome_evaluation_end":
-		return u.AsSpanOutcomeEvaluationEnd()
-	case "span.model_request_start":
-		return u.AsSpanModelRequestStart()
-	case "span.model_request_end":
-		return u.AsSpanModelRequestEnd()
-	case "span.outcome_evaluation_ongoing":
-		return u.AsSpanOutcomeEvaluationOngoing()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "session.deleted":
-		return u.AsSessionDeleted()
-	case "session.thread_status_running":
-		return u.AsSessionThreadStatusRunning()
-	case "session.thread_status_idle":
-		return u.AsSessionThreadStatusIdle()
-	case "session.thread_status_terminated":
-		return u.AsSessionThreadStatusTerminated()
-	case "user.tool_result":
-		return u.AsUserToolResult()
-	case "session.thread_status_rescheduled":
-		return u.AsSessionThreadStatusRescheduled()
-	case "session.updated":
-		return u.AsSessionUpdated()
-	case "event_start":
-		return u.AsEventStart()
-	case "event_delta":
-		return u.AsEventDelta()
-	case "system.message":
-		return u.AsSystemMessage()
-	case "session.usage":
-		return u.AsSessionUsage()
-	case "workflow_run.created":
-		return u.AsWorkflowRunCreated()
-	case "workflow_run.status_ended":
-		return u.AsWorkflowRunStatusEnded()
-	case "workflow_run.phase_started":
-		return u.AsWorkflowRunPhaseStarted()
-	case "workflow_run.phase_ended":
-		return u.AsWorkflowRunPhaseEnded()
-	case "workflow_run.status_running":
-		return u.AsWorkflowRunStatusRunning()
-	case "workflow_run.status_idle":
-		return u.AsWorkflowRunStatusIdle()
-	case "workflow_run.error":
-		return u.AsWorkflowRunError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsUserMessage() (v BetaManagedAgentsUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsUserInterrupt() (v BetaManagedAgentsUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsUserToolConfirmation() (v BetaManagedAgentsUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsUserCustomToolResult() (v BetaManagedAgentsUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentCustomToolUse() (v BetaManagedAgentsAgentCustomToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentMessage() (v BetaManagedAgentsAgentMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentThinking() (v BetaManagedAgentsAgentThinkingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentMCPToolUse() (v BetaManagedAgentsAgentMCPToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentMCPToolResult() (v BetaManagedAgentsAgentMCPToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentToolUse() (v BetaManagedAgentsAgentToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentToolResult() (v BetaManagedAgentsAgentToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentThreadMessageReceived() (v BetaManagedAgentsAgentThreadMessageReceivedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentThreadMessageSent() (v BetaManagedAgentsAgentThreadMessageSentEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsAgentThreadContextCompacted() (v BetaManagedAgentsAgentThreadContextCompactedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionError() (v BetaManagedAgentsSessionErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionStatusRescheduled() (v BetaManagedAgentsSessionStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionStatusRunning() (v BetaManagedAgentsSessionStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionStatusIdle() (v BetaManagedAgentsSessionStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionStatusTerminated() (v BetaManagedAgentsSessionStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionThreadCreated() (v BetaManagedAgentsSessionThreadCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSpanOutcomeEvaluationStart() (v BetaManagedAgentsSpanOutcomeEvaluationStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSpanOutcomeEvaluationEnd() (v BetaManagedAgentsSpanOutcomeEvaluationEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSpanModelRequestStart() (v BetaManagedAgentsSpanModelRequestStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSpanModelRequestEnd() (v BetaManagedAgentsSpanModelRequestEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSpanOutcomeEvaluationOngoing() (v BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsUserDefineOutcome() (v BetaManagedAgentsUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionDeleted() (v BetaManagedAgentsSessionDeletedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionThreadStatusRunning() (v BetaManagedAgentsSessionThreadStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionThreadStatusIdle() (v BetaManagedAgentsSessionThreadStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionThreadStatusTerminated() (v BetaManagedAgentsSessionThreadStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsUserToolResult() (v BetaManagedAgentsUserToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionThreadStatusRescheduled() (v BetaManagedAgentsSessionThreadStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionUpdated() (v BetaManagedAgentsSessionUpdatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsEventStart() (v BetaManagedAgentsStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsEventDelta() (v BetaManagedAgentsDeltaEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSystemMessage() (v BetaManagedAgentsSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunCreated() (v BetaManagedAgentsWorkflowRunCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunStatusEnded() (v BetaManagedAgentsWorkflowRunStatusEndedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunPhaseStarted() (v BetaManagedAgentsWorkflowRunPhaseStartedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunPhaseEnded() (v BetaManagedAgentsWorkflowRunPhaseEndedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunStatusRunning() (v BetaManagedAgentsWorkflowRunStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunStatusIdle() (v BetaManagedAgentsWorkflowRunStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) AsWorkflowRunError() (v BetaManagedAgentsWorkflowRunErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsStreamSessionThreadEventsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionThreadEventsUnionContent is an implicit subunion
@@ -1475,10 +822,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsStreamSessionThreadEventsUnionResult is an implicit subunion of
 // [BetaManagedAgentsStreamSessionThreadEventsUnion].
 // BetaManagedAgentsStreamSessionThreadEventsUnionResult provides convenient access
@@ -1507,10 +850,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionResult struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnionResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsStreamSessionThreadEventsUnionError is an implicit subunion of
 // [BetaManagedAgentsStreamSessionThreadEventsUnion].
 // BetaManagedAgentsStreamSessionThreadEventsUnionError provides convenient access
@@ -1534,7 +873,12 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
 	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion]
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsStreamSessionThreadEventsUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                                          `json:"type"`
 	MCPServerName string                                                          `json:"mcp_server_name"`
@@ -1543,6 +887,8 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -1551,12 +897,10 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnionError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionThreadEventsUnionErrorRetryStatus is an implicit
@@ -1572,10 +916,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionErrorRetryStatus struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnionErrorRetryStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionThreadEventsUnionStopReason is an implicit
@@ -1596,10 +936,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionStopReason struct {
 		EventIDs respjson.Field
 		raw      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnionStopReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionThreadEventsUnionUsage is an implicit subunion of
@@ -1639,10 +975,6 @@ type BetaManagedAgentsStreamSessionThreadEventsUnionUsage struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamSessionThreadEventsUnionUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSessionThreadGetParams struct {
 	SessionID string `path:"session_id" api:"required" json:"-"`
 	// Optional header to select the Workspace for this request. The value is a
@@ -1679,15 +1011,6 @@ type BetaSessionThreadListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaSessionThreadListParams]'s query parameters as
-// `url.Values`.
-func (r BetaSessionThreadListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaSessionThreadArchiveParams struct {

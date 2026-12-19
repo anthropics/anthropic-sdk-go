@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -166,12 +163,6 @@ type BetaOrganizationInvite struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationInvite) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationInvite) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Status of the Invite.
 type BetaOrganizationInviteStatus string
 
@@ -184,7 +175,11 @@ const (
 
 type BetaOrganizationInviteDeleteResponse struct {
 	// ID of the Invite.
+	//
+	// Deprecated: Use `invite_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the Invite.
+	InviteID string `json:"invite_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Invites, this is always `"invite_deleted"`.
@@ -192,16 +187,11 @@ type BetaOrganizationInviteDeleteResponse struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		InviteID    respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationInviteDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationInviteDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationInviteNewParams struct {
@@ -222,14 +212,6 @@ type BetaOrganizationInviteNewParams struct {
 	// and requires the key to carry the `write:rbac_groups` scope.
 	RBACGroupIDs []string `json:"rbac_group_ids,omitzero"`
 	paramObj
-}
-
-func (r BetaOrganizationInviteNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationInviteNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationInviteNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Role for the invited User.
@@ -277,13 +259,4 @@ type BetaOrganizationInviteListParams struct {
 	// Any of "accepted", "expired", "pending".
 	Statuses []string `query:"statuses,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationInviteListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationInviteListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

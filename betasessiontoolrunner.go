@@ -91,8 +91,9 @@ type SessionToolRunnerOptions struct {
 
 	// MaxConcurrentCalls is how many tool calls may run at once. Zero uses the
 	// default of 1, and a negative value sets no limit. The calls of one session
-	// thread always run one at a time. With any limit but 1, every tool must be
-	// safe to call concurrently.
+	// thread run one at a time, unless the session has async tools. Then only its
+	// calls of the same agent toolset tool do, and write and edit count as one
+	// tool. With any limit but 1, every tool must be safe to call concurrently.
 	MaxConcurrentCalls int
 
 	// Logger receives non-fatal warnings (transient stream errors, send
@@ -417,10 +418,10 @@ func newSessionRun(runner *SessionToolRunner) *sessionRun {
 		results:        resultQueue{pushed: make(chan struct{}, 1), closed: make(chan struct{})},
 		reconnectDelay: sessionRunnerStreamBackoffStart,
 		readTimeout:    defaultSessionRunnerSendTimeout,
-		view:           newSessionView(nil),
+		view:           newSessionView(nil, false),
 		handled:        map[string]bool{},
 		held:           map[string]bool{},
-		running:        runningCalls{limit: runner.opts.MaxConcurrentCalls, byThread: map[string]runningCall{}},
+		running:        runningCalls{limit: runner.opts.MaxConcurrentCalls, byID: map[string]runningCall{}},
 		exitStacks:     threadExitStacks{sessionID: runner.sessionID, byThread: map[string]*exitstack.Stack{}},
 		countdown:      idleCountdown{maxIdle: *runner.opts.MaxIdle, activeAt: time.Now()},
 	}
@@ -480,7 +481,7 @@ func (r *sessionRun) readConnection() (err error) {
 	if err != nil {
 		return r.readFailed("retrieve session", err)
 	}
-	view, err := r.readHistory(streamCtx, func() { slowRead.Reset(timeout) })
+	view, err := r.readHistory(streamCtx, session, func() { slowRead.Reset(timeout) })
 	if err != nil {
 		return r.readFailed("list events", err)
 	}
@@ -527,9 +528,9 @@ func (r *sessionRun) readFailed(what string, err error) error {
 	return nil
 }
 
-func (r *sessionRun) readHistory(ctx context.Context, beforeRead func()) (*sessionView, error) {
+func (r *sessionRun) readHistory(ctx context.Context, session *BetaManagedAgentsSession, beforeRead func()) (*sessionView, error) {
 	runner := r.runner
-	view := r.view.withoutEvents()
+	view := r.view.withoutEvents(session)
 	params := BetaSessionEventListParams{Limit: param.NewOpt(int64(1000)), Types: historyEventTypes}
 	beforeRead()
 	history := runner.sessions.Events.ListAutoPaging(ctx, runner.sessionID, params, runner.reqOpts...)
@@ -612,7 +613,7 @@ func (r *sessionRun) actOnView() {
 			r.handled[ev.ID] = true
 			r.results.push(newDispatchedToolCall(ev, confirmation))
 		} else if r.connected.Err() == nil && !r.view.isBehindUnansweredCall(call, r.runner.tools) {
-			r.running.tryStart(r.stopping, ev, func(ctx context.Context) { r.runCall(ctx, ev, tool, confirmation) })
+			r.running.tryStart(r.stopping, ev, r.view.concurrencyGroupOf, func(ctx context.Context) { r.runCall(ctx, ev, tool, confirmation) })
 		}
 	}
 
@@ -644,7 +645,7 @@ func (r *sessionRun) runCall(ctx context.Context, ev *sessionEvent, tool BetaToo
 	if started {
 		r.countdown.recordActivity()
 	}
-	r.running.finish(ev.SessionThreadID)
+	r.running.finish(ev.ID)
 	r.actOnView()
 }
 
@@ -763,21 +764,23 @@ type sessionView struct {
 
 	seenBefore map[string]time.Time
 	// seenAt is when each event was first read, for this view or the ones before it.
-	seenAt map[string]time.Time
-	calls  *orderedmap.OrderedMap[string, *trackedCall]
+	seenAt     map[string]time.Time
+	calls      *orderedmap.OrderedMap[string, *trackedCall]
+	asyncTools bool
 }
 
-func newSessionView(seenBefore map[string]time.Time) *sessionView {
+func newSessionView(seenBefore map[string]time.Time, asyncTools bool) *sessionView {
 	return &sessionView{
 		terminated: map[string]bool{},
 		seenBefore: seenBefore,
 		seenAt:     map[string]time.Time{},
 		calls:      orderedmap.New[string, *trackedCall](),
+		asyncTools: asyncTools,
 	}
 }
 
-func (v *sessionView) withoutEvents() *sessionView {
-	return newSessionView(v.seenAt)
+func (v *sessionView) withoutEvents(session *BetaManagedAgentsSession) *sessionView {
+	return newSessionView(v.seenAt, session.AsyncTools.Type == "enabled")
 }
 
 func (v *sessionView) isWaitingOn(id string) bool {
@@ -796,10 +799,25 @@ func (v *sessionView) hasTerminated(thread string) bool {
 	return v.terminated[thread]
 }
 
+func (v *sessionView) concurrencyGroupOf(ev *sessionEvent) string {
+	// A grader sends no status events, and never has async tools.
+	if !v.asyncTools || !v.sendsStatus(ev.SessionThreadID) {
+		return ev.SessionThreadID
+	}
+	if ev.Type == "agent.custom_tool_use" {
+		return ev.ID
+	}
+	// API ISSUE: calls that share a shell or change one file can be open together, and no event orders them.
+	if ev.Name == "edit" {
+		return ev.SessionThreadID + "/write"
+	}
+	return ev.SessionThreadID + "/" + ev.Name
+}
+
 func (v *sessionView) isBehindUnansweredCall(call *trackedCall, tools map[string]BetaTool) bool {
 	thread := call.event.SessionThreadID
 	// A thread that sends no status events never shows that the earlier call stopped waiting.
-	if _, hasStatus := v.terminated[thread]; thread != "" && !hasStatus {
+	if v.asyncTools || !v.sendsStatus(thread) {
 		return false
 	}
 	for earlier := range v.calls.ValuesFromOldest() {
@@ -881,7 +899,7 @@ func (v *sessionView) applyCall(ev *sessionEvent) {
 	v.calls.Delete(ev.ID)
 	v.calls.Set(ev.ID, call)
 	call.event = ev
-	// A custom call runs only once an idle lists it: the server never lists one it refused.
+	// With no permission, a call runs only once an idle lists it: the server never lists one it refused.
 	if ev.SessionThreadID != "" || ev.EvaluatedPermission != "" {
 		call.session = sessionWaits
 	}
@@ -920,6 +938,11 @@ func (v *sessionView) applySessionIdle(stopReason BetaManagedAgentsSessionEventU
 	}
 }
 
+func (v *sessionView) sendsStatus(thread string) bool {
+	_, hasStatus := v.terminated[thread]
+	return thread == "" || hasStatus
+}
+
 func (v *sessionView) applyThreadStatus(thread string, terminated bool) {
 	v.primaryThreadID = cmp.Or(v.primaryThreadID, thread)
 	v.terminated[thread] = terminated
@@ -931,7 +954,7 @@ func (v *sessionView) applyThreadIdleOrTerminated(ev *sessionEvent, seenAt time.
 		v.idleSince = seenAt
 	}
 
-	// A subagent's results stay on its own thread, so its idle is the sign, even over a later session idle.
+	// A subagent's results can stay on its own thread, so its idle is the sign, even over a later session idle.
 	for call := range v.calls.ValuesFromOldest() {
 		if call.event != nil && call.event.SessionThreadID == ev.SessionThreadID {
 			call.threadStopReason = cmp.Or(ev.StopReason.Type, ev.Type)
@@ -1013,43 +1036,53 @@ func (c *trackedCall) isUnanswered(thread string, tools map[string]BetaTool) boo
 }
 
 type runningCalls struct {
-	limit    int
-	byThread map[string]runningCall
-	group    sync.WaitGroup
+	limit int
+	byID  map[string]runningCall
+	group sync.WaitGroup
 }
 
 type runningCall struct {
-	id     string
+	event  *sessionEvent
 	cancel context.CancelFunc
 }
 
-func (c *runningCalls) any() bool { return len(c.byThread) > 0 }
+func (c *runningCalls) any() bool { return len(c.byID) > 0 }
 
 func (c *runningCalls) has(thread string) bool {
-	_, ok := c.byThread[thread]
-	return ok
+	for _, call := range c.byID {
+		if call.event.SessionThreadID == thread {
+			return true
+		}
+	}
+	return false
 }
 
-// tryStart needs run to call finish.
-func (c *runningCalls) tryStart(ctx context.Context, ev *sessionEvent, run func(context.Context)) {
-	if len(c.byThread) < c.limit && !c.has(ev.SessionThreadID) {
-		ctx, cancel := context.WithCancel(ctx)
-		c.byThread[ev.SessionThreadID] = runningCall{ev.ID, cancel}
-		c.group.Go(func() { run(ctx) })
+// tryStart runs at most one call for each concurrency group, and needs run to call finish.
+func (c *runningCalls) tryStart(ctx context.Context, ev *sessionEvent, concurrencyGroupOf func(*sessionEvent) string, run func(context.Context)) {
+	if len(c.byID) >= c.limit {
+		return
 	}
+	for _, call := range c.byID {
+		if concurrencyGroupOf(call.event) == concurrencyGroupOf(ev) {
+			return
+		}
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	c.byID[ev.ID] = runningCall{ev, cancel}
+	c.group.Go(func() { run(ctx) })
 }
 
 func (c *runningCalls) cancelToolsIf(condition func(id string) bool) {
-	for _, call := range c.byThread {
-		if condition(call.id) {
+	for id, call := range c.byID {
+		if condition(id) {
 			call.cancel()
 		}
 	}
 }
 
-func (c *runningCalls) finish(thread string) {
-	c.byThread[thread].cancel()
-	delete(c.byThread, thread)
+func (c *runningCalls) finish(id string) {
+	c.byID[id].cancel()
+	delete(c.byID, id)
 }
 
 func (c *runningCalls) waitForAll() { c.group.Wait() }

@@ -1,43 +1,32 @@
 package anthropic
 
-// To accept the API's `string | []T` form, register string promotion
-// for beta content unions. The generator already covers the non-beta
-// ones (message.go init).
+import "github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 
-import (
-	"reflect"
+// textSetter is an item of a list that the API also accepts as a plain string.
+type textSetter interface{ setText(string) }
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
+func init() { apijson.RegisterStringShorthand(textSetter.setText) }
 
-	"github.com/tidwall/gjson"
-)
+func (r *TextBlockParam) setText(s string) { r.Text = s }
 
-func registerStringPromotion[SliceT ~[]E, E any](wrap func(string) E) {
-	apijson.RegisterCustomDecoder[SliceT](func(node gjson.Result, value reflect.Value, defaultDecoder func(gjson.Result, reflect.Value) error) error {
-		if node.Type == gjson.String {
-			arrayValue := reflect.MakeSlice(value.Type(), 1, 1)
-			arrayValue.Index(0).Set(reflect.ValueOf(wrap(node.String())))
-			value.Set(arrayValue)
-			return nil
-		}
-		return defaultDecoder(node, value)
-	})
+func (u *ContentBlockParamUnion) setText(s string) {
+	u.OfText = &TextBlockParam{Text: s, Type: "text"}
 }
 
-func init() {
-	registerStringPromotion[[]TextBlockParam](func(s string) TextBlockParam {
-		return TextBlockParam{Text: s}
-	})
-	registerStringPromotion[[]BetaTextBlockParam](func(s string) BetaTextBlockParam {
-		return BetaTextBlockParam{Text: s}
-	})
-	registerStringPromotion[[]BetaContentBlockParamUnion](func(s string) BetaContentBlockParamUnion {
-		return BetaContentBlockParamUnion{OfText: &BetaTextBlockParam{Text: s}}
-	})
-	registerStringPromotion[[]BetaSystemMessageParamContentUnion](func(s string) BetaSystemMessageParamContentUnion {
-		return BetaSystemMessageParamContentUnion{OfText: &BetaTextBlockParam{Text: s}}
-	})
-	registerStringPromotion[[]BetaToolResultBlockParamContentUnion](func(s string) BetaToolResultBlockParamContentUnion {
-		return BetaToolResultBlockParamContentUnion{OfText: &BetaTextBlockParam{Text: s}}
-	})
+func (u *ToolResultBlockParamContentUnion) setText(s string) {
+	u.OfText = &TextBlockParam{Text: s, Type: "text"}
+}
+
+func (r *BetaTextBlockParam) setText(s string) { r.Text = s }
+
+func (u *BetaContentBlockParamUnion) setText(s string) {
+	u.OfText = &BetaTextBlockParam{Text: s}
+}
+
+func (u *BetaSystemMessageParamContentUnion) setText(s string) {
+	u.OfText = &BetaTextBlockParam{Text: s}
+}
+
+func (u *BetaToolResultBlockParamContentUnion) setText(s string) {
+	u.OfText = &BetaTextBlockParam{Text: s}
 }

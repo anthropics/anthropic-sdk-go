@@ -1,10 +1,6 @@
 package anthropic
 
 import (
-	"encoding/json"
-
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -47,12 +43,6 @@ type BetaClaudeTagDefaultSettingSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagDefaultSettingSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagDefaultSettingSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What Claude does in a channel while a Slack guest is in it, for everyone in the
 // channel. It changes nothing in a channel without Slack guests. More types can be
 // added.
@@ -73,70 +63,6 @@ type BetaClaudeTagGuestPolicyUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaClaudeTagGuestPolicy is implemented by each variant of
-// [BetaClaudeTagGuestPolicyUnion] to add type safety for the return type of
-// [BetaClaudeTagGuestPolicyUnion.AsAny]
-type anyBetaClaudeTagGuestPolicy interface {
-	implBetaClaudeTagGuestPolicyUnion()
-}
-
-func (BetaClaudeTagGuestPolicyAllow) implBetaClaudeTagGuestPolicyUnion()       {}
-func (BetaClaudeTagGuestPolicyRestrict) implBetaClaudeTagGuestPolicyUnion()    {}
-func (BetaClaudeTagGuestPolicyChannelOnly) implBetaClaudeTagGuestPolicyUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaClaudeTagGuestPolicyUnion.AsAny().(type) {
-//	case anthropic.BetaClaudeTagGuestPolicyAllow:
-//	case anthropic.BetaClaudeTagGuestPolicyRestrict:
-//	case anthropic.BetaClaudeTagGuestPolicyChannelOnly:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaClaudeTagGuestPolicyUnion) AsAny() anyBetaClaudeTagGuestPolicy {
-	switch u.Type {
-	case "allow":
-		return u.AsAllow()
-	case "restrict":
-		return u.AsRestrict()
-	case "channel_only":
-		return u.AsChannelOnly()
-	}
-	return nil
-}
-
-func (u BetaClaudeTagGuestPolicyUnion) AsAllow() (v BetaClaudeTagGuestPolicyAllow) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagGuestPolicyUnion) AsRestrict() (v BetaClaudeTagGuestPolicyRestrict) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagGuestPolicyUnion) AsChannelOnly() (v BetaClaudeTagGuestPolicyChannelOnly) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaClaudeTagGuestPolicyUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaClaudeTagGuestPolicyUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagGuestPolicyUnion to a
-// BetaClaudeTagGuestPolicyUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagGuestPolicyUnionParam.Overrides()
-func (r BetaClaudeTagGuestPolicyUnion) ToParam() BetaClaudeTagGuestPolicyUnionParam {
-	return param.Override[BetaClaudeTagGuestPolicyUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 // What Claude does in a channel while a Slack guest is in it, for everyone in the
 // channel. It changes nothing in a channel without Slack guests. More types can be
 // added.
@@ -145,49 +71,10 @@ func (r BetaClaudeTagGuestPolicyUnion) ToParam() BetaClaudeTagGuestPolicyUnionPa
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaClaudeTagGuestPolicyUnionParam struct {
-	OfAllow       *BetaClaudeTagGuestPolicyAllowParam       `json:",omitzero,inline"`
-	OfRestrict    *BetaClaudeTagGuestPolicyRestrictParam    `json:",omitzero,inline"`
-	OfChannelOnly *BetaClaudeTagGuestPolicyChannelOnlyParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaClaudeTagGuestPolicyUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAllow, u.OfRestrict, u.OfChannelOnly)
-}
-func (u *BetaClaudeTagGuestPolicyUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaClaudeTagGuestPolicyUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfAllow) {
-		return u.OfAllow
-	} else if !param.IsOmitted(u.OfRestrict) {
-		return u.OfRestrict
-	} else if !param.IsOmitted(u.OfChannelOnly) {
-		return u.OfChannelOnly
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaClaudeTagGuestPolicyUnionParam) GetType() *string {
-	if vt := u.OfAllow; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfRestrict; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfChannelOnly; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaClaudeTagGuestPolicyUnionParam](
-		"type",
-		apijson.Discriminator[BetaClaudeTagGuestPolicyAllowParam]("allow"),
-		apijson.Discriminator[BetaClaudeTagGuestPolicyRestrictParam]("restrict"),
-		apijson.Discriminator[BetaClaudeTagGuestPolicyChannelOnlyParam]("channel_only"),
-	)
+	OfAllow       *BetaClaudeTagGuestPolicyAllowParam       `json:",omitzero,inline" variant:"allow"`
+	OfRestrict    *BetaClaudeTagGuestPolicyRestrictParam    `json:",omitzero,inline" variant:"restrict"`
+	OfChannelOnly *BetaClaudeTagGuestPolicyChannelOnlyParam `json:",omitzero,inline" variant:"channel_only"`
+	paramUnion    `discriminator:"type"`
 }
 
 // Claude answers in the channel.
@@ -199,22 +86,6 @@ type BetaClaudeTagGuestPolicyAllow struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagGuestPolicyAllow) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagGuestPolicyAllow) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagGuestPolicyAllow to a
-// BetaClaudeTagGuestPolicyAllowParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagGuestPolicyAllowParam.Overrides()
-func (r BetaClaudeTagGuestPolicyAllow) ToParam() BetaClaudeTagGuestPolicyAllowParam {
-	return param.Override[BetaClaudeTagGuestPolicyAllowParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagGuestPolicyAllowParam() BetaClaudeTagGuestPolicyAllowParam {
@@ -232,14 +103,6 @@ type BetaClaudeTagGuestPolicyAllowParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagGuestPolicyAllowParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagGuestPolicyAllowParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagGuestPolicyAllowParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude answers with only the Bundles attached to the channel itself.
 type BetaClaudeTagGuestPolicyChannelOnly struct {
 	Type constant.ChannelOnly `json:"type" default:"channel_only"`
@@ -249,22 +112,6 @@ type BetaClaudeTagGuestPolicyChannelOnly struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagGuestPolicyChannelOnly) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagGuestPolicyChannelOnly) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagGuestPolicyChannelOnly to a
-// BetaClaudeTagGuestPolicyChannelOnlyParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagGuestPolicyChannelOnlyParam.Overrides()
-func (r BetaClaudeTagGuestPolicyChannelOnly) ToParam() BetaClaudeTagGuestPolicyChannelOnlyParam {
-	return param.Override[BetaClaudeTagGuestPolicyChannelOnlyParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagGuestPolicyChannelOnlyParam() BetaClaudeTagGuestPolicyChannelOnlyParam {
@@ -282,14 +129,6 @@ type BetaClaudeTagGuestPolicyChannelOnlyParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagGuestPolicyChannelOnlyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagGuestPolicyChannelOnlyParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagGuestPolicyChannelOnlyParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude does not answer in the channel.
 type BetaClaudeTagGuestPolicyRestrict struct {
 	Type constant.Restrict `json:"type" default:"restrict"`
@@ -299,22 +138,6 @@ type BetaClaudeTagGuestPolicyRestrict struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagGuestPolicyRestrict) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagGuestPolicyRestrict) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagGuestPolicyRestrict to a
-// BetaClaudeTagGuestPolicyRestrictParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagGuestPolicyRestrictParam.Overrides()
-func (r BetaClaudeTagGuestPolicyRestrict) ToParam() BetaClaudeTagGuestPolicyRestrictParam {
-	return param.Override[BetaClaudeTagGuestPolicyRestrictParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagGuestPolicyRestrictParam() BetaClaudeTagGuestPolicyRestrictParam {
@@ -330,14 +153,6 @@ func NewBetaClaudeTagGuestPolicyRestrictParam() BetaClaudeTagGuestPolicyRestrict
 type BetaClaudeTagGuestPolicyRestrictParam struct {
 	Type constant.Restrict `json:"type" default:"restrict"`
 	paramObj
-}
-
-func (r BetaClaudeTagGuestPolicyRestrictParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagGuestPolicyRestrictParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagGuestPolicyRestrictParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // How Claude takes part in a Slack channel. A channel alone stores one. More types
@@ -359,79 +174,6 @@ type BetaClaudeTagReplyModeUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaClaudeTagReplyMode is implemented by each variant of
-// [BetaClaudeTagReplyModeUnion] to add type safety for the return type of
-// [BetaClaudeTagReplyModeUnion.AsAny]
-type anyBetaClaudeTagReplyMode interface {
-	implBetaClaudeTagReplyModeUnion()
-}
-
-func (BetaClaudeTagReplyModeAutomatic) implBetaClaudeTagReplyModeUnion()   {}
-func (BetaClaudeTagReplyModeMentionOnly) implBetaClaudeTagReplyModeUnion() {}
-func (BetaClaudeTagReplyModeAlwaysAwake) implBetaClaudeTagReplyModeUnion() {}
-func (BetaClaudeTagReplyModeThread) implBetaClaudeTagReplyModeUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaClaudeTagReplyModeUnion.AsAny().(type) {
-//	case anthropic.BetaClaudeTagReplyModeAutomatic:
-//	case anthropic.BetaClaudeTagReplyModeMentionOnly:
-//	case anthropic.BetaClaudeTagReplyModeAlwaysAwake:
-//	case anthropic.BetaClaudeTagReplyModeThread:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaClaudeTagReplyModeUnion) AsAny() anyBetaClaudeTagReplyMode {
-	switch u.Type {
-	case "automatic":
-		return u.AsAutomatic()
-	case "mention_only":
-		return u.AsMentionOnly()
-	case "always_awake":
-		return u.AsAlwaysAwake()
-	case "thread":
-		return u.AsThread()
-	}
-	return nil
-}
-
-func (u BetaClaudeTagReplyModeUnion) AsAutomatic() (v BetaClaudeTagReplyModeAutomatic) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagReplyModeUnion) AsMentionOnly() (v BetaClaudeTagReplyModeMentionOnly) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagReplyModeUnion) AsAlwaysAwake() (v BetaClaudeTagReplyModeAlwaysAwake) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagReplyModeUnion) AsThread() (v BetaClaudeTagReplyModeThread) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaClaudeTagReplyModeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaClaudeTagReplyModeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagReplyModeUnion to a
-// BetaClaudeTagReplyModeUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagReplyModeUnionParam.Overrides()
-func (r BetaClaudeTagReplyModeUnion) ToParam() BetaClaudeTagReplyModeUnionParam {
-	return param.Override[BetaClaudeTagReplyModeUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 // How Claude takes part in a Slack channel. A channel alone stores one. More types
 // can be added.
 //
@@ -439,55 +181,11 @@ func (r BetaClaudeTagReplyModeUnion) ToParam() BetaClaudeTagReplyModeUnionParam 
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaClaudeTagReplyModeUnionParam struct {
-	OfAutomatic   *BetaClaudeTagReplyModeAutomaticParam   `json:",omitzero,inline"`
-	OfMentionOnly *BetaClaudeTagReplyModeMentionOnlyParam `json:",omitzero,inline"`
-	OfAlwaysAwake *BetaClaudeTagReplyModeAlwaysAwakeParam `json:",omitzero,inline"`
-	OfThread      *BetaClaudeTagReplyModeThreadParam      `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaClaudeTagReplyModeUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAutomatic, u.OfMentionOnly, u.OfAlwaysAwake, u.OfThread)
-}
-func (u *BetaClaudeTagReplyModeUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaClaudeTagReplyModeUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfAutomatic) {
-		return u.OfAutomatic
-	} else if !param.IsOmitted(u.OfMentionOnly) {
-		return u.OfMentionOnly
-	} else if !param.IsOmitted(u.OfAlwaysAwake) {
-		return u.OfAlwaysAwake
-	} else if !param.IsOmitted(u.OfThread) {
-		return u.OfThread
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaClaudeTagReplyModeUnionParam) GetType() *string {
-	if vt := u.OfAutomatic; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfMentionOnly; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfAlwaysAwake; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfThread; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaClaudeTagReplyModeUnionParam](
-		"type",
-		apijson.Discriminator[BetaClaudeTagReplyModeAutomaticParam]("automatic"),
-		apijson.Discriminator[BetaClaudeTagReplyModeMentionOnlyParam]("mention_only"),
-		apijson.Discriminator[BetaClaudeTagReplyModeAlwaysAwakeParam]("always_awake"),
-		apijson.Discriminator[BetaClaudeTagReplyModeThreadParam]("thread"),
-	)
+	OfAutomatic   *BetaClaudeTagReplyModeAutomaticParam   `json:",omitzero,inline" variant:"automatic"`
+	OfMentionOnly *BetaClaudeTagReplyModeMentionOnlyParam `json:",omitzero,inline" variant:"mention_only"`
+	OfAlwaysAwake *BetaClaudeTagReplyModeAlwaysAwakeParam `json:",omitzero,inline" variant:"always_awake"`
+	OfThread      *BetaClaudeTagReplyModeThreadParam      `json:",omitzero,inline" variant:"thread"`
+	paramUnion    `discriminator:"type"`
 }
 
 // Like `automatic`, but Claude never pauses on its own. Available where it is
@@ -500,22 +198,6 @@ type BetaClaudeTagReplyModeAlwaysAwake struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagReplyModeAlwaysAwake) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagReplyModeAlwaysAwake) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagReplyModeAlwaysAwake to a
-// BetaClaudeTagReplyModeAlwaysAwakeParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagReplyModeAlwaysAwakeParam.Overrides()
-func (r BetaClaudeTagReplyModeAlwaysAwake) ToParam() BetaClaudeTagReplyModeAlwaysAwakeParam {
-	return param.Override[BetaClaudeTagReplyModeAlwaysAwakeParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagReplyModeAlwaysAwakeParam() BetaClaudeTagReplyModeAlwaysAwakeParam {
@@ -534,14 +216,6 @@ type BetaClaudeTagReplyModeAlwaysAwakeParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagReplyModeAlwaysAwakeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeAlwaysAwakeParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagReplyModeAlwaysAwakeParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude reads along and joins in when it can help, and pauses on its own in quiet
 // or busy channels.
 type BetaClaudeTagReplyModeAutomatic struct {
@@ -552,22 +226,6 @@ type BetaClaudeTagReplyModeAutomatic struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagReplyModeAutomatic) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagReplyModeAutomatic) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagReplyModeAutomatic to a
-// BetaClaudeTagReplyModeAutomaticParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagReplyModeAutomaticParam.Overrides()
-func (r BetaClaudeTagReplyModeAutomatic) ToParam() BetaClaudeTagReplyModeAutomaticParam {
-	return param.Override[BetaClaudeTagReplyModeAutomaticParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagReplyModeAutomaticParam() BetaClaudeTagReplyModeAutomaticParam {
@@ -586,14 +244,6 @@ type BetaClaudeTagReplyModeAutomaticParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagReplyModeAutomaticParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeAutomaticParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagReplyModeAutomaticParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude replies only when it is @-mentioned.
 type BetaClaudeTagReplyModeMentionOnly struct {
 	Type constant.MentionOnly `json:"type" default:"mention_only"`
@@ -603,22 +253,6 @@ type BetaClaudeTagReplyModeMentionOnly struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagReplyModeMentionOnly) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagReplyModeMentionOnly) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagReplyModeMentionOnly to a
-// BetaClaudeTagReplyModeMentionOnlyParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagReplyModeMentionOnlyParam.Overrides()
-func (r BetaClaudeTagReplyModeMentionOnly) ToParam() BetaClaudeTagReplyModeMentionOnlyParam {
-	return param.Override[BetaClaudeTagReplyModeMentionOnlyParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagReplyModeMentionOnlyParam() BetaClaudeTagReplyModeMentionOnlyParam {
@@ -636,14 +270,6 @@ type BetaClaudeTagReplyModeMentionOnlyParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagReplyModeMentionOnlyParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeMentionOnlyParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagReplyModeMentionOnlyParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Every new top-level message in the channel gets its own reply from Claude, in a
 // thread under it. Available where it is enabled for the channel, and only once
 // Claude has been used in the channel.
@@ -655,22 +281,6 @@ type BetaClaudeTagReplyModeThread struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagReplyModeThread) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagReplyModeThread) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagReplyModeThread to a
-// BetaClaudeTagReplyModeThreadParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagReplyModeThreadParam.Overrides()
-func (r BetaClaudeTagReplyModeThread) ToParam() BetaClaudeTagReplyModeThreadParam {
-	return param.Override[BetaClaudeTagReplyModeThreadParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaClaudeTagReplyModeThreadParam() BetaClaudeTagReplyModeThreadParam {
@@ -688,14 +298,6 @@ func NewBetaClaudeTagReplyModeThreadParam() BetaClaudeTagReplyModeThreadParam {
 type BetaClaudeTagReplyModeThreadParam struct {
 	Type constant.Thread `json:"type" default:"thread"`
 	paramObj
-}
-
-func (r BetaClaudeTagReplyModeThreadParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagReplyModeThreadParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagReplyModeThreadParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The settings level a value comes from. More types can be added.
@@ -726,87 +328,6 @@ type BetaClaudeTagSettingSourceUnion struct {
 		Slack            respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// anyBetaClaudeTagSettingSource is implemented by each variant of
-// [BetaClaudeTagSettingSourceUnion] to add type safety for the return type of
-// [BetaClaudeTagSettingSourceUnion.AsAny]
-type anyBetaClaudeTagSettingSource interface {
-	implBetaClaudeTagSettingSourceUnion()
-}
-
-func (BetaClaudeTagSlackChannelSettingSource) implBetaClaudeTagSettingSourceUnion()       {}
-func (BetaClaudeTagSlackWorkspaceSettingSource) implBetaClaudeTagSettingSourceUnion()     {}
-func (BetaClaudeTagSlackParentChannelSettingSource) implBetaClaudeTagSettingSourceUnion() {}
-func (BetaClaudeTagSlackDefaultSettingSource) implBetaClaudeTagSettingSourceUnion()       {}
-func (BetaClaudeTagDefaultSettingSource) implBetaClaudeTagSettingSourceUnion()            {}
-func (BetaClaudeTagSlackGridChannelSettingSource) implBetaClaudeTagSettingSourceUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaClaudeTagSettingSourceUnion.AsAny().(type) {
-//	case anthropic.BetaClaudeTagSlackChannelSettingSource:
-//	case anthropic.BetaClaudeTagSlackWorkspaceSettingSource:
-//	case anthropic.BetaClaudeTagSlackParentChannelSettingSource:
-//	case anthropic.BetaClaudeTagSlackDefaultSettingSource:
-//	case anthropic.BetaClaudeTagDefaultSettingSource:
-//	case anthropic.BetaClaudeTagSlackGridChannelSettingSource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaClaudeTagSettingSourceUnion) AsAny() anyBetaClaudeTagSettingSource {
-	switch u.Type {
-	case "slack_channel":
-		return u.AsSlackChannel()
-	case "slack_workspace":
-		return u.AsSlackWorkspace()
-	case "slack_parent_channel":
-		return u.AsSlackParentChannel()
-	case "slack_default":
-		return u.AsSlackDefault()
-	case "default":
-		return u.AsDefault()
-	case "slack_grid_channel":
-		return u.AsSlackGridChannel()
-	}
-	return nil
-}
-
-func (u BetaClaudeTagSettingSourceUnion) AsSlackChannel() (v BetaClaudeTagSlackChannelSettingSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagSettingSourceUnion) AsSlackWorkspace() (v BetaClaudeTagSlackWorkspaceSettingSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagSettingSourceUnion) AsSlackParentChannel() (v BetaClaudeTagSlackParentChannelSettingSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagSettingSourceUnion) AsSlackDefault() (v BetaClaudeTagSlackDefaultSettingSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagSettingSourceUnion) AsDefault() (v BetaClaudeTagDefaultSettingSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeTagSettingSourceUnion) AsSlackGridChannel() (v BetaClaudeTagSlackGridChannelSettingSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaClaudeTagSettingSourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaClaudeTagSettingSourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // For each setting, the settings level its value in `settings` comes from. Without
@@ -840,12 +361,6 @@ type BetaClaudeTagSettingSources struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSettingSources) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSettingSources) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude Tag settings. Without `include_inherited`, a setting that is null is not
@@ -889,12 +404,6 @@ type BetaClaudeTagSettings struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSettings) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSettings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The settings in a request that sets a Slack channel up. A setting left out is
 // not set. A setting sent as null is cleared.
 type BetaClaudeTagSettingsCreateParam struct {
@@ -923,14 +432,6 @@ type BetaClaudeTagSettingsCreateParam struct {
 	// `automatic`.
 	ReplyMode BetaClaudeTagReplyModeUnionParam `json:"reply_mode,omitzero"`
 	paramObj
-}
-
-func (r BetaClaudeTagSettingsCreateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSettingsCreateParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagSettingsCreateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The settings to change. A setting left out is unchanged. A setting sent as null
@@ -963,14 +464,6 @@ type BetaClaudeTagSettingsUpdateParam struct {
 	paramObj
 }
 
-func (r BetaClaudeTagSettingsUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSettingsUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagSettingsUpdateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The identifiers Slack shows for a channel. They are Slack's own, not identifiers
 // of this API.
 type BetaClaudeTagSlackChannelIdentifiers struct {
@@ -989,22 +482,6 @@ type BetaClaudeTagSlackChannelIdentifiers struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackChannelIdentifiers) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackChannelIdentifiers) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaClaudeTagSlackChannelIdentifiers to a
-// BetaClaudeTagSlackChannelIdentifiersParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaClaudeTagSlackChannelIdentifiersParam.Overrides()
-func (r BetaClaudeTagSlackChannelIdentifiers) ToParam() BetaClaudeTagSlackChannelIdentifiersParam {
-	return param.Override[BetaClaudeTagSlackChannelIdentifiersParam](json.RawMessage(r.RawJSON()))
-}
-
 // The identifiers Slack shows for a channel. They are Slack's own, not identifiers
 // of this API.
 //
@@ -1017,14 +494,6 @@ type BetaClaudeTagSlackChannelIdentifiersParam struct {
 	// as `T0123ABCD`.
 	WorkspaceID string `json:"workspace_id" api:"required"`
 	paramObj
-}
-
-func (r BetaClaudeTagSlackChannelIdentifiersParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaClaudeTagSlackChannelIdentifiersParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaClaudeTagSlackChannelIdentifiersParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The value comes from the addressed Slack channel itself.
@@ -1041,12 +510,6 @@ type BetaClaudeTagSlackChannelSettingSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackChannelSettingSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackChannelSettingSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The value comes from the organization's Slack defaults, which have no
 // identifier.
 type BetaClaudeTagSlackDefaultSettingSource struct {
@@ -1057,12 +520,6 @@ type BetaClaudeTagSlackDefaultSettingSource struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackDefaultSettingSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackDefaultSettingSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The value comes from the addressed channel as it is set up under another
@@ -1081,12 +538,6 @@ type BetaClaudeTagSlackGridChannelSettingSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackGridChannelSettingSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackGridChannelSettingSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The value comes from the channel that a code channel was started from. A parent
 // channel contributes `instructions` and `environment_id` only.
 type BetaClaudeTagSlackParentChannelSettingSource struct {
@@ -1102,12 +553,6 @@ type BetaClaudeTagSlackParentChannelSettingSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackParentChannelSettingSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackParentChannelSettingSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The identifier Slack shows for a workspace. It is Slack's own, not an identifier
 // of this API.
 type BetaClaudeTagSlackWorkspaceIdentifiers struct {
@@ -1119,12 +564,6 @@ type BetaClaudeTagSlackWorkspaceIdentifiers struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackWorkspaceIdentifiers) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackWorkspaceIdentifiers) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The value comes from a Slack workspace of the organization.
@@ -1139,10 +578,4 @@ type BetaClaudeTagSlackWorkspaceSettingSource struct {
 		ExtraFields      map[string]respjson.Field
 		raw              string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackWorkspaceSettingSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackWorkspaceSettingSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

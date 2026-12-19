@@ -235,6 +235,12 @@ func noCredentialsSentinel(statuses []auth.CredentialSourceStatus) option.Reques
 // one method call fail the request. An option caches the tokens it fetches, so
 // build it once and pass the same value to every call.
 //
+// An integration for another platform, such as bedrock.WithConfig or the Options
+// of an aws.Client, authorizes its own requests. A credential option before its
+// options is not applied, and neither is the client's credential when they are
+// passed to a method. A credential option after them follows the rules above, where
+// the API key of an aws.Client or a bedrock.MantleClient counts as [option.WithAPIKey].
+//
 // Pass [option.WithoutEnvironmentDefaults] to skip the environment-based
 // credential autoload entirely (only the hardcoded production base-URL
 // default is kept). Use this when the caller does its own credential

@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -294,12 +290,6 @@ type BetaClaudeCodeRBACGroupManagedSettings struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeCodeRBACGroupManagedSettings) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeCodeRBACGroupManagedSettings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaClaudeCodeRBACGroupManagedSettingsSummary struct {
 	// When the settings document this group uses was first stored, in RFC 3339 format.
 	// This can be earlier than when the group got its settings, and it changes if the
@@ -330,12 +320,6 @@ type BetaClaudeCodeRBACGroupManagedSettingsSummary struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeCodeRBACGroupManagedSettingsSummary) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeCodeRBACGroupManagedSettingsSummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaClaudeCodeRBACGroupStatusUnion contains all possible properties and values
 // from [BetaClaudeCodeRBACGroupStatusActive],
 // [BetaClaudeCodeRBACGroupStatusDeleted], [BetaClaudeCodeRBACGroupStatusUnknown].
@@ -353,60 +337,6 @@ type BetaClaudeCodeRBACGroupStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaClaudeCodeRBACGroupStatus is implemented by each variant of
-// [BetaClaudeCodeRBACGroupStatusUnion] to add type safety for the return type of
-// [BetaClaudeCodeRBACGroupStatusUnion.AsAny]
-type anyBetaClaudeCodeRBACGroupStatus interface {
-	implBetaClaudeCodeRBACGroupStatusUnion()
-}
-
-func (BetaClaudeCodeRBACGroupStatusActive) implBetaClaudeCodeRBACGroupStatusUnion()  {}
-func (BetaClaudeCodeRBACGroupStatusDeleted) implBetaClaudeCodeRBACGroupStatusUnion() {}
-func (BetaClaudeCodeRBACGroupStatusUnknown) implBetaClaudeCodeRBACGroupStatusUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaClaudeCodeRBACGroupStatusUnion.AsAny().(type) {
-//	case anthropic.BetaClaudeCodeRBACGroupStatusActive:
-//	case anthropic.BetaClaudeCodeRBACGroupStatusDeleted:
-//	case anthropic.BetaClaudeCodeRBACGroupStatusUnknown:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaClaudeCodeRBACGroupStatusUnion) AsAny() anyBetaClaudeCodeRBACGroupStatus {
-	switch u.Type {
-	case "active":
-		return u.AsActive()
-	case "deleted":
-		return u.AsDeleted()
-	case "unknown":
-		return u.AsUnknown()
-	}
-	return nil
-}
-
-func (u BetaClaudeCodeRBACGroupStatusUnion) AsActive() (v BetaClaudeCodeRBACGroupStatusActive) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeCodeRBACGroupStatusUnion) AsDeleted() (v BetaClaudeCodeRBACGroupStatusDeleted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaClaudeCodeRBACGroupStatusUnion) AsUnknown() (v BetaClaudeCodeRBACGroupStatusUnknown) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaClaudeCodeRBACGroupStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaClaudeCodeRBACGroupStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaClaudeCodeRBACGroupStatusActive struct {
 	// Always `active`.
 	Type constant.Active `json:"type" default:"active"`
@@ -416,12 +346,6 @@ type BetaClaudeCodeRBACGroupStatusActive struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeCodeRBACGroupStatusActive) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeCodeRBACGroupStatusActive) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaClaudeCodeRBACGroupStatusDeleted struct {
@@ -435,12 +359,6 @@ type BetaClaudeCodeRBACGroupStatusDeleted struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeCodeRBACGroupStatusDeleted) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeCodeRBACGroupStatusDeleted) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaClaudeCodeRBACGroupStatusUnknown struct {
 	// Always `unknown`.
 	Type constant.Unknown `json:"type" default:"unknown"`
@@ -450,12 +368,6 @@ type BetaClaudeCodeRBACGroupStatusUnknown struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeCodeRBACGroupStatusUnknown) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeCodeRBACGroupStatusUnknown) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaDeletedClaudeCodeRBACGroupManagedSettings struct {
@@ -470,12 +382,6 @@ type BetaDeletedClaudeCodeRBACGroupManagedSettings struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedClaudeCodeRBACGroupManagedSettings) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedClaudeCodeRBACGroupManagedSettings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationClaudeCodeManagedSettingRBACGroupGetParams struct {
@@ -498,16 +404,6 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupListParams struct {
 	paramObj
 }
 
-// URLQuery serializes
-// [BetaOrganizationClaudeCodeManagedSettingRBACGroupListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationClaudeCodeManagedSettingRBACGroupListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationClaudeCodeManagedSettingRBACGroupDeleteParams struct {
 	// This endpoint is in beta: requests must send
 	// `ce-claude-code-managed-settings-2026-10-06` in this header.
@@ -524,12 +420,4 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams struct {
 	// `ce-claude-code-managed-settings-2026-10-06` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupSetParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

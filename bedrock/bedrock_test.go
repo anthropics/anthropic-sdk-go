@@ -28,6 +28,7 @@ import (
 	"github.com/tidwall/gjson"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
@@ -193,8 +194,7 @@ func TestBedrockURLEncoding(t *testing.T) {
 				},
 			}
 
-			signer := v4.NewSigner()
-			middleware := bedrockMiddleware(signer, cfg)
+			middleware := bedrockMiddleware(cfg)
 
 			// Create request body
 			requestBody := map[string]any{
@@ -287,7 +287,6 @@ func TestBedrockClientModelInRequestPath(t *testing.T) {
 				params := anthropic.MessageNewParams{
 					Model:     anthropic.Model(model),
 					MaxTokens: 1,
-					Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 				}
 				var err error
 				method := "invoke"
@@ -330,8 +329,7 @@ func TestBedrockBetaHeadersReRoutedThroughBody(t *testing.T) {
 		},
 	}
 
-	signer := v4.NewSigner()
-	middleware := bedrockMiddleware(signer, cfg)
+	middleware := bedrockMiddleware(cfg)
 
 	// Create HTTP request with beta headers
 	type fakeRequest struct {
@@ -434,9 +432,6 @@ func TestBedrockBetaHeaderValuesSplitIntoBody(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			}, opts...)
 			if err != nil {
 				t.Fatalf("Request failed: %v", err)
@@ -460,7 +455,7 @@ func TestBedrockBearerToken(t *testing.T) {
 		Region:                  region,
 		BearerAuthTokenProvider: NewStaticBearerTokenProvider(token),
 	}
-	middleware := bedrockMiddleware(nil, cfg)
+	middleware := bedrockMiddleware(cfg)
 
 	requestBody := map[string]any{
 		"model": "claude-3-sonnet",
@@ -582,9 +577,6 @@ func TestBedrockAuthModeResolution(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			})
 			if err != nil {
 				t.Fatalf("request failed: %v", err)
@@ -618,9 +610,6 @@ func TestBedrockWithConfigRequiresCredentials(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 
 	if err == nil || !strings.Contains(err.Error(), "expected AWS credentials to be set") {
@@ -680,7 +669,7 @@ func encodeErrorFrame(t *testing.T, w io.Writer, code, message string) {
 // returns the response the middleware produced.
 func applyStreamingMiddleware(t *testing.T, frames *bytes.Buffer) *http.Response {
 	t.Helper()
-	middleware := bedrockMiddleware(v4.NewSigner(), makeStaticAWSConfig("us-east-1"))
+	middleware := bedrockMiddleware(makeStaticAWSConfig("us-east-1"))
 
 	body := `{"model": "claude-3-sonnet", "stream": true, "messages": [{"role": "user", "content": "Hello"}]}`
 	req, err := http.NewRequest("POST", "https://bedrock-runtime.us-east-1.amazonaws.com/v1/messages", strings.NewReader(body))
@@ -835,9 +824,6 @@ func TestBedrockUserMiddlewareObservesAnthropicShape(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -908,9 +894,6 @@ func TestBedrockBodyAPIVersion(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "claude-3-sonnet",
 				MaxTokens: 1,
-				Messages: []anthropic.MessageParam{
-					anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-				},
 			})
 			if err != nil {
 				t.Fatalf("Request failed: %v", err)
@@ -959,9 +942,6 @@ func TestBedrockStreamingEndToEnd(t *testing.T) {
 	stream := client.Messages.NewStreaming(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 
 	var gotTypes []string
@@ -1012,9 +992,6 @@ func TestBedrockStreamingExceptionEndToEnd(t *testing.T) {
 	stream := client.Messages.NewStreaming(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 
 	var gotTypes []string
@@ -1029,8 +1006,8 @@ func TestBedrockStreamingExceptionEndToEnd(t *testing.T) {
 	if !errors.As(stream.Err(), &apiErr) {
 		t.Fatalf("Expected *anthropic.Error, got %T: %v", stream.Err(), stream.Err())
 	}
-	if apiErr.Type() != "throttlingException" {
-		t.Errorf("Expected error type %q, got %q", "throttlingException", apiErr.Type())
+	if errorType := gjson.Get(apiErr.RawJSON(), "error.type").String(); errorType != "throttlingException" {
+		t.Errorf("Expected error type %q, got %q", "throttlingException", errorType)
 	}
 	if message := gjson.Get(apiErr.RawJSON(), "error.message").String(); message != "Too many requests" {
 		t.Errorf("Expected error message %q, got %q", "Too many requests", message)
@@ -1070,9 +1047,6 @@ func TestBedrockClientIgnoresConfigStore(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-3-sonnet",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("Request failed: %v", err)
@@ -1321,7 +1295,6 @@ func TestBedrockSendsUserProfileIDInBody(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-6-20250514",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {
@@ -1346,13 +1319,651 @@ func TestBedrockOmitsUnsetUserProfileID(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
 	}
 	if gjson.GetBytes(gotBody, "user_profile_id").Exists() {
 		t.Errorf("expected no user_profile_id in the body, got %s", gotBody)
+	}
+}
+
+// --- CountTokens tests ---
+
+const countableModel = "anthropic.claude-haiku-4-5-20251001-v1:0"
+
+func countTokensParams() anthropic.MessageCountTokensParams {
+	return anthropic.MessageCountTokensParams{Model: countableModel}
+}
+
+type receivedRequest struct {
+	Path    string
+	URI     string
+	Headers http.Header
+	Body    []byte
+}
+
+// newCountTokensTestClient returns a Bedrock client whose requests go to handler,
+// and the requests that handler received. The options in outer come before the
+// Bedrock option.
+func newCountTokensTestClient(t *testing.T, cfg aws.Config, handler http.HandlerFunc, outer ...option.RequestOption) (anthropic.Client, *[]receivedRequest) {
+	t.Helper()
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+
+	var requests []receivedRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("failed to read wire body: %v", err)
+		}
+		requests = append(requests, receivedRequest{Path: r.URL.Path, URI: r.RequestURI, Headers: r.Header.Clone(), Body: body})
+		handler(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	return anthropic.NewClient(append(outer, WithConfig(cfg), option.WithBaseURL(server.URL))...), &requests
+}
+
+func respondJSON(status int, body string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		io.WriteString(w, body)
+	}
+}
+
+// countedInvokeBody returns the InvokeModel body that a CountTokens request
+// body holds, and fails the test if it holds anything else.
+func countedInvokeBody(t *testing.T, countTokensBody []byte) []byte {
+	t.Helper()
+	var request struct {
+		Input struct {
+			InvokeModel struct {
+				Body string `json:"body"`
+			} `json:"invokeModel"`
+		} `json:"input"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(countTokensBody))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		t.Fatalf("not a CountTokens request body: %v; body: %s", err, countTokensBody)
+	}
+	invokeBody, err := base64.StdEncoding.DecodeString(request.Input.InvokeModel.Body)
+	if err != nil {
+		t.Fatalf("input.invokeModel.body is not base64: %v", err)
+	}
+	return invokeBody
+}
+
+// sortedJSON returns data with its object keys sorted and its whitespace removed.
+func sortedJSON(t *testing.T, data string) string {
+	t.Helper()
+	var value any
+	if err := json.Unmarshal([]byte(data), &value); err != nil {
+		t.Fatalf("failed to decode %s: %v", data, err)
+	}
+	sorted, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("failed to encode %v: %v", value, err)
+	}
+	return string(sorted)
+}
+
+func TestBedrockCountTokensCallsBedrockCountTokens(t *testing.T) {
+	ctx := context.Background()
+	body := []option.RequestOption{
+		option.WithHeader("anthropic-version", "2030-01-01"),
+		option.WithJSONSet("system", "Réponds en français."),
+		option.WithJSONSet("messages", []map[string]string{{"role": "user", "content": "héllo 世界 🙂"}}),
+		option.WithJSONSet("tools", []map[string]string{{"name": "get_weather"}}),
+	}
+
+	tests := []struct {
+		name           string
+		send           func(client anthropic.Client) (int64, error)
+		wantInvokeBody string
+	}{
+		{
+			name: "messages",
+			send: func(client anthropic.Client) (int64, error) {
+				count, err := client.Messages.CountTokens(ctx, countTokensParams(), body...)
+				if err != nil {
+					return 0, err
+				}
+				return count.InputTokens, nil
+			},
+			wantInvokeBody: `{
+				"anthropic_version": "2030-01-01",
+				"max_tokens": 1024,
+				"system": "Réponds en français.",
+				"messages": [{"role": "user", "content": "héllo 世界 🙂"}],
+				"tools": [{"name": "get_weather"}]
+			}`,
+		},
+		{
+			name: "beta messages",
+			send: func(client anthropic.Client) (int64, error) {
+				betas := option.WithHeader("anthropic-beta", "beta-feature-1,beta-feature-2")
+				count, err := client.Beta.Messages.CountTokens(ctx, anthropic.BetaMessageCountTokensParams{Model: countableModel}, append(body, betas)...)
+				if err != nil {
+					return 0, err
+				}
+				return count.InputTokens, nil
+			},
+			wantInvokeBody: `{
+				"anthropic_version": "2030-01-01",
+				"anthropic_beta": ["beta-feature-1", "beta-feature-2"],
+				"max_tokens": 1024,
+				"system": "Réponds en français.",
+				"messages": [{"role": "user", "content": "héllo 世界 🙂"}],
+				"tools": [{"name": "get_weather"}]
+			}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`))
+
+			inputTokens, err := tt.send(client)
+
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			if inputTokens != 42 {
+				t.Errorf("InputTokens = %d, want 42", inputTokens)
+			}
+			if len(*requests) != 1 {
+				t.Fatalf("got %d requests, want 1", len(*requests))
+			}
+			wire := (*requests)[0]
+			if want := "/model/anthropic.claude-haiku-4-5-20251001-v1:0/count-tokens"; wire.Path != want {
+				t.Errorf("path = %q, want %q", wire.Path, want)
+			}
+			if got, want := sortedJSON(t, string(countedInvokeBody(t, wire.Body))), sortedJSON(t, tt.wantInvokeBody); got != want {
+				t.Errorf("InvokeModel body differs:\n got: %s\nwant: %s", got, want)
+			}
+			for _, name := range []string{"anthropic-version", "anthropic-beta"} {
+				if got := wire.Headers.Values(name); len(got) != 0 {
+					t.Errorf("expected no %s header on the wire, got %q", name, got)
+				}
+			}
+		})
+	}
+}
+
+func TestBedrockCountTokensMaxTokens(t *testing.T) {
+	thinking := func(budget int) option.RequestOption {
+		return option.WithJSONSet("thinking", map[string]any{"type": "enabled", "budget_tokens": budget})
+	}
+
+	tests := []struct {
+		name string
+		opts []option.RequestOption
+		want int64
+	}{
+		{name: "no thinking", want: 1024},
+		{name: "adaptive thinking", opts: []option.RequestOption{option.WithJSONSet("thinking", map[string]any{"type": "adaptive"})}, want: 1024},
+		{name: "a thinking budget below the default", opts: []option.RequestOption{thinking(512)}, want: 1024},
+		{name: "a thinking budget equal to the default", opts: []option.RequestOption{thinking(1024)}, want: 1025},
+		{name: "a thinking budget above the default", opts: []option.RequestOption{thinking(2048)}, want: 2049},
+		{name: "a value the caller set", opts: []option.RequestOption{thinking(2048), option.WithJSONSet("max_tokens", 5)}, want: 5},
+		{name: "a null the caller set", opts: []option.RequestOption{option.WithJSONSet("max_tokens", nil)}, want: 1024},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`))
+
+			_, err := client.Messages.CountTokens(context.Background(), countTokensParams(), tt.opts...)
+
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			invokeBody := countedInvokeBody(t, (*requests)[0].Body)
+			if got := gjson.GetBytes(invokeBody, "max_tokens"); got.Type != gjson.Number || got.Int() != tt.want {
+				t.Errorf("max_tokens = %s, want %d", got.Raw, tt.want)
+			}
+		})
+	}
+}
+
+func TestBedrockCountTokensBodyAPIVersionWinsOverTheHeader(t *testing.T) {
+	client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`))
+
+	_, err := client.Messages.CountTokens(context.Background(), countTokensParams(),
+		option.WithHeader("anthropic-version", "2030-01-01"),
+		option.WithJSONSet("anthropic_version", "2030-01-02"),
+	)
+
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	invokeBody := countedInvokeBody(t, (*requests)[0].Body)
+	if got, want := gjson.GetBytes(invokeBody, "anthropic_version").String(), "2030-01-02"; got != want {
+		t.Errorf("anthropic_version = %q, want %q", got, want)
+	}
+}
+
+func TestBedrockCountTokensEscapesModelLikeInvoke(t *testing.T) {
+	ctx := context.Background()
+	const model = "arn:aws:bedrock:us-east-1:947123456126:application-inference-profile/xv9example4b"
+	client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{}`))
+
+	_, invokeErr := client.Messages.New(ctx, anthropic.MessageNewParams{Model: model, MaxTokens: 1})
+	_, countErr := client.Messages.CountTokens(ctx, anthropic.MessageCountTokensParams{Model: model})
+
+	if invokeErr != nil || countErr != nil {
+		t.Fatalf("requests failed: %v, %v", invokeErr, countErr)
+	}
+	invokeModel, _ := strings.CutSuffix((*requests)[0].URI, "/invoke")
+	countModel, isCount := strings.CutSuffix((*requests)[1].URI, "/count-tokens")
+	if !isCount || countModel != invokeModel {
+		t.Errorf("request URI = %q, want %q", (*requests)[1].URI, invokeModel+"/count-tokens")
+	}
+}
+
+func TestBedrockCountTokensModelInRequestPath(t *testing.T) {
+	// An empty wire path means the request is refused.
+	for model, wirePath := range map[string]string{
+		countableModel:                       "/model/anthropic.claude-haiku-4-5-20251001-v1:0/count-tokens",
+		"foundation-model/" + countableModel: "/model/foundation-model%2Fanthropic.claude-haiku-4-5-20251001-v1:0/count-tokens",
+		"../x":                               "/model/..%2Fx/count-tokens",
+		"a;b":                                "/model/a;b/count-tokens",
+		"":                                   "",
+		".":                                  "",
+		"..":                                 "",
+		"..;x":                               "",
+		";x":                                 "",
+	} {
+		t.Run(fmt.Sprintf("%q", model), func(t *testing.T) {
+			client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`), option.WithMaxRetries(0))
+
+			params := countTokensParams()
+			params.Model = anthropic.Model(model)
+
+			_, err := client.Messages.CountTokens(context.Background(), params)
+
+			if wirePath == "" {
+				if err == nil {
+					t.Error("expected an error")
+				}
+				if len(*requests) != 0 {
+					t.Errorf("expected no request to be sent, got %q", (*requests)[0].URI)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			if got := (*requests)[0].URI; got != wirePath {
+				t.Errorf("request URI = %q, want %q", got, wirePath)
+			}
+		})
+	}
+}
+
+func TestBedrockOnlyCountTokensLeavesOutTheUserProfileID(t *testing.T) {
+	ctx := context.Background()
+	profileID := anthropic.String("uprof_1")
+	profileHeader := option.WithHeader("anthropic-user-profile-id", "uprof_1")
+
+	tests := []struct {
+		name       string
+		outer      []option.RequestOption
+		send       func(client anthropic.Client) error
+		wantMethod string
+		want       string // the InvokeModel body's user_profile_id; "" when the field must be absent
+	}{
+		{
+			name: "messages",
+			send: func(client anthropic.Client) error {
+				_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
+					Model: countableModel, MaxTokens: 1, UserProfileID: profileID,
+				})
+				return err
+			},
+			wantMethod: "invoke",
+			want:       "uprof_1",
+		},
+		{
+			name: "streaming",
+			send: func(client anthropic.Client) error {
+				events := client.Messages.NewStreaming(ctx, anthropic.MessageNewParams{
+					Model: countableModel, MaxTokens: 1, UserProfileID: profileID,
+				})
+				for events.Next() {
+				}
+				return events.Err()
+			},
+			wantMethod: "invoke-with-response-stream",
+			want:       "uprof_1",
+		},
+		{
+			name: "count tokens",
+			send: func(client anthropic.Client) error {
+				params := countTokensParams()
+				params.UserProfileID = profileID
+				_, err := client.Messages.CountTokens(ctx, params)
+				return err
+			},
+			wantMethod: "count-tokens",
+		},
+		{
+			name: "beta count tokens",
+			send: func(client anthropic.Client) error {
+				_, err := client.Beta.Messages.CountTokens(ctx, anthropic.BetaMessageCountTokensParams{
+					Model:         countableModel,
+					UserProfileID: profileID,
+				})
+				return err
+			},
+			wantMethod: "count-tokens",
+		},
+		{
+			name: "count tokens with a request header",
+			send: func(client anthropic.Client) error {
+				_, err := client.Messages.CountTokens(ctx, countTokensParams(), profileHeader)
+				return err
+			},
+			wantMethod: "count-tokens",
+		},
+		{
+			name:  "count tokens with a client header",
+			outer: []option.RequestOption{profileHeader},
+			send: func(client anthropic.Client) error {
+				_, err := client.Messages.CountTokens(ctx, countTokensParams())
+				return err
+			},
+			wantMethod: "count-tokens",
+		},
+		{
+			name: "count tokens with an ID the caller put in the body",
+			send: func(client anthropic.Client) error {
+				_, err := client.Messages.CountTokens(ctx, countTokensParams(), option.WithJSONSet("user_profile_id", "uprof_caller"))
+				return err
+			},
+			wantMethod: "count-tokens",
+			want:       "uprof_caller",
+		},
+		{
+			name: "count tokens with one ID in the body and another in the header",
+			send: func(client anthropic.Client) error {
+				params := countTokensParams()
+				params.UserProfileID = profileID
+				_, err := client.Messages.CountTokens(ctx, params, option.WithJSONSet("user_profile_id", "uprof_caller"))
+				return err
+			},
+			wantMethod: "count-tokens",
+			want:       "uprof_caller",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`), tt.outer...)
+
+			if err := tt.send(client); err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+
+			if len(*requests) != 1 {
+				t.Fatalf("got %d requests, want 1", len(*requests))
+			}
+			wire := (*requests)[0]
+			if want := "/model/" + countableModel + "/" + tt.wantMethod; wire.Path != want {
+				t.Errorf("path = %q, want %q", wire.Path, want)
+			}
+			if got := wire.Headers.Values("anthropic-user-profile-id"); len(got) != 0 {
+				t.Errorf("expected no anthropic-user-profile-id header on the wire, got %q", got)
+			}
+			invokeBody := wire.Body
+			if tt.wantMethod == "count-tokens" {
+				invokeBody = countedInvokeBody(t, wire.Body)
+			}
+			field := gjson.GetBytes(invokeBody, "user_profile_id")
+			if field.Exists() != (tt.want != "") || field.String() != tt.want {
+				t.Errorf("user_profile_id = %s, want %q; body: %s", field.Raw, tt.want, invokeBody)
+			}
+		})
+	}
+}
+
+func TestBedrockCountTokensSignatureCoversTheWrappedBody(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	cfg := makeStaticAWSConfig("us-east-1")
+	var sentBody []byte
+	var sentAuth, signedAsSent string
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		var err error
+		if sentBody, err = io.ReadAll(r.Body); err != nil {
+			return nil, err
+		}
+		sentAuth, signedAsSent = r.Header.Get("Authorization"), sigV4Authorization(t, cfg, r, sentBody)
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"inputTokens":42}`)),
+			Request:    r,
+		}, nil
+	})
+	client := anthropic.NewClient(WithConfig(cfg), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	_, err := client.Messages.CountTokens(context.Background(), countTokensParams())
+
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	countedInvokeBody(t, sentBody)
+	if sentAuth != signedAsSent {
+		t.Errorf("signature does not cover the request as sent:\n sent: %s\n want: %s", sentAuth, signedAsSent)
+	}
+}
+
+func TestBedrockCountTokensBearerToken(t *testing.T) {
+	cfg := aws.Config{Region: "us-east-1", BearerAuthTokenProvider: NewStaticBearerTokenProvider("test-bearer-token")}
+	client, requests := newCountTokensTestClient(t, cfg, respondJSON(http.StatusOK, `{"inputTokens":42}`))
+
+	_, err := client.Messages.CountTokens(context.Background(), countTokensParams())
+
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	wire := (*requests)[0]
+	countedInvokeBody(t, wire.Body)
+	if got, want := wire.Headers.Get("Authorization"), "Bearer test-bearer-token"; got != want {
+		t.Errorf("Authorization = %q, want %q", got, want)
+	}
+	if got := wire.Headers.Get("X-Amz-Date"); got != "" {
+		t.Errorf("expected no SigV4 headers with a bearer token, got X-Amz-Date %q", got)
+	}
+}
+
+// Bedrock decides which models it can count, so the model goes out as given and
+// its refusal comes back as the API error.
+func TestBedrockCountTokensLeavesUncountableModelsToBedrock(t *testing.T) {
+	const refusal = `{"message":"The provided model doesn't support counting tokens."}`
+	client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusBadRequest, refusal))
+
+	_, err := client.Messages.CountTokens(context.Background(), anthropic.MessageCountTokensParams{
+		Model: "us." + countableModel,
+	})
+
+	var apiErr *anthropic.Error
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("expected *anthropic.Error, got %T: %v", err, err)
+	}
+	if apiErr.StatusCode != http.StatusBadRequest {
+		t.Errorf("StatusCode = %d, want %d", apiErr.StatusCode, http.StatusBadRequest)
+	}
+	if got := apiErr.RawJSON(); got != refusal {
+		t.Errorf("RawJSON() = %s, want %s", got, refusal)
+	}
+	if got, want := (*requests)[0].Path, "/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/count-tokens"; got != want {
+		t.Errorf("path = %q, want %q", got, want)
+	}
+}
+
+func TestBedrockCountTokensRetrySendsTheSameBody(t *testing.T) {
+	attempts := 0
+	client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), func(w http.ResponseWriter, r *http.Request) {
+		attempts++
+		if attempts == 1 {
+			w.Header().Set("Retry-After-Ms", "0")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		respondJSON(http.StatusOK, `{"inputTokens":42}`)(w, r)
+	})
+
+	count, err := client.Messages.CountTokens(context.Background(), countTokensParams())
+
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	if count.InputTokens != 42 {
+		t.Errorf("InputTokens = %d, want 42", count.InputTokens)
+	}
+	if len(*requests) != 2 {
+		t.Fatalf("got %d requests, want 2", len(*requests))
+	}
+	first, second := (*requests)[0], (*requests)[1]
+	if invokeBody := countedInvokeBody(t, second.Body); !gjson.GetBytes(invokeBody, "max_tokens").Exists() {
+		t.Errorf("expected the retry to hold the InvokeModel body, got %s", invokeBody)
+	}
+	if !bytes.Equal(first.Body, second.Body) {
+		t.Errorf("bodies differ:\n first: %s\nsecond: %s", first.Body, second.Body)
+	}
+	if first.URI != second.URI {
+		t.Errorf("request URIs differ: %q, then %q", first.URI, second.URI)
+	}
+}
+
+func TestBedrockCountTokensResponse(t *testing.T) {
+	tests := []struct {
+		name     string
+		response string
+		want     string
+	}{
+		{name: "renames inputTokens", response: `{"inputTokens":42}`, want: `{"input_tokens":42}`},
+		{name: "keeps other fields", response: `{"inputTokens":42,"other":"kept"}`, want: `{"input_tokens":42,"other":"kept"}`},
+		{name: "leaves a first-party body alone", response: `{"input_tokens":42}`, want: `{"input_tokens":42}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, _ := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, tt.response))
+
+			count, err := client.Messages.CountTokens(context.Background(), countTokensParams())
+
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			if count.InputTokens != 42 {
+				t.Errorf("InputTokens = %d, want 42", count.InputTokens)
+			}
+			if got := sortedJSON(t, count.RawJSON()); got != tt.want {
+				t.Errorf("RawJSON() = %s, want %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestBedrockCountTokensLeavesOtherRequestsAlone(t *testing.T) {
+	ctx := context.Background()
+	version := option.WithHeader("anthropic-version", "2030-01-01")
+
+	tests := []struct {
+		name     string
+		send     func(client anthropic.Client, response *[]byte) error
+		wantURI  string
+		wantBody string
+	}{
+		{
+			name: "a Messages request",
+			send: func(client anthropic.Client, response *[]byte) error {
+				return client.Post(ctx, "v1/messages", anthropic.MessageNewParams{Model: countableModel, MaxTokens: 1}, response, version)
+			},
+			wantURI:  "/model/" + countableModel + "/invoke",
+			wantBody: `{"max_tokens":1,"anthropic_version":"2030-01-01"}`,
+		},
+		{
+			name: "a control plane request with an ID that decodes to the token counting path",
+			send: func(client anthropic.Client, response *[]byte) error {
+				controlPlane := requestconfig.WithQualifiers(map[string]string{"bedrock": "true"})
+				return client.Post(ctx, "v1/agents/x%2Fv1%2Fmessages%2Fcount_tokens", anthropic.BetaAgentUpdateParams{Name: anthropic.String("support")}, response, version, controlPlane)
+			},
+			wantURI:  "/v1/agents/x%2Fv1%2Fmessages%2Fcount_tokens",
+			wantBody: `{"name":"support"}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, requests := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`))
+
+			var response []byte
+			err := tt.send(client, &response)
+
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			wire := (*requests)[0]
+			if wire.URI != tt.wantURI {
+				t.Errorf("request URI = %q, want %q", wire.URI, tt.wantURI)
+			}
+			if got := string(wire.Body); got != tt.wantBody {
+				t.Errorf("body = %s, want %s", got, tt.wantBody)
+			}
+			if got, want := string(response), `{"inputTokens":42}`; got != want {
+				t.Errorf("response = %s, want %s", got, want)
+			}
+		})
+	}
+}
+
+func TestBedrockCountTokensUserMiddlewareObservesAnthropicShape(t *testing.T) {
+	var observedPath string
+	var observedRequest, observedResponse []byte
+	var observedContentLength int64
+	spy := func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		observedPath = r.URL.Path
+		var err error
+		if observedRequest, err = io.ReadAll(r.Body); err != nil {
+			return nil, err
+		}
+		r.Body = io.NopCloser(bytes.NewReader(observedRequest))
+
+		res, err := next(r)
+		if err != nil {
+			return nil, err
+		}
+
+		observedContentLength = res.ContentLength
+		if observedResponse, err = io.ReadAll(res.Body); err != nil {
+			return nil, err
+		}
+		res.Body = io.NopCloser(bytes.NewReader(observedResponse))
+		return res, nil
+	}
+	client, _ := newCountTokensTestClient(t, makeStaticAWSConfig("us-east-1"), respondJSON(http.StatusOK, `{"inputTokens":42}`), option.WithMiddleware(spy))
+
+	_, err := client.Messages.CountTokens(context.Background(), countTokensParams())
+
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	if want := "/v1/messages/count_tokens"; observedPath != want {
+		t.Errorf("middleware observed path %q, want %q", observedPath, want)
+	}
+	if got := gjson.GetBytes(observedRequest, "model").String(); got != countableModel {
+		t.Errorf("middleware observed model %q in the body, want %q", got, countableModel)
+	}
+	if want := `{"input_tokens":42}`; string(observedResponse) != want {
+		t.Errorf("middleware observed response %s, want %s", observedResponse, want)
+	}
+	if want := int64(len(observedResponse)); observedContentLength != want {
+		t.Errorf("middleware observed ContentLength %d, want %d", observedContentLength, want)
 	}
 }
 
@@ -1387,6 +1998,13 @@ func TestBedrockServiceRequests(t *testing.T) {
 		}
 		return stream.Err()
 	}
+
+	countTokens := func(opts ...option.RequestOption) error {
+		client := anthropic.NewClient(opts...)
+		_, err := client.Messages.CountTokens(ctx, anthropic.MessageCountTokensParams{Model: countableModel})
+		return err
+	}
+	countTokensBody := fmt.Sprintf(`{"input":{"invokeModel":{"body":%q}}}`, base64.StdEncoding.EncodeToString([]byte(`{"anthropic_version":"2030-01-01","max_tokens":1024}`)))
 
 	tests := []struct {
 		name       string
@@ -1459,6 +2077,12 @@ func TestBedrockServiceRequests(t *testing.T) {
 			cfg:  sigV4,
 			send: newMessage,
 			want: wireRequest{"https://bedrock-runtime.us-east-1.amazonaws.com/model/claude-3-sonnet/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
+		},
+		{
+			name: "a token counting request goes to the runtime without the prefix",
+			cfg:  sigV4,
+			send: countTokens,
+			want: wireRequest{"https://bedrock-runtime.us-east-1.amazonaws.com/model/" + countableModel + "/count-tokens", "", "", countTokensBody},
 		},
 		{
 			name:       "goes to ANTHROPIC_BEDROCK_BASE_URL as given",
@@ -1545,6 +2169,31 @@ func TestBedrockServiceRequests(t *testing.T) {
 			want: wireRequest{"https://proxy.example.com/a%2Fb/model/profile%2Fclaude/invoke", "", "", `{"max_tokens":1,"anthropic_version":"2030-01-01"}`},
 		},
 		{
+			name:       "a token counting request keeps the path of ANTHROPIC_BEDROCK_BASE_URL",
+			cfg:        sigV4,
+			envBaseURL: "https://bedrock.example.com/prefix",
+			send:       countTokens,
+			want:       wireRequest{"https://bedrock.example.com/prefix/model/" + countableModel + "/count-tokens", "", "", countTokensBody},
+		},
+		{
+			name: "a token counting request keeps the path of a base URL that follows the option",
+			cfg:  sigV4,
+			opts: []option.RequestOption{option.WithBaseURL("https://proxy.example.com/prefix")},
+			send: countTokens,
+			want: wireRequest{"https://proxy.example.com/prefix/model/" + countableModel + "/count-tokens", "", "", countTokensBody},
+		},
+		{
+			name: "a token counting request keeps an escaped base URL path and escapes the model",
+			cfg:  sigV4,
+			opts: []option.RequestOption{option.WithBaseURL("https://proxy.example.com/a%2Fb/")},
+			send: func(opts ...option.RequestOption) error {
+				client := anthropic.NewClient(opts...)
+				_, err := client.Messages.CountTokens(ctx, anthropic.MessageCountTokensParams{Model: "profile/claude"})
+				return err
+			},
+			want: wireRequest{"https://proxy.example.com/a%2Fb/model/profile%2Fclaude/count-tokens", "", "", countTokensBody},
+		},
+		{
 			name: "an ID that decodes to the Messages path is not a Messages request",
 			cfg:  sigV4,
 			send: updateBedrockAgentNamedLikeMessages,
@@ -1605,7 +2254,13 @@ func TestBedrockServiceRequests(t *testing.T) {
 }
 
 func TestWithLoadDefaultConfigReadsTheBaseURLFromTheEnvironment(t *testing.T) {
-	setStaticAWSEnvironment(t)
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	t.Setenv("AWS_ACCESS_KEY_ID", "test-access-key")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
+	t.Setenv("AWS_REGION", "us-east-1")
+	t.Setenv("AWS_CONFIG_FILE", t.TempDir()+"/config")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", t.TempDir()+"/credentials")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
 	t.Setenv("ANTHROPIC_BEDROCK_BASE_URL", "https://bedrock.example.com")
 	var gotURL string
 	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
@@ -1726,6 +2381,29 @@ func TestBedrockServiceRequestLeavesTheCallersRequestUnchanged(t *testing.T) {
 	}
 	if callersAuth != "" {
 		t.Errorf("caller's Authorization = %q, want none", callersAuth)
+	}
+}
+
+func TestBedrockSignsEachRequestWithItsOwnSecret(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	var secret string
+	cfg := aws.Config{Region: "us-east-1", Credentials: aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
+		return aws.Credentials{AccessKeyID: "same-key", SecretAccessKey: secret}, nil
+	})}
+	var sent *http.Request
+	transport := roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		sent = r
+		return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: r}, nil
+	})
+	client := anthropic.NewClient(WithConfig(cfg), option.WithHTTPClient(&http.Client{Transport: transport}))
+
+	for _, secret = range []string{"first-secret", "second-secret"} {
+		if err := client.Get(context.Background(), "path", nil, nil); err != nil {
+			t.Fatalf("request failed: %v", err)
+		}
+		if got, want := sent.Header.Get("Authorization"), sigV4Authorization(t, cfg, sent, nil); got != want {
+			t.Errorf("with %s, Authorization = %q, want %q", secret, got, want)
+		}
 	}
 }
 

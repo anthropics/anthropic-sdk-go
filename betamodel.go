@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -145,12 +142,6 @@ type BetaCapabilitySupport struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaCapabilitySupport) RawJSON() string { return r.JSON.raw }
-func (r *BetaCapabilitySupport) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Compaction capability details: whether the model accepts the top-level
 // `compaction` request parameter, with one entry per supported `compaction.type`
 // value.
@@ -166,12 +157,6 @@ type BetaCompactionCapability struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaCompactionCapability) RawJSON() string { return r.JSON.raw }
-func (r *BetaCompactionCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Context management capability details.
@@ -193,12 +178,6 @@ type BetaContextManagementCapability struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaContextManagementCapability) RawJSON() string { return r.JSON.raw }
-func (r *BetaContextManagementCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Effort (reasoning_effort) capability details.
@@ -228,14 +207,13 @@ type BetaEffortCapability struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaEffortCapability) RawJSON() string { return r.JSON.raw }
-func (r *BetaEffortCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Model capability information.
 type BetaModelCapabilities struct {
+	// Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result`
+	// whose `status` is `running`, and later results for the same tool call. When
+	// `supported` is false, a request that uses any of them gets a 400 from this
+	// model.
+	AsyncTools BetaCapabilitySupport `json:"async_tools" api:"required"`
 	// Whether the model supports the Batch API.
 	Batch BetaCapabilitySupport `json:"batch" api:"required"`
 	// Whether the model supports citation generation.
@@ -267,6 +245,7 @@ type BetaModelCapabilities struct {
 	Thinking BetaThinkingCapability `json:"thinking" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		AsyncTools        respjson.Field
 		Batch             respjson.Field
 		Citations         respjson.Field
 		CodeExecution     respjson.Field
@@ -281,12 +260,6 @@ type BetaModelCapabilities struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaModelCapabilities) RawJSON() string { return r.JSON.raw }
-func (r *BetaModelCapabilities) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaModelInfo struct {
@@ -359,12 +332,6 @@ type BetaModelInfo struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaModelInfo) RawJSON() string { return r.JSON.raw }
-func (r *BetaModelInfo) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The model's current lifecycle stage.
 //
 //   - `active`: The model is available for use, open to new adopters, and not
@@ -414,12 +381,6 @@ type BetaServerToolsCapability struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServerToolsCapability) RawJSON() string { return r.JSON.raw }
-func (r *BetaServerToolsCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Thinking capability details.
 type BetaThinkingCapability struct {
 	// Whether this capability is supported by the model.
@@ -433,12 +394,6 @@ type BetaThinkingCapability struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaThinkingCapability) RawJSON() string { return r.JSON.raw }
-func (r *BetaThinkingCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Which `thinking.type` values the model accepts on requests. Read each key on its
@@ -472,12 +427,6 @@ type BetaThinkingTypes struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaThinkingTypes) RawJSON() string { return r.JSON.raw }
-func (r *BetaThinkingTypes) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaModelGetParams struct {
@@ -521,12 +470,4 @@ type BetaModelListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaModelListParams]'s query parameters as `url.Values`.
-func (r BetaModelListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

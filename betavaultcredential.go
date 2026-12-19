@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -316,12 +311,6 @@ type BetaManagedAgentsCredential struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCredential) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCredential) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Authentication configuration for this credential.
 //
 // BetaManagedAgentsCredentialAuthUnion contains all possible properties and values
@@ -360,60 +349,6 @@ type BetaManagedAgentsCredentialAuthUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsCredentialAuth is implemented by each variant of
-// [BetaManagedAgentsCredentialAuthUnion] to add type safety for the return type of
-// [BetaManagedAgentsCredentialAuthUnion.AsAny]
-type anyBetaManagedAgentsCredentialAuth interface {
-	implBetaManagedAgentsCredentialAuthUnion()
-}
-
-func (BetaManagedAgentsMCPOAuthAuthResponse) implBetaManagedAgentsCredentialAuthUnion()            {}
-func (BetaManagedAgentsStaticBearerAuthResponse) implBetaManagedAgentsCredentialAuthUnion()        {}
-func (BetaManagedAgentsEnvironmentVariableAuthResponse) implBetaManagedAgentsCredentialAuthUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsCredentialAuthUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsMCPOAuthAuthResponse:
-//	case anthropic.BetaManagedAgentsStaticBearerAuthResponse:
-//	case anthropic.BetaManagedAgentsEnvironmentVariableAuthResponse:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsCredentialAuthUnion) AsAny() anyBetaManagedAgentsCredentialAuth {
-	switch u.Type {
-	case "mcp_oauth":
-		return u.AsMCPOAuth()
-	case "static_bearer":
-		return u.AsStaticBearer()
-	case "environment_variable":
-		return u.AsEnvironmentVariable()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsCredentialAuthUnion) AsMCPOAuth() (v BetaManagedAgentsMCPOAuthAuthResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsCredentialAuthUnion) AsStaticBearer() (v BetaManagedAgentsStaticBearerAuthResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsCredentialAuthUnion) AsEnvironmentVariable() (v BetaManagedAgentsEnvironmentVariableAuthResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsCredentialAuthUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsCredentialAuthUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func BetaManagedAgentsCredentialNetworkingParamsOfLimited(allowedHosts []string) BetaManagedAgentsCredentialNetworkingParamsUnion {
 	var limited BetaManagedAgentsLimitedCredentialNetworkingParams
 	limited.AllowedHosts = allowedHosts
@@ -424,51 +359,9 @@ func BetaManagedAgentsCredentialNetworkingParamsOfLimited(allowedHosts []string)
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsCredentialNetworkingParamsUnion struct {
-	OfUnrestricted *BetaManagedAgentsUnrestrictedCredentialNetworkingParams `json:",omitzero,inline"`
-	OfLimited      *BetaManagedAgentsLimitedCredentialNetworkingParams      `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsCredentialNetworkingParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUnrestricted, u.OfLimited)
-}
-func (u *BetaManagedAgentsCredentialNetworkingParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsCredentialNetworkingParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfUnrestricted) {
-		return u.OfUnrestricted
-	} else if !param.IsOmitted(u.OfLimited) {
-		return u.OfLimited
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsCredentialNetworkingParamsUnion) GetAllowedHosts() []string {
-	if vt := u.OfLimited; vt != nil {
-		return vt.AllowedHosts
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsCredentialNetworkingParamsUnion) GetType() *string {
-	if vt := u.OfUnrestricted; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfLimited; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsCredentialNetworkingParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsUnrestrictedCredentialNetworkingParams]("unrestricted"),
-		apijson.Discriminator[BetaManagedAgentsLimitedCredentialNetworkingParams]("limited"),
-	)
+	OfUnrestricted *BetaManagedAgentsUnrestrictedCredentialNetworkingParams `json:",omitzero,inline" variant:"unrestricted"`
+	OfLimited      *BetaManagedAgentsLimitedCredentialNetworkingParams      `json:",omitzero,inline" variant:"limited"`
+	paramUnion     `discriminator:"type"`
 }
 
 // Result of live-probing a credential against its configured MCP server.
@@ -507,12 +400,6 @@ type BetaManagedAgentsCredentialValidation struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCredentialValidation) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCredentialValidation) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Overall verdict of a credential validation probe.
 type BetaManagedAgentsCredentialValidationStatus string
 
@@ -543,12 +430,6 @@ type BetaManagedAgentsDeletedCredential struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeletedCredential) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeletedCredential) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Environment variable credential details. The secret value is never returned.
 type BetaManagedAgentsEnvironmentVariableAuthResponse struct {
 	// Where in the outbound request the secret value is substituted.
@@ -567,12 +448,6 @@ type BetaManagedAgentsEnvironmentVariableAuthResponse struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsEnvironmentVariableAuthResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsEnvironmentVariableAuthResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Outbound hosts the secret value is substituted on.
@@ -599,57 +474,6 @@ type BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsEnvironmentVariableAuthResponseNetworking is implemented by
-// each variant of
-// [BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion.AsAny]
-type anyBetaManagedAgentsEnvironmentVariableAuthResponseNetworking interface {
-	implBetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion()
-}
-
-func (BetaManagedAgentsUnrestrictedCredentialNetworkingResponse) implBetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion() {
-}
-func (BetaManagedAgentsLimitedCredentialNetworkingResponse) implBetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUnrestrictedCredentialNetworkingResponse:
-//	case anthropic.BetaManagedAgentsLimitedCredentialNetworkingResponse:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion) AsAny() anyBetaManagedAgentsEnvironmentVariableAuthResponseNetworking {
-	switch u.Type {
-	case "unrestricted":
-		return u.AsUnrestricted()
-	case "limited":
-		return u.AsLimited()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion) AsUnrestricted() (v BetaManagedAgentsUnrestrictedCredentialNetworkingResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion) AsLimited() (v BetaManagedAgentsLimitedCredentialNetworkingResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsEnvironmentVariableAuthResponseNetworkingUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for creating an environment variable credential.
 //
 // The properties Networking, SecretName, SecretValue, Type are required.
@@ -669,14 +493,6 @@ type BetaManagedAgentsEnvironmentVariableCreateParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEnvironmentVariableCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEnvironmentVariableCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEnvironmentVariableCreateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for updating an environment variable credential. `secret_name` is
 // immutable.
 //
@@ -694,14 +510,6 @@ type BetaManagedAgentsEnvironmentVariableUpdateParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsEnvironmentVariableUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsEnvironmentVariableUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsEnvironmentVariableUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Where in the outbound request the secret value may be substituted.
 type BetaManagedAgentsInjectionLocationParams struct {
 	// Substitute when the placeholder appears in the request body.
@@ -709,14 +517,6 @@ type BetaManagedAgentsInjectionLocationParams struct {
 	// Substitute when the placeholder appears in a request header value.
 	Header param.Opt[bool] `json:"header,omitzero"`
 	paramObj
-}
-
-func (r BetaManagedAgentsInjectionLocationParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsInjectionLocationParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsInjectionLocationParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Where in the outbound request the secret value is substituted.
@@ -732,12 +532,6 @@ type BetaManagedAgentsInjectionLocationResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsInjectionLocationResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsInjectionLocationResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Changes which parts of an outbound request the secret is substituted into. A
@@ -756,14 +550,6 @@ type BetaManagedAgentsInjectionLocationUpdateParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsInjectionLocationUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsInjectionLocationUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsInjectionLocationUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Substitute the secret only on requests to the listed hosts.
 //
 // The properties AllowedHosts, Type are required.
@@ -778,14 +564,6 @@ type BetaManagedAgentsLimitedCredentialNetworkingParams struct {
 	// This field can be elided, and will marshal its zero value as "limited".
 	Type constant.Limited `json:"type" default:"limited"`
 	paramObj
-}
-
-func (r BetaManagedAgentsLimitedCredentialNetworkingParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsLimitedCredentialNetworkingParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsLimitedCredentialNetworkingParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The secret is substituted only on requests to the listed hosts.
@@ -804,12 +582,6 @@ type BetaManagedAgentsLimitedCredentialNetworkingResponse struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsLimitedCredentialNetworkingResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsLimitedCredentialNetworkingResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // OAuth credential details for an MCP server.
@@ -834,12 +606,6 @@ type BetaManagedAgentsMCPOAuthAuthResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPOAuthAuthResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPOAuthAuthResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for creating an MCP OAuth credential.
 //
 // The properties AccessToken, MCPServerURL, Type are required.
@@ -857,14 +623,6 @@ type BetaManagedAgentsMCPOAuthCreateParams struct {
 	// This field can be elided, and will marshal its zero value as "mcp_oauth".
 	Type constant.MCPOAuth `json:"type" default:"mcp_oauth"`
 	paramObj
-}
-
-func (r BetaManagedAgentsMCPOAuthCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPOAuthCreateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // OAuth refresh token parameters for creating a credential with refresh support.
@@ -888,71 +646,14 @@ type BetaManagedAgentsMCPOAuthRefreshParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMCPOAuthRefreshParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthRefreshParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPOAuthRefreshParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion struct {
-	OfNone              *BetaManagedAgentsTokenEndpointAuthNoneParam  `json:",omitzero,inline"`
-	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicParam `json:",omitzero,inline"`
-	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostParam  `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfNone, u.OfClientSecretBasic, u.OfClientSecretPost)
-}
-func (u *BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) asAny() any {
-	if !param.IsOmitted(u.OfNone) {
-		return u.OfNone
-	} else if !param.IsOmitted(u.OfClientSecretBasic) {
-		return u.OfClientSecretBasic
-	} else if !param.IsOmitted(u.OfClientSecretPost) {
-		return u.OfClientSecretPost
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) GetType() *string {
-	if vt := u.OfNone; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfClientSecretBasic; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfClientSecretPost; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion) GetClientSecret() *string {
-	if vt := u.OfClientSecretBasic; vt != nil {
-		return (*string)(&vt.ClientSecret)
-	} else if vt := u.OfClientSecretPost; vt != nil {
-		return (*string)(&vt.ClientSecret)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMCPOAuthRefreshParamsTokenEndpointAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthNoneParam]("none"),
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthBasicParam]("client_secret_basic"),
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthPostParam]("client_secret_post"),
-	)
+	OfNone              *BetaManagedAgentsTokenEndpointAuthNoneParam  `json:",omitzero,inline" variant:"none"`
+	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicParam `json:",omitzero,inline" variant:"client_secret_basic"`
+	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostParam  `json:",omitzero,inline" variant:"client_secret_post"`
+	paramUnion          `discriminator:"type"`
 }
 
 // OAuth refresh token configuration returned in credential responses.
@@ -979,12 +680,6 @@ type BetaManagedAgentsMCPOAuthRefreshResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPOAuthRefreshResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPOAuthRefreshResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion contains all
 // possible properties and values from
 // [BetaManagedAgentsTokenEndpointAuthNoneResponse],
@@ -1004,66 +699,6 @@ type BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuth is implemented by
-// each variant of [BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion.AsAny]
-type anyBetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuth interface {
-	implBetaManagedAgentsMcpoAuthRefreshResponseTokenEndpointAuthUnion()
-}
-
-func (BetaManagedAgentsTokenEndpointAuthNoneResponse) implBetaManagedAgentsMcpoAuthRefreshResponseTokenEndpointAuthUnion() {
-}
-func (BetaManagedAgentsTokenEndpointAuthBasicResponse) implBetaManagedAgentsMcpoAuthRefreshResponseTokenEndpointAuthUnion() {
-}
-func (BetaManagedAgentsTokenEndpointAuthPostResponse) implBetaManagedAgentsMcpoAuthRefreshResponseTokenEndpointAuthUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTokenEndpointAuthNoneResponse:
-//	case anthropic.BetaManagedAgentsTokenEndpointAuthBasicResponse:
-//	case anthropic.BetaManagedAgentsTokenEndpointAuthPostResponse:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion) AsAny() anyBetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuth {
-	switch u.Type {
-	case "none":
-		return u.AsNone()
-	case "client_secret_basic":
-		return u.AsClientSecretBasic()
-	case "client_secret_post":
-		return u.AsClientSecretPost()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion) AsNone() (v BetaManagedAgentsTokenEndpointAuthNoneResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion) AsClientSecretBasic() (v BetaManagedAgentsTokenEndpointAuthBasicResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion) AsClientSecretPost() (v BetaManagedAgentsTokenEndpointAuthPostResponse) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsMCPOAuthRefreshResponseTokenEndpointAuthUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for updating OAuth refresh token configuration.
 type BetaManagedAgentsMCPOAuthRefreshUpdateParams struct {
 	// The new OAuth refresh token to replace the stored one.
@@ -1075,65 +710,13 @@ type BetaManagedAgentsMCPOAuthRefreshUpdateParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMCPOAuthRefreshUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthRefreshUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPOAuthRefreshUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion struct {
-	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicUpdateParam `json:",omitzero,inline"`
-	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostUpdateParam  `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfClientSecretBasic, u.OfClientSecretPost)
-}
-func (u *BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) asAny() any {
-	if !param.IsOmitted(u.OfClientSecretBasic) {
-		return u.OfClientSecretBasic
-	} else if !param.IsOmitted(u.OfClientSecretPost) {
-		return u.OfClientSecretPost
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) GetType() *string {
-	if vt := u.OfClientSecretBasic; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfClientSecretPost; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion) GetClientSecret() *string {
-	if vt := u.OfClientSecretBasic; vt != nil && vt.ClientSecret.Valid() {
-		return &vt.ClientSecret.Value
-	} else if vt := u.OfClientSecretPost; vt != nil && vt.ClientSecret.Valid() {
-		return &vt.ClientSecret.Value
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsMCPOAuthRefreshUpdateParamsTokenEndpointAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthBasicUpdateParam]("client_secret_basic"),
-		apijson.Discriminator[BetaManagedAgentsTokenEndpointAuthPostUpdateParam]("client_secret_post"),
-	)
+	OfClientSecretBasic *BetaManagedAgentsTokenEndpointAuthBasicUpdateParam `json:",omitzero,inline" variant:"client_secret_basic"`
+	OfClientSecretPost  *BetaManagedAgentsTokenEndpointAuthPostUpdateParam  `json:",omitzero,inline" variant:"client_secret_post"`
+	paramUnion          `discriminator:"type"`
 }
 
 // Parameters for updating an MCP OAuth credential. The `mcp_server_url` is
@@ -1158,14 +741,6 @@ type BetaManagedAgentsMCPOAuthUpdateParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsMCPOAuthUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsMCPOAuthUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsMCPOAuthUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The failing step of an MCP validation probe.
 type BetaManagedAgentsMCPProbe struct {
 	// The HTTP error response from the MCP server, or `null` if the MCP server didn't
@@ -1181,12 +756,6 @@ type BetaManagedAgentsMCPProbe struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPProbe) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPProbe) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An HTTP response captured during a credential validation probe.
@@ -1210,12 +779,6 @@ type BetaManagedAgentsRefreshHTTPResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRefreshHTTPResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRefreshHTTPResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Outcome of a refresh-token exchange attempted during credential validation.
 type BetaManagedAgentsRefreshObject struct {
 	// The captured HTTP error response from the token endpoint. Populated only when
@@ -1232,12 +795,6 @@ type BetaManagedAgentsRefreshObject struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRefreshObject) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRefreshObject) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Outcome of the refresh attempt.
@@ -1269,12 +826,6 @@ type BetaManagedAgentsStaticBearerAuthResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsStaticBearerAuthResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsStaticBearerAuthResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for creating a static bearer token credential.
 //
 // The properties Token, MCPServerURL, Type are required.
@@ -1289,14 +840,6 @@ type BetaManagedAgentsStaticBearerCreateParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsStaticBearerCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsStaticBearerCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsStaticBearerCreateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for updating a static bearer token credential. The `mcp_server_url`
 // is immutable.
 //
@@ -1307,14 +850,6 @@ type BetaManagedAgentsStaticBearerUpdateParams struct {
 	// This field can be elided, and will marshal its zero value as "static_bearer".
 	Type constant.StaticBearer `json:"type" default:"static_bearer"`
 	paramObj
-}
-
-func (r BetaManagedAgentsStaticBearerUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsStaticBearerUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsStaticBearerUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Token endpoint uses HTTP Basic authentication with client credentials.
@@ -1330,14 +865,6 @@ type BetaManagedAgentsTokenEndpointAuthBasicParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsTokenEndpointAuthBasicParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthBasicParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTokenEndpointAuthBasicParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Token endpoint uses HTTP Basic authentication with client credentials.
 type BetaManagedAgentsTokenEndpointAuthBasicResponse struct {
 	Type constant.ClientSecretBasic `json:"type" default:"client_secret_basic"`
@@ -1347,12 +874,6 @@ type BetaManagedAgentsTokenEndpointAuthBasicResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsTokenEndpointAuthBasicResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsTokenEndpointAuthBasicResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Updated HTTP Basic authentication parameters for the token endpoint.
@@ -1371,14 +892,6 @@ type BetaManagedAgentsTokenEndpointAuthBasicUpdateParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsTokenEndpointAuthBasicUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthBasicUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTokenEndpointAuthBasicUpdateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func NewBetaManagedAgentsTokenEndpointAuthNoneParam() BetaManagedAgentsTokenEndpointAuthNoneParam {
 	return BetaManagedAgentsTokenEndpointAuthNoneParam{
 		Type: "none",
@@ -1394,14 +907,6 @@ type BetaManagedAgentsTokenEndpointAuthNoneParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsTokenEndpointAuthNoneParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthNoneParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTokenEndpointAuthNoneParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Token endpoint requires no client authentication.
 type BetaManagedAgentsTokenEndpointAuthNoneResponse struct {
 	Type constant.None `json:"type" default:"none"`
@@ -1411,12 +916,6 @@ type BetaManagedAgentsTokenEndpointAuthNoneResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsTokenEndpointAuthNoneResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsTokenEndpointAuthNoneResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Token endpoint uses POST body authentication with client credentials.
@@ -1431,14 +930,6 @@ type BetaManagedAgentsTokenEndpointAuthPostParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsTokenEndpointAuthPostParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthPostParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTokenEndpointAuthPostParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Token endpoint uses POST body authentication with client credentials.
 type BetaManagedAgentsTokenEndpointAuthPostResponse struct {
 	Type constant.ClientSecretPost `json:"type" default:"client_secret_post"`
@@ -1448,12 +939,6 @@ type BetaManagedAgentsTokenEndpointAuthPostResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsTokenEndpointAuthPostResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsTokenEndpointAuthPostResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Updated POST body authentication parameters for the token endpoint.
@@ -1470,14 +955,6 @@ type BetaManagedAgentsTokenEndpointAuthPostUpdateParam struct {
 	// "client_secret_post".
 	Type constant.ClientSecretPost `json:"type" default:"client_secret_post"`
 	paramObj
-}
-
-func (r BetaManagedAgentsTokenEndpointAuthPostUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTokenEndpointAuthPostUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTokenEndpointAuthPostUpdateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaManagedAgentsUnrestrictedCredentialNetworkingParams() BetaManagedAgentsUnrestrictedCredentialNetworkingParams {
@@ -1497,14 +974,6 @@ type BetaManagedAgentsUnrestrictedCredentialNetworkingParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsUnrestrictedCredentialNetworkingParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUnrestrictedCredentialNetworkingParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUnrestrictedCredentialNetworkingParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The secret is substituted on any host the session's Environment network policy
 // permits egress to.
 type BetaManagedAgentsUnrestrictedCredentialNetworkingResponse struct {
@@ -1515,14 +984,6 @@ type BetaManagedAgentsUnrestrictedCredentialNetworkingResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUnrestrictedCredentialNetworkingResponse) RawJSON() string {
-	return r.JSON.raw
-}
-func (r *BetaManagedAgentsUnrestrictedCredentialNetworkingResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaVaultCredentialNewParams struct {
@@ -1546,137 +1007,16 @@ type BetaVaultCredentialNewParams struct {
 	paramObj
 }
 
-func (r BetaVaultCredentialNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultCredentialNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaVaultCredentialNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Authentication configuration for the credential.
 //
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaVaultCredentialNewParamsAuthUnion struct {
-	OfMCPOAuth            *BetaManagedAgentsMCPOAuthCreateParams            `json:",omitzero,inline"`
-	OfStaticBearer        *BetaManagedAgentsStaticBearerCreateParams        `json:",omitzero,inline"`
-	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableCreateParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaVaultCredentialNewParamsAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMCPOAuth, u.OfStaticBearer, u.OfEnvironmentVariable)
-}
-func (u *BetaVaultCredentialNewParamsAuthUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaVaultCredentialNewParamsAuthUnion) asAny() any {
-	if !param.IsOmitted(u.OfMCPOAuth) {
-		return u.OfMCPOAuth
-	} else if !param.IsOmitted(u.OfStaticBearer) {
-		return u.OfStaticBearer
-	} else if !param.IsOmitted(u.OfEnvironmentVariable) {
-		return u.OfEnvironmentVariable
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetAccessToken() *string {
-	if vt := u.OfMCPOAuth; vt != nil {
-		return &vt.AccessToken
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetExpiresAt() *time.Time {
-	if vt := u.OfMCPOAuth; vt != nil && vt.ExpiresAt.Valid() {
-		return &vt.ExpiresAt.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetRefresh() *BetaManagedAgentsMCPOAuthRefreshParams {
-	if vt := u.OfMCPOAuth; vt != nil {
-		return &vt.Refresh
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetToken() *string {
-	if vt := u.OfStaticBearer; vt != nil {
-		return &vt.Token
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetNetworking() *BetaManagedAgentsCredentialNetworkingParamsUnion {
-	if vt := u.OfEnvironmentVariable; vt != nil {
-		return &vt.Networking
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetSecretName() *string {
-	if vt := u.OfEnvironmentVariable; vt != nil {
-		return &vt.SecretName
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetSecretValue() *string {
-	if vt := u.OfEnvironmentVariable; vt != nil {
-		return &vt.SecretValue
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetInjectionLocation() *BetaManagedAgentsInjectionLocationParams {
-	if vt := u.OfEnvironmentVariable; vt != nil {
-		return &vt.InjectionLocation
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetMCPServerURL() *string {
-	if vt := u.OfMCPOAuth; vt != nil {
-		return (*string)(&vt.MCPServerURL)
-	} else if vt := u.OfStaticBearer; vt != nil {
-		return (*string)(&vt.MCPServerURL)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialNewParamsAuthUnion) GetType() *string {
-	if vt := u.OfMCPOAuth; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfStaticBearer; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfEnvironmentVariable; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaVaultCredentialNewParamsAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMCPOAuthCreateParams]("mcp_oauth"),
-		apijson.Discriminator[BetaManagedAgentsStaticBearerCreateParams]("static_bearer"),
-		apijson.Discriminator[BetaManagedAgentsEnvironmentVariableCreateParams]("environment_variable"),
-	)
+	OfMCPOAuth            *BetaManagedAgentsMCPOAuthCreateParams            `json:",omitzero,inline" variant:"mcp_oauth"`
+	OfStaticBearer        *BetaManagedAgentsStaticBearerCreateParams        `json:",omitzero,inline" variant:"static_bearer"`
+	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableCreateParams `json:",omitzero,inline" variant:"environment_variable"`
+	paramUnion            `discriminator:"type"`
 }
 
 type BetaVaultCredentialGetParams struct {
@@ -1719,14 +1059,6 @@ type BetaVaultCredentialUpdateParams struct {
 	paramObj
 }
 
-func (r BetaVaultCredentialUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultCredentialUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaVaultCredentialUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // New authentication settings for the credential. The `type` must match the
 // credential's current type, which can't be changed.
 //
@@ -1734,105 +1066,10 @@ func (r *BetaVaultCredentialUpdateParams) UnmarshalJSON(data []byte) error {
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaVaultCredentialUpdateParamsAuthUnion struct {
-	OfMCPOAuth            *BetaManagedAgentsMCPOAuthUpdateParams            `json:",omitzero,inline"`
-	OfStaticBearer        *BetaManagedAgentsStaticBearerUpdateParams        `json:",omitzero,inline"`
-	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableUpdateParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaVaultCredentialUpdateParamsAuthUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMCPOAuth, u.OfStaticBearer, u.OfEnvironmentVariable)
-}
-func (u *BetaVaultCredentialUpdateParamsAuthUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaVaultCredentialUpdateParamsAuthUnion) asAny() any {
-	if !param.IsOmitted(u.OfMCPOAuth) {
-		return u.OfMCPOAuth
-	} else if !param.IsOmitted(u.OfStaticBearer) {
-		return u.OfStaticBearer
-	} else if !param.IsOmitted(u.OfEnvironmentVariable) {
-		return u.OfEnvironmentVariable
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetAccessToken() *string {
-	if vt := u.OfMCPOAuth; vt != nil && vt.AccessToken.Valid() {
-		return &vt.AccessToken.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetExpiresAt() *time.Time {
-	if vt := u.OfMCPOAuth; vt != nil && vt.ExpiresAt.Valid() {
-		return &vt.ExpiresAt.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetRefresh() *BetaManagedAgentsMCPOAuthRefreshUpdateParams {
-	if vt := u.OfMCPOAuth; vt != nil {
-		return &vt.Refresh
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetToken() *string {
-	if vt := u.OfStaticBearer; vt != nil && vt.Token.Valid() {
-		return &vt.Token.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetInjectionLocation() *BetaManagedAgentsInjectionLocationUpdateParams {
-	if vt := u.OfEnvironmentVariable; vt != nil {
-		return &vt.InjectionLocation
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetNetworking() *BetaManagedAgentsCredentialNetworkingParamsUnion {
-	if vt := u.OfEnvironmentVariable; vt != nil {
-		return &vt.Networking
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetSecretValue() *string {
-	if vt := u.OfEnvironmentVariable; vt != nil && vt.SecretValue.Valid() {
-		return &vt.SecretValue.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaVaultCredentialUpdateParamsAuthUnion) GetType() *string {
-	if vt := u.OfMCPOAuth; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfStaticBearer; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfEnvironmentVariable; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaVaultCredentialUpdateParamsAuthUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsMCPOAuthUpdateParams]("mcp_oauth"),
-		apijson.Discriminator[BetaManagedAgentsStaticBearerUpdateParams]("static_bearer"),
-		apijson.Discriminator[BetaManagedAgentsEnvironmentVariableUpdateParams]("environment_variable"),
-	)
+	OfMCPOAuth            *BetaManagedAgentsMCPOAuthUpdateParams            `json:",omitzero,inline" variant:"mcp_oauth"`
+	OfStaticBearer        *BetaManagedAgentsStaticBearerUpdateParams        `json:",omitzero,inline" variant:"static_bearer"`
+	OfEnvironmentVariable *BetaManagedAgentsEnvironmentVariableUpdateParams `json:",omitzero,inline" variant:"environment_variable"`
+	paramUnion            `discriminator:"type"`
 }
 
 type BetaVaultCredentialListParams struct {
@@ -1855,15 +1092,6 @@ type BetaVaultCredentialListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaVaultCredentialListParams]'s query parameters as
-// `url.Values`.
-func (r BetaVaultCredentialListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaVaultCredentialDeleteParams struct {

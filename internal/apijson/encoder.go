@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -217,7 +218,7 @@ func (e *encoder) newStructTypeEncoder(t reflect.Type) encoderFunc {
 	var collectEncoderFields func(r reflect.Type, index []int)
 	collectEncoderFields = func(r reflect.Type, index []int) {
 		for i := 0; i < r.NumField(); i++ {
-			idx := append(index, i)
+			idx := append(slices.Clip(index), i)
 			field := t.FieldByIndex(idx)
 			if !field.IsExported() {
 				continue

@@ -2,15 +2,11 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
@@ -58,16 +54,16 @@ func (r *OrganizationComplianceSettingService) Get(ctx context.Context, opts ...
 // enabled.
 //
 // A request that sets `state` to its current value succeeds and leaves the
-// resource unchanged. A `disabled` request stays in effect until a later `enabled`
-// request or the organization's next provisioning action that enables Access
-// Transparency: enabling Access Transparency also enables the Compliance API,
-// which serves its activity events, so such provisioning (including re-runs)
-// re-enables the Compliance API even after a `disabled` request. Automated
-// provisioning never disables compliance settings.
+// resource unchanged. Automated provisioning never disables compliance settings.
+//
+// A `disabled` request that would turn the Compliance API off can be refused with
+// a 400 error (`error_code` `compliance_api_in_use`) if the organization has a
+// feature that requires it. The error message says which feature.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeComplianceAPIInUse] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationComplianceSettingService) Update(ctx context.Context, body OrganizationComplianceSettingUpdateParams, opts ...option.RequestOption) (res *OrganizationComplianceSettings, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -92,51 +88,6 @@ type ComplianceSettingsStateUnion struct {
 	} `json:"-"`
 }
 
-// anyComplianceSettingsState is implemented by each variant of
-// [ComplianceSettingsStateUnion] to add type safety for the return type of
-// [ComplianceSettingsStateUnion.AsAny]
-type anyComplianceSettingsState interface {
-	implComplianceSettingsStateUnion()
-}
-
-func (ComplianceSettingsStateEnabled) implComplianceSettingsStateUnion()  {}
-func (ComplianceSettingsStateDisabled) implComplianceSettingsStateUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := ComplianceSettingsStateUnion.AsAny().(type) {
-//	case anthropic.ComplianceSettingsStateEnabled:
-//	case anthropic.ComplianceSettingsStateDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u ComplianceSettingsStateUnion) AsAny() anyComplianceSettingsState {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u ComplianceSettingsStateUnion) AsEnabled() (v ComplianceSettingsStateEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ComplianceSettingsStateUnion) AsDisabled() (v ComplianceSettingsStateDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u ComplianceSettingsStateUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *ComplianceSettingsStateUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type ComplianceSettingsStateDisabled struct {
 	Type constant.Disabled `json:"type" default:"disabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -145,12 +96,6 @@ type ComplianceSettingsStateDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r ComplianceSettingsStateDisabled) RawJSON() string { return r.JSON.raw }
-func (r *ComplianceSettingsStateDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewComplianceSettingsStateDisabledParam() ComplianceSettingsStateDisabledParam {
@@ -166,14 +111,6 @@ type ComplianceSettingsStateDisabledParam struct {
 	paramObj
 }
 
-func (r ComplianceSettingsStateDisabledParam) MarshalJSON() (data []byte, err error) {
-	type shadow ComplianceSettingsStateDisabledParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *ComplianceSettingsStateDisabledParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type ComplianceSettingsStateEnabled struct {
 	Type constant.Enabled `json:"type" default:"enabled"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -182,12 +119,6 @@ type ComplianceSettingsStateEnabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r ComplianceSettingsStateEnabled) RawJSON() string { return r.JSON.raw }
-func (r *ComplianceSettingsStateEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewComplianceSettingsStateEnabledParam() ComplianceSettingsStateEnabledParam {
@@ -203,55 +134,13 @@ type ComplianceSettingsStateEnabledParam struct {
 	paramObj
 }
 
-func (r ComplianceSettingsStateEnabledParam) MarshalJSON() (data []byte, err error) {
-	type shadow ComplianceSettingsStateEnabledParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *ComplianceSettingsStateEnabledParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type ComplianceSettingsStateParamUnion struct {
-	OfEnabled  *ComplianceSettingsStateEnabledParam  `json:",omitzero,inline"`
-	OfDisabled *ComplianceSettingsStateDisabledParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u ComplianceSettingsStateParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
-}
-func (u *ComplianceSettingsStateParamUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *ComplianceSettingsStateParamUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u ComplianceSettingsStateParamUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[ComplianceSettingsStateParamUnion](
-		"type",
-		apijson.Discriminator[ComplianceSettingsStateEnabledParam]("enabled"),
-		apijson.Discriminator[ComplianceSettingsStateDisabledParam]("disabled"),
-	)
+	OfEnabled  *ComplianceSettingsStateEnabledParam  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *ComplianceSettingsStateDisabledParam `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 type OrganizationComplianceSettings struct {
@@ -267,23 +156,9 @@ type OrganizationComplianceSettings struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationComplianceSettings) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationComplianceSettings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationComplianceSettingUpdateParams struct {
 	// Desired state. Accepts the string shorthand "enabled" or "disabled" in place of
 	// the object form; the response always returns the canonical object form.
 	State ComplianceSettingsStateParamUnion `json:"state,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationComplianceSettingUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationComplianceSettingUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationComplianceSettingUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

@@ -63,7 +63,9 @@ type ClientConfig struct {
 // Client is [anthropic.Client] without the services Foundry does not serve.
 type Client struct {
 	// Options includes [option.WithoutEnvironmentDefaults], so passing it to
-	// anthropic.NewClient does not pick up first-party credentials.
+	// anthropic.NewClient does not pick up first-party credentials. A credential
+	// option before it is not applied, and neither is that of a first-party client
+	// whose method it is passed to.
 	Options      []option.RequestOption
 	Messages     anthropic.MessageService
 	Files        anthropic.FileService
@@ -131,8 +133,8 @@ func createClientOptions(cfg ClientConfig, userOpts []option.RequestOption) ([]o
 	}
 
 	// Stops anthropic.NewClient(client.Options...) from adding first-party credentials.
-	opts := make([]option.RequestOption, 0, len(userOpts)+4)
-	opts = append(opts, option.WithoutEnvironmentDefaults(), option.WithBaseURL(resolved.BaseURL), requestconfig.WithOpenTelemetryPlatform("foundry"))
+	opts := make([]option.RequestOption, 0, len(userOpts)+5)
+	opts = append(opts, option.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), option.WithBaseURL(resolved.BaseURL), requestconfig.WithOpenTelemetryPlatform("foundry"))
 	if resolved.AzureADTokenProvider == nil {
 		opts = append(opts, option.WithHeader("X-Api-Key", resolved.APIKey))
 	}

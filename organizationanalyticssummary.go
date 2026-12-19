@@ -3,11 +3,9 @@ package anthropic
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -106,13 +104,4 @@ type OrganizationAnalyticsSummaryListParams struct {
 	// UTC day (time-of-usage attribution). At most 100 entries.
 	Filter []string `query:"filter,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationAnalyticsSummaryListParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationAnalyticsSummaryListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

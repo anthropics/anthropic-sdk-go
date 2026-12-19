@@ -1,5 +1,312 @@
 # Changelog
 
+## [2.25.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.24.0...v2.25.0) (2026-12-18)
+
+### Features
+
+* **api:** add Claude Science to the product filter of the usage and cost reports
+* **api:** add connector file upload and download counts to user analytics
+* **api:** add each user's tagged request count to the analytics users report
+* **api:** add images in MCP tool results
+
+  Send `mcp-client-2026-11-21` in place of earlier MCP beta headers. In the beta types, the items of `mcp_tool_result` content are now text or image blocks, so code that assumes text needs to check each item's type.
+
+* **api:** add none to Workspace safeguards_storage for zero data retention
+* **api:** add organization_mcp_servers_disabled and organization_media_urls_disabled error codes
+* **api:** add resource-named ID fields to Claude Tag delete responses and deprecate `id`
+* **api:** add the schema_compilation_rate_limit_exceeded error code
+* **vertex:** add vertex.NewClient for smaller binaries
+
+
+### Bug Fixes
+
+* **api:** declare organization_mcp_servers_disabled and organization_media_urls_disabled as 403 errors
+* **client:** use HTTP/2 when http.DefaultTransport is a bare transport
+* **tools:** keep the agent toolset's file tools in their directories while symlinks change
+
+  `read`, `write`, `edit`, `glob` and `grep` now refuse a path through an absolute symlink. Relative symlinks that stay inside `Workdir`, or inside one of `AllowedRoots`, still work. Names with control or text-direction characters or invalid UTF-8 are refused, and `glob` and the built-in `grep` leave them out.
+
+* **tools:** keep the memory sync inside its folders
+
+  A symlink in the workdir can no longer lead the sync out of it. Memory files with a backslash in their name now sync, and ones with control or text-direction characters or invalid UTF-8 no longer do. A write to a memory file keeps its mode.
+
+* **tools:** refuse a skill archive with an unsafe path
+
+  An archive with `..`, a control or text-direction character or invalid UTF-8 in a path, or with the same path twice, is no longer installed at all, and only zip archives are. A `skills` directory that is an absolute symlink, or one that leads out of `Workdir`, is refused. A skill's files are now owner-only.
+
+* **tools:** run ripgrep in the grep tool with a time limit and without the process's environment
+
+  `rg` is stopped after 60 seconds. It gets only the locale, `TZ` and `TMPDIR` from the environment.
+
+
+### Chores
+
+* **api:** deprecate five webhook event types that are never sent
+* **api:** remove deprecated beta header values
+
+  Delete `message-batches-2024-09-24`, `prompt-caching-2024-07-31`, `pdfs-2024-09-25`, `token-counting-2024-11-01`, `token-efficient-tools-2025-02-19`, `extended-cache-ttl-2025-04-11`, `cache-diagnosis-2026-04-07` and `ce-user-management-2026-07-13` from your requests. `files-api-2025-04-14` and `skills-2025-10-02` select the beta response shapes, so pass them as strings until you have followed the [Files API](https://platform.claude.com/docs/en/build-with-claude/files#migrate-from-files-api-2025-04-14) and [Skills](https://platform.claude.com/docs/en/build-with-claude/skills-guide#migrate-from-skills-2025-10-02) migration guides.
+
+* **docs:** clarify sandbox, skill and S3 descriptions on Amazon Bedrock
+* **docs:** reword the transcripts_storage_required error description
+* **internal:** add file system and process modules
+* **internal:** keep edits to MCP tool results in ToParam
+* **internal:** move boilerplate to separate files
+* **internal:** move token counting on the Bedrock client into its own functions
+* **internal:** remove unreleased code
+* **internal:** use newer TLS and SSH settings in the dev container
+
+
+### Documentation
+
+* **api:** attaching safeguards storage turns retention on with zero data retention
+
+
+### Refactors
+
+* **credentials:** read credential and config files through the internal file system module
+
+  A profile name may now contain any character that a file name may, such as a space. A credentials file may now be a symlink to a file that only its owner can access, and a write replaces the symlink. A credentials file is now refused if it belongs to another user who is not root, and a config file if other users can change it.
+
+* **tools:** run the bash tool through the internal process module
+
+  When the shell is stopped, jobs in a process group or session of their own are stopped too. Control characters such as `\r` are removed from the output, and at most 8 MiB of each of stdout and stderr is kept. Empty and relative entries of `PATH` and of variables such as `LD_LIBRARY_PATH` are dropped.
+
+## [2.24.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.23.0...v2.24.0) (2026-12-16)
+
+### Features
+
+* **api:** add support for telemetry destinations outside beta
+* **api:** remove deprecated fields from beta telemetry destinations
+
+  The beta telemetry destinations resource no longer sends a beta value by default and has the same fields as the generally available API.
+
+  Read `last_error`, `last_error_at` and `last_success_at` under `delivery_health.traces` instead of directly under `delivery_health`. The API's response to a delete has `telemetry_destination_id` instead of `id`.
+
+
+### Bug Fixes
+
+* **bedrock:** sign each request with the secret that the credentials provider returned for it
+
+  This affects Bedrock and AWS clients whose credentials provider returns different keys for different requests, such as one client that serves several customers.
+
+* **client:** keep every anthropic-beta value when signed in with a login or workload identity federation
+
+
+### Chores
+
+* **docs:** use us-east-1 in the External Storage region examples
+
+## [2.23.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.22.0...v2.23.0) (2026-12-16)
+
+### Features
+
+* **api:** add IAM user and root user caller types for Amazon Bedrock
+* **api:** add plugin IDs to organization plugin analytics
+* **aws:** add AWSCredentials to aws.ClientConfig, to sign with AWS credentials you have already loaded
+* **bedrock:** support token counting on the Bedrock client
+
+  `Messages.CountTokens` and `Beta.Messages.CountTokens` now work on a client built with `bedrock.WithConfig` or `bedrock.WithLoadDefaultConfig`. They call Amazon Bedrock's [CountTokens](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_CountTokens.html) API.
+
+  - AWS asks for the `bedrock:CountTokens` and `bedrock:InvokeModel` IAM permissions.
+  - Bedrock counts tokens for some models only, by foundation model ID. For any other model, and for a `us.` inference profile ID, it answers 400.
+  - Token counting requests leave the user profile ID out.
+
+
+### Bug Fixes
+
+* **api:** hide a webhook's new URL in debug output
+* **client:** correct the token usage reported for server-side and streamed fallbacks, including on OpenTelemetry spans
+
+
+### Performance Improvements
+
+* **client:** cut the SDK's binary size overhead by 59% in basic programs
+
+
+### Chores
+
+* **docs:** clarify when Compliance Access Keys are accepted
+* **docs:** describe plugin retry codes, scan findings and rate limits
+* **docs:** name flat fees as a case where the Analytics API model field is null
+* **docs:** update field descriptions for Amazon Bedrock
+* **internal:** add a middleware that runs once around the retries
+* **internal:** generate the AWS, Google Cloud and Foundry clients
+* **internal:** generate the Vertex client
+* **internal:** update code owners
+* **internal:** wait longer for retries in a session tool runner property test
+
+
+### Documentation
+
+* **api:** clarify compaction block descriptions
+
+## [2.22.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.21.0...v2.22.0) (2026-12-14)
+
+### Features
+
+* **api:** add `skill_id`, `message_batch_id` and similar fields to delete responses and deprecate their `id`
+* **api:** add allow_on_chats_and_sessions to Project tag keys
+* **api:** add chat and session tags to the usage and cost reports
+* **api:** add Claude Meetings to the product filter of the usage and cost reports
+* **api:** add named resource IDs such as session_id to webhook event data and deprecate data.id
+* **api:** add read-only repositories to Claude Tag Bundles
+* **api:** add support for plugins and plugin marketplaces outside beta
+
+  The beta plugins methods and commands no longer send the
+  ce-plugins-2026-09-01 beta header, which the API no longer needs.
+
+  In the SDK libraries, for beta callers: the errors and details types for
+  plugin_name_taken, registration_pending, scan_failed, scan_pending,
+  skill_name_taken and unsupported_charset lose their Beta prefix and move out of
+  the beta namespace. Plugin types that were nested under each use are now shared
+  named types. An installation setting's target no longer has an
+  organization_member variant. Names for the gitlab
+  marketplace source and the cli component type now follow each language's
+  spelling of GitLab and CLI.
+
+  content_scan.reason is now an enum, and its values change from kebab-case to
+  snake_case: credential-exposure becomes credential_exposure. Code that
+  compares the old strings stops matching, with no error.
+
+  In the SDK libraries and the CLI, the beta method and command that write a
+  plugin's installation setting are renamed from set to update, the name they
+  have outside beta.
+
+  Names with the word sha now follow each language's spelling of SHA: commit_sha
+  and last_sync_read_sha on plugin marketplaces, and sha on the beta Managed
+  Agents commit checkout.
+
+* **api:** add telemetry_destination_id to the telemetry destination delete response and deprecate id
+* **api:** add the mcp_server_name_invalid error code
+* **api:** filter the API key list by type and principal, list Admin API keys, and add `key_type`
+* **api:** read, update and delete Admin API keys
+* **api:** report automatic approvals of spend-limit increases
+* **client:** add the refusal category to OpenTelemetry spans
+
+
+### Bug Fixes
+
+* **api:** document the storage_quota_exceeded error on Skills uploads
+* **client:** don't retry a deployment's run when it may have started
+* **client:** encode extra JSON fields in a stable order
+* **client:** encode json.Number values as numbers instead of strings
+* **client:** keep tool result content of an unknown type in ToParam
+* **client:** keep unknown fields when converting content blocks with ToParam
+
+
+### Performance Improvements
+
+* **client:** decode response objects with fewer allocations
+
+
+### Chores
+
+* **api:** deprecate three delivery_health fields on telemetry destinations
+* **docs:** clarify when thinking deltas include estimated_tokens
+* **internal:** change how the dev container sets TLS for Node.js
+* **internal:** fix embedded struct encoding and tests on 32-bit platforms
+* **internal:** generate the Bedrock clients
+* **internal:** keep sq out of the dev container
+* **internal:** use newer TLS settings in the dev container
+
+## [2.21.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.20.0...v2.21.0) (2026-12-10)
+
+### Features
+
+* **api:** add claude.ai Project filtering and grouping to the usage and cost reports
+* **api:** add delivery_health.traces to beta telemetry destinations
+* **api:** add Project tag filtering and grouping to the usage and cost reports
+* **api:** add support for Project tags in the Admin API
+
+
+### Bug Fixes
+
+* **client:** don't retry tunnel or webhook creates that may have worked
+
+  Creating a tunnel or an organization webhook is now retried only after a 429 or when no connection could be made. After a timeout, a dropped connection or a 5xx error, the object may exist, so check before you create it again.
+
+* **client:** end a stream that stops receiving data
+
+  A stream that receives no data for 5 minutes now fails with an error that wraps `context.DeadlineExceeded`. To change the limit, use `option.WithStreamIdleTimeout`. Pass 0 for no limit.
+
+* **client:** keep an error's status when its body is cut off
+
+  An API error whose body was cut off by a dropped connection returned the error of reading it, and could be retried whatever its status. It now returns an `*anthropic.Error` with its status, and is retried as that status says.
+
+* **client:** keep first-party credentials off requests to other platforms
+* **client:** record the created resource's ID on spans for union responses
+
+
+### Chores
+
+* **docs:** clarify plugin usage and unified chat counts in analytics
+* **docs:** correct the descriptions of plugin warnings and `reach`
+
+  A warning in a marketplace validation report can be a note that leaves nothing out of the plugin. The descriptions no longer say that every warning is something left out.
+
+  A shell command marked with `!` in the text of a plugin's skills or commands can make the plugin's `reach` `privileged`. The description of `reach` now says so.
+
+* **docs:** simplify descriptions of analytics counts
+* **docs:** state the 456-day limit on how far back usage reports can start
+* **internal:** fix a test that fails at random
+* **internal:** support per-branch baselines in breaking change detection
+* **internal:** tell reviewers how public names are cased
+
+
+### Documentation
+
+* **api:** clarify when linked_billing_required is returned
+
+## [2.20.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.19.0...v2.20.0) (2026-12-09)
+
+### Features
+
+* **api:** add async tools and Managed Agents custom tool policies
+
+  Adds `status` on tool results, the `wait_20261101` tool and `capabilities.async_tools`. Managed Agents gains `async_tools` on sessions and deployments, and `permission_policy` on custom tools.
+
+* **api:** add Claude Tag Bundle repositories and plugins endpoints
+* **api:** add compliance_api_in_use error for compliance settings updates
+* **api:** add Connectors, Connector Requests and Connector Request Blocks to the Admin API
+* **api:** add cryptanalysis refusal category
+* **api:** add error codes for JSON value and document text limits
+* **api:** add session error types for images and documents that an agent went on without
+* **api:** add support for reading and replacing the IP allowlist
+* **api:** add the baa_confirmation_required error to workspace create and update
+* **api:** add the inference_geo_required error code to messages
+* **api:** add the linked_billing_required error code
+* **api:** add the media_download_failed and media_processing_failed error codes
+* **api:** name the compliance review case action refusal
+* **aws:** add Organization to aws.Client
+* **config:** add AccountUUID to Credentials
+
+
+### Bug Fixes
+
+* **auth:** keep unknown credentials file fields on token refresh
+* **client:** decode only the first value of a JSON body
+* **client:** use the last value when a JSON object repeats a key
+* **google-cloud:** send compliance routes to the organization endpoint
+* **threads:** keep threading when `thread_not_found` follows a change to the request
+
+
+### Chores
+
+* **api:** remove retired Claude Mythos Preview model
+* **docs:** add deprecation messages to deprecated fields
+* **docs:** clarify what the Analytics file count includes
+* **docs:** clarify when a plugin's skill name is already taken
+* **docs:** drop workspace removal advice from telemetry destinations
+* **docs:** say that Managed Agents keeps queued messages after an error
+
+
+### Documentation
+
+* **api:** list the supported order_by values for the analytics endpoints
+* **api:** name the action that a compliance review case records
+* **api:** say what to check when storage_not_ready lasts
+* name the current permission for detaching External Storage
+
 ## [2.19.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.18.0...v2.19.0) (2026-12-07)
 
 ### Features

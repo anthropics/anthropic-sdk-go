@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -27,8 +24,10 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewBetaOrganizationClaudeTagBundleService] method instead.
 type BetaOrganizationClaudeTagBundleService struct {
-	Options []option.RequestOption
-	Targets BetaOrganizationClaudeTagBundleTargetService
+	Options      []option.RequestOption
+	Plugins      BetaOrganizationClaudeTagBundlePluginService
+	Repositories BetaOrganizationClaudeTagBundleRepositoryService
+	Targets      BetaOrganizationClaudeTagBundleTargetService
 }
 
 // NewBetaOrganizationClaudeTagBundleService generates a new service that applies
@@ -37,12 +36,14 @@ type BetaOrganizationClaudeTagBundleService struct {
 func NewBetaOrganizationClaudeTagBundleService(opts ...option.RequestOption) (r BetaOrganizationClaudeTagBundleService) {
 	r = BetaOrganizationClaudeTagBundleService{}
 	r.Options = opts
+	r.Plugins = NewBetaOrganizationClaudeTagBundlePluginService(opts...)
+	r.Repositories = NewBetaOrganizationClaudeTagBundleRepositoryService(opts...)
 	r.Targets = NewBetaOrganizationClaudeTagBundleTargetService(opts...)
 	return
 }
 
-// Get one Bundle. What the Bundle grants (connectors, repositories and
-// credentials) is never returned.
+// Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and
+// Get Bundle Repositories return its Plugins and repositories.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -172,8 +173,8 @@ func (r *BetaOrganizationClaudeTagBundleService) ListAutoPaging(ctx context.Cont
 }
 
 // A named set of access that Claude can use in a Slack channel or a Slack
-// workspace: connectors, repositories and credentials. Created and edited in
-// claude.ai; Update Bundle also changes its instructions.
+// workspace: connectors, Plugins, repositories and credentials. Created and edited
+// in claude.ai; this API also changes its instructions, Plugins and repositories.
 type BetaClaudeTagBundle struct {
 	// The Bundle's identifier. Starts with `capp_`.
 	ID string `json:"id" api:"required"`
@@ -203,12 +204,6 @@ type BetaClaudeTagBundle struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagBundle) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagBundle) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagBundleGetParams struct {
 	// This endpoint is in beta: requests must send
 	// `experimental-claude-tag-2026-10-21` in this header.
@@ -226,14 +221,6 @@ type BetaOrganizationClaudeTagBundleUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationClaudeTagBundleUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeTagBundleUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationClaudeTagBundleUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagBundleListParams struct {
 	// Number of items to return per page, between 1 and 100. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
@@ -243,13 +230,4 @@ type BetaOrganizationClaudeTagBundleListParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationClaudeTagBundleListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagBundleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

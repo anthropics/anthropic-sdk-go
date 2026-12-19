@@ -40,12 +40,6 @@ type Page[T any] struct {
 	res *http.Response
 }
 
-// Returns the unmodified JSON received from the API
-func (r Page[T]) RawJSON() string { return r.JSON.raw }
-func (r *Page[T]) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // GetNextPage returns the next page as defined by this pagination style. When
 // there is no next page, this function will return a 'nil' for the page value, but
 // will not return an error
@@ -173,12 +167,6 @@ type TokenPage[T any] struct {
 	res *http.Response
 }
 
-// Returns the unmodified JSON received from the API
-func (r TokenPage[T]) RawJSON() string { return r.JSON.raw }
-func (r *TokenPage[T]) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // GetNextPage returns the next page as defined by this pagination style. When
 // there is no next page, this function will return a 'nil' for the page value, but
 // will not return an error
@@ -286,12 +274,6 @@ type PageCursor[T any] struct {
 	} `json:"-"`
 	cfg *requestconfig.RequestConfig
 	res *http.Response
-}
-
-// Returns the unmodified JSON received from the API
-func (r PageCursor[T]) RawJSON() string { return r.JSON.raw }
-func (r *PageCursor[T]) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // GetNextPage returns the next page as defined by this pagination style. When
@@ -408,12 +390,6 @@ type BidirectionalPageCursor[T any] struct {
 	res *http.Response
 }
 
-// Returns the unmodified JSON received from the API
-func (r BidirectionalPageCursor[T]) RawJSON() string { return r.JSON.raw }
-func (r *BidirectionalPageCursor[T]) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // GetNextPage returns the next page as defined by this pagination style. When
 // there is no next page, this function will return a 'nil' for the page value, but
 // will not return an error
@@ -527,12 +503,6 @@ type ReportPageCursor[T any] struct {
 	} `json:"-"`
 	cfg *requestconfig.RequestConfig
 	res *http.Response
-}
-
-// Returns the unmodified JSON received from the API
-func (r ReportPageCursor[T]) RawJSON() string { return r.JSON.raw }
-func (r *ReportPageCursor[T]) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // GetNextPage returns the next page as defined by this pagination style. When

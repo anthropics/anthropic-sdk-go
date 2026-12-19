@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -19,20 +18,23 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewOrganizationService] method instead.
 type OrganizationService struct {
-	Options            []option.RequestOption
-	APIKeys            OrganizationAPIKeyService
-	ExternalKeys       OrganizationExternalKeyService
-	Federation         OrganizationFederationService
-	Invites            OrganizationInviteService
-	ServiceAccounts    OrganizationServiceAccountService
-	Users              OrganizationUserService
-	Workspaces         OrganizationWorkspaceService
-	RateLimits         OrganizationRateLimitService
-	ComplianceSettings OrganizationComplianceSettingService
-	Analytics          OrganizationAnalyticsService
-	SpendLimits        OrganizationSpendLimitService
-	RBACGroups         OrganizationRBACGroupService
-	RBACRoles          OrganizationRBACRoleService
+	Options               []option.RequestOption
+	APIKeys               OrganizationAPIKeyService
+	ExternalKeys          OrganizationExternalKeyService
+	Federation            OrganizationFederationService
+	Invites               OrganizationInviteService
+	ServiceAccounts       OrganizationServiceAccountService
+	Users                 OrganizationUserService
+	Workspaces            OrganizationWorkspaceService
+	RateLimits            OrganizationRateLimitService
+	ComplianceSettings    OrganizationComplianceSettingService
+	Analytics             OrganizationAnalyticsService
+	SpendLimits           OrganizationSpendLimitService
+	RBACGroups            OrganizationRBACGroupService
+	RBACRoles             OrganizationRBACRoleService
+	Plugins               OrganizationPluginService
+	PluginMarketplaces    OrganizationPluginMarketplaceService
+	TelemetryDestinations OrganizationTelemetryDestinationService
 }
 
 // NewOrganizationService generates a new service that applies the given options to
@@ -54,6 +56,9 @@ func NewOrganizationService(opts ...option.RequestOption) (r OrganizationService
 	r.SpendLimits = NewOrganizationSpendLimitService(opts...)
 	r.RBACGroups = NewOrganizationRBACGroupService(opts...)
 	r.RBACRoles = NewOrganizationRBACRoleService(opts...)
+	r.Plugins = NewOrganizationPluginService(opts...)
+	r.PluginMarketplaces = NewOrganizationPluginMarketplaceService(opts...)
+	r.TelemetryDestinations = NewOrganizationTelemetryDestinationService(opts...)
 	return
 }
 
@@ -84,12 +89,6 @@ type OrganizationInfo struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r OrganizationInfo) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationInfo) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationRole string

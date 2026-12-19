@@ -1,15 +1,16 @@
 package config
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
-	"strings"
 	"sync"
+
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 )
 
 // ConfigFileVersion is the version written to configs/<profile>.json. Absent
@@ -18,25 +19,13 @@ import (
 // changes that older readers can tolerate.
 const ConfigFileVersion = "1.0"
 
-// profileNamePattern restricts config profile names to characters that can
-// never escape the configs/ directory (no path separators, no "..") and
-// keeps the name shell-safe.
-var profileNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
-
+// A profile name becomes part of a file's name, so it may not lead to another directory.
 func validateProfileName(name string) error {
-	if name == "" {
-		return fmt.Errorf("profile name is empty")
+	dir, err := securefs.Trust("/")
+	if err == nil {
+		_, err = dir.Child(name)
 	}
-	if name == "." || name == ".." {
-		return fmt.Errorf("profile name %q is not allowed", name)
-	}
-	if strings.ContainsAny(name, `/\`) {
-		return fmt.Errorf("profile name %q must not contain path separators", name)
-	}
-	if !profileNamePattern.MatchString(name) {
-		return fmt.Errorf("profile name %q contains disallowed characters (allowed: letters, digits, '_', '.', '-')", name)
-	}
-	return nil
+	return err
 }
 
 // Config holds the raw configuration for authenticating with the Anthropic
@@ -431,17 +420,12 @@ func defaultConfigDir() string {
 
 // resolveProfile determines the active profile name.
 // Resolution order: ANTHROPIC_PROFILE env -> active_config file -> "default".
-func resolveProfile(configDir string) string {
+func resolveProfile(configDir string) (string, error) {
 	if profile, ok := os.LookupEnv("ANTHROPIC_PROFILE"); ok {
-		return profile
+		return profile, nil
 	}
-	data, err := os.ReadFile(filepath.Join(configDir, "active_config"))
-	if err == nil {
-		if name := strings.TrimSpace(string(data)); name != "" {
-			return name
-		}
-	}
-	return "default"
+	profile, err := readActiveConfigPointer(configDir)
+	return cmp.Or(profile, "default"), err
 }
 
 // loadProfile reads the config file for a specific profile and returns the
@@ -452,7 +436,7 @@ func loadProfile(configDir, profile string) (*Config, error) {
 		return nil, fmt.Errorf("invalid profile %q: %w", profile, err)
 	}
 	configPath := filepath.Join(configDir, "configs", profile+".json")
-	data, err := os.ReadFile(configPath)
+	data, err := readFile(configPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config file %q: %w", configPath, err)
 	}
@@ -578,11 +562,12 @@ func LoadProfile(dir, profile string) (*Config, error) {
 //
 // The config directory and profile are resolved using the standard resolution
 // order (ANTHROPIC_CONFIG_DIR, ANTHROPIC_PROFILE, active_config file, defaults).
+// A file that another user can change is an error.
 func LoadConfig() (*Config, error) {
 	configDir := defaultConfigDir()
-	profile := resolveProfile(configDir)
-	if err := validateProfileName(profile); err != nil {
-		return nil, fmt.Errorf("invalid profile name from resolution: %w", err)
+	profile, err := resolveProfile(configDir)
+	if err != nil {
+		return nil, err
 	}
 	return loadProfile(configDir, profile)
 }

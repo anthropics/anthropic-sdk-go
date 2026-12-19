@@ -544,7 +544,7 @@ func (s *streamSplicer) rewriteTerminal(data []byte, includeSelf bool, stampReco
 // envelope, or a server-tool loop) contributes them verbatim; otherwise one
 // entry is synthesized from its delta usage. Every non-final entry is
 // (re)typed message — those attempts did not serve; the final hop's last
-// entry is the fallback_message completer. The hop's model is stamped only
+// message is the fallback_message completer. The hop's model is stamped only
 // when the contribution is unambiguously the hop itself: a single entry. A
 // multi-entry array attributes per-iteration usage the wire did not break
 // down by model.
@@ -555,13 +555,24 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 			entries = append(entries, json.RawMessage(item.Raw))
 		}
 	} else {
-		entries = []json.RawMessage{synthesizedEntry(deltaData)}
+		entries = []json.RawMessage{synthesizedEntry(deltaData, s.startRaw)}
+	}
+	lastMessage := -1
+	for i, entry := range entries {
+		switch gjson.GetBytes(entry, "type").String() {
+		case "message", "fallback_message", "":
+			lastMessage = i
+		}
+	}
+	if final && lastMessage < 0 {
+		// The hop paused on a compaction, whose usage its message_start has.
+		lastMessage = len(entries)
+		entries = append(entries, synthesizedEntry(deltaData, nil))
 	}
 	for i, entry := range entries {
-		last := i == len(entries)-1
 		typ := gjson.GetBytes(entry, "type").String()
 		switch {
-		case final && last:
+		case final && i == lastMessage:
 			typ = "fallback_message"
 		case typ == "fallback_message":
 			// The envelope's serving hop declined the overall request; it is
@@ -587,15 +598,17 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 }
 
 // synthesizedEntry derives one ledger entry from a hop that reported no
-// iterations: the base usage fields from its terminal delta, zero where the
-// delta left them out and null cache_creation — message_start's snapshot is
-// a running total, not this attempt's bill.
-func synthesizedEntry(deltaData []byte) json.RawMessage {
+// message: the base usage fields from its terminal delta, or from its
+// message_start where the delta left them out.
+func synthesizedEntry(deltaData, startData []byte) json.RawMessage {
 	delta := gjson.GetBytes(deltaData, "usage")
+	start := gjson.GetBytes(startData, "message.usage")
 	entry := []byte(`{}`)
 	for _, key := range []string{"input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"} {
 		raw := "0"
-		if value := delta.Get(key); value.Exists() {
+		if value := delta.Get(key); value.Type != gjson.Null {
+			raw = value.Raw
+		} else if value := start.Get(key); value.Type != gjson.Null {
 			raw = value.Raw
 		}
 		if patched, err := sjson.SetRawBytes(entry, key, []byte(raw)); err == nil {
@@ -603,7 +616,9 @@ func synthesizedEntry(deltaData []byte) json.RawMessage {
 		}
 	}
 	raw := "null"
-	if value := delta.Get("cache_creation"); value.Exists() {
+	if value := delta.Get("cache_creation"); value.Type != gjson.Null {
+		raw = value.Raw
+	} else if value := start.Get("cache_creation"); value.Exists() {
 		raw = value.Raw
 	}
 	if patched, err := sjson.SetRawBytes(entry, "cache_creation", []byte(raw)); err == nil {

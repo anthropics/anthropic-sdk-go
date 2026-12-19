@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -147,7 +144,11 @@ func (r *OrganizationRBACGroupService) Delete(ctx context.Context, rbacGroupID s
 
 type DeletedRBACGroup struct {
 	// ID of the RBAC Group.
+	//
+	// Deprecated: Use `rbac_group_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the RBAC Group.
+	RBACGroupID string `json:"rbac_group_id" api:"required"`
 	// Deleted object type.
 	//
 	// For RBAC Groups, this is always `"rbac_group_deleted"`.
@@ -155,16 +156,11 @@ type DeletedRBACGroup struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		RBACGroupID respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r DeletedRBACGroup) RawJSON() string { return r.JSON.raw }
-func (r *DeletedRBACGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type RBACGroup struct {
@@ -204,12 +200,6 @@ type RBACGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r RBACGroup) RawJSON() string { return r.JSON.raw }
-func (r *RBACGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How the RBAC Group was created: `"direct"` for groups created directly (for
 // example, in the organization's admin settings), `"scim"` for groups provisioned
 // by the identity provider.
@@ -226,26 +216,10 @@ type OrganizationRBACGroupNewParams struct {
 	paramObj
 }
 
-func (r OrganizationRBACGroupNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationRBACGroupNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationRBACGroupNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationRBACGroupUpdateParams struct {
 	// Name of the RBAC Group. Not uniqueness-enforced.
 	Name param.Opt[string] `json:"name,omitzero"`
 	paramObj
-}
-
-func (r OrganizationRBACGroupUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationRBACGroupUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationRBACGroupUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationRBACGroupListParams struct {
@@ -256,13 +230,4 @@ type OrganizationRBACGroupListParams struct {
 	// Defaults to `20`. Ranges from `1` to `1000`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationRBACGroupListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationRBACGroupListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

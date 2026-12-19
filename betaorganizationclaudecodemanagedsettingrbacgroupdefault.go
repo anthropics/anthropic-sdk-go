@@ -8,10 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
-	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
@@ -139,12 +137,6 @@ type BetaClaudeCodeRBACGroupDefaultManagedSettings struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeCodeRBACGroupDefaultManagedSettings) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeCodeRBACGroupDefaultManagedSettings) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultGetParams struct {
 	// This endpoint is in beta: requests must send
 	// `ce-claude-code-managed-settings-2026-10-06` in this header.
@@ -166,12 +158,4 @@ type BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams struct
 	// `ce-claude-code-managed-settings-2026-10-06` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationClaudeCodeManagedSettingRBACGroupDefaultUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

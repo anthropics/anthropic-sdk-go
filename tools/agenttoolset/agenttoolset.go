@@ -23,13 +23,9 @@
 //
 //   - The file tools ([BetaReadTool], [BetaWriteTool], [BetaEditTool],
 //     [BetaGlobTool], [BetaGrepTool]) confine to Workdir plus any
-//     AllowedRoots. resolvePath canonicalizes the target — resolving every
-//     symlink, including the leaf, even a dangling one — before the
-//     containment check and returns that canonical path for the operation, so
-//     a symlink inside a permitted root that points outside it neither passes
-//     the check nor gets followed afterwards. This is a real boundary, not a
-//     lexical hint (modulo the residual TOCTOU noted on resolvePath). read and
-//     grep also reach the files in which bash saves long output.
+//     AllowedRoots. They follow a relative symlink that stays inside its
+//     directory, and refuse any other. read and grep also reach the files in
+//     which bash saves long output.
 //   - [BetaBashTool] runs an unrestricted /bin/bash and cannot be confined. Run
 //     it — and, for defense in depth, the whole toolset — inside a sandbox the
 //     host controls (e.g. a self-hosted environment runner).
@@ -41,15 +37,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
-	"os"
 	"path/filepath"
-	"slices"
 	"strings"
-	"syscall"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 )
 
 // AgentToolContext carries per-session configuration the agent_toolset_20260401
@@ -69,7 +61,7 @@ type AgentToolContext struct {
 	UnrestrictedPaths bool
 	// AllowedRoots are directories outside Workdir the file tools may also
 	// reach; the environment worker sets this to the session's memory-store
-	// folders. Entries are resolved (symlinks followed) on every call, so an
+	// folders outside Workdir. Entries are resolved (symlinks followed) on every call, so an
 	// entry reaches whatever it points at when the tool runs; empty entries are
 	// ignored and relative entries resolve against the process working
 	// directory, like Workdir. Does not constrain [BetaBashTool].
@@ -102,9 +94,10 @@ type AgentToolContext struct {
 	// Env sets the bash subprocess environment. When non-nil it fully replaces
 	// the inherited environment with exactly these entries; when nil the
 	// subprocess inherits the runner's environment with ANTHROPIC_* credentials
-	// removed.
+	// removed. Either way, the empty and relative entries of PATH and of the
+	// loader's variables, such as LD_LIBRARY_PATH, are left out.
 	//
-	// Env is used verbatim and is not filtered, so a tool whose script calls the
+	// ANTHROPIC_* entries of Env are kept, so a tool whose script calls the
 	// Anthropic API can deliberately pass routing or config vars such as
 	// ANTHROPIC_BASE_URL. For that same reason, do not build Env by copying
 	// os.Environ() and adding a few entries — that leaks the runner's own
@@ -119,10 +112,10 @@ type AgentToolContext struct {
 	// mechanism is generic to any directory. Does not constrain [BetaBashTool].
 	ReadOnlyRoots []string
 
-	// downloadedSkillDirs are the per-skill directories
+	// downloadedSkills are the per-skill directories
 	// [AgentToolContext.SetupSkillsFromSession] created under {Workdir}/skills;
 	// [AgentToolContext.Cleanup] removes exactly these and nothing else.
-	downloadedSkillDirs []string
+	downloadedSkills []downloadedSkill
 }
 
 // BetaAgentToolset20260401 returns the six built-in agent_toolset_20260401
@@ -145,9 +138,9 @@ func BetaAgentToolset20260401(env *AgentToolContext) []anthropic.BetaTool {
 	}
 }
 
-// ErrUnrestrictedPathsUnsupported is what every tool call returns, resolvePath
-// returns, and the environment worker's Run/HandleItem wrap, when the
-// deprecated UnrestrictedPaths option is set.
+// ErrUnrestrictedPathsUnsupported is what every tool call returns, and the
+// environment worker's Run/HandleItem wrap, when the deprecated
+// UnrestrictedPaths option is set.
 var ErrUnrestrictedPathsUnsupported = errors.New(
 	"agenttoolset: UnrestrictedPaths is no longer supported; remove it and list any extra directories the file tools may reach in AllowedRoots")
 
@@ -240,210 +233,63 @@ func toolErrorf(format string, a ...any) error {
 	return &ToolError{Content: fmt.Sprintf(format, a...)}
 }
 
-// fsErrorMessage maps a filesystem error to a consistent, language-independent
-// message so the model sees the same wording regardless of the host runtime's
-// raw errno text (e.g. Go's "open x: no such file or directory" vs a bare
-// ENOENT from another SDK). It never returns Go's "op /abs/path: ..." text,
-// so the host's absolute path does not reach the model.
-func fsErrorMessage(err error) string {
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return "no such file or directory"
-	case errors.Is(err, fs.ErrPermission):
-		return "permission denied"
-	case errors.Is(err, syscall.ENOTDIR):
-		return "not a directory"
-	case errors.Is(err, syscall.EISDIR):
-		return "is a directory"
-	case errors.Is(err, errSymlinkLoop), errors.Is(err, syscall.ELOOP):
-		return errSymlinkLoop.Error()
-	}
-	var errno syscall.Errno
-	if errors.As(err, &errno) {
-		return errno.Error()
-	}
-	return "i/o error"
-}
-
-// resolvePath resolves p against env.Workdir and rejects results outside the
-// permitted roots: Workdir plus each non-empty entry of env.AllowedRoots.
-// Absolute and relative inputs go through the same canonicalise-then-contain
-// check — an absolute path that lands inside a permitted root is accepted,
-// only paths that resolve outside all of them are rejected. Every symlink in p
-// (including the leaf, even a dangling one) is resolved before the check, the
-// roots are resolved the same way on every call, and the resolved path is what
-// the tool then operates on, so a symlink inside a permitted root that points
-// outside it can neither pass the check nor be followed afterwards. ".." is
-// collapsed lexically before any symlink is followed, and a path whose
-// symlinks cannot be resolved (a loop, an unreadable component) is rejected
-// rather than used as given. See the package-level trust model.
-//
-// Residual TOCTOU: a component could still be swapped for a symlink between this
-// call and the eventual filesystem operation. Closing that fully needs
-// per-component O_NOFOLLOW/openat, which Go does not expose ergonomically; the
-// same residual exposure exists in the SDK's other file-tool helpers and is why
-// a sandbox is still recommended for the toolset as a whole.
-func resolvePath(env *AgentToolContext, p string) (string, error) {
-	if err := rejectUnrestrictedPaths(env); err != nil {
-		return "", err
-	}
-	root := canonicalRoot(env.Workdir)
-	abs := filepath.Clean(p)
-	if !filepath.IsAbs(p) {
-		abs = filepath.Join(root, p)
-	}
-	real, err := canonicalize(abs)
+// locate gives the permitted directory that p is in, and the way from there.
+func locate(env *AgentToolContext, p string) (*securefs.Root, string, error) {
+	dirs, err := permittedDirs(env)
 	if err != nil {
-		return "", fmt.Errorf("path %q: %s", p, fsErrorMessage(err))
+		return nil, "", err
 	}
-	if within(real, root) {
-		return real, nil
-	}
-	hasOtherRoots := false
-	for _, r := range env.AllowedRoots {
-		if r == "" {
-			continue // names no directory; filepath.Abs would turn it into the cwd
-		}
-		hasOtherRoots = true
-		if within(real, canonicalRoot(r)) {
-			return real, nil
-		}
-	}
-	if hasOtherRoots {
-		return "", fmt.Errorf("path %q is outside the session's working directory and its other permitted directories", p)
-	}
-	return "", fmt.Errorf("path %q is outside the session's working directory", p)
+	return securefs.Locate(dirs, p, securefs.KeepPermissions)
 }
 
-// resolveReadablePath also allows the output that this context's bash tool saved.
-func resolveReadablePath(env *AgentToolContext, p string) (string, error) {
-	abs := p
-	if !filepath.IsAbs(p) {
-		abs = filepath.Join(canonicalRoot(env.Workdir), p)
-	}
-	real, _ := canonicalize(abs)
-	if slices.ContainsFunc(savedOutputDirsOf(env), func(dir string) bool { return within(real, dir) }) {
-		return real, nil
-	}
-	return resolvePath(env, p)
-}
-
-// resolveWritablePath is resolvePath for the write and edit tools: the
-// resolved target must also lie outside every env.ReadOnlyRoots entry and the
-// output that this context's bash tool saved.
-func resolveWritablePath(env *AgentToolContext, p string) (string, error) {
-	real, err := resolvePath(env, p)
-	if err != nil {
-		return "", err
-	}
-	for i, dir := range slices.Concat(env.ReadOnlyRoots, savedOutputDirsOf(env)) {
-		root, err := dir, error(nil)
-		// A command can replace a saved output with a link, so that is not followed.
-		if i < len(env.ReadOnlyRoots) {
-			root, err = canonicalize(absOrSelf(dir))
-		}
-		isInside := false
-		if err == nil {
-			// Not within: a refusal must not depend on how the path is spelled.
-			isInside, err = filestore.IsInside(real, root)
-		}
+// locateReadable also finds the output that this context's bash tool saved.
+func locateReadable(env *AgentToolContext, p string) (*securefs.Root, string, error) {
+	for _, dir := range savedOutputDirsOf(env) {
+		real, err := realPath(env, p)
 		if err != nil {
-			return "", fmt.Errorf("cannot check whether %s is inside read-only directory %s: %s", p, dir, fsErrorMessage(err))
+			return nil, "", err
 		}
-		if isInside {
-			return "", fmt.Errorf("%s is inside read-only directory %s", p, dir)
-		}
-	}
-	return real, nil
-}
-
-// within reports whether path equals root or lies beneath it, comparing whole
-// segments so /work does not contain /workextra. Both must be clean absolute
-// paths; root may be the filesystem root.
-func within(path, root string) bool {
-	sep := string(filepath.Separator)
-	return path == root || strings.HasPrefix(path, strings.TrimSuffix(root, sep)+sep)
-}
-
-// canonicalRoot resolves a configured root (Workdir or an AllowedRoots
-// entry) the way resolvePath resolves targets, so both sides of
-// a containment check have had the same symlinks followed. A root whose
-// symlinks cannot be resolved is compared as its absolute path, which no
-// canonicalized target lies under, so it grants nothing.
-func canonicalRoot(r string) string {
-	abs := absOrSelf(r)
-	if real, err := canonicalize(abs); err == nil {
-		return real
-	}
-	return abs
-}
-
-func absOrSelf(p string) string {
-	if abs, err := filepath.Abs(p); err == nil {
-		return abs
-	}
-	return filepath.Clean(p)
-}
-
-var errSymlinkLoop = errors.New("too many levels of symbolic links")
-
-const maxSymlinkHops = 40
-
-// canonicalize returns abs with every symlink resolved, or an error — never
-// abs itself or a partly resolved path. It EvalSymlinks the longest existing
-// ancestor and re-appends the missing remainder so paths being created
-// (write/edit) still resolve, but a component that is itself a symlink is read
-// and followed rather than re-appended, so a dangling link pointing outside the
-// workdir cannot slip through. Only symlink reads count against
-// maxSymlinkHops; exceeding it, or an ELOOP from the OS, is a loop.
-func canonicalize(abs string) (string, error) {
-	var tail []string
-	prefix := filepath.Clean(abs)
-	hops := 0
-	for {
-		real, evalErr := filepath.EvalSymlinks(prefix)
-		if evalErr == nil {
-			parts := make([]string, 0, len(tail)+1)
-			parts = append(parts, real)
-			for i := len(tail) - 1; i >= 0; i-- {
-				parts = append(parts, tail[i])
-			}
-			return filepath.Join(parts...), nil
-		}
-		fi, lerr := os.Lstat(prefix)
-		switch {
-		case lerr == nil && fi.Mode()&os.ModeSymlink != 0:
-			hops++
-			if hops > maxSymlinkHops {
-				return "", errSymlinkLoop
-			}
-			dest, err := os.Readlink(prefix)
-			if err != nil {
-				return "", err
-			}
-			if !filepath.IsAbs(dest) {
-				parent, err := filepath.EvalSymlinks(filepath.Dir(prefix))
-				if err != nil {
-					return "", err
-				}
-				dest = filepath.Join(parent, dest)
-			}
-			for _, name := range slices.Backward(tail) {
-				dest = filepath.Join(dest, name)
-			}
-			tail = nil
-			prefix = filepath.Clean(dest)
-		case lerr == nil:
-			return "", evalErr
-		case errors.Is(lerr, fs.ErrNotExist), errors.Is(lerr, syscall.ENOTDIR):
-			parent := filepath.Dir(prefix)
-			if parent == prefix {
-				return "", lerr
-			}
-			tail = append(tail, filepath.Base(prefix))
-			prefix = parent
-		default:
-			return "", lerr
+		sep := string(filepath.Separator)
+		if strings.HasPrefix(real+sep, dir+sep) {
+			return locate(&AgentToolContext{Workdir: dir}, real)
 		}
 	}
+	return locate(env, p)
+}
+
+func realPath(env *AgentToolContext, p string) (string, error) {
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(env.Workdir, p)
+	}
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return "", err
+	}
+	places, err := securefs.ResolveTrusted(abs)
+	if err != nil {
+		return "", err
+	}
+	return places[0], nil
+}
+
+// permittedDirs are the directories that the file tools reach.
+func permittedDirs(env *AgentToolContext) ([]securefs.TrustedPath, error) {
+	dirs := []string{env.Workdir}
+	for _, dir := range env.AllowedRoots {
+		if dir != "" {
+			dirs = append(dirs, dir)
+		}
+	}
+	return trusted(dirs)
+}
+
+func trusted(dirs []string) (paths []securefs.TrustedPath, err error) {
+	for _, dir := range dirs {
+		path, err := securefs.Trust(dir)
+		if err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	return paths, nil
 }

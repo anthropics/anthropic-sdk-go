@@ -30,6 +30,9 @@ func TestBetaSessionNewWithOptionalParams(t *testing.T) {
 			OfString: anthropic.String("agent_011CZkYpogX7uDKUyvBTophP"),
 		},
 		EnvironmentID: "env_011CZkZ9X2dpNyB7HsEFoRfW",
+		AsyncTools: anthropic.BetaManagedAgentsSessionAsyncToolsParamsUnion{
+			OfEnabled: &anthropic.BetaManagedAgentsSessionAsyncToolsEnabledParams{},
+		},
 		Budget: anthropic.BetaManagedAgentsBudgetLimitParam{
 			MaxListCost: anthropic.BetaMonetaryAmountParam{
 				Amount:   "2500",

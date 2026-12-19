@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -53,6 +48,7 @@ func NewBetaOrganizationWorkspaceService(opts ...option.RequestOption) (r BetaOr
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeBetaApprovalRequired] (HTTP 400)
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeBetaExternalStorageNotAvailable] (HTTP 400)
@@ -125,6 +121,7 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeBetaApprovalRequired] (HTTP 400)
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeBetaExternalStorageNotAvailable] (HTTP 400)
@@ -260,12 +257,6 @@ type BetaAnthropicHumanReview struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaAnthropicHumanReview) RawJSON() string { return r.JSON.raw }
-func (r *BetaAnthropicHumanReview) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaAnthropicHumanReviewType string
 
 const (
@@ -280,14 +271,6 @@ type BetaAnthropicHumanReviewParam struct {
 	// Any of "disabled", "enabled".
 	Type BetaAnthropicHumanReviewParamType `json:"type,omitzero" api:"required"`
 	paramObj
-}
-
-func (r BetaAnthropicHumanReviewParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaAnthropicHumanReviewParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaAnthropicHumanReviewParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaAnthropicHumanReviewParamType string
@@ -318,12 +301,6 @@ type BetaDataResidency struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDataResidency) RawJSON() string { return r.JSON.raw }
-func (r *BetaDataResidency) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permitted inference geo values. 'unrestricted' means all geos are allowed.
 //
 // BetaDataResidencyAllowedInferenceGeosUnion contains all possible properties and
@@ -345,23 +322,6 @@ type BetaDataResidencyAllowedInferenceGeosUnion struct {
 		OfUnrestricted respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-func (u BetaDataResidencyAllowedInferenceGeosUnion) AsGeos() (v []BetaAllowedInferenceGeo) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaDataResidencyAllowedInferenceGeosUnion) AsUnrestricted() (v constant.Unrestricted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaDataResidencyAllowedInferenceGeosUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaDataResidencyAllowedInferenceGeosUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Default inference geo applied when requests omit the parameter.
@@ -398,14 +358,6 @@ type BetaDataResidencyCreateConfigParam struct {
 	paramObj
 }
 
-func (r BetaDataResidencyCreateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDataResidencyCreateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
 // allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
 // specific geos.
@@ -418,22 +370,6 @@ type BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Defaults to
@@ -466,14 +402,6 @@ type BetaDataResidencyUpdateConfigParam struct {
 	paramObj
 }
 
-func (r BetaDataResidencyUpdateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDataResidencyUpdateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
 // of specific geos.
 //
@@ -485,22 +413,6 @@ type BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Must be a member
@@ -529,12 +441,6 @@ type BetaExternalStorageMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaExternalStorageMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaExternalStorageMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The organization's External Storage that `external_storage_id` names.
 //
 // The properties ExternalStorageID, Type are required.
@@ -549,14 +455,6 @@ type BetaExternalStorageMemberParam struct {
 	paramObj
 }
 
-func (r BetaExternalStorageMemberParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaExternalStorageMemberParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaExternalStorageMemberParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaInferenceDataPrivacy struct {
 	// The Workspace's human review setting. Human review is off only while this is
 	// `disabled` and Anthropic's approval stands.
@@ -564,8 +462,9 @@ type BetaInferenceDataPrivacy struct {
 	// Where the data Anthropic's safeguards systems retain for the Workspace goes.
 	// `external` sends it to the External Storage that `external_storage_id` names.
 	// `internal` means no External Storage: it goes to Anthropic's storage or, on a
-	// cloud provider's platform, to that provider's storage. A recent change may not
-	// have taken effect yet.
+	// cloud provider's platform, to that provider's storage. `none` means that the
+	// organization's zero data retention applies. A recent change may not have taken
+	// effect yet.
 	SafeguardsStorage BetaStorageMemberUnion `json:"safeguards_storage"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go. `external` sends them to the External
@@ -582,12 +481,6 @@ type BetaInferenceDataPrivacy struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaInferenceDataPrivacy) RawJSON() string { return r.JSON.raw }
-func (r *BetaInferenceDataPrivacy) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Where the Workspace's retained inference data and transcript copies go, and
 // whether Anthropic's human review applies. A member cannot be null; omit it
 // instead.
@@ -599,7 +492,12 @@ type BetaInferenceDataPrivacyCreateParam struct {
 	// `external` sends it, once the attach takes effect, to the External Storage that
 	// `external_storage_id` names. `internal` means no External Storage: it goes to
 	// Anthropic's storage or, on a cloud provider's platform, to that provider's
-	// storage. When omitted, `internal`. Cannot be null.
+	// storage. Organizations with zero data retention must use the Console to change
+	// to `internal`. For these organizations, `none` turns retention off and detaches
+	// this field's External Storage, while changing to `external` turns retention on.
+	// If an existing Workspace can't change to `external`, create a new one with that
+	// storage. When omitted, `internal`, or `none` with zero data retention. Cannot be
+	// null.
 	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
 	// findings about those transcripts) go. `external` sends them, once the attach
@@ -608,14 +506,6 @@ type BetaInferenceDataPrivacyCreateParam struct {
 	// `internal`. Cannot be null.
 	TranscriptsStorage BetaStorageMemberParamUnion `json:"transcripts_storage,omitzero"`
 	paramObj
-}
-
-func (r BetaInferenceDataPrivacyCreateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaInferenceDataPrivacyCreateParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaInferenceDataPrivacyCreateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Changes to where the Workspace's retained inference data and transcript copies
@@ -629,6 +519,10 @@ type BetaInferenceDataPrivacyUpdateParam struct {
 	// the change takes effect. `external` sends it to the External Storage that
 	// `external_storage_id` names. `internal` means no External Storage: it goes to
 	// Anthropic's storage or, on a cloud provider's platform, to that provider's
+	// storage. Organizations with zero data retention must use the Console to change
+	// to `internal`. For these organizations, `none` turns retention off and detaches
+	// this field's External Storage, while changing to `external` turns retention on.
+	// If an existing Workspace can't change to `external`, create a new one with that
 	// storage. When omitted, unchanged. Cannot be null.
 	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
 	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
@@ -640,14 +534,6 @@ type BetaInferenceDataPrivacyUpdateParam struct {
 	paramObj
 }
 
-func (r BetaInferenceDataPrivacyUpdateParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaInferenceDataPrivacyUpdateParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaInferenceDataPrivacyUpdateParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // No External Storage for this purpose.
 type BetaInternalStorage struct {
 	Type constant.Internal `json:"type" default:"internal"`
@@ -657,12 +543,6 @@ type BetaInternalStorage struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaInternalStorage) RawJSON() string { return r.JSON.raw }
-func (r *BetaInternalStorage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaInternalStorageParam() BetaInternalStorageParam {
@@ -680,14 +560,6 @@ type BetaInternalStorageParam struct {
 	paramObj
 }
 
-func (r BetaInternalStorageParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaInternalStorageParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaInternalStorageParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaNoBillingWorkspaceRole string
 
 const (
@@ -697,14 +569,39 @@ const (
 	BetaNoBillingWorkspaceRoleWorkspaceUser                BetaNoBillingWorkspaceRole = "workspace_user"
 )
 
+// The organization's zero data retention applies. For `safeguards_storage` only.
+type BetaNoStorage struct {
+	Type constant.None `json:"type" default:"none"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+func NewBetaNoStorageParam() BetaNoStorageParam {
+	return BetaNoStorageParam{
+		Type: "none",
+	}
+}
+
+// The organization's zero data retention applies. For `safeguards_storage` only.
+//
+// This struct has a constant value, construct it with [NewBetaNoStorageParam].
+type BetaNoStorageParam struct {
+	Type constant.None `json:"type" default:"none"`
+	paramObj
+}
+
 // BetaStorageMemberUnion contains all possible properties and values from
-// [BetaInternalStorage], [BetaExternalStorageMember].
+// [BetaInternalStorage], [BetaExternalStorageMember], [BetaNoStorage].
 //
 // Use the [BetaStorageMemberUnion.AsAny] method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type BetaStorageMemberUnion struct {
-	// Any of "internal", "external".
+	// Any of "internal", "external", "none".
 	Type string `json:"type"`
 	// This field is from variant [BetaExternalStorageMember].
 	ExternalStorageID string `json:"external_storage_id"`
@@ -713,50 +610,6 @@ type BetaStorageMemberUnion struct {
 		ExternalStorageID respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// anyBetaStorageMember is implemented by each variant of [BetaStorageMemberUnion]
-// to add type safety for the return type of [BetaStorageMemberUnion.AsAny]
-type anyBetaStorageMember interface {
-	implBetaStorageMemberUnion()
-}
-
-func (BetaInternalStorage) implBetaStorageMemberUnion()       {}
-func (BetaExternalStorageMember) implBetaStorageMemberUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaStorageMemberUnion.AsAny().(type) {
-//	case anthropic.BetaInternalStorage:
-//	case anthropic.BetaExternalStorageMember:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaStorageMemberUnion) AsAny() anyBetaStorageMember {
-	switch u.Type {
-	case "internal":
-		return u.AsInternal()
-	case "external":
-		return u.AsExternal()
-	}
-	return nil
-}
-
-func (u BetaStorageMemberUnion) AsInternal() (v BetaInternalStorage) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaStorageMemberUnion) AsExternal() (v BetaExternalStorageMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaStorageMemberUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaStorageMemberUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func BetaStorageMemberParamOfExternal(externalStorageID string) BetaStorageMemberParamUnion {
@@ -769,51 +622,10 @@ func BetaStorageMemberParamOfExternal(externalStorageID string) BetaStorageMembe
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaStorageMemberParamUnion struct {
-	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline"`
-	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaStorageMemberParamUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfInternal, u.OfExternal)
-}
-func (u *BetaStorageMemberParamUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaStorageMemberParamUnion) asAny() any {
-	if !param.IsOmitted(u.OfInternal) {
-		return u.OfInternal
-	} else if !param.IsOmitted(u.OfExternal) {
-		return u.OfExternal
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaStorageMemberParamUnion) GetExternalStorageID() *string {
-	if vt := u.OfExternal; vt != nil {
-		return &vt.ExternalStorageID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaStorageMemberParamUnion) GetType() *string {
-	if vt := u.OfInternal; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfExternal; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaStorageMemberParamUnion](
-		"type",
-		apijson.Discriminator[BetaInternalStorageParam]("internal"),
-		apijson.Discriminator[BetaExternalStorageMemberParam]("external"),
-	)
+	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline" variant:"internal"`
+	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline" variant:"external"`
+	OfNone     *BetaNoStorageParam             `json:",omitzero,inline" variant:"none"`
+	paramUnion `discriminator:"type"`
 }
 
 type BetaWorkspace struct {
@@ -890,12 +702,6 @@ type BetaWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWorkspaceMember struct {
 	// Object type.
 	//
@@ -919,12 +725,6 @@ type BetaWorkspaceMember struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaWorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWorkspaceRole string
@@ -968,23 +768,17 @@ type BetaOrganizationWorkspaceNewParams struct {
 	// `default_inference_geo: "global"`.
 	DataResidency BetaDataResidencyCreateConfigParam `json:"data_residency,omitzero"`
 	// Where the Workspace's retained inference data and transcript copies go, and
-	// whether Anthropic's human review applies. Requires the `efs-2026-10-01`
-	// `anthropic-beta` value. When omitted, `safeguards_storage` and
-	// `transcripts_storage` are `internal` and `human_review` is `enabled`. Cannot be
-	// null. An Admin API key can't set this field, because it doesn't belong to a user
-	// or a service account. Use an API key that belongs to one, or an OAuth token.
+	// whether Anthropic's human review applies. Requires `efs-2026-10-01` in the
+	// `anthropic-beta` header. The field can't be null. If you omit it, `human_review`
+	// defaults to `enabled`, and both `safeguards_storage` and `transcripts_storage`
+	// default to `internal`. With zero data retention, `safeguards_storage` defaults
+	// to `none` instead. An Admin API key can't set this field, because it doesn't
+	// belong to a user or a service account. Use an API key that belongs to one, or an
+	// OAuth token.
 	InferenceDataPrivacy BetaInferenceDataPrivacyCreateParam `json:"inference_data_privacy,omitzero"`
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationWorkspaceNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWorkspaceNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationWorkspaceNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationWorkspaceGetParams struct {
@@ -1038,14 +832,6 @@ type BetaOrganizationWorkspaceUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationWorkspaceListParams struct {
 	// ID of the object to use as a cursor for pagination. When provided, returns the
 	// page of results immediately after this object.
@@ -1073,15 +859,6 @@ type BetaOrganizationWorkspaceListParams struct {
 	// features: additional parameters, accepted values and response fields.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationWorkspaceListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationWorkspaceArchiveParams struct {

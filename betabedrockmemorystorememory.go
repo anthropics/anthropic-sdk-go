@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -221,23 +218,6 @@ type BetaBedrockMemoryStoreMemoryNewParams struct {
 	paramObj
 }
 
-func (r BetaBedrockMemoryStoreMemoryNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockMemoryStoreMemoryNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaBedrockMemoryStoreMemoryNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryNewParams]'s query parameters
-// as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryNewParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaBedrockMemoryStoreMemoryGetParams struct {
 	// The ID of the memory store that holds the memory (`memstore_...`).
 	MemoryStoreID string `path:"memory_store_id" api:"required" json:"-"`
@@ -253,15 +233,6 @@ type BetaBedrockMemoryStoreMemoryGetParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryGetParams]'s query parameters
-// as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaBedrockMemoryStoreMemoryUpdateParams struct {
@@ -295,23 +266,6 @@ type BetaBedrockMemoryStoreMemoryUpdateParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaBedrockMemoryStoreMemoryUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaBedrockMemoryStoreMemoryUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaBedrockMemoryStoreMemoryUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryUpdateParams]'s query
-// parameters as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryUpdateParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaBedrockMemoryStoreMemoryListParams struct {
@@ -350,15 +304,6 @@ type BetaBedrockMemoryStoreMemoryListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryListParams]'s query parameters
-// as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaBedrockMemoryStoreMemoryDeleteParams struct {
 	// The ID of the memory store that holds the memory (`memstore_...`).
 	MemoryStoreID string `path:"memory_store_id" api:"required" json:"-"`
@@ -371,13 +316,4 @@ type BetaBedrockMemoryStoreMemoryDeleteParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaBedrockMemoryStoreMemoryDeleteParams]'s query
-// parameters as `url.Values`.
-func (r BetaBedrockMemoryStoreMemoryDeleteParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

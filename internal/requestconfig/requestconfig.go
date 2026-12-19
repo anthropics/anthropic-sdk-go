@@ -182,6 +182,7 @@ func NewRequestConfig(ctx context.Context, method string, u string, body any, ds
 		HTTPClient: http.DefaultClient,
 		Body:       reader,
 	}
+	cfg.StreamIdleTimeout = 5 * time.Minute
 	cfg.ResponseBodyInto = dst
 	cfg.OpenTelemetry.responseBodyInto = dst
 	opts, err = resolveCredential(opts)
@@ -232,10 +233,15 @@ type RequestConfig struct {
 	CustomHTTPDoer HTTPDoer
 	HTTPClient     *http.Client
 	Middlewares    []middleware
+	// OuterMiddleware runs once, around the retries. Each request that it sends has
+	// its own retries and timeout, goes through Middlewares, and returns an error for
+	// an error status.
+	OuterMiddleware middleware
 	// Qualifiers is what the SDK method that makes the API call sets with
 	// WithQualifiers.
 	Qualifiers          map[string]string
 	ConservativeRetries bool
+	StreamIdleTimeout   time.Duration
 	APIKey              string
 	AuthToken           string
 	WebhookKey          string
@@ -301,8 +307,7 @@ func retryHeader(res *http.Response) (retry bool, ok bool) {
 }
 
 // shouldRetryDroppedBody reports whether to retry after the body of res could not be read.
-// A dropped body is a connection error, so the status of res does not count, but its
-// x-should-retry header still applies.
+// That is a connection error, but the x-should-retry header of res still applies.
 func shouldRetryDroppedBody(req *http.Request, res *http.Response) bool {
 	if retry, ok := retryHeader(res); ok && !retry {
 		return false
@@ -452,7 +457,8 @@ func (b *bufferedBody) Close() error {
 // bufferBody reads the whole body of res into memory and leaves it on res.
 func bufferBody(res *http.Response) error {
 	contents, err := readBody(res)
-	if err != nil {
+	// The status of an error response says what failed, even if its body was cut off.
+	if err != nil && res.StatusCode < 400 {
 		return err
 	}
 	res.Body = &bufferedBody{contents: contents}
@@ -554,7 +560,8 @@ func (cfg *RequestConfig) readsBody(res *http.Response) bool {
 //   - a response that is not retried, for any other destination: the body is decoded into it.
 //
 // A response that is retried is closed unread. The body of a response that ends the call is
-// read as part of the attempt, so that a connection that drops part-way through it is retried.
+// read as part of the attempt, so that a connection that drops part-way through it is retried,
+// unless the status is an error.
 func (cfg *RequestConfig) Execute() (err error) {
 	if err := cfg.prepare(); err != nil {
 		return err
@@ -566,6 +573,9 @@ func (cfg *RequestConfig) Execute() (err error) {
 // send sends the request in ctx, with retries, and decodes the response into
 // cfg.ResponseBodyInto. It records each attempt on call, unless call is nil.
 func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err error) {
+	if cfg.OuterMiddleware != nil {
+		return cfg.sendThroughOuterMiddleware(ctx, call)
+	}
 	handler := cfg.handler(call)
 	if call != nil {
 		handler = tracedHandler(call, handler)
@@ -686,6 +696,31 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 	default:
 		return cfg.decode(res)
 	}
+}
+
+func (cfg *RequestConfig) sendThroughOuterMiddleware(ctx context.Context, call *tracing.APICall) error {
+	next := func(req *http.Request) (res *http.Response, err error) {
+		inner := *cfg
+		inner.OuterMiddleware, inner.Request, inner.ResponseInto, inner.ResponseBodyInto = nil, req, &res, nil
+		var body []byte
+		if cfg.readsBody(&http.Response{StatusCode: http.StatusOK}) {
+			inner.ResponseBodyInto = &body
+		}
+		if err = inner.send(req.Context(), call); err == nil && inner.ResponseBodyInto != nil {
+			res.Body = &bufferedBody{contents: body}
+		}
+		return res, err
+	}
+	outer := *cfg
+	outer.OuterMiddleware, outer.MaxRetries, outer.RequestTimeout = nil, 0, 0
+	outer.Middlewares = []middleware{func(req *http.Request, _ middlewareNext) (*http.Response, error) {
+		res, err := cfg.OuterMiddleware(req, next)
+		if call != nil && res != nil {
+			call.Response = res
+		}
+		return res, err
+	}}
+	return outer.send(ctx, nil)
 }
 
 // connectionError wraps err in a ConnectionError if the network or TLS failed.
@@ -810,6 +845,56 @@ func WithConservativeRetries() RequestOption {
 	})
 }
 
+// WithStreamingMiddleware applies the StreamIdleTimeout to the response. The SDK method that returns a
+// stream passes it after the caller's options, so that no middleware of theirs is inside it.
+func WithStreamingMiddleware() RequestOption {
+	return RequestOptionFunc(func(r *RequestConfig) error {
+		if r.StreamIdleTimeout > 0 {
+			r.Middlewares = append(r.Middlewares, streamIdleTimeout(r.StreamIdleTimeout))
+		}
+		return nil
+	})
+}
+
+func streamIdleTimeout(timeout time.Duration) middleware {
+	return func(req *http.Request, next middlewareNext) (*http.Response, error) {
+		ctx, cancel := context.WithCancel(req.Context())
+		res, err := next(req.WithContext(ctx))
+		if err != nil || res == nil || res.Body == nil {
+			cancel()
+			return res, err
+		}
+		if res.Request != nil {
+			// An error in the stream dumps this request, which fails once its context is done.
+			res.Request = res.Request.WithContext(req.Context())
+		}
+		res.Body = &idleTimeoutBody{bodyWithTimeout: bodyWithTimeout{rc: res.Body, stop: cancel}, timeout: timeout}
+		return res, nil
+	}
+}
+
+// idleTimeoutBody is a response body that cancels its request when a read takes longer than timeout.
+type idleTimeoutBody struct {
+	bodyWithTimeout
+	timeout  time.Duration
+	timedOut bool
+}
+
+func (b *idleTimeoutBody) Read(p []byte) (int, error) {
+	timer := time.AfterFunc(b.timeout, b.stop)
+	n, err := b.rc.Read(p)
+	if !timer.Stop() {
+		b.timedOut = true
+	}
+	if err != nil {
+		b.stop()
+		if b.timedOut && err != io.EOF {
+			err = fmt.Errorf("received no data for %s (see option.WithStreamIdleTimeout): %w", b.timeout, context.DeadlineExceeded)
+		}
+	}
+	return n, err
+}
+
 func ExecuteNewRequest(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) error {
 	cfg, err := NewRequestConfig(ctx, method, u, body, dst, opts...)
 	if err != nil {
@@ -840,6 +925,7 @@ func (cfg *RequestConfig) Clone(ctx context.Context) *RequestConfig {
 		CustomHTTPDoer:      cfg.CustomHTTPDoer,
 		HTTPClient:          cfg.HTTPClient,
 		Middlewares:         cfg.Middlewares,
+		OuterMiddleware:     cfg.OuterMiddleware,
 		Qualifiers:          cfg.Qualifiers,
 		APIKey:              cfg.APIKey,
 		AuthToken:           cfg.AuthToken,

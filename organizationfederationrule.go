@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -277,12 +273,6 @@ type FederationRule struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r FederationRule) RawJSON() string { return r.JSON.raw }
-func (r *FederationRule) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Does the incoming JWT qualify?
 //
 // All populated fields must pass; omitted fields are skipped. At least one of
@@ -317,21 +307,6 @@ type FederationRuleMatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r FederationRuleMatch) RawJSON() string { return r.JSON.raw }
-func (r *FederationRuleMatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this FederationRuleMatch to a FederationRuleMatchParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// FederationRuleMatchParam.Overrides()
-func (r FederationRuleMatch) ToParam() FederationRuleMatchParam {
-	return param.Override[FederationRuleMatchParam](json.RawMessage(r.RawJSON()))
-}
-
 // Does the incoming JWT qualify?
 //
 // All populated fields must pass; omitted fields are skipped. At least one of
@@ -356,14 +331,6 @@ type FederationRuleMatchParam struct {
 	// claims can be matched; use `condition` for non-string claims.
 	Claims map[string]string `json:"claims,omitzero"`
 	paramObj
-}
-
-func (r FederationRuleMatchParam) MarshalJSON() (data []byte, err error) {
-	type shadow FederationRuleMatchParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *FederationRuleMatchParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type FederationRuleWorkspace struct {
@@ -392,12 +359,6 @@ type FederationRuleWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r FederationRuleWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *FederationRuleWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Bind to a fixed service account by ID.
 type ServiceAccountTarget struct {
 	// Tagged ID of the service account to mint tokens for.
@@ -415,21 +376,6 @@ type ServiceAccountTarget struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ServiceAccountTarget) RawJSON() string { return r.JSON.raw }
-func (r *ServiceAccountTarget) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this ServiceAccountTarget to a ServiceAccountTargetParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// ServiceAccountTargetParam.Overrides()
-func (r ServiceAccountTarget) ToParam() ServiceAccountTargetParam {
-	return param.Override[ServiceAccountTargetParam](json.RawMessage(r.RawJSON()))
-}
-
 // Bind to a fixed service account by ID.
 //
 // The properties ServiceAccountID, Type are required.
@@ -441,14 +387,6 @@ type ServiceAccountTargetParam struct {
 	// This field can be elided, and will marshal its zero value as "service_account".
 	Type constant.ServiceAccount `json:"type" default:"service_account"`
 	paramObj
-}
-
-func (r ServiceAccountTargetParam) MarshalJSON() (data []byte, err error) {
-	type shadow ServiceAccountTargetParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *ServiceAccountTargetParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationFederationRuleNewParams struct {
@@ -485,14 +423,6 @@ type OrganizationFederationRuleNewParams struct {
 	paramObj
 }
 
-func (r OrganizationFederationRuleNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationRuleNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationFederationRuleNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationFederationRuleUpdateParams struct {
 	// When true, enables this rule for every workspace in the org (including
 	// workspaces created later). Setting `false` is rejected with 400 if no workspace
@@ -524,14 +454,6 @@ type OrganizationFederationRuleUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationFederationRuleUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationFederationRuleUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationFederationRuleUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationFederationRuleListParams struct {
 	// Filter to rules referencing this federation issuer.
 	IssuerID param.Opt[string] `query:"issuer_id,omitzero" json:"-"`
@@ -542,13 +464,4 @@ type OrganizationFederationRuleListParams struct {
 	// Number of results per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationFederationRuleListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationFederationRuleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

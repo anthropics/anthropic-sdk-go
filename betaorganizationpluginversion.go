@@ -1,22 +1,15 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -67,22 +60,24 @@ func NewBetaOrganizationPluginVersionService(opts ...option.RequestOption) (r Be
 //
 // **Accepted credentials:** an Admin API key with the `write:plugins` scope.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+// API requests that create, change, or delete something.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
-//   - [ErrorCodeBetaUnsupportedCharset] (HTTP 400)
+//   - [ErrorCodeUnsupportedCharset] (HTTP 400)
 //   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
-//   - [ErrorCodeBetaSkillNameTaken] (HTTP 409)
-//   - [ErrorCodeBetaRegistrationPending] (HTTP 503)
+//   - [ErrorCodeSkillNameTaken] (HTTP 409)
+//   - [ErrorCodeRegistrationPending] (HTTP 503)
 func (r *BetaOrganizationPluginVersionService) New(ctx context.Context, pluginID string, params BetaOrganizationPluginVersionNewParams, opts ...option.RequestOption) (res *BetaPluginVersion, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -96,7 +91,6 @@ func (r *BetaOrganizationPluginVersionService) New(ctx context.Context, pluginID
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -112,14 +106,18 @@ func (r *BetaOrganizationPluginVersionService) New(ctx context.Context, pluginID
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginVersionService) Get(ctx context.Context, version string, params BetaOrganizationPluginVersionGetParams, opts ...option.RequestOption) (res *BetaPluginVersion, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -133,7 +131,6 @@ func (r *BetaOrganizationPluginVersionService) Get(ctx context.Context, version 
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01")}, opts...)
 	if params.PluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -156,14 +153,18 @@ func (r *BetaOrganizationPluginVersionService) Get(ctx context.Context, version 
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginVersionService) List(ctx context.Context, pluginID string, params BetaOrganizationPluginVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPluginVersion], err error) {
 	var raw *http.Response
 	opts = slices.Clip(opts)
@@ -178,7 +179,7 @@ func (r *BetaOrganizationPluginVersionService) List(ctx context.Context, pluginI
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -205,14 +206,18 @@ func (r *BetaOrganizationPluginVersionService) List(ctx context.Context, pluginI
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginVersionService) ListAutoPaging(ctx context.Context, pluginID string, params BetaOrganizationPluginVersionListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaPluginVersion] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, pluginID, params, opts...))
 }
@@ -227,7 +232,8 @@ func (r *BetaOrganizationPluginVersionService) ListAutoPaging(ctx context.Contex
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
 // Every read scope above (`read:plugins`, `read:org_audit`, and
 // `read:compliance_org_data`) can download the files of plugins in members'
@@ -242,12 +248,15 @@ func (r *BetaOrganizationPluginVersionService) ListAutoPaging(ctx context.Contex
 // files are served whether or not the download is recorded. Downloads of
 // organization-owned plugins are not recorded.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -268,7 +277,7 @@ func (r *BetaOrganizationPluginVersionService) Download(ctx context.Context, ver
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01"), option.WithHeader("Accept", "application/binary")}, opts...)
+	opts = append([]option.RequestOption{option.WithHeader("Accept", "application/binary")}, opts...)
 	if params.PluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -294,7 +303,7 @@ type BetaPluginVersion struct {
 	// RFC 3339.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// Who uploaded this version; null when not recorded.
-	CreatedBy BetaPluginVersionCreatedByUnion `json:"created_by" api:"required"`
+	CreatedBy BetaPluginActorUnion `json:"created_by" api:"required"`
 	// The manifest's description; null when it declares none. The value can be longer
 	// than 500 characters, the limit on `description` in an uploaded manifest. A
 	// description that the manifest takes from a `SKILL.md` is cut to its first 500
@@ -318,7 +327,7 @@ type BetaPluginVersion struct {
 	// defined on the Plugin's `reach`.
 	//
 	// Any of "contained", "privileged", "remote".
-	Reach BetaPluginVersionReach `json:"reach" api:"required"`
+	Reach BetaPluginReach `json:"reach" api:"required"`
 	// As supplied with the upload; null when none were supplied.
 	ReleaseNotes string `json:"release_notes" api:"required"`
 	// Always `plugin_version`.
@@ -342,93 +351,6 @@ type BetaPluginVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginVersion) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Who uploaded this version; null when not recorded.
-//
-// BetaPluginVersionCreatedByUnion contains all possible properties and values from
-// [BetaPluginUserActor], [BetaPluginAPIActor].
-//
-// Use the [BetaPluginVersionCreatedByUnion.AsAny] method to switch on the variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaPluginVersionCreatedByUnion struct {
-	// This field is from variant [BetaPluginUserActor].
-	EmailAddress string `json:"email_address"`
-	// Any of "user_actor", "api_actor".
-	Type string `json:"type"`
-	// This field is from variant [BetaPluginUserActor].
-	UserID string `json:"user_id"`
-	// This field is from variant [BetaPluginAPIActor].
-	APIKeyID string `json:"api_key_id"`
-	JSON     struct {
-		EmailAddress respjson.Field
-		Type         respjson.Field
-		UserID       respjson.Field
-		APIKeyID     respjson.Field
-		raw          string
-	} `json:"-"`
-}
-
-// anyBetaPluginVersionCreatedBy is implemented by each variant of
-// [BetaPluginVersionCreatedByUnion] to add type safety for the return type of
-// [BetaPluginVersionCreatedByUnion.AsAny]
-type anyBetaPluginVersionCreatedBy interface {
-	implBetaPluginVersionCreatedByUnion()
-}
-
-func (BetaPluginUserActor) implBetaPluginVersionCreatedByUnion() {}
-func (BetaPluginAPIActor) implBetaPluginVersionCreatedByUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginVersionCreatedByUnion.AsAny().(type) {
-//	case anthropic.BetaPluginUserActor:
-//	case anthropic.BetaPluginAPIActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginVersionCreatedByUnion) AsAny() anyBetaPluginVersionCreatedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	}
-	return nil
-}
-
-func (u BetaPluginVersionCreatedByUnion) AsUserActor() (v BetaPluginUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginVersionCreatedByUnion) AsAPIActor() (v BetaPluginAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginVersionCreatedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginVersionCreatedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// How far the version reaches: `remote`, `privileged`, `contained`, or `null`, as
-// defined on the Plugin's `reach`.
-type BetaPluginVersionReach string
-
-const (
-	BetaPluginVersionReachContained  BetaPluginVersionReach = "contained"
-	BetaPluginVersionReachPrivileged BetaPluginVersionReach = "privileged"
-	BetaPluginVersionReachRemote     BetaPluginVersionReach = "remote"
-)
-
 type BetaOrganizationPluginVersionNewParams struct {
 	// The version's files: one part per file, the part's filename being the file's
 	// path within the Plugin (for example `skills/review-pr/SKILL.md`), or a single
@@ -440,28 +362,9 @@ type BetaOrganizationPluginVersionNewParams struct {
 	// Release notes stored with the version and shown in its version history in
 	// claude.ai; up to 5,000 characters.
 	ReleaseNotes param.Opt[string] `json:"release_notes,omitzero"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationPluginVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type BetaOrganizationPluginVersionGetParams struct {
@@ -476,19 +379,9 @@ type BetaOrganizationPluginVersionGetParams struct {
 	// organization's ID here; another organization returns a 404. A key with no
 	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginVersionGetParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationPluginVersionGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationPluginVersionListParams struct {
@@ -507,19 +400,9 @@ type BetaOrganizationPluginVersionListParams struct {
 	//
 	// Defaults to `20`. Ranges from `1` to `1000`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginVersionListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationPluginVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationPluginVersionDownloadParams struct {
@@ -534,17 +417,7 @@ type BetaOrganizationPluginVersionDownloadParams struct {
 	// organization's ID here; another organization returns a 404. A key with no
 	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginVersionDownloadParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationPluginVersionDownloadParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

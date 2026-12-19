@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -122,12 +119,6 @@ type CapabilitySupport struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r CapabilitySupport) RawJSON() string { return r.JSON.raw }
-func (r *CapabilitySupport) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Context management capability details.
 type ContextManagementCapability struct {
 	// Whether the clear_thinking_20251015 strategy is supported.
@@ -147,12 +138,6 @@ type ContextManagementCapability struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r ContextManagementCapability) RawJSON() string { return r.JSON.raw }
-func (r *ContextManagementCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Effort (reasoning_effort) capability details.
@@ -182,14 +167,13 @@ type EffortCapability struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r EffortCapability) RawJSON() string { return r.JSON.raw }
-func (r *EffortCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Model capability information.
 type ModelCapabilities struct {
+	// Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result`
+	// whose `status` is `running`, and later results for the same tool call. When
+	// `supported` is false, a request that uses any of them gets a 400 from this
+	// model.
+	AsyncTools CapabilitySupport `json:"async_tools" api:"required"`
 	// Whether the model supports the Batch API.
 	Batch CapabilitySupport `json:"batch" api:"required"`
 	// Whether the model supports citation generation.
@@ -218,6 +202,7 @@ type ModelCapabilities struct {
 	Thinking ThinkingCapability `json:"thinking" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		AsyncTools        respjson.Field
 		Batch             respjson.Field
 		Citations         respjson.Field
 		CodeExecution     respjson.Field
@@ -231,12 +216,6 @@ type ModelCapabilities struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r ModelCapabilities) RawJSON() string { return r.JSON.raw }
-func (r *ModelCapabilities) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type ModelInfo struct {
@@ -304,12 +283,6 @@ type ModelInfo struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ModelInfo) RawJSON() string { return r.JSON.raw }
-func (r *ModelInfo) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The model's current lifecycle stage.
 //
 //   - `active`: The model is available for use, open to new adopters, and not
@@ -359,12 +332,6 @@ type ServerToolsCapability struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ServerToolsCapability) RawJSON() string { return r.JSON.raw }
-func (r *ServerToolsCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Thinking capability details.
 type ThinkingCapability struct {
 	// Whether this capability is supported by the model.
@@ -378,12 +345,6 @@ type ThinkingCapability struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r ThinkingCapability) RawJSON() string { return r.JSON.raw }
-func (r *ThinkingCapability) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Which `thinking.type` values the model accepts on requests. Read each key on its
@@ -417,12 +378,6 @@ type ThinkingTypes struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r ThinkingTypes) RawJSON() string { return r.JSON.raw }
-func (r *ThinkingTypes) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type ModelGetParams struct {
@@ -462,12 +417,4 @@ type ModelListParams struct {
 	// Any of "active", "deprecated", "retired".
 	Lifecycle []string `query:"lifecycle,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [ModelListParams]'s query parameters as `url.Values`.
-func (r ModelListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

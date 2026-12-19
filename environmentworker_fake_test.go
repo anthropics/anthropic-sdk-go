@@ -928,6 +928,7 @@ func (api *fakeWorkAPI) clientFor(name string, opts []option.RequestOption) anth
 		option.WithBaseURL("http://api.test"),
 		option.WithAPIKey("api_key"),
 		option.WithHTTPClient(&http.Client{Transport: transport}),
+		option.WithStreamIdleTimeout(0), // the fake sends no keepalives
 	}, opts...)...)
 }
 

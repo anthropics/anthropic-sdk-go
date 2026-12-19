@@ -6031,6 +6031,7 @@ const (
 	// Beneficial life sciences work can also trigger this category.
 	RefusalStopDetailsCategoryBio RefusalStopDetailsCategory = "bio"
 	// The request may involve work that could speed up frontier AI development.
+	// Adjacent AI research work can also trigger this category.
 	RefusalStopDetailsCategoryFrontierLLM RefusalStopDetailsCategory = "frontier_llm"
 	// The request asks the model to reproduce its internal reasoning in the response
 	// text. To get reasoning in a structured form instead, use

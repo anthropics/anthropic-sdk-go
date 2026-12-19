@@ -7570,6 +7570,7 @@ const (
 	// Beneficial life sciences work can also trigger this category.
 	BetaFallbackRefusalTriggerCategoryBio BetaFallbackRefusalTriggerCategory = "bio"
 	// The request may involve work that could speed up frontier AI development.
+	// Adjacent AI research work can also trigger this category.
 	BetaFallbackRefusalTriggerCategoryFrontierLLM BetaFallbackRefusalTriggerCategory = "frontier_llm"
 	// The request asks the model to reproduce its internal reasoning in the response
 	// text. To get reasoning in a structured form instead, use
@@ -9392,6 +9393,7 @@ const (
 	// Beneficial life sciences work can also trigger this category.
 	BetaRefusalStopDetailsCategoryBio BetaRefusalStopDetailsCategory = "bio"
 	// The request may involve work that could speed up frontier AI development.
+	// Adjacent AI research work can also trigger this category.
 	BetaRefusalStopDetailsCategoryFrontierLLM BetaRefusalStopDetailsCategory = "frontier_llm"
 	// The request asks the model to reproduce its internal reasoning in the response
 	// text. To get reasoning in a structured form instead, use

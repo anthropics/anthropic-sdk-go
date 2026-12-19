@@ -120,8 +120,14 @@ type WorkPollerOptions struct {
 
 	// EnvironmentKey is the bearer token used to authorize Poll and Ack, and
 	// the Stop of an item whose secret has no sessions token or whose token
-	// the API refused. Required.
+	// the API refused. Required unless UseClientAuth is set.
 	EnvironmentKey string
+
+	// UseClientAuth keeps the client's configured authentication for every work
+	// request, instead of sending an environment key or an item sessions token.
+	// Set it explicitly for platforms such as Claude Platform on AWS, whose
+	// workers authenticate with cloud credentials. EnvironmentKey is ignored.
+	UseClientAuth bool
 
 	// WorkerID is a stable identifier reported back to the server. Defaults
 	// to "<os.Hostname()>-<random hex>".
@@ -132,7 +138,8 @@ type WorkPollerOptions struct {
 	// x-stainless-helper telemetry the poller adds itself. Use it for a
 	// proxy/custom header or a base-URL override. These options are applied
 	// first, so the poller's own auth and helper header take
-	// precedence and cannot be clobbered by a caller option.
+	// precedence and cannot be clobbered by a caller option. With UseClientAuth,
+	// the usual client and request option precedence applies instead.
 	RequestOptions []option.RequestOption
 
 	// Drain controls what the poller does when the work queue is empty.
@@ -236,8 +243,8 @@ type WorkPoller struct {
 // slog.Default().
 //
 // Required option fields are validated here: if EnvironmentID or
-// EnvironmentKey is empty, Next returns false on the first call and Err
-// returns the corresponding error. The returned pointer is never nil so
+// EnvironmentKey is empty without UseClientAuth, Next returns false on
+// the first call and Err returns the corresponding error. The returned pointer is never nil so
 // `defer poller.Close()` is always safe.
 func NewWorkPoller(ctx context.Context, client anthropic.Client, opts WorkPollerOptions) *WorkPoller {
 	log := cmp.Or(opts.Logger, slog.Default()).With(
@@ -249,7 +256,7 @@ func NewWorkPoller(ctx context.Context, client anthropic.Client, opts WorkPoller
 		client:     client,
 		opts:       opts,
 		log:        log,
-		reqOpts:    helperReqOpts(opts.RequestOptions, opts.EnvironmentKey, stainlessheader.EnvironmentsWorkPoller),
+		reqOpts:    helperReqOpts(opts.RequestOptions, opts.EnvironmentKey, opts.UseClientAuth, stainlessheader.EnvironmentsWorkPoller),
 		pollParams: opts.pollParams(log),
 		delays:     pollDelays{log: log},
 		workCtx:    ctx,
@@ -257,7 +264,7 @@ func NewWorkPoller(ctx context.Context, client anthropic.Client, opts WorkPoller
 	switch {
 	case opts.EnvironmentID == "":
 		p.err = errors.New("environments: WorkPollerOptions.EnvironmentID is required")
-	case opts.EnvironmentKey == "":
+	case opts.EnvironmentKey == "" && !opts.UseClientAuth:
 		p.err = errors.New("environments: WorkPollerOptions.EnvironmentKey is required")
 	default:
 		log.InfoContext(ctx, "poller starting", slog.Bool("drain", opts.Drain), slog.Bool("auto_stop", opts.AutoStop.Or(true)))
@@ -335,10 +342,13 @@ func (p *WorkPoller) ack(work *anthropic.BetaSelfHostedWork) bool {
 func (p *WorkPoller) finishCurrent() {
 	if work := p.toStop; work != nil {
 		p.toStop = nil
-		credential := cmp.Or(sessionsTokenFromSecret(work.Secret), p.opts.EnvironmentKey)
-		reqOpts := helperReqOpts(p.opts.RequestOptions, credential, stainlessheader.EnvironmentsWorkPoller)
+		reqOpts := p.reqOpts
+		if !p.opts.UseClientAuth {
+			credential := cmp.Or(sessionsTokenFromSecret(work.Secret), p.opts.EnvironmentKey)
+			reqOpts = helperReqOpts(p.opts.RequestOptions, credential, false, stainlessheader.EnvironmentsWorkPoller)
+		}
 		log := p.log.With(slog.String("work_id", work.ID))
-		if err := stop(p.workCtx, p.client, work, true, reqOpts, log); isStatus(err, http.StatusUnauthorized) {
+		if err := stop(p.workCtx, p.client, work, true, reqOpts, log); isStatus(err, http.StatusUnauthorized) && !p.opts.UseClientAuth {
 			// Not forced, because another worker may be serving the item by now.
 			_ = stop(p.workCtx, p.client, work, false, p.reqOpts, log)
 		}
@@ -444,10 +454,14 @@ func stop(ctx context.Context, client anthropic.Client, work *anthropic.BetaSelf
 	return err
 }
 
-// helperReqOpts makes credential the only credential of a request. CallBoundary
-// lets it replace one in the caller's options.
-func helperReqOpts(callers []option.RequestOption, credential string, helper stainlessheader.Value) []option.RequestOption {
-	return append(slices.Clip(callers), requestconfig.CallBoundary{}, option.WithHeaderDel("X-Api-Key"), option.WithAuthToken(credential), stainlessheader.With(helper))
+// helperReqOpts keeps client authentication when explicitly requested. Otherwise
+// CallBoundary lets the helper's credential replace one in the caller's options.
+func helperReqOpts(callers []option.RequestOption, credential string, useClientAuth bool, helper stainlessheader.Value) []option.RequestOption {
+	opts := slices.Clip(callers)
+	if !useClientAuth {
+		opts = append(opts, requestconfig.CallBoundary{}, option.WithHeaderDel("X-Api-Key"), option.WithAuthToken(credential))
+	}
+	return append(opts, stainlessheader.With(helper))
 }
 
 // Compile-time assertion that *WorkPoller satisfies io.Closer.

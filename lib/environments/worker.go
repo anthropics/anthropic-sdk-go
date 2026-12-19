@@ -38,9 +38,18 @@ type EnvironmentWorkerOptions struct {
 
 	// EnvironmentKey authorizes polling, and the calls for an item whose
 	// secret has no sessions token. Required by
-	// [EnvironmentWorker.Run]; for [EnvironmentWorker.HandleItem] see
-	// [HandleItemOptions].
+	// [EnvironmentWorker.Run] unless UseClientAuth is set. For
+	// [EnvironmentWorker.HandleItem] see [HandleItemOptions]. Ignored when
+	// UseClientAuth is set.
 	EnvironmentKey string
+
+	// UseClientAuth uses the client's configured authentication for poll, ack,
+	// heartbeat, force-stop, skill and session requests, rather than an
+	// environment key or a work item's sessions token. Opt in explicitly for
+	// cloud platforms that authenticate workers with their own credentials,
+	// such as Claude Platform on AWS. It does not enable memory stores on
+	// platforms where self-hosted sessions cannot attach them.
+	UseClientAuth bool
 
 	// WorkerID is a stable identifier reported back to the server. Defaults
 	// to "<os.Hostname()>-<random hex>" — forwarded to [WorkPoller].
@@ -129,7 +138,8 @@ type EnvironmentWorkerOptions struct {
 	// event stream/list/send. Use it for a proxy/custom header or a base-URL
 	// override that must reach the whole self-hosted runner. These options are
 	// applied first, so the worker's own auth and helper
-	// header take precedence and cannot be clobbered by a caller option.
+	// header take precedence and cannot be clobbered by a caller option. With
+	// UseClientAuth, the usual client and request option precedence applies.
 	RequestOptions []option.RequestOption
 
 	// Logger receives non-fatal warnings. Defaults to slog.Default().
@@ -190,21 +200,25 @@ func (w *EnvironmentWorker) checkOptions() error {
 // cancelled. A cancelled ctx (deadline or otherwise) is normal termination and
 // yields a nil error; a non-retryable poll error is returned.
 //
-// EnvironmentID and EnvironmentKey are required to poll; Run returns an
-// error immediately if either is unset, and likewise if the deprecated
-// UnrestrictedPaths option is set or MemorySyncInterval is below
-// [MinMemorySyncInterval].
+// EnvironmentID and (unless UseClientAuth is set) EnvironmentKey are required
+// to poll; Run returns an error immediately if a required field is missing,
+// and likewise if the deprecated UnrestrictedPaths option is set or
+// MemorySyncInterval is below [MinMemorySyncInterval].
 func (w *EnvironmentWorker) Run(ctx context.Context) error {
 	if err := w.checkOptions(); err != nil {
 		return fmt.Errorf("EnvironmentWorker.Run: %w", err)
 	}
-	if w.opts.EnvironmentID == "" || w.opts.EnvironmentKey == "" {
+	if w.opts.UseClientAuth && w.opts.EnvironmentID == "" {
+		return errors.New("EnvironmentWorker.Run: EnvironmentID is required to poll for work")
+	}
+	if w.opts.EnvironmentID == "" || (w.opts.EnvironmentKey == "" && !w.opts.UseClientAuth) {
 		return errors.New("EnvironmentWorker.Run: EnvironmentID and EnvironmentKey are required to poll for work")
 	}
 
 	poller := NewWorkPoller(ctx, w.client, WorkPollerOptions{
 		EnvironmentID:  w.opts.EnvironmentID,
 		EnvironmentKey: w.opts.EnvironmentKey,
+		UseClientAuth:  w.opts.UseClientAuth,
 		WorkerID:       w.opts.WorkerID,
 		RequestOptions: w.opts.RequestOptions,
 		AutoStop:       param.NewOpt(false),
@@ -242,7 +256,8 @@ func (w *EnvironmentWorker) Run(ctx context.Context) error {
 // [EnvironmentWorker]'s own EnvironmentKey option, then
 // ANTHROPIC_ENVIRONMENT_KEY — and is required only when WorkSecret is absent;
 // a work secret whose payload carries a sessions token authorizes the item on
-// its own. ExpectedLastHeartbeat is optional: set it to continue a lease
+// its own. In UseClientAuth mode, both credentials are ignored.
+// ExpectedLastHeartbeat is optional: set it to continue a lease
 // another process already started.
 type HandleItemOptions struct {
 	// WorkID identifies the already-claimed work item; falls back to
@@ -257,7 +272,7 @@ type HandleItemOptions struct {
 	// EnvironmentKey authorizes the per-session calls; falls back to the
 	// [EnvironmentWorker]'s own EnvironmentKey, then ANTHROPIC_ENVIRONMENT_KEY.
 	// Optional when WorkSecret carries a sessions token — that token then
-	// authorizes the item on its own.
+	// authorizes the item on its own. Ignored in UseClientAuth mode.
 	EnvironmentKey string
 	// WorkSecret is the work item's per-item secret payload from the poll
 	// response; falls back to ANTHROPIC_WORK_SECRET (the variable the
@@ -266,7 +281,8 @@ type HandleItemOptions struct {
 	// EnvironmentKey as the Bearer credential for this item's heartbeat /
 	// force-stop / skill-download / session calls, and EnvironmentKey may be
 	// left empty. A secret that yields no token uses EnvironmentKey instead —
-	// or, when no key resolved either, fails the item up front.
+	// or, when no key resolved either, fails the item up front. Its token
+	// is ignored in UseClientAuth mode.
 	WorkSecret string
 	// ExpectedLastHeartbeat continues a lease another process already
 	// started: the last_heartbeat value that process's most recent heartbeat
@@ -299,6 +315,7 @@ type HandleItemOptions struct {
 // only when the item carries no work secret: a secret whose payload carries a
 // sessions token authorizes the item on its own, while a secret that yields
 // no token, with no key resolved, fails the item before any request is sent.
+// UseClientAuth on the worker opts out of both key and sessions-token auth.
 // ExpectedLastHeartbeat, when set, is the last_heartbeat token another
 // process's heartbeat returned; HandleItem sends it as its first heartbeat's
 // expected_last_heartbeat and continues that lease instead of starting one.
@@ -336,8 +353,10 @@ func (w *EnvironmentWorker) HandleItem(ctx context.Context, opts HandleItemOptio
 			return fmt.Errorf("EnvironmentWorker.HandleItem: %s is required — pass it in HandleItemOptions or set %s", req.name, req.env)
 		}
 	}
-	if err := checkItemCredential(environmentKey, workSecret); err != nil {
-		return err
+	if !w.opts.UseClientAuth {
+		if err := checkItemCredential(environmentKey, workSecret); err != nil {
+			return err
+		}
 	}
 
 	work := &anthropic.BetaSelfHostedWork{
@@ -379,12 +398,15 @@ type workItemRun struct {
 
 func (w *EnvironmentWorker) newWorkItemRun(work *anthropic.BetaSelfHostedWork, environmentKey, lastHeartbeat string) *workItemRun {
 	log := cmp.Or(w.opts.Logger, slog.Default()).With(slog.String("work_id", work.ID), slog.String("session_id", work.Data.ID))
-	sessionsToken := sessionsTokenFromSecret(work.Secret)
-	if work.Secret != "" && sessionsToken == "" {
-		log.Warn("work item carried a secret payload but no sessions token could be extracted; falling back to the environment key")
+	var sessionsToken string
+	if !w.opts.UseClientAuth {
+		sessionsToken = sessionsTokenFromSecret(work.Secret)
+		if work.Secret != "" && sessionsToken == "" {
+			log.Warn("work item carried a secret payload but no sessions token could be extracted; falling back to the environment key")
+		}
 	}
 	itemCredential := cmp.Or(sessionsToken, environmentKey)
-	reqOpts := helperReqOpts(w.opts.RequestOptions, itemCredential, stainlessheader.EnvironmentsWorker)
+	reqOpts := helperReqOpts(w.opts.RequestOptions, itemCredential, w.opts.UseClientAuth, stainlessheader.EnvironmentsWorker)
 	return &workItemRun{
 		worker:        w,
 		work:          work,

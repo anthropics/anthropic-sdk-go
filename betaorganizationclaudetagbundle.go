@@ -27,6 +27,8 @@ type BetaOrganizationClaudeTagBundleService struct {
 	Options      []option.RequestOption
 	Plugins      BetaOrganizationClaudeTagBundlePluginService
 	Repositories BetaOrganizationClaudeTagBundleRepositoryService
+	Credentials  BetaOrganizationClaudeTagBundleCredentialService
+	Domains      BetaOrganizationClaudeTagBundleDomainService
 	Targets      BetaOrganizationClaudeTagBundleTargetService
 }
 
@@ -38,6 +40,8 @@ func NewBetaOrganizationClaudeTagBundleService(opts ...option.RequestOption) (r 
 	r.Options = opts
 	r.Plugins = NewBetaOrganizationClaudeTagBundlePluginService(opts...)
 	r.Repositories = NewBetaOrganizationClaudeTagBundleRepositoryService(opts...)
+	r.Credentials = NewBetaOrganizationClaudeTagBundleCredentialService(opts...)
+	r.Domains = NewBetaOrganizationClaudeTagBundleDomainService(opts...)
 	r.Targets = NewBetaOrganizationClaudeTagBundleTargetService(opts...)
 	return
 }
@@ -81,8 +85,9 @@ func (r *BetaOrganizationClaudeTagBundleService) New(ctx context.Context, params
 	return res, err
 }
 
-// Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and
-// Get Bundle Repositories return its Plugins and repositories.
+// Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins, Get
+// Bundle Repositories, List Bundle Credentials, and List Bundle Domains return its
+// Plugins, repositories, credentials (without any secret), and domains.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.

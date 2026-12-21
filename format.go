@@ -178,3 +178,43 @@ func (r BetaOrganizationWebhookUpdateParams) Format(s fmt.State, verb rune) {
 	type BetaOrganizationWebhookUpdateParams struct{ Description, Name, URL, EnabledEvents, State, Betas any }
 	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaOrganizationWebhookUpdateParams{r.Description, r.Name, redacted{}, r.EnabledEvents, r.State, r.Betas})
 }
+
+func (r BetaClaudeTagBundleCredentialAuthUnion) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialAuthUnion struct{ Headers, Type, Scope, Subject, Audience, Issuer, JWTLifetimeSeconds, TokenEndpoint, JSON any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialAuthUnion{r.Headers, r.Type, r.Scope, r.Subject, r.Audience, r.Issuer, r.JWTLifetimeSeconds, redacted{}, r.JSON})
+}
+
+func (r BetaClaudeTagBundleCredentialBasicAuthParam) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialBasicAuthParam struct{ Password, Username, Type any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialBasicAuthParam{redacted{}, redacted{}, r.Type})
+}
+
+func (r BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthParam) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthParam struct{ Key, Scope, Subject, Type any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthParam{redacted{}, r.Scope, r.Subject, r.Type})
+}
+
+func (r BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthUpdateParam) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthUpdateParam struct{ Subject, Key, Scope, Type any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthUpdateParam{r.Subject, redacted{}, r.Scope, r.Type})
+}
+
+func (r BetaClaudeTagBundleCredentialHeaderParam) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialHeaderParam struct{ Name, Value any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialHeaderParam{r.Name, redacted{}})
+}
+
+func (r BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth struct{ Audience, Issuer, JWTLifetimeSeconds, Scope, Subject, TokenEndpoint, Type, JSON any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth{r.Audience, r.Issuer, r.JWTLifetimeSeconds, r.Scope, r.Subject, redacted{}, r.Type, r.JSON})
+}
+
+func (r BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthParam) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthParam struct{ Audience, Issuer, PrivateKey, TokenEndpoint, JWTLifetimeSeconds, Scope, Subject, Type any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthParam{r.Audience, r.Issuer, redacted{}, redacted{}, r.JWTLifetimeSeconds, r.Scope, r.Subject, r.Type})
+}
+
+func (r BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthUpdateParam) Format(s fmt.State, verb rune) {
+	type BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthUpdateParam struct{ JWTLifetimeSeconds, Scope, Subject, Audience, Issuer, PrivateKey, TokenEndpoint, Type any }
+	fmt.Fprintf(s, fmt.FormatString(s, verb), BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthUpdateParam{r.JWTLifetimeSeconds, r.Scope, r.Subject, r.Audience, r.Issuer, redacted{}, redacted{}, r.Type})
+}

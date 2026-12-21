@@ -304,6 +304,17 @@ type anyErrorDetails interface {
 //	case shared.BetaRepositoryReadOnlyErrorDetails:
 //	case shared.BetaRepositoryRenamedErrorDetails:
 //	case shared.BetaRepositoryWritableErrorDetails:
+//	case shared.BetaCredentialAuthRequiredErrorDetails:
+//	case shared.BetaCredentialHostNotAllowedErrorDetails:
+//	case shared.BetaCredentialHostRestrictedErrorDetails:
+//	case shared.BetaCredentialLimitExceededErrorDetails:
+//	case shared.BetaCredentialAlreadyExistsErrorDetails:
+//	case shared.BetaCredentialHostInUseErrorDetails:
+//	case shared.BetaCredentialReadOnlyErrorDetails:
+//	case shared.BetaClaudeTagCredentialsNotEnabledErrorDetails:
+//	case shared.BetaDomainLimitExceededErrorDetails:
+//	case shared.BetaDomainAlreadyExistsErrorDetails:
+//	case shared.BetaDomainReadOnlyErrorDetails:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -695,6 +706,28 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsRepositoryRenamed()
 	case "repository_writable":
 		return u.AsRepositoryWritable()
+	case "credential_auth_required":
+		return u.AsCredentialAuthRequired()
+	case "credential_host_not_allowed":
+		return u.AsCredentialHostNotAllowed()
+	case "credential_host_restricted":
+		return u.AsCredentialHostRestricted()
+	case "credential_limit_exceeded":
+		return u.AsCredentialLimitExceeded()
+	case "credential_already_exists":
+		return u.AsCredentialAlreadyExists()
+	case "credential_host_in_use":
+		return u.AsCredentialHostInUse()
+	case "credential_read_only":
+		return u.AsCredentialReadOnly()
+	case "claude_tag_credentials_not_enabled":
+		return u.AsClaudeTagCredentialsNotEnabled()
+	case "domain_limit_exceeded":
+		return u.AsDomainLimitExceeded()
+	case "domain_already_exists":
+		return u.AsDomainAlreadyExists()
+	case "domain_read_only":
+		return u.AsDomainReadOnly()
 	}
 	return nil
 }
@@ -1660,6 +1693,61 @@ func (u ErrorDetailsUnion) AsRepositoryRenamed() (v BetaRepositoryRenamedErrorDe
 }
 
 func (u ErrorDetailsUnion) AsRepositoryWritable() (v BetaRepositoryWritableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialAuthRequired() (v BetaCredentialAuthRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialHostNotAllowed() (v BetaCredentialHostNotAllowedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialHostRestricted() (v BetaCredentialHostRestrictedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialLimitExceeded() (v BetaCredentialLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialAlreadyExists() (v BetaCredentialAlreadyExistsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialHostInUse() (v BetaCredentialHostInUseErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialReadOnly() (v BetaCredentialReadOnlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsClaudeTagCredentialsNotEnabled() (v BetaClaudeTagCredentialsNotEnabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDomainLimitExceeded() (v BetaDomainLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDomainAlreadyExists() (v BetaDomainAlreadyExistsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDomainReadOnly() (v BetaDomainReadOnlyErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3307,3 +3395,91 @@ func (r *BetaRepositoryWritableErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaRepositoryWritableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialAuthRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialAuthRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialAuthRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialHostNotAllowedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialHostNotAllowedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialHostNotAllowedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialHostRestrictedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialHostRestrictedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialHostRestrictedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialAlreadyExistsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialAlreadyExistsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialAlreadyExistsErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialHostInUseErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialHostInUseErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialHostInUseErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialReadOnlyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialReadOnlyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialReadOnlyErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagCredentialsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagCredentialsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaClaudeTagCredentialsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDomainLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaDomainLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaDomainLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDomainAlreadyExistsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaDomainAlreadyExistsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaDomainAlreadyExistsErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDomainReadOnlyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaDomainReadOnlyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaDomainReadOnlyErrorDetails) ImplErrorDetailsUnion() {}

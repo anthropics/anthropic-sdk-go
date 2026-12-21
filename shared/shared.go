@@ -310,7 +310,16 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 // [BetaPluginLimitExceededErrorDetails], [BetaPluginNotAvailableErrorDetails],
 // [BetaRepositoryLimitExceededErrorDetails],
 // [BetaRepositoryNotAvailableErrorDetails], [BetaRepositoryReadOnlyErrorDetails],
-// [BetaRepositoryRenamedErrorDetails], [BetaRepositoryWritableErrorDetails].
+// [BetaRepositoryRenamedErrorDetails], [BetaRepositoryWritableErrorDetails],
+// [BetaCredentialAuthRequiredErrorDetails],
+// [BetaCredentialHostNotAllowedErrorDetails],
+// [BetaCredentialHostRestrictedErrorDetails],
+// [BetaCredentialLimitExceededErrorDetails],
+// [BetaCredentialAlreadyExistsErrorDetails],
+// [BetaCredentialHostInUseErrorDetails], [BetaCredentialReadOnlyErrorDetails],
+// [BetaClaudeTagCredentialsNotEnabledErrorDetails],
+// [BetaDomainLimitExceededErrorDetails], [BetaDomainAlreadyExistsErrorDetails],
+// [BetaDomainReadOnlyErrorDetails].
 //
 // Use the [ErrorDetailsUnion.AsAny] method to switch on the variant.
 //
@@ -402,7 +411,12 @@ type ErrorDetailsUnion struct {
 	// "remote_sessions_not_enabled", "bundle_attachment_not_supported",
 	// "bundle_on_call", "plugin_limit_exceeded", "plugin_not_available",
 	// "repository_limit_exceeded", "repository_not_available", "repository_read_only",
-	// "repository_renamed", "repository_writable".
+	// "repository_renamed", "repository_writable", "credential_auth_required",
+	// "credential_host_not_allowed", "credential_host_restricted",
+	// "credential_limit_exceeded", "credential_already_exists",
+	// "credential_host_in_use", "credential_read_only",
+	// "claude_tag_credentials_not_enabled", "domain_limit_exceeded",
+	// "domain_already_exists", "domain_read_only".
 	ErrorCode string `json:"error_code"`
 	// This field is from variant [ImageDimensionsTooLargeErrorDetails].
 	MaxSideLengthPixels int64    `json:"max_side_length_pixels"`
@@ -443,7 +457,10 @@ type ErrorDetailsUnion struct {
 	Repositories []string `json:"repositories"`
 	// This field is from variant [BetaRepositoryRenamedErrorDetails].
 	CurrentNames map[string]string `json:"current_names"`
-	JSON         struct {
+	CredentialID string            `json:"credential_id"`
+	// This field is from variant [BetaDomainAlreadyExistsErrorDetails].
+	DomainID string `json:"domain_id"`
+	JSON     struct {
 		ErrorCode           respjson.Field
 		MaxSideLengthPixels respjson.Field
 		Paths               respjson.Field
@@ -468,6 +485,8 @@ type ErrorDetailsUnion struct {
 		PluginIDs           respjson.Field
 		Repositories        respjson.Field
 		CurrentNames        respjson.Field
+		CredentialID        respjson.Field
+		DomainID            respjson.Field
 		raw                 string
 	} `json:"-"`
 }
@@ -3187,6 +3206,141 @@ type BetaRepositoryWritableErrorDetails struct {
 		Repositories respjson.Field
 		ExtraFields  map[string]respjson.Field
 		raw          string
+	} `json:"-"`
+}
+
+// The update lets the credential match a request that it did not match before, or
+// changes a setting in `auth`, and leaves the secret out.
+type BetaCredentialAuthRequiredErrorDetails struct {
+	ErrorCode constant.BetaCredentialAuthRequiredErrorCode `json:"error_code" default:"credential_auth_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The request includes a host that no credential may reach.
+type BetaCredentialHostNotAllowedErrorDetails struct {
+	ErrorCode constant.BetaCredentialHostNotAllowedErrorCode `json:"error_code" default:"credential_host_not_allowed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The organization has a network rule that blocks requests to a host in the
+// request or requires approval for them.
+type BetaCredentialHostRestrictedErrorDetails struct {
+	ErrorCode constant.BetaCredentialHostRestrictedErrorCode `json:"error_code" default:"credential_host_restricted"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The Bundle holds as many credentials as it can. Only a create returns this.
+type BetaCredentialLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaCredentialLimitExceededErrorCode `json:"error_code" default:"credential_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Another credential of the Bundle has the same `allowed_hosts` and
+// `path_prefixes`.
+type BetaCredentialAlreadyExistsErrorDetails struct {
+	// That credential's identifier, starting with `apc_`.
+	CredentialID string                                        `json:"credential_id" api:"required"`
+	ErrorCode    constant.BetaCredentialAlreadyExistsErrorCode `json:"error_code" default:"credential_already_exists"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CredentialID respjson.Field
+		ErrorCode    respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// `allowed_hosts` covers a host that a read-only credential of the Bundle also
+// covers.
+type BetaCredentialHostInUseErrorDetails struct {
+	// That credential's identifier, starting with `apc_`.
+	CredentialID string                                    `json:"credential_id" api:"required"`
+	ErrorCode    constant.BetaCredentialHostInUseErrorCode `json:"error_code" default:"credential_host_in_use"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		CredentialID respjson.Field
+		ErrorCode    respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
+}
+
+// The credential is read-only: it is changed in claude.ai.
+type BetaCredentialReadOnlyErrorDetails struct {
+	ErrorCode constant.BetaCredentialReadOnlyErrorCode `json:"error_code" default:"credential_read_only"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Bundle Credentials are not enabled for the organization. An organization owner
+// can delete the credential in claude.ai.
+type BetaClaudeTagCredentialsNotEnabledErrorDetails struct {
+	ErrorCode constant.BetaClaudeTagCredentialsNotEnabledErrorCode `json:"error_code" default:"claude_tag_credentials_not_enabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The Bundle holds as many Bundle Domains as it can. Only a create returns this.
+type BetaDomainLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaDomainLimitExceededErrorCode `json:"error_code" default:"domain_limit_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Another Bundle Domain of the Bundle has the same `match` and `action`.
+type BetaDomainAlreadyExistsErrorDetails struct {
+	// That Bundle Domain's identifier, starting with `apr_`.
+	DomainID  string                                    `json:"domain_id" api:"required"`
+	ErrorCode constant.BetaDomainAlreadyExistsErrorCode `json:"error_code" default:"domain_already_exists"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		DomainID    respjson.Field
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The Bundle Domain is read-only.
+type BetaDomainReadOnlyErrorDetails struct {
+	ErrorCode constant.BetaDomainReadOnlyErrorCode `json:"error_code" default:"domain_read_only"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
 	} `json:"-"`
 }
 

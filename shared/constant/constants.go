@@ -68,6 +68,7 @@ type AlwaysAsk string                                              // Always "al
 type AlwaysAwake string                                            // Always "always_awake"
 type Amount string                                                 // Always "amount"
 type Anthropic string                                              // Always "anthropic"
+type AnthropicOIDC string                                          // Always "anthropic_oidc"
 type Any string                                                    // Always "any"
 type AnyAddress string                                             // Always "any_address"
 type APIActor string                                               // Always "api_actor"
@@ -91,6 +92,7 @@ type AvailableToolsLimitExceededErrorCode string                   // Always "av
 type AWS string                                                    // Always "aws"
 type AWSAgentcoreGateway string                                    // Always "aws_agentcore_gateway"
 type AWSRole string                                                // Always "aws_role"
+type AWSSigV4 string                                               // Always "aws_sigv4"
 type Azure string                                                  // Always "azure"
 type BAAConfirmationRequiredErrorCode string                       // Always "baa_confirmation_required"
 type Ban string                                                    // Always "ban"
@@ -102,12 +104,16 @@ type BashCodeExecutionOutput string                                // Always "ba
 type BashCodeExecutionResult string                                // Always "bash_code_execution_result"
 type BashCodeExecutionToolResult string                            // Always "bash_code_execution_tool_result"
 type BashCodeExecutionToolResultError string                       // Always "bash_code_execution_tool_result_error"
+type Basic string                                                  // Always "basic"
 type Batch string                                                  // Always "batch"
+type Bearer string                                                 // Always "bearer"
 type BetweenTools string                                           // Always "between_tools"
 type BillingError string                                           // Always "billing_error"
 type BillingPolicy string                                          // Always "billing_policy"
+type Block string                                                  // Always "block"
 type BetaBlockNotRecordedErrorCode string                          // Always "block_not_recorded"
 type BetaBlockNotRemovedErrorCode string                           // Always "block_not_removed"
+type BodyParam string                                              // Always "body_param"
 type Branch string                                                 // Always "branch"
 type Browser string                                                // Always "browser"
 type BrowserState string                                           // Always "browser_state"
@@ -116,6 +122,10 @@ type BudgetReached string                                          // Always "bu
 type BuiltIn string                                                // Always "built_in"
 type Bundle string                                                 // Always "bundle"
 type BetaBundleAttachmentNotSupportedErrorCode string              // Always "bundle_attachment_not_supported"
+type BundleCredential string                                       // Always "bundle_credential"
+type BundleCredentialDeleted string                                // Always "bundle_credential_deleted"
+type BundleDomain string                                           // Always "bundle_domain"
+type BundleDomainDeleted string                                    // Always "bundle_domain_deleted"
 type BetaBundleLimitExceededErrorCode string                       // Always "bundle_limit_exceeded"
 type BetaBundleOnCallErrorCode string                              // Always "bundle_on_call"
 type BundlePlugins string                                          // Always "bundle_plugins"
@@ -143,6 +153,7 @@ type ClaudeCodeRBACGroupManagedSettings string                     // Always "cl
 type ClaudeCodeRBACGroupManagedSettingsDeleted string              // Always "claude_code_rbac_group_managed_settings_deleted"
 type ClaudeCodeRBACGroupManagedSettingsSummary string              // Always "claude_code_rbac_group_managed_settings_summary"
 type ClaudeCodeVersionTooOldErrorCode string                       // Always "claude_code_version_too_old"
+type BetaClaudeTagCredentialsNotEnabledErrorCode string            // Always "claude_tag_credentials_not_enabled"
 type BetaClaudeTagWritesNotEnabledErrorCode string                 // Always "claude_tag_writes_not_enabled"
 type ClearThinking20251015 string                                  // Always "clear_thinking_20251015"
 type ClearToolUses20250919 string                                  // Always "clear_tool_uses_20250919"
@@ -224,7 +235,14 @@ type Coordinator string                                            // Always "co
 type Create string                                                 // Always "create"
 type CreateMessage string                                          // Always "create_message"
 type CreateNew string                                              // Always "create_new"
+type BetaCredentialAlreadyExistsErrorCode string                   // Always "credential_already_exists"
+type BetaCredentialAuthRequiredErrorCode string                    // Always "credential_auth_required"
+type BetaCredentialHostInUseErrorCode string                       // Always "credential_host_in_use"
+type BetaCredentialHostNotAllowedErrorCode string                  // Always "credential_host_not_allowed"
+type BetaCredentialHostRestrictedErrorCode string                  // Always "credential_host_restricted"
 type CredentialHostUnreachableError string                         // Always "credential_host_unreachable_error"
+type BetaCredentialLimitExceededErrorCode string                   // Always "credential_limit_exceeded"
+type BetaCredentialReadOnlyErrorCode string                        // Always "credential_read_only"
 type Cron string                                                   // Always "cron"
 type CursorPosition string                                         // Always "cursor_position"
 type Custom string                                                 // Always "custom"
@@ -251,6 +269,9 @@ type Disabled string                                               // Always "di
 type Discovery string                                              // Always "discovery"
 type Document string                                               // Always "document"
 type DocumentTextLimitExceededErrorCode string                     // Always "document_text_limit_exceeded"
+type BetaDomainAlreadyExistsErrorCode string                       // Always "domain_already_exists"
+type BetaDomainLimitExceededErrorCode string                       // Always "domain_limit_exceeded"
+type BetaDomainReadOnlyErrorCode string                            // Always "domain_read_only"
 type DoubleClick string                                            // Always "double_click"
 type DownloadCompleted string                                      // Always "download_completed"
 type DownloadFailed string                                         // Always "download_failed"
@@ -330,8 +351,10 @@ type Files string                                                  // Always "fi
 type Find string                                                   // Always "find"
 type FormInput string                                              // Always "form_input"
 type GCP string                                                    // Always "gcp"
+type GCPIAP string                                                 // Always "gcp_iap"
 type BetaGCPProjectControlledByAnotherOrganizationErrorCode string // Always "gcp_project_controlled_by_another_organization"
 type BetaGCPProjectNotVerifiedErrorCode string                     // Always "gcp_project_not_verified"
+type GCPServiceAccountKey string                                   // Always "gcp_service_account_key"
 type GetPageText string                                            // Always "get_page_text"
 type GitHubRepository string                                       // Always "github_repository"
 type Glob string                                                   // Always "glob"
@@ -456,6 +479,9 @@ type NotApplied string                                             // Always "no
 type NotCaptured string                                            // Always "not_captured"
 type NotConfigured string                                          // Always "not_configured"
 type NotFoundError string                                          // Always "not_found_error"
+type OAuth2AuthorizationCode string                                // Always "oauth2_authorization_code"
+type OAuth2ClientCredentials string                                // Always "oauth2_client_credentials"
+type OAuth2JWTBearer string                                        // Always "oauth2_jwt_bearer"
 type Object string                                                 // Always "object"
 type OIDC string                                                   // Always "oidc"
 type Only string                                                   // Always "only"
@@ -877,6 +903,7 @@ func (c AlwaysAsk) Default() AlwaysAsk                           { return "alway
 func (c AlwaysAwake) Default() AlwaysAwake                       { return "always_awake" }
 func (c Amount) Default() Amount                                 { return "amount" }
 func (c Anthropic) Default() Anthropic                           { return "anthropic" }
+func (c AnthropicOIDC) Default() AnthropicOIDC                   { return "anthropic_oidc" }
 func (c Any) Default() Any                                       { return "any" }
 func (c AnyAddress) Default() AnyAddress                         { return "any_address" }
 func (c APIActor) Default() APIActor                             { return "api_actor" }
@@ -910,6 +937,7 @@ func (c AvailableToolsLimitExceededErrorCode) Default() AvailableToolsLimitExcee
 func (c AWS) Default() AWS                                 { return "aws" }
 func (c AWSAgentcoreGateway) Default() AWSAgentcoreGateway { return "aws_agentcore_gateway" }
 func (c AWSRole) Default() AWSRole                         { return "aws_role" }
+func (c AWSSigV4) Default() AWSSigV4                       { return "aws_sigv4" }
 func (c Azure) Default() Azure                             { return "azure" }
 func (c BAAConfirmationRequiredErrorCode) Default() BAAConfirmationRequiredErrorCode {
 	return "baa_confirmation_required"
@@ -931,16 +959,20 @@ func (c BashCodeExecutionToolResult) Default() BashCodeExecutionToolResult {
 func (c BashCodeExecutionToolResultError) Default() BashCodeExecutionToolResultError {
 	return "bash_code_execution_tool_result_error"
 }
+func (c Basic) Default() Basic                 { return "basic" }
 func (c Batch) Default() Batch                 { return "batch" }
+func (c Bearer) Default() Bearer               { return "bearer" }
 func (c BetweenTools) Default() BetweenTools   { return "between_tools" }
 func (c BillingError) Default() BillingError   { return "billing_error" }
 func (c BillingPolicy) Default() BillingPolicy { return "billing_policy" }
+func (c Block) Default() Block                 { return "block" }
 func (c BetaBlockNotRecordedErrorCode) Default() BetaBlockNotRecordedErrorCode {
 	return "block_not_recorded"
 }
 func (c BetaBlockNotRemovedErrorCode) Default() BetaBlockNotRemovedErrorCode {
 	return "block_not_removed"
 }
+func (c BodyParam) Default() BodyParam                           { return "body_param" }
 func (c Branch) Default() Branch                                 { return "branch" }
 func (c Browser) Default() Browser                               { return "browser" }
 func (c BrowserState) Default() BrowserState                     { return "browser_state" }
@@ -951,6 +983,12 @@ func (c Bundle) Default() Bundle                                 { return "bundl
 func (c BetaBundleAttachmentNotSupportedErrorCode) Default() BetaBundleAttachmentNotSupportedErrorCode {
 	return "bundle_attachment_not_supported"
 }
+func (c BundleCredential) Default() BundleCredential { return "bundle_credential" }
+func (c BundleCredentialDeleted) Default() BundleCredentialDeleted {
+	return "bundle_credential_deleted"
+}
+func (c BundleDomain) Default() BundleDomain               { return "bundle_domain" }
+func (c BundleDomainDeleted) Default() BundleDomainDeleted { return "bundle_domain_deleted" }
 func (c BetaBundleLimitExceededErrorCode) Default() BetaBundleLimitExceededErrorCode {
 	return "bundle_limit_exceeded"
 }
@@ -1011,6 +1049,9 @@ func (c ClaudeCodeRBACGroupManagedSettingsSummary) Default() ClaudeCodeRBACGroup
 }
 func (c ClaudeCodeVersionTooOldErrorCode) Default() ClaudeCodeVersionTooOldErrorCode {
 	return "claude_code_version_too_old"
+}
+func (c BetaClaudeTagCredentialsNotEnabledErrorCode) Default() BetaClaudeTagCredentialsNotEnabledErrorCode {
+	return "claude_tag_credentials_not_enabled"
 }
 func (c BetaClaudeTagWritesNotEnabledErrorCode) Default() BetaClaudeTagWritesNotEnabledErrorCode {
 	return "claude_tag_writes_not_enabled"
@@ -1155,8 +1196,29 @@ func (c Coordinator) Default() Coordinator     { return "coordinator" }
 func (c Create) Default() Create               { return "create" }
 func (c CreateMessage) Default() CreateMessage { return "create_message" }
 func (c CreateNew) Default() CreateNew         { return "create_new" }
+func (c BetaCredentialAlreadyExistsErrorCode) Default() BetaCredentialAlreadyExistsErrorCode {
+	return "credential_already_exists"
+}
+func (c BetaCredentialAuthRequiredErrorCode) Default() BetaCredentialAuthRequiredErrorCode {
+	return "credential_auth_required"
+}
+func (c BetaCredentialHostInUseErrorCode) Default() BetaCredentialHostInUseErrorCode {
+	return "credential_host_in_use"
+}
+func (c BetaCredentialHostNotAllowedErrorCode) Default() BetaCredentialHostNotAllowedErrorCode {
+	return "credential_host_not_allowed"
+}
+func (c BetaCredentialHostRestrictedErrorCode) Default() BetaCredentialHostRestrictedErrorCode {
+	return "credential_host_restricted"
+}
 func (c CredentialHostUnreachableError) Default() CredentialHostUnreachableError {
 	return "credential_host_unreachable_error"
+}
+func (c BetaCredentialLimitExceededErrorCode) Default() BetaCredentialLimitExceededErrorCode {
+	return "credential_limit_exceeded"
+}
+func (c BetaCredentialReadOnlyErrorCode) Default() BetaCredentialReadOnlyErrorCode {
+	return "credential_read_only"
 }
 func (c Cron) Default() Cron                                     { return "cron" }
 func (c CursorPosition) Default() CursorPosition                 { return "cursor_position" }
@@ -1186,14 +1248,21 @@ func (c Document) Default() Document                             { return "docum
 func (c DocumentTextLimitExceededErrorCode) Default() DocumentTextLimitExceededErrorCode {
 	return "document_text_limit_exceeded"
 }
-func (c DoubleClick) Default() DoubleClick             { return "double_click" }
-func (c DownloadCompleted) Default() DownloadCompleted { return "download_completed" }
-func (c DownloadFailed) Default() DownloadFailed       { return "download_failed" }
-func (c DownloadStarted) Default() DownloadStarted     { return "download_started" }
-func (c Draining) Default() Draining                   { return "draining" }
-func (c Dream) Default() Dream                         { return "dream" }
-func (c Edit) Default() Edit                           { return "edit" }
-func (c EligibilityList) Default() EligibilityList     { return "eligibility_list" }
+func (c BetaDomainAlreadyExistsErrorCode) Default() BetaDomainAlreadyExistsErrorCode {
+	return "domain_already_exists"
+}
+func (c BetaDomainLimitExceededErrorCode) Default() BetaDomainLimitExceededErrorCode {
+	return "domain_limit_exceeded"
+}
+func (c BetaDomainReadOnlyErrorCode) Default() BetaDomainReadOnlyErrorCode { return "domain_read_only" }
+func (c DoubleClick) Default() DoubleClick                                 { return "double_click" }
+func (c DownloadCompleted) Default() DownloadCompleted                     { return "download_completed" }
+func (c DownloadFailed) Default() DownloadFailed                           { return "download_failed" }
+func (c DownloadStarted) Default() DownloadStarted                         { return "download_started" }
+func (c Draining) Default() Draining                                       { return "draining" }
+func (c Dream) Default() Dream                                             { return "dream" }
+func (c Edit) Default() Edit                                               { return "edit" }
+func (c EligibilityList) Default() EligibilityList                         { return "eligibility_list" }
 func (c BetaEligibilityListFileRetiredErrorCode) Default() BetaEligibilityListFileRetiredErrorCode {
 	return "eligibility_list_file_retired"
 }
@@ -1315,15 +1384,17 @@ func (c Files) Default() Files                         { return "files" }
 func (c Find) Default() Find                           { return "find" }
 func (c FormInput) Default() FormInput                 { return "form_input" }
 func (c GCP) Default() GCP                             { return "gcp" }
+func (c GCPIAP) Default() GCPIAP                       { return "gcp_iap" }
 func (c BetaGCPProjectControlledByAnotherOrganizationErrorCode) Default() BetaGCPProjectControlledByAnotherOrganizationErrorCode {
 	return "gcp_project_controlled_by_another_organization"
 }
 func (c BetaGCPProjectNotVerifiedErrorCode) Default() BetaGCPProjectNotVerifiedErrorCode {
 	return "gcp_project_not_verified"
 }
-func (c GetPageText) Default() GetPageText           { return "get_page_text" }
-func (c GitHubRepository) Default() GitHubRepository { return "github_repository" }
-func (c Glob) Default() Glob                         { return "glob" }
+func (c GCPServiceAccountKey) Default() GCPServiceAccountKey { return "gcp_service_account_key" }
+func (c GetPageText) Default() GetPageText                   { return "get_page_text" }
+func (c GitHubRepository) Default() GitHubRepository         { return "github_repository" }
+func (c Glob) Default() Glob                                 { return "glob" }
 func (c GoogleManagedDataControls) Default() GoogleManagedDataControls {
 	return "google_managed_data_controls"
 }
@@ -1525,10 +1596,17 @@ func (c NotApplied) Default() NotApplied                         { return "not_a
 func (c NotCaptured) Default() NotCaptured                       { return "not_captured" }
 func (c NotConfigured) Default() NotConfigured                   { return "not_configured" }
 func (c NotFoundError) Default() NotFoundError                   { return "not_found_error" }
-func (c Object) Default() Object                                 { return "object" }
-func (c OIDC) Default() OIDC                                     { return "oidc" }
-func (c Only) Default() Only                                     { return "only" }
-func (c Open) Default() Open                                     { return "open" }
+func (c OAuth2AuthorizationCode) Default() OAuth2AuthorizationCode {
+	return "oauth2_authorization_code"
+}
+func (c OAuth2ClientCredentials) Default() OAuth2ClientCredentials {
+	return "oauth2_client_credentials"
+}
+func (c OAuth2JWTBearer) Default() OAuth2JWTBearer { return "oauth2_jwt_bearer" }
+func (c Object) Default() Object                   { return "object" }
+func (c OIDC) Default() OIDC                       { return "oidc" }
+func (c Only) Default() Only                       { return "only" }
+func (c Open) Default() Open                       { return "open" }
 func (c OrgAPIKeyLimitExceededErrorCode) Default() OrgAPIKeyLimitExceededErrorCode {
 	return "org_api_key_limit_exceeded"
 }
@@ -2212,6 +2290,7 @@ func (c AlwaysAsk) MarshalJSON() ([]byte, error)                           { ret
 func (c AlwaysAwake) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Amount) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Anthropic) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c AnthropicOIDC) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c Any) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
 func (c AnyAddress) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c APIActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
@@ -2237,6 +2316,7 @@ func (c AvailableToolsLimitExceededErrorCode) MarshalJSON() ([]byte, error) { re
 func (c AWS) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c AWSAgentcoreGateway) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c AWSRole) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c AWSSigV4) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Azure) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c BAAConfirmationRequiredErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c Ban) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
@@ -2248,12 +2328,16 @@ func (c BashCodeExecutionOutput) MarshalJSON() ([]byte, error)              { re
 func (c BashCodeExecutionResult) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c BashCodeExecutionToolResult) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c BashCodeExecutionToolResultError) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c Basic) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c Batch) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
+func (c Bearer) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c BetweenTools) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c BillingError) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c BillingPolicy) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c Block) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c BetaBlockNotRecordedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c BetaBlockNotRemovedErrorCode) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c BodyParam) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Branch) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c Browser) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c BrowserState) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
@@ -2264,6 +2348,10 @@ func (c Bundle) MarshalJSON() ([]byte, error)                               { re
 func (c BetaBundleAttachmentNotSupportedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
+func (c BundleCredential) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c BundleCredentialDeleted) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c BundleDomain) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c BundleDomainDeleted) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c BetaBundleLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BetaBundleOnCallErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c BundlePlugins) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
@@ -2311,6 +2399,9 @@ func (c ClaudeCodeRBACGroupManagedSettingsSummary) MarshalJSON() ([]byte, error)
 	return marshalString(c)
 }
 func (c ClaudeCodeVersionTooOldErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaClaudeTagCredentialsNotEnabledErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
 func (c BetaClaudeTagWritesNotEnabledErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2402,7 +2493,14 @@ func (c Coordinator) MarshalJSON() ([]byte, error)                           { r
 func (c Create) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c CreateMessage) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c CreateNew) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c BetaCredentialAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c BetaCredentialAuthRequiredErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c BetaCredentialHostInUseErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c BetaCredentialHostNotAllowedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaCredentialHostRestrictedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c CredentialHostUnreachableError) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BetaCredentialLimitExceededErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c BetaCredentialReadOnlyErrorCode) MarshalJSON() ([]byte, error)       { return marshalString(c) }
 func (c Cron) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c CursorPosition) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c Custom) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
@@ -2429,6 +2527,9 @@ func (c Disabled) MarshalJSON() ([]byte, error)                              { r
 func (c Discovery) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Document) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c DocumentTextLimitExceededErrorCode) MarshalJSON() ([]byte, error)    { return marshalString(c) }
+func (c BetaDomainAlreadyExistsErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c BetaDomainLimitExceededErrorCode) MarshalJSON() ([]byte, error)      { return marshalString(c) }
+func (c BetaDomainReadOnlyErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
 func (c DoubleClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c DownloadCompleted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c DownloadFailed) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
@@ -2522,10 +2623,12 @@ func (c Files) MarshalJSON() ([]byte, error)                          { return m
 func (c Find) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c FormInput) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
 func (c GCP) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c GCPIAP) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c BetaGCPProjectControlledByAnotherOrganizationErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
 func (c BetaGCPProjectNotVerifiedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c GCPServiceAccountKey) MarshalJSON() ([]byte, error)               { return marshalString(c) }
 func (c GetPageText) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c GitHubRepository) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c Glob) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
@@ -2668,6 +2771,9 @@ func (c NotApplied) MarshalJSON() ([]byte, error)                        { retur
 func (c NotCaptured) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c NotConfigured) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
 func (c NotFoundError) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c OAuth2AuthorizationCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
+func (c OAuth2ClientCredentials) MarshalJSON() ([]byte, error)           { return marshalString(c) }
+func (c OAuth2JWTBearer) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c Object) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c OIDC) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Only) MarshalJSON() ([]byte, error)                              { return marshalString(c) }

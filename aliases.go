@@ -253,12 +253,56 @@ const ErrorCodeBetaConnectorRequiresSetup = apierror.ErrorCodeBetaConnectorRequi
 // details.
 const ErrorCodeBetaConnectorUnavailable = apierror.ErrorCodeBetaConnectorUnavailable
 
+// The update lets the credential match a request that it did not match before, or
+// changes a setting in `auth`, and leaves the secret out.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialAuthRequiredErrorDetails] details.
+const ErrorCodeBetaCredentialAuthRequired = apierror.ErrorCodeBetaCredentialAuthRequired
+
+// The request includes a host that no credential may reach.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialHostNotAllowedErrorDetails] details.
+const ErrorCodeBetaCredentialHostNotAllowed = apierror.ErrorCodeBetaCredentialHostNotAllowed
+
+// The organization has a network rule that blocks requests to a host in the
+// request or requires approval for them.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialHostRestrictedErrorDetails] details.
+const ErrorCodeBetaCredentialHostRestricted = apierror.ErrorCodeBetaCredentialHostRestricted
+
+// The Bundle holds as many credentials as it can. Only a create returns this.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialLimitExceededErrorDetails] details.
+const ErrorCodeBetaCredentialLimitExceeded = apierror.ErrorCodeBetaCredentialLimitExceeded
+
+// The credential is read-only: it is changed in claude.ai.
+//
+// Returned with HTTP status 400 and [shared.BetaCredentialReadOnlyErrorDetails]
+// details.
+const ErrorCodeBetaCredentialReadOnly = apierror.ErrorCodeBetaCredentialReadOnly
+
 // The request's PDFs hold too much text, or its cited documents and web search
 // results could be split into too many sentences. Send less text.
 //
 // Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
 // details.
 const ErrorCodeDocumentTextLimitExceeded = apierror.ErrorCodeDocumentTextLimitExceeded
+
+// The Bundle holds as many Bundle Domains as it can. Only a create returns this.
+//
+// Returned with HTTP status 400 and [shared.BetaDomainLimitExceededErrorDetails]
+// details.
+const ErrorCodeBetaDomainLimitExceeded = apierror.ErrorCodeBetaDomainLimitExceeded
+
+// The Bundle Domain is read-only.
+//
+// Returned with HTTP status 400 and [shared.BetaDomainReadOnlyErrorDetails]
+// details.
+const ErrorCodeBetaDomainReadOnly = apierror.ErrorCodeBetaDomainReadOnly
 
 // The organization restricts invites to an allowed list of email domains, and the
 // list is empty or does not include the email address's domain.
@@ -1031,6 +1075,13 @@ const ErrorCodeBetaCannotSignOutOwner = apierror.ErrorCodeBetaCannotSignOutOwner
 // [shared.BetaCannotSignOutPrivilegedMemberErrorDetails] details.
 const ErrorCodeBetaCannotSignOutPrivilegedMember = apierror.ErrorCodeBetaCannotSignOutPrivilegedMember
 
+// Bundle Credentials are not enabled for the organization. An organization owner
+// can delete the credential in claude.ai.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaClaudeTagCredentialsNotEnabledErrorDetails] details.
+const ErrorCodeBetaClaudeTagCredentialsNotEnabled = apierror.ErrorCodeBetaClaudeTagCredentialsNotEnabled
+
 // Changes through the Claude Tag API are not enabled for the organization.
 //
 // Returned with HTTP status 403 and
@@ -1199,6 +1250,26 @@ const ErrorCodeThreadNotFound = apierror.ErrorCodeThreadNotFound
 // Returned with HTTP status 409 and
 // [shared.ConcurrentMembershipChangeErrorDetails] details.
 const ErrorCodeConcurrentMembershipChange = apierror.ErrorCodeConcurrentMembershipChange
+
+// Another credential of the Bundle has the same `allowed_hosts` and
+// `path_prefixes`.
+//
+// Returned with HTTP status 409 and
+// [shared.BetaCredentialAlreadyExistsErrorDetails] details.
+const ErrorCodeBetaCredentialAlreadyExists = apierror.ErrorCodeBetaCredentialAlreadyExists
+
+// `allowed_hosts` covers a host that a read-only credential of the Bundle also
+// covers.
+//
+// Returned with HTTP status 409 and [shared.BetaCredentialHostInUseErrorDetails]
+// details.
+const ErrorCodeBetaCredentialHostInUse = apierror.ErrorCodeBetaCredentialHostInUse
+
+// Another Bundle Domain of the Bundle has the same `match` and `action`.
+//
+// Returned with HTTP status 409 and [shared.BetaDomainAlreadyExistsErrorDetails]
+// details.
+const ErrorCodeBetaDomainAlreadyExists = apierror.ErrorCodeBetaDomainAlreadyExists
 
 // The external key changed while the request was validating it. Send the request
 // again.
@@ -2932,6 +3003,66 @@ type BetaRepositoryRenamedErrorDetails = shared.BetaRepositoryRenamedErrorDetail
 //
 // This is an alias to an internal type.
 type BetaRepositoryWritableErrorDetails = shared.BetaRepositoryWritableErrorDetails
+
+// The update lets the credential match a request that it did not match before, or
+// changes a setting in `auth`, and leaves the secret out.
+//
+// This is an alias to an internal type.
+type BetaCredentialAuthRequiredErrorDetails = shared.BetaCredentialAuthRequiredErrorDetails
+
+// The request includes a host that no credential may reach.
+//
+// This is an alias to an internal type.
+type BetaCredentialHostNotAllowedErrorDetails = shared.BetaCredentialHostNotAllowedErrorDetails
+
+// The organization has a network rule that blocks requests to a host in the
+// request or requires approval for them.
+//
+// This is an alias to an internal type.
+type BetaCredentialHostRestrictedErrorDetails = shared.BetaCredentialHostRestrictedErrorDetails
+
+// The Bundle holds as many credentials as it can. Only a create returns this.
+//
+// This is an alias to an internal type.
+type BetaCredentialLimitExceededErrorDetails = shared.BetaCredentialLimitExceededErrorDetails
+
+// Another credential of the Bundle has the same `allowed_hosts` and
+// `path_prefixes`.
+//
+// This is an alias to an internal type.
+type BetaCredentialAlreadyExistsErrorDetails = shared.BetaCredentialAlreadyExistsErrorDetails
+
+// `allowed_hosts` covers a host that a read-only credential of the Bundle also
+// covers.
+//
+// This is an alias to an internal type.
+type BetaCredentialHostInUseErrorDetails = shared.BetaCredentialHostInUseErrorDetails
+
+// The credential is read-only: it is changed in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaCredentialReadOnlyErrorDetails = shared.BetaCredentialReadOnlyErrorDetails
+
+// Bundle Credentials are not enabled for the organization. An organization owner
+// can delete the credential in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaClaudeTagCredentialsNotEnabledErrorDetails = shared.BetaClaudeTagCredentialsNotEnabledErrorDetails
+
+// The Bundle holds as many Bundle Domains as it can. Only a create returns this.
+//
+// This is an alias to an internal type.
+type BetaDomainLimitExceededErrorDetails = shared.BetaDomainLimitExceededErrorDetails
+
+// Another Bundle Domain of the Bundle has the same `match` and `action`.
+//
+// This is an alias to an internal type.
+type BetaDomainAlreadyExistsErrorDetails = shared.BetaDomainAlreadyExistsErrorDetails
+
+// The Bundle Domain is read-only.
+//
+// This is an alias to an internal type.
+type BetaDomainReadOnlyErrorDetails = shared.BetaDomainReadOnlyErrorDetails
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 //

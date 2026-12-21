@@ -1079,6 +1079,7 @@ func TestDetermineNextStepFromStopReason(t *testing.T) {
 		{BetaStopReasonCompaction, stepResume},
 		{BetaStopReasonRefusal, stepStop},
 		{BetaStopReasonModelContextWindowExceeded, stepStop},
+		{BetaStopReasonSchemaEnforcementFailed, stepStop},
 		{"", stepStop},
 		{"some_future_reason", stepStop},
 	}

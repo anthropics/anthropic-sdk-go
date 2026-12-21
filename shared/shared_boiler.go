@@ -79,6 +79,14 @@ func (r *CMEKKeyUnreachableErrorDetails) UnmarshalJSON(data []byte) error {
 func (CMEKKeyUnreachableErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
+func (r CMEKNotApprovedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *CMEKNotApprovedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (CMEKNotApprovedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
 func (r ContractSpendLimitReachedErrorDetails) RawJSON() string { return r.JSON.raw }
 func (r *ContractSpendLimitReachedErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -108,6 +116,7 @@ type anyErrorDetails interface {
 //	case shared.ClaudeCodeVersionTooOldErrorDetails:
 //	case shared.CMEKKeyDisabledErrorDetails:
 //	case shared.CMEKKeyNetworkBlockedErrorDetails:
+//	case shared.CMEKNotApprovedErrorDetails:
 //	case shared.CompactionBlockAmbiguousErrorDetails:
 //	case shared.CompactionBlockMisplacedErrorDetails:
 //	case shared.CompactionContentMismatchErrorDetails:
@@ -211,7 +220,6 @@ type anyErrorDetails interface {
 //	case shared.BetaExternalStorageInUseErrorDetails:
 //	case shared.BetaExternalStorageInWorkspacePolicyErrorDetails:
 //	case shared.BetaStorageVerificationFailedErrorDetails:
-//	case shared.BetaCMEKNotApprovedErrorDetails:
 //	case shared.BetaExternalKeyNotFoundErrorDetails:
 //	case shared.BetaExternalKeyProviderMismatchErrorDetails:
 //	case shared.BetaGCPProjectNotVerifiedErrorDetails:
@@ -310,6 +318,8 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsCMEKKeyDisabled()
 	case "cmek_key_network_blocked":
 		return u.AsCMEKKeyNetworkBlocked()
+	case "cmek_not_approved":
+		return u.AsCMEKNotApproved()
 	case "compaction_block_ambiguous":
 		return u.AsCompactionBlockAmbiguous()
 	case "compaction_block_misplaced":
@@ -516,8 +526,6 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsExternalStorageInWorkspacePolicy()
 	case "storage_verification_failed":
 		return u.AsStorageVerificationFailed()
-	case "cmek_not_approved":
-		return u.AsCMEKNotApproved()
 	case "external_key_not_found":
 		return u.AsExternalKeyNotFound()
 	case "external_key_provider_mismatch":
@@ -709,6 +717,11 @@ func (u ErrorDetailsUnion) AsCMEKKeyDisabled() (v CMEKKeyDisabledErrorDetails) {
 }
 
 func (u ErrorDetailsUnion) AsCMEKKeyNetworkBlocked() (v CMEKKeyNetworkBlockedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCMEKNotApproved() (v CMEKNotApprovedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1224,11 +1237,6 @@ func (u ErrorDetailsUnion) AsExternalStorageInWorkspacePolicy() (v BetaExternalS
 }
 
 func (u ErrorDetailsUnion) AsStorageVerificationFailed() (v BetaStorageVerificationFailedErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsCMEKNotApproved() (v BetaCMEKNotApprovedErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2617,14 +2625,6 @@ func (r BetaExternalStorageFailedCheck) RawJSON() string { return r.JSON.raw }
 func (r *BetaExternalStorageFailedCheck) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
-
-// Returns the unmodified JSON received from the API
-func (r BetaCMEKNotApprovedErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaCMEKNotApprovedErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaCMEKNotApprovedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaExternalKeyNotFoundErrorDetails) RawJSON() string { return r.JSON.raw }

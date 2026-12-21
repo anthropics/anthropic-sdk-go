@@ -380,6 +380,8 @@ func determineNextStepFromStopReason(reason BetaStopReason) toolRunnerStep {
 		// conversation — executing them fires side effects the caller never
 		// confirmed and produces tool_results that cannot be coherently replayed.
 		return stepStop
+	case BetaStopReasonSchemaEnforcementFailed:
+		return stepStop
 	case BetaStopReasonMaxTokens, BetaStopReasonModelContextWindowExceeded:
 		// A cut-off turn left its last call's arguments incomplete.
 		return stepStop

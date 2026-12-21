@@ -52,6 +52,7 @@ TEST_PATHS=(
 	organizationpluginmarketplace_test.go
 	organizationtelemetrydestination_test.go
 	organizationtelemetrydestinationworkspace_test.go
+	organizationacademyenrollment_test.go
 	betamodel_test.go
 	betamessage_test.go
 	betamessagebatch_test.go
@@ -130,6 +131,7 @@ TEST_PATHS=(
 	betaorganizationplugininstallationsetting_test.go
 	betaorganizationpluginshare_test.go
 	betaorganizationpluginmarketplace_test.go
+	betaorganizationacademyenrollment_test.go
 	betaorganizationconnector_test.go
 	betaorganizationconnectorrbacrole_test.go
 	betaorganizationconnectorrequest_test.go

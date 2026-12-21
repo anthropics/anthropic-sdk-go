@@ -209,14 +209,18 @@ func (r *BetaSessionResourceService) Add(ctx context.Context, sessionID string, 
 
 // Confirmation of resource deletion.
 type BetaManagedAgentsDeleteSessionResource struct {
-	ID   string                          `json:"id" api:"required"`
-	Type constant.SessionResourceDeleted `json:"type" default:"session_resource_deleted"`
+	// Deprecated: Use `session_resource_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted session resource.
+	SessionResourceID string                          `json:"session_resource_id" api:"required"`
+	Type              constant.SessionResourceDeleted `json:"type" default:"session_resource_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                respjson.Field
+		SessionResourceID respjson.Field
+		Type              respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 

@@ -1282,6 +1282,20 @@ func TestBedrockRejectsAdminAPI(t *testing.T) {
 	}
 }
 
+func TestBedrockSendsAnyRawRequest(t *testing.T) {
+	for _, path := range []string{"/v1/organizations/me", "/v1/user_profiles", "/v1/widgets"} {
+		var sent string
+		client := newUserProfileTestClient(t, func(w http.ResponseWriter, r *http.Request) { sent = r.URL.Path })
+
+		if err := client.Get(context.Background(), path, nil, nil); err != nil {
+			t.Errorf("GET %s failed: %v", path, err)
+		}
+		if sent != path {
+			t.Errorf("sent to %q, want %q", sent, path)
+		}
+	}
+}
+
 func TestBedrockSendsUserProfileIDInBody(t *testing.T) {
 	var gotHeader string
 	var gotBody []byte

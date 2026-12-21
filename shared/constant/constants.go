@@ -29,6 +29,7 @@ func ValueOf[T Constant[T]]() T {
 	return t.Default()
 }
 
+type AcademyEnrollment string                                      // Always "academy_enrollment"
 type Accept string                                                 // Always "accept"
 type Active string                                                 // Always "active"
 type Adaptive string                                               // Always "adaptive"
@@ -72,7 +73,6 @@ type AnyAddress string                                             // Always "an
 type APIActor string                                               // Always "api_actor"
 type APIError string                                               // Always "api_error"
 type APIKey string                                                 // Always "api_key"
-type APIKeyDeleted string                                          // Always "api_key_deleted"
 type APIKeyRequesterUnconfirmedErrorCode string                    // Always "api_key_requester_unconfirmed"
 type BetaAPIKeyScopeMissingErrorCode string                        // Always "api_key_scope_missing"
 type ApplicationPDF string                                         // Always "application/pdf"
@@ -155,7 +155,7 @@ type BetaCMEKFeatureUnsupportedErrorCode string                    // Always "cm
 type CMEKKeyDisabledErrorCode string                               // Always "cmek_key_disabled"
 type CMEKKeyNetworkBlockedErrorCode string                         // Always "cmek_key_network_blocked"
 type CMEKKeyUnreachableErrorCode string                            // Always "cmek_key_unreachable"
-type BetaCMEKNotApprovedErrorCode string                           // Always "cmek_not_approved"
+type CMEKNotApprovedErrorCode string                               // Always "cmek_not_approved"
 type BetaCMEKNotRuledOutErrorCode string                           // Always "cmek_not_ruled_out"
 type BetaCMEKOperationUnsupportedErrorCode string                  // Always "cmek_operation_unsupported"
 type CodeExecution string                                          // Always "code_execution"
@@ -266,6 +266,7 @@ type EncryptedCodeExecutionResult string                           // Always "en
 type EndTurn string                                                // Always "end_turn"
 type EnforcedSpendLimitReachedErrorCode string                     // Always "enforced_spend_limit_reached"
 type EnrollEndUser string                                          // Always "enroll_end_user"
+type Enrolled string                                               // Always "enrolled"
 type EnrollmentURL string                                          // Always "enrollment_url"
 type Environment string                                            // Always "environment"
 type BetaEnvironmentArchivedErrorCode string                       // Always "environment_archived"
@@ -347,6 +348,7 @@ type IAMUserActor string                                           // Always "ia
 type Image string                                                  // Always "image"
 type ImageDimensionsTooLargeErrorCode string                       // Always "image_dimensions_too_large"
 type ImageDimensionsTooLargeError string                           // Always "image_dimensions_too_large_error"
+type InProgress string                                             // Always "in_progress"
 type Include string                                                // Always "include"
 type InferenceGeoRequiredErrorCode string                          // Always "inference_geo_required"
 type Inherited string                                              // Always "inherited"
@@ -804,6 +806,7 @@ type WebSearchResultLocation string                                // Always "we
 type WebSearchToolResult string                                    // Always "web_search_tool_result"
 type WebSearchToolResultError string                               // Always "web_search_tool_result_error"
 type WebhookEndpointDeleted string                                 // Always "webhook_endpoint_deleted"
+type Withdrawn string                                              // Always "withdrawn"
 type Work string                                                   // Always "work"
 type WorkHeartbeat string                                          // Always "work_heartbeat"
 type WorkQueueStats string                                         // Always "work_queue_stats"
@@ -830,6 +833,7 @@ type Write string                                                  // Always "wr
 type Xhigh string                                                  // Always "xhigh"
 type Zoom string                                                   // Always "zoom"
 
+func (c AcademyEnrollment) Default() AcademyEnrollment           { return "academy_enrollment" }
 func (c Accept) Default() Accept                                 { return "accept" }
 func (c Active) Default() Active                                 { return "active" }
 func (c Adaptive) Default() Adaptive                             { return "adaptive" }
@@ -877,7 +881,6 @@ func (c AnyAddress) Default() AnyAddress                         { return "any_a
 func (c APIActor) Default() APIActor                             { return "api_actor" }
 func (c APIError) Default() APIError                             { return "api_error" }
 func (c APIKey) Default() APIKey                                 { return "api_key" }
-func (c APIKeyDeleted) Default() APIKeyDeleted                   { return "api_key_deleted" }
 func (c APIKeyRequesterUnconfirmedErrorCode) Default() APIKeyRequesterUnconfirmedErrorCode {
 	return "api_key_requester_unconfirmed"
 }
@@ -1028,9 +1031,7 @@ func (c CMEKKeyNetworkBlockedErrorCode) Default() CMEKKeyNetworkBlockedErrorCode
 func (c CMEKKeyUnreachableErrorCode) Default() CMEKKeyUnreachableErrorCode {
 	return "cmek_key_unreachable"
 }
-func (c BetaCMEKNotApprovedErrorCode) Default() BetaCMEKNotApprovedErrorCode {
-	return "cmek_not_approved"
-}
+func (c CMEKNotApprovedErrorCode) Default() CMEKNotApprovedErrorCode { return "cmek_not_approved" }
 func (c BetaCMEKNotRuledOutErrorCode) Default() BetaCMEKNotRuledOutErrorCode {
 	return "cmek_not_ruled_out"
 }
@@ -1207,6 +1208,7 @@ func (c EnforcedSpendLimitReachedErrorCode) Default() EnforcedSpendLimitReachedE
 	return "enforced_spend_limit_reached"
 }
 func (c EnrollEndUser) Default() EnrollEndUser { return "enroll_end_user" }
+func (c Enrolled) Default() Enrolled           { return "enrolled" }
 func (c EnrollmentURL) Default() EnrollmentURL { return "enrollment_url" }
 func (c Environment) Default() Environment     { return "environment" }
 func (c BetaEnvironmentArchivedErrorCode) Default() BetaEnvironmentArchivedErrorCode {
@@ -1346,7 +1348,8 @@ func (c ImageDimensionsTooLargeErrorCode) Default() ImageDimensionsTooLargeError
 func (c ImageDimensionsTooLargeError) Default() ImageDimensionsTooLargeError {
 	return "image_dimensions_too_large_error"
 }
-func (c Include) Default() Include { return "include" }
+func (c InProgress) Default() InProgress { return "in_progress" }
+func (c Include) Default() Include       { return "include" }
 func (c InferenceGeoRequiredErrorCode) Default() InferenceGeoRequiredErrorCode {
 	return "inference_geo_required"
 }
@@ -2123,6 +2126,7 @@ func (c WebSearchToolResultError) Default() WebSearchToolResultError {
 	return "web_search_tool_result_error"
 }
 func (c WebhookEndpointDeleted) Default() WebhookEndpointDeleted { return "webhook_endpoint_deleted" }
+func (c Withdrawn) Default() Withdrawn                           { return "withdrawn" }
 func (c Work) Default() Work                                     { return "work" }
 func (c WorkHeartbeat) Default() WorkHeartbeat                   { return "work_heartbeat" }
 func (c WorkQueueStats) Default() WorkQueueStats                 { return "work_queue_stats" }
@@ -2165,6 +2169,7 @@ func (c Write) Default() Write                           { return "write" }
 func (c Xhigh) Default() Xhigh                           { return "xhigh" }
 func (c Zoom) Default() Zoom                             { return "zoom" }
 
+func (c AcademyEnrollment) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c Accept) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Active) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c Adaptive) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
@@ -2208,7 +2213,6 @@ func (c AnyAddress) MarshalJSON() ([]byte, error)                          { ret
 func (c APIActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c APIError) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c APIKey) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
-func (c APIKeyDeleted) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c APIKeyRequesterUnconfirmedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BetaAPIKeyScopeMissingErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c ApplicationPDF) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
@@ -2317,7 +2321,7 @@ func (c BetaCMEKFeatureUnsupportedErrorCode) MarshalJSON() ([]byte, error)   { r
 func (c CMEKKeyDisabledErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c CMEKKeyNetworkBlockedErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c CMEKKeyUnreachableErrorCode) MarshalJSON() ([]byte, error)           { return marshalString(c) }
-func (c BetaCMEKNotApprovedErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
+func (c CMEKNotApprovedErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c BetaCMEKNotRuledOutErrorCode) MarshalJSON() ([]byte, error)          { return marshalString(c) }
 func (c BetaCMEKOperationUnsupportedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c CodeExecution) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
@@ -2438,6 +2442,7 @@ func (c EncryptedCodeExecutionResult) MarshalJSON() ([]byte, error)         { re
 func (c EndTurn) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c EnforcedSpendLimitReachedErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
 func (c EnrollEndUser) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c Enrolled) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c EnrollmentURL) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c Environment) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c BetaEnvironmentArchivedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
@@ -2537,6 +2542,7 @@ func (c IAMUserActor) MarshalJSON() ([]byte, error)                         { re
 func (c Image) MarshalJSON() ([]byte, error)                                { return marshalString(c) }
 func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
 func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
+func (c InProgress) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
 func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c Inherited) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
@@ -3060,6 +3066,7 @@ func (c WebSearchResultLocation) MarshalJSON() ([]byte, error)               { r
 func (c WebSearchToolResult) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
 func (c WebSearchToolResultError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c WebhookEndpointDeleted) MarshalJSON() ([]byte, error)                { return marshalString(c) }
+func (c Withdrawn) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Work) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c WorkHeartbeat) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c WorkQueueStats) MarshalJSON() ([]byte, error)                        { return marshalString(c) }

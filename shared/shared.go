@@ -134,6 +134,19 @@ type CMEKKeyUnreachableErrorDetails struct {
 	} `json:"-"`
 }
 
+// Anthropic has not approved customer-managed encryption keys for the
+// organization, project or user profile this request applies to, or has paused or
+// withdrawn its approval. If you did not expect this, contact Anthropic.
+type CMEKNotApprovedErrorDetails struct {
+	ErrorCode constant.CMEKNotApprovedErrorCode `json:"error_code" default:"cmek_not_approved"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // The organization has reached the spend limit of its contract.
 type ContractSpendLimitReachedErrorDetails struct {
 	ErrorCode constant.ContractSpendLimitReachedErrorCode `json:"error_code" default:"contract_spend_limit_reached"`
@@ -160,9 +173,9 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 // [AvailableToolsLimitExceededErrorDetails],
 // [ClaudeCodeKeyCreatorNotMemberErrorDetails],
 // [ClaudeCodeVersionTooOldErrorDetails], [CMEKKeyDisabledErrorDetails],
-// [CMEKKeyNetworkBlockedErrorDetails], [CompactionBlockAmbiguousErrorDetails],
-// [CompactionBlockMisplacedErrorDetails], [CompactionContentMismatchErrorDetails],
-// [CompactionIncompleteTurnErrorDetails],
+// [CMEKKeyNetworkBlockedErrorDetails], [CMEKNotApprovedErrorDetails],
+// [CompactionBlockAmbiguousErrorDetails], [CompactionBlockMisplacedErrorDetails],
+// [CompactionContentMismatchErrorDetails], [CompactionIncompleteTurnErrorDetails],
 // [CompactionNothingToSummarizeErrorDetails],
 // [CompactionSignatureInvalidErrorDetails],
 // [CompactionTooManyToolReferencesErrorDetails],
@@ -229,7 +242,7 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 // [BetaUnsupportedRegionErrorDetails], [BetaStorageAlreadyRegisteredErrorDetails],
 // [BetaInvalidStorageARNErrorDetails], [BetaExternalStorageInUseErrorDetails],
 // [BetaExternalStorageInWorkspacePolicyErrorDetails],
-// [BetaStorageVerificationFailedErrorDetails], [BetaCMEKNotApprovedErrorDetails],
+// [BetaStorageVerificationFailedErrorDetails],
 // [BetaExternalKeyNotFoundErrorDetails],
 // [BetaExternalKeyProviderMismatchErrorDetails],
 // [BetaGCPProjectNotVerifiedErrorDetails], [BetaRegionNotSupportedErrorDetails],
@@ -304,7 +317,7 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 type ErrorDetailsUnion struct {
 	// Any of "available_tools_limit_exceeded", "claude_code_key_creator_not_member",
 	// "claude_code_version_too_old", "cmek_key_disabled", "cmek_key_network_blocked",
-	// "compaction_block_ambiguous", "compaction_block_misplaced",
+	// "cmek_not_approved", "compaction_block_ambiguous", "compaction_block_misplaced",
 	// "compaction_content_mismatch", "compaction_incomplete_turn",
 	// "compaction_nothing_to_summarize", "compaction_signature_invalid",
 	// "compaction_too_many_tool_references", "compaction_tool_changes_mismatch",
@@ -350,7 +363,7 @@ type ErrorDetailsUnion struct {
 	// "provider_not_allowed", "unsupported_region", "storage_already_registered",
 	// "invalid_storage_arn", "external_storage_in_use",
 	// "external_storage_in_workspace_policy", "storage_verification_failed",
-	// "cmek_not_approved", "external_key_not_found", "external_key_provider_mismatch",
+	// "external_key_not_found", "external_key_provider_mismatch",
 	// "gcp_project_not_verified", "region_not_supported", "storage_not_approved",
 	// "gcp_project_controlled_by_another_organization", "storage_in_use",
 	// "cannot_sign_out_primary_owner", "cannot_sign_out_self",
@@ -2040,19 +2053,6 @@ const (
 	BetaExternalStorageFailedCheckRoleTranscriptsVerify BetaExternalStorageFailedCheckRole = "transcripts_verify"
 	BetaExternalStorageFailedCheckRoleVerify            BetaExternalStorageFailedCheckRole = "verify"
 )
-
-// Anthropic has not approved customer-managed encryption keys for the
-// organization, project or user profile this request applies to, or has paused or
-// withdrawn its approval. If you did not expect this, contact Anthropic.
-type BetaCMEKNotApprovedErrorDetails struct {
-	ErrorCode constant.BetaCMEKNotApprovedErrorCode `json:"error_code" default:"cmek_not_approved"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
 
 // The organization has no active External Key with this ID. The message names the
 // field.

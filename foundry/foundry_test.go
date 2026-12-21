@@ -371,7 +371,7 @@ func TestFirstPartyEnvironmentDoesNotLeak(t *testing.T) {
 // --- Service surface ---
 
 // Services Foundry does not serve, and the Admin API, which the client does not have.
-var excludedServices = map[string]bool{"Models": true, "Organization": true}
+var excludedServices = map[string]bool{"Models": true, "UserProfiles": true, "Organization": true}
 
 func TestClientServicesMatchAnthropicClient(t *testing.T) {
 	foundryType := reflect.TypeFor[Client]()

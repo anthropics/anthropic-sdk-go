@@ -2893,6 +2893,12 @@ func (r *BetaCompactionIterationUsage) UnmarshalJSON(data []byte) error {
 }
 
 // Returns the unmodified JSON received from the API
+func (r BetaCompactionStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCompactionStopDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
 func (r BetaComputerCursorPositionConfig) RawJSON() string { return r.JSON.raw }
 func (r *BetaComputerCursorPositionConfig) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -5278,6 +5284,12 @@ func (r *BetaEncryptedCodeExecutionResultBlockParam) UnmarshalJSON(data []byte) 
 }
 
 // Returns the unmodified JSON received from the API
+func (r BetaEndTurnStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaEndTurnStopDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
 func (r BetaFallbackBlock) RawJSON() string { return r.JSON.raw }
 func (r *BetaFallbackBlock) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -5561,6 +5573,108 @@ func (r *BetaImageTransformationsParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// anyBetaIncompleteContentBlock is implemented by each variant of
+// [BetaIncompleteContentBlockUnion] to add type safety for the return type of
+// [BetaIncompleteContentBlockUnion.AsAny]
+type anyBetaIncompleteContentBlock interface {
+	implBetaIncompleteContentBlockUnion()
+}
+
+func (BetaIncompleteTextBlock) implBetaIncompleteContentBlockUnion()          {}
+func (BetaIncompleteThinkingBlock) implBetaIncompleteContentBlockUnion()      {}
+func (BetaIncompleteToolUseBlock) implBetaIncompleteContentBlockUnion()       {}
+func (BetaIncompleteServerToolUseBlock) implBetaIncompleteContentBlockUnion() {}
+func (BetaIncompleteMCPToolUseBlock) implBetaIncompleteContentBlockUnion()    {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaIncompleteContentBlockUnion.AsAny().(type) {
+//	case anthropic.BetaIncompleteTextBlock:
+//	case anthropic.BetaIncompleteThinkingBlock:
+//	case anthropic.BetaIncompleteToolUseBlock:
+//	case anthropic.BetaIncompleteServerToolUseBlock:
+//	case anthropic.BetaIncompleteMCPToolUseBlock:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaIncompleteContentBlockUnion) AsAny() anyBetaIncompleteContentBlock {
+	switch u.Type {
+	case "incomplete_text":
+		return u.AsIncompleteText()
+	case "incomplete_thinking":
+		return u.AsIncompleteThinking()
+	case "incomplete_tool_use":
+		return u.AsIncompleteToolUse()
+	case "incomplete_server_tool_use":
+		return u.AsIncompleteServerToolUse()
+	case "incomplete_mcp_tool_use":
+		return u.AsIncompleteMCPToolUse()
+	}
+	return nil
+}
+
+func (u BetaIncompleteContentBlockUnion) AsIncompleteText() (v BetaIncompleteTextBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaIncompleteContentBlockUnion) AsIncompleteThinking() (v BetaIncompleteThinkingBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaIncompleteContentBlockUnion) AsIncompleteToolUse() (v BetaIncompleteToolUseBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaIncompleteContentBlockUnion) AsIncompleteServerToolUse() (v BetaIncompleteServerToolUseBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaIncompleteContentBlockUnion) AsIncompleteMCPToolUse() (v BetaIncompleteMCPToolUseBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaIncompleteContentBlockUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaIncompleteContentBlockUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIncompleteMCPToolUseBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaIncompleteMCPToolUseBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIncompleteServerToolUseBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaIncompleteServerToolUseBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIncompleteTextBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaIncompleteTextBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIncompleteThinkingBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaIncompleteThinkingBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaIncompleteToolUseBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaIncompleteToolUseBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 // Returns the unmodified JSON received from the API
 func (r BetaInputJSONDelta) RawJSON() string { return r.JSON.raw }
 func (r *BetaInputJSONDelta) UnmarshalJSON(data []byte) error {
@@ -5705,6 +5819,12 @@ func (r BetaJSONOutputFormatParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaJSONOutputFormatParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaMaxTokensStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaMaxTokensStopDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -6328,6 +6448,12 @@ func (r *BetaMetadataParam) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Returns the unmodified JSON received from the API
+func (r BetaModelContextWindowExceededStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaModelContextWindowExceededStopDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 func (r BetaOutputConfigParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
@@ -6338,6 +6464,12 @@ func (r *BetaOutputConfigParam) UnmarshalJSON(data []byte) error {
 // Returns the unmodified JSON received from the API
 func (r BetaOutputTokensDetails) RawJSON() string { return r.JSON.raw }
 func (r *BetaOutputTokensDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaPauseStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaPauseStopDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -6789,6 +6921,51 @@ func (r *BetaRedactedThinkingBlockParam) UnmarshalJSON(data []byte) error {
 // Returns the unmodified JSON received from the API
 func (r BetaRefusalStopDetails) RawJSON() string { return r.JSON.raw }
 func (r *BetaRefusalStopDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaRefusalStopDetailsResumption is implemented by each variant of
+// [BetaRefusalStopDetailsResumptionUnion] to add type safety for the return type
+// of [BetaRefusalStopDetailsResumptionUnion.AsAny]
+type anyBetaRefusalStopDetailsResumption interface {
+	implBetaRefusalStopDetailsResumptionUnion()
+}
+
+func (BetaResumptionAvailableOnOtherModel) implBetaRefusalStopDetailsResumptionUnion() {}
+func (BetaResumptionUnavailable) implBetaRefusalStopDetailsResumptionUnion()           {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaRefusalStopDetailsResumptionUnion.AsAny().(type) {
+//	case anthropic.BetaResumptionAvailableOnOtherModel:
+//	case anthropic.BetaResumptionUnavailable:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaRefusalStopDetailsResumptionUnion) AsAny() anyBetaRefusalStopDetailsResumption {
+	switch u.Type {
+	case "available_on_other_model":
+		return u.AsAvailableOnOtherModel()
+	case "unavailable":
+		return u.AsUnavailable()
+	}
+	return nil
+}
+
+func (u BetaRefusalStopDetailsResumptionUnion) AsAvailableOnOtherModel() (v BetaResumptionAvailableOnOtherModel) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaRefusalStopDetailsResumptionUnion) AsUnavailable() (v BetaResumptionUnavailable) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaRefusalStopDetailsResumptionUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaRefusalStopDetailsResumptionUnion) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -7427,10 +7604,82 @@ func (r *BetaResponseToolUnionConfigsZoom) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionAvailable) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionAvailable) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionAvailableOnOtherModel) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionAvailableOnOtherModel) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaResumptionDisabledParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaResumptionDisabledParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaResumptionEnabledParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaResumptionEnabledParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (u BetaResumptionParamUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion[param.ParamStruct](u, u.OfEnabled, u.OfDisabled)
+}
+func (u *BetaResumptionParamUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaResumptionParamUnion) asAny() any {
+	if !param.IsOmitted(u.OfEnabled) {
+		return u.OfEnabled
+	} else if !param.IsOmitted(u.OfDisabled) {
+		return u.OfDisabled
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaResumptionParamUnion) GetToken() *string {
+	if vt := u.OfEnabled; vt != nil && vt.Token.Valid() {
+		return &vt.Token.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaResumptionParamUnion) GetType() *string {
+	if vt := u.OfEnabled; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfDisabled; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionUnavailable) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionUnavailable) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 func (r BetaSearchResultBlockParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSearchResultBlockParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaServerTimeoutStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaServerTimeoutStopDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -7602,6 +7851,168 @@ func (r BetaSkillParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
 func (r *BetaSkillParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaStopDetails is implemented by each variant of [BetaStopDetailsUnion] to
+// add type safety for the return type of [BetaStopDetailsUnion.AsAny]
+type anyBetaStopDetails interface {
+	implBetaStopDetailsUnion()
+}
+
+func (BetaRefusalStopDetails) implBetaStopDetailsUnion()                    {}
+func (BetaPauseStopDetails) implBetaStopDetailsUnion()                      {}
+func (BetaMaxTokensStopDetails) implBetaStopDetailsUnion()                  {}
+func (BetaServerTimeoutStopDetails) implBetaStopDetailsUnion()              {}
+func (BetaEndTurnStopDetails) implBetaStopDetailsUnion()                    {}
+func (BetaToolUseStopDetails) implBetaStopDetailsUnion()                    {}
+func (BetaStopSequenceStopDetails) implBetaStopDetailsUnion()               {}
+func (BetaCompactionStopDetails) implBetaStopDetailsUnion()                 {}
+func (BetaModelContextWindowExceededStopDetails) implBetaStopDetailsUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaStopDetailsUnion.AsAny().(type) {
+//	case anthropic.BetaRefusalStopDetails:
+//	case anthropic.BetaPauseStopDetails:
+//	case anthropic.BetaMaxTokensStopDetails:
+//	case anthropic.BetaServerTimeoutStopDetails:
+//	case anthropic.BetaEndTurnStopDetails:
+//	case anthropic.BetaToolUseStopDetails:
+//	case anthropic.BetaStopSequenceStopDetails:
+//	case anthropic.BetaCompactionStopDetails:
+//	case anthropic.BetaModelContextWindowExceededStopDetails:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaStopDetailsUnion) AsAny() anyBetaStopDetails {
+	switch u.Type {
+	case "refusal":
+		return u.AsRefusal()
+	case "pause_turn":
+		return u.AsPauseTurn()
+	case "max_tokens":
+		return u.AsMaxTokens()
+	case "server_timeout":
+		return u.AsServerTimeout()
+	case "end_turn":
+		return u.AsEndTurn()
+	case "tool_use":
+		return u.AsToolUse()
+	case "stop_sequence":
+		return u.AsStopSequence()
+	case "compaction":
+		return u.AsCompaction()
+	case "model_context_window_exceeded":
+		return u.AsModelContextWindowExceeded()
+	}
+	return nil
+}
+
+func (u BetaStopDetailsUnion) AsRefusal() (v BetaRefusalStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsPauseTurn() (v BetaPauseStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsMaxTokens() (v BetaMaxTokensStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsServerTimeout() (v BetaServerTimeoutStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsEndTurn() (v BetaEndTurnStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsToolUse() (v BetaToolUseStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsStopSequence() (v BetaStopSequenceStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsCompaction() (v BetaCompactionStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsModelContextWindowExceeded() (v BetaModelContextWindowExceededStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaStopDetailsUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaStopDetailsUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r *BetaStopDetailsUnionResumption) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaStopDetailsResumption is implemented by each variant of
+// [BetaStopDetailsResumptionUnion] to add type safety for the return type of
+// [BetaStopDetailsResumptionUnion.AsAny]
+type anyBetaStopDetailsResumption interface {
+	implBetaStopDetailsResumptionUnion()
+}
+
+func (BetaResumptionAvailable) implBetaStopDetailsResumptionUnion()   {}
+func (BetaResumptionUnavailable) implBetaStopDetailsResumptionUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaStopDetailsResumptionUnion.AsAny().(type) {
+//	case anthropic.BetaResumptionAvailable:
+//	case anthropic.BetaResumptionUnavailable:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaStopDetailsResumptionUnion) AsAny() anyBetaStopDetailsResumption {
+	switch u.Type {
+	case "available":
+		return u.AsAvailable()
+	case "unavailable":
+		return u.AsUnavailable()
+	}
+	return nil
+}
+
+func (u BetaStopDetailsResumptionUnion) AsAvailable() (v BetaResumptionAvailable) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsResumptionUnion) AsUnavailable() (v BetaResumptionUnavailable) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaStopDetailsResumptionUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaStopDetailsResumptionUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaStopSequenceStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaStopSequenceStopDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
@@ -11045,6 +11456,12 @@ func (u BetaToolUseCallerUnion) AsCodeExecution20260120() (v BetaServerToolCalle
 func (u BetaToolUseCallerUnion) RawJSON() string { return u.JSON.raw }
 
 func (r *BetaToolUseCallerUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaToolUseStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaToolUseStopDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 

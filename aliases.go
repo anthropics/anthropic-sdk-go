@@ -725,6 +725,38 @@ const ErrorCodeBetaRequestBodyTimeout = apierror.ErrorCodeBetaRequestBodyTimeout
 // [shared.RequestJSONValuesLimitExceededErrorDetails] details.
 const ErrorCodeRequestJSONValuesLimitExceeded = apierror.ErrorCodeRequestJSONValuesLimitExceeded
 
+// The request differs from the paused request in a field that it must keep, or the
+// blocks you appended are not the complete blocks returned before the pause. The
+// message names the first field that differs. Send the same value, or the complete
+// blocks.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionRequestChangedErrorDetails] details.
+const ErrorCodeBetaResumptionRequestChanged = apierror.ErrorCodeBetaResumptionRequestChanged
+
+// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+// from the paused response, unchanged.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionTokenInvalidErrorDetails] details.
+const ErrorCodeBetaResumptionTokenInvalid = apierror.ErrorCodeBetaResumptionTokenInvalid
+
+// With `resumption` enabled, only a token can continue this response. Send the
+// token from the paused response. If it has no token, start a new turn or disable
+// `resumption`.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionTokenRequiredErrorDetails] details.
+const ErrorCodeBetaResumptionTokenRequired = apierror.ErrorCodeBetaResumptionTokenRequired
+
+// The request could not continue from `resumption.token`. To start a new turn,
+// remove the token and the blocks you appended, or on a Thread, create a new
+// Thread.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionTokenUnusableErrorDetails] details.
+const ErrorCodeBetaResumptionTokenUnusable = apierror.ErrorCodeBetaResumptionTokenUnusable
+
 // The version in `plugin_version_id` did not pass its content scan, so it cannot
 // be served.
 //
@@ -1482,6 +1514,13 @@ const ErrorCodeWorkspaceCreatedIncomplete = apierror.ErrorCodeWorkspaceCreatedIn
 // details.
 const ErrorCodeCompactionUnavailable = apierror.ErrorCodeCompactionUnavailable
 
+// The server cannot check `resumption.token`, for a temporary reason. The token
+// stays usable. Send the same request again.
+//
+// Returned with HTTP status 529 and
+// [shared.BetaResumptionTokenCheckUnavailableErrorDetails] details.
+const ErrorCodeBetaResumptionTokenCheckUnavailable = apierror.ErrorCodeBetaResumptionTokenCheckUnavailable
+
 // This is an alias to an internal type.
 type APIErrorObject = shared.APIErrorObject
 
@@ -2152,11 +2191,45 @@ type ScanPendingErrorDetails = shared.ScanPendingErrorDetails
 // This is an alias to an internal type.
 type BetaMCPServerNameInvalidErrorDetails = shared.BetaMCPServerNameInvalidErrorDetails
 
+// The request differs from the paused request in a field that it must keep, or the
+// blocks you appended are not the complete blocks returned before the pause. The
+// message names the first field that differs. Send the same value, or the complete
+// blocks.
+//
+// This is an alias to an internal type.
+type BetaResumptionRequestChangedErrorDetails = shared.BetaResumptionRequestChangedErrorDetails
+
+// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+// from the paused response, unchanged.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenInvalidErrorDetails = shared.BetaResumptionTokenInvalidErrorDetails
+
+// With `resumption` enabled, only a token can continue this response. Send the
+// token from the paused response. If it has no token, start a new turn or disable
+// `resumption`.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenRequiredErrorDetails = shared.BetaResumptionTokenRequiredErrorDetails
+
+// The request could not continue from `resumption.token`. To start a new turn,
+// remove the token and the blocks you appended, or on a Thread, create a new
+// Thread.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenUnusableErrorDetails = shared.BetaResumptionTokenUnusableErrorDetails
+
 // An admin of the organization has turned off MCP servers in the Console, so the
 // request cannot use `mcp_servers`.
 //
 // This is an alias to an internal type.
 type BetaOrganizationMCPServersDisabledErrorDetails = shared.BetaOrganizationMCPServersDisabledErrorDetails
+
+// The server cannot check `resumption.token`, for a temporary reason. The token
+// stays usable. Send the same request again.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenCheckUnavailableErrorDetails = shared.BetaResumptionTokenCheckUnavailableErrorDetails
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.

@@ -201,7 +201,12 @@ type anyErrorDetails interface {
 //	case shared.ScanFailedErrorDetails:
 //	case shared.ScanPendingErrorDetails:
 //	case shared.BetaMCPServerNameInvalidErrorDetails:
+//	case shared.BetaResumptionRequestChangedErrorDetails:
+//	case shared.BetaResumptionTokenInvalidErrorDetails:
+//	case shared.BetaResumptionTokenRequiredErrorDetails:
+//	case shared.BetaResumptionTokenUnusableErrorDetails:
 //	case shared.BetaOrganizationMCPServersDisabledErrorDetails:
+//	case shared.BetaResumptionTokenCheckUnavailableErrorDetails:
 //	case shared.BetaEnvironmentCreateDisabledErrorDetails:
 //	case shared.BetaEnvironmentArchivedErrorDetails:
 //	case shared.BetaInvalidConfigTypeChangeErrorDetails:
@@ -500,8 +505,18 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsScanPending()
 	case "mcp_server_name_invalid":
 		return u.AsMCPServerNameInvalid()
+	case "resumption_request_changed":
+		return u.AsResumptionRequestChanged()
+	case "resumption_token_invalid":
+		return u.AsResumptionTokenInvalid()
+	case "resumption_token_required":
+		return u.AsResumptionTokenRequired()
+	case "resumption_token_unusable":
+		return u.AsResumptionTokenUnusable()
 	case "organization_mcp_servers_disabled":
 		return u.AsOrganizationMCPServersDisabled()
+	case "resumption_token_check_unavailable":
+		return u.AsResumptionTokenCheckUnavailable()
 	case "environment_create_disabled":
 		return u.AsEnvironmentCreateDisabled()
 	case "environment_archived":
@@ -1182,7 +1197,32 @@ func (u ErrorDetailsUnion) AsMCPServerNameInvalid() (v BetaMCPServerNameInvalidE
 	return
 }
 
+func (u ErrorDetailsUnion) AsResumptionRequestChanged() (v BetaResumptionRequestChangedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenInvalid() (v BetaResumptionTokenInvalidErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenRequired() (v BetaResumptionTokenRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenUnusable() (v BetaResumptionTokenUnusableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsOrganizationMCPServersDisabled() (v BetaOrganizationMCPServersDisabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenCheckUnavailable() (v BetaResumptionTokenCheckUnavailableErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2559,12 +2599,52 @@ func (r *BetaMCPServerNameInvalidErrorDetails) UnmarshalJSON(data []byte) error 
 func (BetaMCPServerNameInvalidErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
+func (r BetaResumptionRequestChangedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionRequestChangedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionRequestChangedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenInvalidErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenInvalidErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenInvalidErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenUnusableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenUnusableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenUnusableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
 func (r BetaOrganizationMCPServersDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
 func (r *BetaOrganizationMCPServersDisabledErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
 func (BetaOrganizationMCPServersDisabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenCheckUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenCheckUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenCheckUnavailableErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaEnvironmentCreateDisabledErrorDetails) RawJSON() string { return r.JSON.raw }

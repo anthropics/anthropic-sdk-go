@@ -1073,6 +1073,7 @@ func TestDetermineNextStepFromStopReason(t *testing.T) {
 	}{
 		{BetaStopReasonEndTurn, stepStop},
 		{BetaStopReasonMaxTokens, stepStop},
+		{BetaStopReasonServerTimeout, stepStop},
 		{BetaStopReasonStopSequence, stepStop},
 		{BetaStopReasonToolUse, stepRunTools},
 		{BetaStopReasonPauseTurn, stepResume},

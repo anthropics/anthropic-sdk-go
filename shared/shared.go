@@ -228,7 +228,12 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 // [SkillNameTakenErrorDetails], [RegistrationPendingErrorDetails],
 // [ScanFailedErrorDetails], [ScanPendingErrorDetails],
 // [BetaMCPServerNameInvalidErrorDetails],
+// [BetaResumptionRequestChangedErrorDetails],
+// [BetaResumptionTokenInvalidErrorDetails],
+// [BetaResumptionTokenRequiredErrorDetails],
+// [BetaResumptionTokenUnusableErrorDetails],
 // [BetaOrganizationMCPServersDisabledErrorDetails],
+// [BetaResumptionTokenCheckUnavailableErrorDetails],
 // [BetaEnvironmentCreateDisabledErrorDetails],
 // [BetaEnvironmentArchivedErrorDetails],
 // [BetaInvalidConfigTypeChangeErrorDetails],
@@ -364,14 +369,16 @@ type ErrorDetailsUnion struct {
 	// "compliance_api_in_use", "organization_type_not_supported",
 	// "parent_organization_required", "rbac_role_not_found", "unsupported_charset",
 	// "plugin_name_taken", "skill_name_taken", "registration_pending", "scan_failed",
-	// "scan_pending", "mcp_server_name_invalid", "organization_mcp_servers_disabled",
-	// "environment_create_disabled", "environment_archived",
-	// "invalid_config_type_change", "environment_update_disabled",
-	// "heartbeat_precondition_failed", "invalid_metadata",
-	// "authorization_check_unavailable", "eligibility_list_not_found",
-	// "eligibility_list_file_retired", "grant_required", "organization_not_eligible",
-	// "provider_not_allowed", "unsupported_region", "storage_already_registered",
-	// "invalid_storage_arn", "external_storage_in_use",
+	// "scan_pending", "mcp_server_name_invalid", "resumption_request_changed",
+	// "resumption_token_invalid", "resumption_token_required",
+	// "resumption_token_unusable", "organization_mcp_servers_disabled",
+	// "resumption_token_check_unavailable", "environment_create_disabled",
+	// "environment_archived", "invalid_config_type_change",
+	// "environment_update_disabled", "heartbeat_precondition_failed",
+	// "invalid_metadata", "authorization_check_unavailable",
+	// "eligibility_list_not_found", "eligibility_list_file_retired", "grant_required",
+	// "organization_not_eligible", "provider_not_allowed", "unsupported_region",
+	// "storage_already_registered", "invalid_storage_arn", "external_storage_in_use",
 	// "external_storage_in_workspace_policy", "storage_verification_failed",
 	// "external_key_not_found", "external_key_provider_mismatch",
 	// "gcp_project_not_verified", "region_not_supported", "storage_not_approved",
@@ -1701,10 +1708,74 @@ type BetaMCPServerNameInvalidErrorDetails struct {
 	} `json:"-"`
 }
 
+// The request differs from the paused request in a field that it must keep, or the
+// blocks you appended are not the complete blocks returned before the pause. The
+// message names the first field that differs. Send the same value, or the complete
+// blocks.
+type BetaResumptionRequestChangedErrorDetails struct {
+	ErrorCode constant.BetaResumptionRequestChangedErrorCode `json:"error_code" default:"resumption_request_changed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+// from the paused response, unchanged.
+type BetaResumptionTokenInvalidErrorDetails struct {
+	ErrorCode constant.BetaResumptionTokenInvalidErrorCode `json:"error_code" default:"resumption_token_invalid"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// With `resumption` enabled, only a token can continue this response. Send the
+// token from the paused response. If it has no token, start a new turn or disable
+// `resumption`.
+type BetaResumptionTokenRequiredErrorDetails struct {
+	ErrorCode constant.BetaResumptionTokenRequiredErrorCode `json:"error_code" default:"resumption_token_required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The request could not continue from `resumption.token`. To start a new turn,
+// remove the token and the blocks you appended, or on a Thread, create a new
+// Thread.
+type BetaResumptionTokenUnusableErrorDetails struct {
+	ErrorCode constant.BetaResumptionTokenUnusableErrorCode `json:"error_code" default:"resumption_token_unusable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // An admin of the organization has turned off MCP servers in the Console, so the
 // request cannot use `mcp_servers`.
 type BetaOrganizationMCPServersDisabledErrorDetails struct {
 	ErrorCode constant.BetaOrganizationMCPServersDisabledErrorCode `json:"error_code" default:"organization_mcp_servers_disabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The server cannot check `resumption.token`, for a temporary reason. The token
+// stays usable. Send the same request again.
+type BetaResumptionTokenCheckUnavailableErrorDetails struct {
+	ErrorCode constant.BetaResumptionTokenCheckUnavailableErrorCode `json:"error_code" default:"resumption_token_check_unavailable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ErrorCode   respjson.Field

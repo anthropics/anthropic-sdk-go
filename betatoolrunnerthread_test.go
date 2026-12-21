@@ -380,6 +380,271 @@ func TestBetaToolRunner_Thread_AnUnsupportedRequestGoesOnWithoutAThread(t *testi
 	})
 }
 
+func calling(blocks ...string) turnPart {
+	return turnPart{stop: "tool_use", blocks: blocks}
+}
+
+func (r threadRequest) answeredCalls() string {
+	return gjson.GetBytes(r.body, "messages.@reverse.0.content.#.tool_use_id").Raw
+}
+
+func forEachKindOfRunner(t *testing.T, test func(t *testing.T, newRunner func(server *threadServer, params BetaMessageNewParams, opts ...option.RequestOption) *turnRunner)) {
+	t.Helper()
+	for _, disableThread := range []bool{false, true} {
+		forEachRunner(t, func(t *testing.T, stream bool) {
+			test(t, func(server *threadServer, params BetaMessageNewParams, opts ...option.RequestOption) *turnRunner {
+				return newTurnRunner(server.client(opts...), stream, []BetaTool{&stubBetaTool{name: "read"}}, BetaToolRunnerParams{BetaMessageNewParams: params, DisableThread: disableThread})
+			})
+		})
+	}
+}
+
+func TestBetaToolRunner_Resume_ContinuesEachPauseWithoutAThread(t *testing.T) {
+	server := newResumeServer(t, paused("P"), paused(""), ended())
+
+	newTurnRunner(server.client(), true, nil, BetaToolRunnerParams{BetaMessageNewParams: resumableParams(), DisableThread: true}).run(t, nil)
+
+	requests := server.requireRequests(t, 3)
+	require.Equal(t, tokenJSON("P"), requests[1].field("resumption"))
+	require.Equal(t, `{"type":"disabled"}`, requests[2].field("resumption"))
+}
+
+func TestBetaToolRunner_Resume_KeepsAContainerIDNamedAfterTheStop(t *testing.T) {
+	forEachKindOfRunner(t, func(t *testing.T, newRunner func(*threadServer, BetaMessageNewParams, ...option.RequestOption) *turnRunner) {
+		stopped := paused("P")
+		stopped.container = `{"id":"c1"}`
+		server := newResumeServer(t, stopped, stopped, ended())
+		params := resumableParams()
+		params.Container.OfContainer = &BetaContainerParams{ID: String("earlier")}
+		runner := newRunner(server, params)
+		runner.mustNext(t)
+
+		runner.Params.Container.OfContainer.ID = String("mine")
+		runner.run(t, nil)
+
+		requests := server.requireRequests(t, 3)
+		require.Equal(t, `"mine"`, requests[1].field("container.id"))
+		require.Equal(t, `"c1"`, requests[2].field("container.id"))
+	})
+}
+
+func TestBetaMessageThread_NewToolRunner_ResumesBeforeItCompactsAfterAResumeWasLeft(t *testing.T) {
+	server := newResumeServer(t, timedOut("T1"), ended(textEndJSON), ended(), ended())
+	thread := server.thread(resumableParams())
+	send(t, thread, turn("hi"))
+	stream := thread.SendStreaming(context.Background(), noMessages)
+	for stream.Next() && stream.Current().Type != "content_block_stop" {
+	}
+	require.NoError(t, stream.Close())
+
+	runner := newTurnRunnerOver(thread, true)
+	runner.CompactBeforeNextTurn(BetaCompactionConfigUnionParam{})
+	runner.mustNext(t)
+
+	require.Equal(t, tokenJSON("T1"), server.requireRequests(t, 3)[2].field("resumption"))
+}
+
+func TestBetaMessageThread_NewToolRunner_SendsNoOldTokenAfterACompaction(t *testing.T) {
+	thread, server := newThread(t, threadParams(), textCutOff("msg_a", "one"), threadResponse{body: compactionResponseJSON}, reply("msg_b", "Reply B"))
+	thread.Params.Resumption.OfEnabled = &BetaResumptionEnabledParam{Token: String("T")}
+	readStream(thread, turn("Count"))
+	runner := newTurnRunnerOver(thread, false)
+
+	runner.AppendMessages(userMessage("Never mind"))
+	runner.CompactBeforeNextTurn(BetaCompactionConfigUnionParam{})
+	runner.run(t, nil)
+
+	require.Equal(t, enabledJSON, server.requireRequests(t, 3)[2].field("resumption"))
+}
+
+func TestBetaToolRunner_Resume_AnswersTheCallsFromBeforeATokenOfTheCaller(t *testing.T) {
+	forEachKindOfRunner(t, func(t *testing.T, newRunner func(*threadServer, BetaMessageNewParams, ...option.RequestOption) *turnRunner) {
+		server := newResumeServer(t, calling(callBJSON), ended())
+		params := resumableParams()
+		params.Resumption.OfEnabled = &BetaResumptionEnabledParam{Token: String("T")}
+		params.Messages = append(params.Messages, BetaMessageParam{OfAssistant: &BetaAssistantMessageParam{
+			Content: []BetaContentBlockParamUnion{NewBetaToolUseBlock("a", map[string]string{"path": "one"}, "read")},
+		}})
+
+		newRunner(server, params).run(t, nil)
+
+		requests := server.requireRequests(t, 2)
+		require.Equal(t, enabledJSON, requests[1].field("resumption"))
+		require.Equal(t, `["a","b"]`, requests[1].answeredCalls())
+	})
+}
+
+func TestBetaToolRunner_Resume_RunsNoCallThatTheAPIDoesNotRead(t *testing.T) {
+	for name, message := range map[string]string{
+		"repeated role":    userPosingAsAssistantJSON,
+		"repeated content": `{"role":"assistant","content":[` + callAJSON + `],"content":"hi"}`,
+		"other case":       `{"role":"user","content":"hi","Role":"assistant","Content":[` + callAJSON + `]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			forEachKindOfRunner(t, func(t *testing.T, newRunner func(*threadServer, BetaMessageNewParams, ...option.RequestOption) *turnRunner) {
+				server := newResumeServer(t, calling(callBJSON), ended())
+
+				newRunner(server, withRawMessage(resumableParams(), message)).run(t, nil)
+
+				require.Equal(t, `["b"]`, server.requireRequests(t, 2)[1].answeredCalls())
+			})
+		})
+	}
+}
+
+func TestBetaToolRunner_Resume_KeepsAUserMessageOutOfTheResumedTurn(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		server := newResumeServer(t, paused("P"), ended())
+		params := withRawMessage(resumableParams(), userPosingAsAssistantJSON)
+
+		newTurnRunner(server.client(), stream, nil, BetaToolRunnerParams{BetaMessageNewParams: params, DisableThread: true}).run(t, nil)
+
+		requireResume(t, server.requireRequests(t, 2)[1], "P", userPosingAsAssistantJSON, partialJSON(textAJSON))
+	})
+}
+
+func TestBetaToolRunner_Resume_AnswersTheCallsOfAResumedTurnOnce(t *testing.T) {
+	cutOff := calling(`{"type":"tool_use","id":"c","name":"read","input":{"path":"three"}}`).response(3)
+	cutOff.events, _, _ = strings.Cut(cutOff.events, "event: message_stop")
+	refused := turnPart{stop: "refusal", blocks: []string{textAJSON}}
+	for answered, unrecorded := range map[string]any{`["c"]`: cutOff, `["a","b"]`: refused} {
+		server := newResumeServer(t, timedOut("T1", callAJSON), calling(callBJSON), unrecorded, ended())
+		thread := server.thread(resumableParams())
+		send(t, thread, turn("hi"))
+		runner := newTurnRunnerOver(thread, true)
+
+		runner.mustNext(t)
+		runner.mustNext(t)
+		runner.CompactBeforeNextTurn(BetaCompactionConfigUnionParam{})
+		runner.mustNext(t)
+
+		require.Equal(t, answered, server.requireRequests(t, 4)[3].answeredCalls())
+	}
+}
+
+func TestBetaToolRunner_Resume_ToolChangesAndCompactionWaitForTheTurn(t *testing.T) {
+	for resumption, stopped := range map[string]turnPart{tokenJSON("T1"): timedOut("T1"), `{"type":"disabled"}`: paused("")} {
+		server := newResumeServer(t, stopped, calling(callAJSON), ended())
+		thread := server.thread(resumableParams())
+		send(t, thread, turn("hi"))
+		runner := newTurnRunnerOver(thread, false)
+		runner.AddTools(&stubBetaTool{name: "read"})
+		runner.CompactBeforeNextTurn(BetaCompactionConfigUnionParam{})
+
+		runner.mustNext(t)
+		runner.mustNext(t)
+
+		requests := server.requireRequests(t, 3)
+		require.Equal(t, resumption, requests[1].field("resumption"))
+		require.Contains(t, requests[2].field("messages"), "tool_addition")
+		require.NotEmpty(t, requests[2].field("compaction"))
+	}
+}
+
+func TestBetaToolRunner_Resume_SkipsACompactionAfterATurnCutAfterThinkingOrAServerTool(t *testing.T) {
+	for lastBlock, requests := range map[string]int{
+		thinkingJSON: 1,
+		`{"type":"server_tool_use","id":"s","name":"web_search","input":{}}`: 1,
+		`{"type":"web_search_tool_result","tool_use_id":"s","content":[]}`:   1,
+		textAJSON: 2,
+	} {
+		forEachKindOfRunner(t, func(t *testing.T, newRunner func(*threadServer, BetaMessageNewParams, ...option.RequestOption) *turnRunner) {
+			warned := captureStderr(t)
+			server := newResumeServer(t, timedOut("T1", lastBlock, longTextJSON).cutAt(6), ended())
+			runner := newRunner(server, resumableParams())
+			runner.mustNext(t)
+
+			runner.CompactBeforeNextTurn(BetaCompactionConfigUnionParam{})
+			runner.run(t, nil)
+
+			server.requireRequests(t, requests)
+			require.Equal(t, requests == 1, strings.Contains(warned(), "was cut short"))
+		})
+	}
+}
+
+func TestBetaToolRunner_AutoResume_AnswersTheCallsOfTheWholeTurn(t *testing.T) {
+	forEachKindOfRunner(t, func(t *testing.T, newRunner func(*threadServer, BetaMessageNewParams, ...option.RequestOption) *turnRunner) {
+		server := newResumeServer(t, timedOut("T1", callAJSON, callBJSON).cutAt(5), calling(callBJSON).replaying(5), ended())
+
+		newRunner(server, messageParams(), autoResume(3)).run(t, nil)
+
+		require.Equal(t, `["a","b"]`, server.requireRequests(t, 3)[2].answeredCalls())
+	})
+}
+
+func TestBetaToolRunner_AutoResume_WithoutAThreadStopsAtTheLimit(t *testing.T) {
+	server := newResumeServer(t, paused("P1"), paused("P2"), ended())
+
+	newTurnRunner(server.client(autoResume(1)), true, nil, BetaToolRunnerParams{BetaMessageNewParams: messageParams(), DisableThread: true}).run(t, nil)
+
+	server.requireRequests(t, 2)
+}
+
+func threadAfterAFailedResume(t *testing.T, next ...any) (*BetaMessageThread, *threadServer) {
+	t.Helper()
+	server := newResumeServer(t, slices.Concat([]any{timedOut("T1", textBlockJSON("1 2")), failed(http.StatusUnauthorized)}, next)...)
+	thread := server.thread(messageParams(), autoResume(3))
+	requireStatus(t, sendOrStream(thread, true, turn("Count")), http.StatusUnauthorized)
+	return thread, server
+}
+
+func TestBetaMessageThread_NewToolRunner_AnAppendDoesNotRestoreThePartialReplyOfAFailedResume(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, server := threadAfterAFailedResume(t, ended(textBlockJSON("1 2 3 4")))
+		runner := newTurnRunnerOver(thread, stream)
+		thread.Options = append(thread.Options, duringRequest(server, 2, func() { runner.AppendMessages(userMessage("More")) }))
+
+		runner.run(t, nil)
+
+		requireMessages(t, thread.Messages(), messagesOf(userJSON("Count"), userJSON("More"), assistantJSON("1 2 3 4")))
+	})
+}
+
+func TestBetaMessageThread_NewToolRunner_AFailedOrRefusedRetryDoesNotRestoreThePartialReply(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, _ := threadAfterAFailedResume(t, failed(http.StatusUnauthorized), turnPart{stop: "refusal"})
+		runner := newTurnRunnerOver(thread, stream)
+
+		_, err := runner.next(context.Background())
+		requireStatus(t, err, http.StatusUnauthorized)
+		runner.run(t, nil)
+
+		requireMessages(t, thread.Messages(), messagesOf(userJSON("Count")))
+	})
+}
+
+func TestBetaMessageThread_NewToolRunner_WithResumptionAToolChangeGoesWithoutThePartialReply(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, server := threadAfterAFailedResume(t, textCutOff("msg_c", "1"), textCutOff("msg_d", "1"), ended(), ended(), ended())
+		cutAgain, byHand := thread.Fork(), server.thread(resumableParams())
+		readStream(cutAgain, noMessages)
+		readStream(byHand, turn("Count"))
+
+		for _, thread := range []*BetaMessageThread{thread, cutAgain, byHand} {
+			runner := newTurnRunnerOver(thread, stream)
+			runner.AddTools(&stubBetaTool{name: "read"})
+			runner.mustNext(t)
+		}
+
+		for _, request := range server.requireRequests(t, 7)[4:] {
+			require.Equal(t, `["user","system"]`, request.field("messages.#.role"))
+		}
+	})
+}
+
+func TestBetaToolRunner_AutoResume_KeepsTheCallsItAnswersWhenTheStreamHasNoMessageStop(t *testing.T) {
+	cutOff := calling(callAJSON).response(2)
+	cutOff.events, _, _ = strings.Cut(cutOff.events, "event: message_stop")
+	server := newResumeServer(t, timedOut("T1"), cutOff, ended())
+	thread := server.thread(messageParams(), autoResume(3))
+	thread.Append(userMessage("hi"))
+
+	newTurnRunnerOver(thread, true).run(t, nil)
+
+	require.Equal(t, `["user","assistant","user"]`, server.requireRequests(t, 3)[2].field("messages.#.role"))
+}
+
 // What the caller changes through the runner.
 
 func TestBetaToolRunner_Thread_AppendedMessagesFollowTheToolResultsOnTheContinue(t *testing.T) {

@@ -20,6 +20,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+	"go.opentelemetry.io/otel/codes"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
 const threadsBeta = "message-threads-2026-08-12"
@@ -31,6 +34,7 @@ type threadResponse struct {
 	// body is a JSON body, or the events of a stream when stream is set.
 	body   string
 	stream bool
+	events string
 	// cutOff drops the connection once body has been written.
 	cutOff bool
 	// held keeps the connection open once body has been written, until the
@@ -97,7 +101,11 @@ func newThreadServer(t *testing.T, script ...threadResponse) *threadServer {
 		} else if response.status == 0 && gjson.GetBytes(body, "stream").Bool() {
 			// A scripted message is streamed when the request asks for a stream.
 			w.Header().Set("Content-Type", "text/event-stream")
-			writeMessageEvents(w, response.body)
+			if response.events != "" {
+				_, _ = io.WriteString(w, response.events)
+			} else {
+				writeMessageEvents(w, response.body)
+			}
 			return
 		} else {
 			w.Header().Set("Content-Type", "application/json")
@@ -1849,6 +1857,424 @@ func TestBetaMessageThread_Send_WithNoMessagesResumesAPausedTurn(t *testing.T) {
 	requireContinue(t, server.requests()[1], "msg_a", `[]`)
 }
 
+const enabledJSON = `{"type":"enabled"}`
+
+func tokenJSON(token string) string {
+	return fmt.Sprintf(`{"token":%q,"type":"enabled"}`, token)
+}
+
+func paused(token string) turnPart {
+	return turnPart{stop: "pause_turn", token: token, blocks: []string{textAJSON}}
+}
+
+func resumableParams() BetaMessageNewParams {
+	params := messageParams()
+	params.Betas = []AnthropicBeta{resumptionBeta}
+	params.Resumption.OfEnabled = &BetaResumptionEnabledParam{}
+	return params
+}
+
+func (s *threadServer) thread(params BetaMessageNewParams, opts ...option.RequestOption) *BetaMessageThread {
+	params.Messages = nil
+	client := s.client(opts...)
+	return client.Beta.Messages.NewThread(params.toBetaMessageThreadCreateParams())
+}
+
+func forEachWayToResume(t *testing.T, test func(t *testing.T, resume func(*BetaMessageThread))) {
+	t.Helper()
+	t.Run("thread", func(t *testing.T) {
+		test(t, func(thread *BetaMessageThread) { send(t, thread, noMessages) })
+	})
+	t.Run("fork", func(t *testing.T) {
+		test(t, func(thread *BetaMessageThread) { send(t, thread.Fork(), noMessages) })
+	})
+	t.Run("tool runner", func(t *testing.T) {
+		test(t, func(thread *BetaMessageThread) { newTurnRunnerOver(thread, true).run(t, nil) })
+	})
+}
+
+func TestBetaMessageThread_Resume_APauseWithNoTokenKeepsTheBetasOfItsTurn(t *testing.T) {
+	server := newResumeServer(t, paused(""), ended())
+	thread := server.thread(messageParams())
+	resumable := resumableParams()
+
+	send(t, thread, BetaMessageThreadSendParams{Messages: resumable.Messages, Betas: resumable.Betas, Resumption: resumable.Resumption})
+	send(t, thread, noMessages)
+
+	request := server.requireRequests(t, 2)[1]
+	require.Equal(t, `{"type":"disabled"}`, request.field("resumption"))
+	require.Contains(t, request.betas(), resumptionBeta)
+}
+
+func TestBetaMessageThread_Resume_CredentialsLastForTheTurnAndOptionsForOneCall(t *testing.T) {
+	forEachWayToResume(t, func(t *testing.T, resume func(*BetaMessageThread)) {
+		server := newResumeServer(t, timedOut("T1"), timedOut("T2"), ended(), ended())
+		thread := server.thread(messageParams(), autoResume(1))
+		params := turn("hi")
+		params.MCPServers = []BetaRequestMCPServerURLDefinitionParam{{Name: "docs", URL: "https://example.com/mcp", AuthorizationToken: String("alice")}}
+		params.UserProfileID, params.WorkspaceID = String("alice"), String("alice")
+		params.BillingPolicy.BillTo, params.FallbackCreditToken.OfString = "alice", String("alice")
+		send(t, thread, params, option.WithHeader("x-user", "alice"))
+
+		resume(thread)
+		send(t, thread, turn("next"))
+
+		requests := server.requireRequests(t, 4)
+		require.Equal(t, tokenJSON("T2"), requests[2].field("resumption"))
+		for i, user := range []string{"alice", "alice", "alice", ""} {
+			for _, path := range []string{"mcp_servers.0.authorization_token", "billing_policy.bill_to"} {
+				require.Equal(t, user, gjson.GetBytes(requests[i].body, path).Str, path)
+			}
+			for _, name := range []string{"anthropic-user-profile-id", "anthropic-workspace-id"} {
+				require.Equal(t, user, requests[i].header.Get(name), name)
+			}
+		}
+		for i, user := range []string{"alice", "alice", "", ""} {
+			require.Equal(t, user, gjson.GetBytes(requests[i].body, "fallback_credit_token").Str)
+			require.Equal(t, user, requests[i].header.Get("x-user"))
+		}
+	})
+}
+
+func TestBetaMessageThread_AutoResume_SendsTheMCPServersOfItsFirstRequest(t *testing.T) {
+	for name, test := range map[string]struct {
+		given []BetaRequestMCPServerURLDefinitionParam
+		want  string
+	}{
+		"omitted": {want: `[{"type":"url","name":"docs","url":"https://example.com/mcp"}]`},
+		"null":    {given: param.NullSlice[[]BetaRequestMCPServerURLDefinitionParam](), want: "null"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := newResumeServer(t, timedOut("T1"), ended())
+			thread := server.thread(messageParams(), autoResume(1))
+			thread.Params.MCPServers = []BetaRequestMCPServerURLDefinitionParam{{Name: "docs", URL: "https://example.com/mcp"}}
+			params := turn("hi")
+			params.MCPServers = test.given
+
+			send(t, thread, params)
+
+			for _, request := range server.requireRequests(t, 2) {
+				requireJSONEqual(t, request.field("mcp_servers"), test.want)
+			}
+		})
+	}
+}
+
+func TestBetaMessageThread_Resume_ALaterChangeToParamsReplacesWhatTheTurnWasGiven(t *testing.T) {
+	forEachWayToResume(t, func(t *testing.T, resume func(*BetaMessageThread)) {
+		server := newResumeServer(t, timedOut("T1"), ended())
+		thread := server.thread(resumableParams())
+		params := turn("hi")
+		params.Model, params.MaxTokens, params.ServerTimeoutMinutes = "other", 9000, Int(10)
+		params.MCPServers = []BetaRequestMCPServerURLDefinitionParam{{Name: "docs", URL: "https://example.com/mcp", AuthorizationToken: String("expired")}}
+		stream := thread.SendStreaming(context.Background(), params)
+		thread.Params.ServerTimeoutMinutes = Int(20)
+		read(stream)
+		thread.Params.MaxTokens = 10000
+		thread.Params.MCPServers = []BetaRequestMCPServerURLDefinitionParam{{Name: "docs", URL: "https://example.com/mcp", AuthorizationToken: String("refreshed")}}
+
+		resume(thread)
+
+		require.Equal(t, `["T1","other",10000,20]`, server.requireRequests(t, 2)[1].field("[resumption.token,model,max_tokens,server_timeout_minutes]"))
+		require.Equal(t, `"refreshed"`, server.requests()[1].field("mcp_servers.0.authorization_token"))
+	})
+}
+
+func TestBetaMessageThread_Resume_KeepsAContainerIDNamedAfterTheStop(t *testing.T) {
+	mine := BetaMessageNewParamsContainerUnion{OfString: String("mine")}
+	noID := BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{}}
+	for name, test := range map[string]struct {
+		stopped, assigned, passed BetaMessageNewParamsContainerUnion
+		want                      string
+	}{
+		"assigned":              {stopped: noID, assigned: mine, want: `"mine"`},
+		"passed":                {passed: mine, want: `"mine"`},
+		"passed with no ID":     {passed: noID, want: `{"id":"c1"}`},
+		"named before the stop": {stopped: mine, want: `"c1"`},
+		"no ID before the stop": {stopped: noID, want: `{"id":"c1"}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			stopped := timedOut("T1")
+			stopped.container = `{"id":"c1"}`
+			server := newResumeServer(t, stopped, ended())
+			thread := server.thread(resumableParams())
+			send(t, thread, BetaMessageThreadSendParams{Messages: turn("hi").Messages, Container: test.stopped})
+			if !param.IsOmitted(test.assigned) {
+				thread.Params.Container = test.assigned
+			}
+
+			send(t, thread, BetaMessageThreadSendParams{Container: test.passed})
+
+			require.Equal(t, test.want, server.requireRequests(t, 2)[1].field("container"))
+		})
+	}
+}
+
+func TestBetaMessageThread_Resume_KeepsTheSkillsOfItsContainerUnlessTheyAreReplaced(t *testing.T) {
+	for name, test := range map[string]struct {
+		assigned BetaMessageNewParamsContainerUnion
+		want     string
+	}{
+		"no container": {want: "pdf"},
+		"its ID":       {assigned: BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{ID: String("c1")}}, want: "pdf"},
+		"other skills": {assigned: BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{Skills: []BetaSkillParams{{SkillID: "xlsx"}}}}, want: "xlsx"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			forEachWayToResume(t, func(t *testing.T, resume func(*BetaMessageThread)) {
+				stopped := timedOut("T1")
+				stopped.container = `{"id":"c1"}`
+				server := newResumeServer(t, stopped, ended())
+				thread := server.thread(resumableParams())
+				params := turn("hi")
+				params.Container.OfContainer = &BetaContainerParams{Skills: []BetaSkillParams{{SkillID: "pdf"}}}
+				send(t, thread, params)
+				thread.Params.Container = test.assigned
+
+				resume(thread)
+
+				require.Equal(t, `["c1","`+test.want+`"]`, server.requireRequests(t, 2)[1].field("container.[id,skills.0.skill_id]"))
+			})
+		})
+	}
+}
+
+func TestBetaMessageThread_Resume_CanBeTriedAgainAfterItsStreamIsLeft(t *testing.T) {
+	server := newResumeServer(t, timedOut("T1"), ended(textAJSON, textEndJSON), ended())
+	thread := server.thread(messageParams())
+	resumable := resumableParams()
+	send(t, thread, BetaMessageThreadSendParams{Messages: resumable.Messages, Betas: resumable.Betas, Resumption: resumable.Resumption, MaxTokens: 9000})
+
+	stream := thread.SendStreaming(context.Background(), noMessages)
+	for stream.Next() && stream.Current().Type != "content_block_stop" {
+	}
+	require.NoError(t, stream.Close())
+	send(t, thread, noMessages)
+
+	request := server.requireRequests(t, 3)[2]
+	require.Equal(t, tokenJSON("T1"), request.field("resumption"))
+	require.Equal(t, "9000", request.field("max_tokens"))
+	require.Contains(t, request.betas(), resumptionBeta)
+}
+
+func TestBetaMessageThread_Resume_AMessageAfterACutOffStreamGoesWithoutTheToken(t *testing.T) {
+	thread, server := newThread(t, threadParams(), textCutOff("msg_a", "one"), textCutOff("msg_b", "one"), reply("msg_c", "Reply C"), reply("msg_d", "Reply D"))
+	thread.Params.Resumption.OfEnabled = &BetaResumptionEnabledParam{Token: String("T")}
+	readStream(thread, turn("Count"))
+
+	readStream(thread, noMessages)
+	send(t, thread.Fork(), turn("Never mind"))
+	send(t, thread, turn("Never mind"))
+
+	requests := server.requireRequests(t, 4)
+	require.Equal(t, tokenJSON("T"), requests[1].field("resumption"))
+	require.Equal(t, enabledJSON, requests[2].field("resumption"))
+	require.Equal(t, enabledJSON, requests[3].field("resumption"))
+}
+
+func TestBetaMessageThread_Resume_KeepsTheCacheControlOfItsTurn(t *testing.T) {
+	server := newResumeServer(t, ended(), timedOut("T1"), ended())
+	thread := server.thread(resumableParams())
+	send(t, thread, markedTurn("a"))
+	send(t, thread, markedTurn("b"))
+
+	send(t, thread.Fork(), noMessages)
+
+	messages := server.requests()[2].field("messages")
+	require.False(t, gjson.Get(messages, "0.content.0.cache_control").Exists())
+	require.True(t, gjson.Get(messages, "2.content.0.cache_control").Exists())
+}
+
+func TestBetaMessageThread_Resume_StopsThreadingAtASecondNotFound(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		thread, server := newThread(t, continueUnthreadedParams(), ended().response(1), notFound(), timedOut("T1").response(3), notFound(), ended().response(5))
+		send(t, thread, turn("Hello"))
+		require.NoError(t, sendOrStream(thread, stream, turn("Again")))
+
+		require.NoError(t, sendOrStream(thread, stream, noMessages))
+
+		last := server.requireRequests(t, 5)[4]
+		requireJSONEqual(t, last.field("resumption"), tokenJSON("T1"))
+		require.Empty(t, last.field("thread"))
+	})
+}
+
+func TestBetaMessageThread_AutoResume_GivesResumeIfALiveContextAndTheLastRequestID(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		server := newResumeServer(t, timedOut("T1"), timedOut("T2"), ended())
+		thread := server.thread(messageParams(), autoResumeIf(func(resume ResumeContextForTest) bool {
+			require.NoError(t, resume.Request.Context().Err())
+			require.Equal(t, fmt.Sprintf("r%d", len(server.requests())), resume.RequestID)
+			return true
+		}), option.WithRequestTimeout(time.Minute))
+
+		require.NoError(t, sendOrStream(thread, stream, turn("hi")))
+	})
+}
+
+func TestBetaMessageThread_AutoResume_KeepsItsCountWithTheFuncOfATurn(t *testing.T) {
+	server := newResumeServer(t, timedOut("T1"), timedOut("T2"), timedOut("T3"))
+	client := server.client(autoResume(1), autoResumeIf(func(ResumeContextForTest) bool { return false }))
+	thread := client.Beta.Messages.NewThread(threadParams(), autoResume(2))
+
+	send(t, thread, turn("hi"), autoResumeIf(func(ResumeContextForTest) bool { return true }))
+
+	server.requireRequests(t, 3)
+}
+
+func TestBetaMessageThread_AutoResume_ACallFromAMiddlewareDoesNotChangeTheLimit(t *testing.T) {
+	server := newResumeServer(t, timedOut("T1"), ended())
+	other := newResumeServer(t, ended(), ended()).client(autoResume(0))
+	callOther := option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		_, err := other.Beta.Messages.New(req.Context(), messageParams())
+		require.NoError(t, err)
+		return next(req)
+	})
+
+	send(t, server.thread(messageParams(), callOther, autoResume(1)), turn("hi"))
+
+	server.requireRequests(t, 2)
+}
+
+func TestBetaMessageThread_AutoResume_ACallFromAMiddlewareDoesNotTurnItOn(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		other := newResumeServer(t, timedOut("T1"), ended()).client(autoResume(3))
+		callOther := option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+			_, err := other.Beta.Messages.New(req.Context(), messageParams())
+			require.NoError(t, err)
+			return next(req)
+		})
+		thread := newResumeServer(t, ended(longTextJSON)).thread(messageParams(), callOther)
+
+		require.NoError(t, sendOrStream(thread, stream, turn("hi")))
+
+		requireMessages(t, thread.Messages(), messagesOf(userJSON("hi"), partialJSON(longTextJSON)))
+	})
+}
+
+func TestBetaMessageThread_AutoResume_AtTheLimitContinuesWithAnEmptySend(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		server := newResumeServer(t, timedOut("T1"), timedOut("T2"), timedOut("T3"), ended())
+		thread := server.thread(messageParams(), autoResume(1))
+		params := turn("hi")
+		params.Speed = "fast"
+
+		require.NoError(t, sendOrStream(thread, stream, params))
+		requireMessages(t, thread.Messages(), messagesOf(userJSON("hi"), partialJSON(textAJSON, textAJSON)))
+		require.NoError(t, sendOrStream(thread, stream, noMessages))
+
+		for i, request := range server.requireRequests(t, 4)[1:] {
+			requireContinue(t, request, fmt.Sprintf("m%d", i+1), "[]")
+			require.Equal(t, tokenJSON(fmt.Sprintf("T%d", i+1)), request.field("resumption"))
+			require.Equal(t, `"fast"`, request.field("speed"))
+		}
+	})
+}
+
+func TestBetaMessageThread_AutoResume_StartsTheCallOverAfterAFailedResume(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		stopped := timedOut("T1", callAJSON, callBJSON).cutAt(5)
+		stopped.container = `{"id":"c1"}`
+		server := newResumeServer(t, stopped, failed(http.StatusUnauthorized), ended())
+		thread := server.thread(messageParams(), autoResume(3))
+		params, retry := turn("hi"), turn("hi")
+		params.System = []BetaTextBlockParam{{Text: "Be brief."}}
+
+		requireStatus(t, sendOrStream(thread, stream, params), http.StatusUnauthorized)
+		if stream {
+			requireMessages(t, thread.Messages(), messagesOf(userJSON("hi"), partialJSON(callAJSON)))
+			retry = noMessages
+		}
+		require.NoError(t, sendOrStream(thread, stream, retry))
+
+		retried := server.requireRequests(t, 3)[2]
+		requireCreate(t, retried, messagesOf(userJSON("hi")))
+		require.Equal(t, enabledJSON, retried.field("resumption"))
+		require.Equal(t, `"c1"`, retried.field("container"))
+		require.Equal(t, `"Be brief."`, retried.field("system.0.text"))
+	})
+}
+
+func TestBetaMessageThread_AutoResume_OnlyARetryOfAFailedResumeSendsTheTokenOfTheThread(t *testing.T) {
+	ownToken := BetaResumptionParamUnion{OfEnabled: &BetaResumptionEnabledParam{Token: String("T0")}}
+	otherToken := BetaResumptionParamUnion{OfEnabled: &BetaResumptionEnabledParam{Token: String("other")}}
+	for name, tt := range map[string]struct {
+		first, second BetaMessageThreadSendParams
+		want          string
+	}{
+		"retry":                     {noMessages, noMessages, tokenJSON("T0")},
+		"new message":               {noMessages, turn("Never mind"), enabledJSON},
+		"after a call with message": {turn("Count"), turn("Never mind"), enabledJSON},
+		"after a call with token":   {BetaMessageThreadSendParams{Resumption: otherToken}, turn("Never mind"), enabledJSON},
+	} {
+		t.Run(name, func(t *testing.T) {
+			forEachRunner(t, func(t *testing.T, stream bool) {
+				server := newResumeServer(t, timedOut("T1"), failed(http.StatusUnauthorized), ended())
+				thread := server.thread(messageParams(), autoResume(3))
+				thread.Append(userMessage("hi"))
+				thread.Params.Resumption = ownToken
+				requireStatus(t, sendOrStream(thread, stream, tt.first), http.StatusUnauthorized)
+
+				send(t, thread, tt.second)
+
+				require.Equal(t, tt.want, server.requireRequests(t, 3)[2].field("resumption"))
+			})
+		})
+	}
+}
+
+func TestBetaMessageThread_AutoResume_KeepsTheTextOfAStreamThatTheCallerLeaves(t *testing.T) {
+	server := newResumeServer(t, timedOut("T1"), ended(textBlockJSON("b"), textEndJSON), ended())
+	thread := server.thread(messageParams(), autoResume(3))
+	stream := thread.SendStreaming(context.Background(), turn("hi"))
+	for stream.Next() && stream.Current().Delta.Text != "b" {
+	}
+	require.NoError(t, stream.Close())
+
+	send(t, thread, turn("hi"))
+
+	requireCreate(t, server.requests()[2], messagesOf(userJSON("hi"), partialJSON(textAJSON, textBlockJSON("b")), userJSON("hi")))
+	require.Equal(t, enabledJSON, server.requests()[2].field("resumption"))
+}
+
+func TestBetaMessageThread_AutoResume_KeepsTheTextOfAStreamThatTheCallerCancels(t *testing.T) {
+	resumed, _, _ := strings.Cut(ended(longTextJSON).replaying(6).response(2).events, "event: content_block_stop")
+	server := newResumeServer(t, timedOut("T1", longTextJSON).cutAt(6), heldStream(resumed))
+	thread := server.thread(messageParams(), autoResume(3))
+	ctx, cancel := context.WithCancel(context.Background())
+	stream := thread.SendStreaming(ctx, turn("hi"))
+	defer stream.Close()
+	for stream.Next() && stream.Current().Delta.Text != "hree steps." {
+	}
+
+	cancel()
+
+	require.False(t, stream.Next())
+	requireMessages(t, thread.Messages(), messagesOf(userJSON("hi"), partialJSON(longTextJSON)))
+}
+
+func TestBetaMessageThread_AutoResume_DoesNotResumeAClosedStream(t *testing.T) {
+	server := newResumeServer(t, timedOut("T1"), ended())
+	thread := server.thread(messageParams(), autoResume(1))
+	stream := thread.SendStreaming(context.Background(), turn("hi"))
+
+	for stream.Next() {
+		stream.Close()
+	}
+
+	server.requireRequests(t, 1)
+	require.Empty(t, thread.PreviousMessageID())
+}
+
+func TestBetaMessageThread_AutoResume_ReadsAResponseToItsEndBeforeItResumes(t *testing.T) {
+	spans := tracetest.NewSpanRecorder()
+	traced := option.WithTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)))
+	thread := newResumeServer(t, timedOut("T1"), ended()).thread(messageParams(), autoResume(1), traced)
+
+	readStream(thread, turn("hi"))
+
+	require.Equal(t, codes.Ok, spans.Ended()[0].Status().Code)
+}
+
 // Container.
 
 func TestBetaMessageThread_Send_SendsTheContainerOfTheReplyOnLaterTurns(t *testing.T) {
@@ -2022,6 +2448,14 @@ func inputDeltaEvent(index int, partialJSON string) string {
 
 func blockStopEvent(index int) string {
 	return threadEvent("content_block_stop", fmt.Sprintf(`{"type":"content_block_stop","index":%d}`, index))
+}
+
+func incompleteStopEvent(index int) string {
+	return threadEvent("content_block_stop", fmt.Sprintf(`{"type":"content_block_stop","index":%d,"incomplete":true}`, index))
+}
+
+func fallbackEvents(index int) string {
+	return threadEvent("content_block_start", fmt.Sprintf(`{"type":"content_block_start","index":%d,"content_block":%s}`, index, fallbackBlockJSON)) + blockStopEvent(index)
 }
 
 func messageDeltaEvent(stopReason string) string {
@@ -2198,6 +2632,11 @@ func TestBetaMessageThread_SendStreaming_PartialReply(t *testing.T) {
 		"keeps a tool call that finished": {
 			finishedToolCall(0, "toolu_a") + messageDeltaEvent("tool_use"),
 			partialJSON(toolCallJSON("toolu_a")),
+		},
+		"drops an unfinished tool call after an incomplete block": {
+			toolUseStartEvent(0, "toolu_cut", "get_weather") + incompleteStopEvent(0) + fallbackEvents(0) +
+				toolUseStartEvent(1, "toolu_a", "get_weather") + inputDeltaEvent(1, `{"city": "Pa`),
+			partialJSON(fallbackBlockJSON),
 		},
 	}
 	for name, test := range tests {

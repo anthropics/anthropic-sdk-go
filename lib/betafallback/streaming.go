@@ -38,6 +38,7 @@ import (
 	"github.com/tidwall/sjson"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/ssestream"
 )
 
@@ -52,7 +53,7 @@ func handleStreaming(
 	state *BetaFallbackState,
 ) (*http.Response, error) {
 	send := func(payload []byte) (*http.Response, error) {
-		r := requestWithBody(req, payload)
+		r := requestconfig.RequestWithBody(req, payload)
 		ensureFallbackCreditBeta(r.Header)
 		return next(r)
 	}

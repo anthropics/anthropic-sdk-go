@@ -88,6 +88,7 @@ type Auto string                                                   // Always "au
 type AutoApproval string                                           // Always "auto_approval"
 type Automatic string                                              // Always "automatic"
 type Available string                                              // Always "available"
+type AvailableOnOtherModel string                                  // Always "available_on_other_model"
 type AvailableToolsLimitExceededErrorCode string                   // Always "available_tools_limit_exceeded"
 type AWS string                                                    // Always "aws"
 type AWSAgentcoreGateway string                                    // Always "aws_agentcore_gateway"
@@ -374,6 +375,11 @@ type ImageDimensionsTooLargeErrorCode string                       // Always "im
 type ImageDimensionsTooLargeError string                           // Always "image_dimensions_too_large_error"
 type InProgress string                                             // Always "in_progress"
 type Include string                                                // Always "include"
+type IncompleteMCPToolUse string                                   // Always "incomplete_mcp_tool_use"
+type IncompleteServerToolUse string                                // Always "incomplete_server_tool_use"
+type IncompleteText string                                         // Always "incomplete_text"
+type IncompleteThinking string                                     // Always "incomplete_thinking"
+type IncompleteToolUse string                                      // Always "incomplete_tool_use"
 type InferenceGeoRequiredErrorCode string                          // Always "inference_geo_required"
 type Inherited string                                              // Always "inherited"
 type Inline string                                                 // Always "inline"
@@ -422,6 +428,7 @@ type Low string                                                    // Always "lo
 type Managed string                                                // Always "managed"
 type Manual string                                                 // Always "manual"
 type Max string                                                    // Always "max"
+type MaxTokens string                                              // Always "max_tokens"
 type MaxWorkflowRunsError string                                   // Always "max_workflow_runs_error"
 type MCPAuthenticationFailedError string                           // Always "mcp_authentication_failed_error"
 type MCPConnectionFailedError string                               // Always "mcp_connection_failed_error"
@@ -465,6 +472,7 @@ type MessagesChanged string                                        // Always "me
 type MiddleClick string                                            // Always "middle_click"
 type Model string                                                  // Always "model"
 type ModelChanged string                                           // Always "model_changed"
+type ModelContextWindowExceeded string                             // Always "model_context_window_exceeded"
 type ModelGroup string                                             // Always "model_group"
 type ModelOverloadedError string                                   // Always "model_overloaded_error"
 type ModelRateLimitedError string                                  // Always "model_rate_limited_error"
@@ -504,6 +512,7 @@ type OutcomeEvaluation string                                      // Always "ou
 type OverloadedError string                                        // Always "overloaded_error"
 type PageLocation string                                           // Always "page_location"
 type ParentOrganizationRequiredErrorCode string                    // Always "parent_organization_required"
+type PauseTurn string                                              // Always "pause_turn"
 type Pending string                                                // Always "pending"
 type PendingConfiguration string                                   // Always "pending_configuration"
 type PermissionError string                                        // Always "permission_error"
@@ -575,6 +584,11 @@ type RequestJSONValuesLimitExceededErrorCode string                // Always "re
 type RequiresAction string                                         // Always "requires_action"
 type Restrict string                                               // Always "restrict"
 type Restriction string                                            // Always "restriction"
+type BetaResumptionRequestChangedErrorCode string                  // Always "resumption_request_changed"
+type BetaResumptionTokenCheckUnavailableErrorCode string           // Always "resumption_token_check_unavailable"
+type BetaResumptionTokenInvalidErrorCode string                    // Always "resumption_token_invalid"
+type BetaResumptionTokenRequiredErrorCode string                   // Always "resumption_token_required"
+type BetaResumptionTokenUnusableErrorCode string                   // Always "resumption_token_unusable"
 type RetriesExhausted string                                       // Always "retries_exhausted"
 type Retrying string                                               // Always "retrying"
 type RightClick string                                             // Always "right_click"
@@ -603,6 +617,7 @@ type SeatTier string                                               // Always "se
 type Self string                                                   // Always "self"
 type SelfHosted string                                             // Always "self_hosted"
 type SelfHostedResourcesUnsupportedError string                    // Always "self_hosted_resources_unsupported_error"
+type ServerTimeout string                                          // Always "server_timeout"
 type ServerToolUse string                                          // Always "server_tool_use"
 type ServiceAccount string                                         // Always "service_account"
 type ServiceAccountActor string                                    // Always "service_account_actor"
@@ -672,6 +687,7 @@ type SpendLimitDeleted string                                      // Always "sp
 type SpendLimitIncreaseRequest string                              // Always "spend_limit_increase_request"
 type BetaSpendLimitsAdminAPIWritesNotEnabledErrorCode string       // Always "spend_limits_admin_api_writes_not_enabled"
 type StaticBearer string                                           // Always "static_bearer"
+type StopSequence string                                           // Always "stop_sequence"
 type Stopped string                                                // Always "stopped"
 type BetaStorageAlreadyRegisteredErrorCode string                  // Always "storage_already_registered"
 type BetaStorageAttachLimitReachedErrorCode string                 // Always "storage_attach_limit_reached"
@@ -927,10 +943,11 @@ func (c AuthenticationError) Default() AuthenticationError { return "authenticat
 func (c BetaAuthorizationCheckUnavailableErrorCode) Default() BetaAuthorizationCheckUnavailableErrorCode {
 	return "authorization_check_unavailable"
 }
-func (c Auto) Default() Auto                 { return "auto" }
-func (c AutoApproval) Default() AutoApproval { return "auto_approval" }
-func (c Automatic) Default() Automatic       { return "automatic" }
-func (c Available) Default() Available       { return "available" }
+func (c Auto) Default() Auto                                   { return "auto" }
+func (c AutoApproval) Default() AutoApproval                   { return "auto_approval" }
+func (c Automatic) Default() Automatic                         { return "automatic" }
+func (c Available) Default() Available                         { return "available" }
+func (c AvailableOnOtherModel) Default() AvailableOnOtherModel { return "available_on_other_model" }
 func (c AvailableToolsLimitExceededErrorCode) Default() AvailableToolsLimitExceededErrorCode {
 	return "available_tools_limit_exceeded"
 }
@@ -1423,8 +1440,15 @@ func (c ImageDimensionsTooLargeErrorCode) Default() ImageDimensionsTooLargeError
 func (c ImageDimensionsTooLargeError) Default() ImageDimensionsTooLargeError {
 	return "image_dimensions_too_large_error"
 }
-func (c InProgress) Default() InProgress { return "in_progress" }
-func (c Include) Default() Include       { return "include" }
+func (c InProgress) Default() InProgress                     { return "in_progress" }
+func (c Include) Default() Include                           { return "include" }
+func (c IncompleteMCPToolUse) Default() IncompleteMCPToolUse { return "incomplete_mcp_tool_use" }
+func (c IncompleteServerToolUse) Default() IncompleteServerToolUse {
+	return "incomplete_server_tool_use"
+}
+func (c IncompleteText) Default() IncompleteText         { return "incomplete_text" }
+func (c IncompleteThinking) Default() IncompleteThinking { return "incomplete_thinking" }
+func (c IncompleteToolUse) Default() IncompleteToolUse   { return "incomplete_tool_use" }
 func (c InferenceGeoRequiredErrorCode) Default() InferenceGeoRequiredErrorCode {
 	return "inference_geo_required"
 }
@@ -1515,6 +1539,7 @@ func (c Low) Default() Low                                   { return "low" }
 func (c Managed) Default() Managed                           { return "managed" }
 func (c Manual) Default() Manual                             { return "manual" }
 func (c Max) Default() Max                                   { return "max" }
+func (c MaxTokens) Default() MaxTokens                       { return "max_tokens" }
 func (c MaxWorkflowRunsError) Default() MaxWorkflowRunsError { return "max_workflow_runs_error" }
 func (c MCPAuthenticationFailedError) Default() MCPAuthenticationFailedError {
 	return "mcp_authentication_failed_error"
@@ -1580,6 +1605,9 @@ func (c MessagesChanged) Default() MessagesChanged             { return "message
 func (c MiddleClick) Default() MiddleClick                     { return "middle_click" }
 func (c Model) Default() Model                                 { return "model" }
 func (c ModelChanged) Default() ModelChanged                   { return "model_changed" }
+func (c ModelContextWindowExceeded) Default() ModelContextWindowExceeded {
+	return "model_context_window_exceeded"
+}
 func (c ModelGroup) Default() ModelGroup                       { return "model_group" }
 func (c ModelOverloadedError) Default() ModelOverloadedError   { return "model_overloaded_error" }
 func (c ModelRateLimitedError) Default() ModelRateLimitedError { return "model_rate_limited_error" }
@@ -1649,6 +1677,7 @@ func (c PageLocation) Default() PageLocation           { return "page_location" 
 func (c ParentOrganizationRequiredErrorCode) Default() ParentOrganizationRequiredErrorCode {
 	return "parent_organization_required"
 }
+func (c PauseTurn) Default() PauseTurn                       { return "pause_turn" }
 func (c Pending) Default() Pending                           { return "pending" }
 func (c PendingConfiguration) Default() PendingConfiguration { return "pending_configuration" }
 func (c PermissionError) Default() PermissionError           { return "permission_error" }
@@ -1779,9 +1808,24 @@ func (c RequestBodyTooLargeAfterDecodingErrorCode) Default() RequestBodyTooLarge
 func (c RequestJSONValuesLimitExceededErrorCode) Default() RequestJSONValuesLimitExceededErrorCode {
 	return "request_json_values_limit_exceeded"
 }
-func (c RequiresAction) Default() RequiresAction           { return "requires_action" }
-func (c Restrict) Default() Restrict                       { return "restrict" }
-func (c Restriction) Default() Restriction                 { return "restriction" }
+func (c RequiresAction) Default() RequiresAction { return "requires_action" }
+func (c Restrict) Default() Restrict             { return "restrict" }
+func (c Restriction) Default() Restriction       { return "restriction" }
+func (c BetaResumptionRequestChangedErrorCode) Default() BetaResumptionRequestChangedErrorCode {
+	return "resumption_request_changed"
+}
+func (c BetaResumptionTokenCheckUnavailableErrorCode) Default() BetaResumptionTokenCheckUnavailableErrorCode {
+	return "resumption_token_check_unavailable"
+}
+func (c BetaResumptionTokenInvalidErrorCode) Default() BetaResumptionTokenInvalidErrorCode {
+	return "resumption_token_invalid"
+}
+func (c BetaResumptionTokenRequiredErrorCode) Default() BetaResumptionTokenRequiredErrorCode {
+	return "resumption_token_required"
+}
+func (c BetaResumptionTokenUnusableErrorCode) Default() BetaResumptionTokenUnusableErrorCode {
+	return "resumption_token_unusable"
+}
 func (c RetriesExhausted) Default() RetriesExhausted       { return "retries_exhausted" }
 func (c Retrying) Default() Retrying                       { return "retrying" }
 func (c RightClick) Default() RightClick                   { return "right_click" }
@@ -1816,6 +1860,7 @@ func (c SelfHosted) Default() SelfHosted                     { return "self_host
 func (c SelfHostedResourcesUnsupportedError) Default() SelfHostedResourcesUnsupportedError {
 	return "self_hosted_resources_unsupported_error"
 }
+func (c ServerTimeout) Default() ServerTimeout             { return "server_timeout" }
 func (c ServerToolUse) Default() ServerToolUse             { return "server_tool_use" }
 func (c ServiceAccount) Default() ServiceAccount           { return "service_account" }
 func (c ServiceAccountActor) Default() ServiceAccountActor { return "service_account_actor" }
@@ -1935,6 +1980,7 @@ func (c BetaSpendLimitsAdminAPIWritesNotEnabledErrorCode) Default() BetaSpendLim
 	return "spend_limits_admin_api_writes_not_enabled"
 }
 func (c StaticBearer) Default() StaticBearer { return "static_bearer" }
+func (c StopSequence) Default() StopSequence { return "stop_sequence" }
 func (c Stopped) Default() Stopped           { return "stopped" }
 func (c BetaStorageAlreadyRegisteredErrorCode) Default() BetaStorageAlreadyRegisteredErrorCode {
 	return "storage_already_registered"
@@ -2312,6 +2358,7 @@ func (c Auto) MarshalJSON() ([]byte, error)                                 { re
 func (c AutoApproval) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c Automatic) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Available) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c AvailableOnOtherModel) MarshalJSON() ([]byte, error)                { return marshalString(c) }
 func (c AvailableToolsLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c AWS) MarshalJSON() ([]byte, error)                                  { return marshalString(c) }
 func (c AWSAgentcoreGateway) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
@@ -2652,6 +2699,11 @@ func (c ImageDimensionsTooLargeErrorCode) MarshalJSON() ([]byte, error)     { re
 func (c ImageDimensionsTooLargeError) MarshalJSON() ([]byte, error)         { return marshalString(c) }
 func (c InProgress) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Include) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c IncompleteMCPToolUse) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c IncompleteServerToolUse) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c IncompleteText) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
+func (c IncompleteThinking) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
+func (c IncompleteToolUse) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c InferenceGeoRequiredErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c Inherited) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Inline) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
@@ -2714,6 +2766,7 @@ func (c Low) MarshalJSON() ([]byte, error)                               { retur
 func (c Managed) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Manual) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
 func (c Max) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
+func (c MaxTokens) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c MaxWorkflowRunsError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c MCPAuthenticationFailedError) MarshalJSON() ([]byte, error)      { return marshalString(c) }
 func (c MCPConnectionFailedError) MarshalJSON() ([]byte, error)          { return marshalString(c) }
@@ -2757,6 +2810,7 @@ func (c MessagesChanged) MarshalJSON() ([]byte, error)                   { retur
 func (c MiddleClick) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c Model) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c ModelChanged) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c ModelContextWindowExceeded) MarshalJSON() ([]byte, error)        { return marshalString(c) }
 func (c ModelGroup) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c ModelOverloadedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c ModelRateLimitedError) MarshalJSON() ([]byte, error)             { return marshalString(c) }
@@ -2804,6 +2858,7 @@ func (c OutcomeEvaluation) MarshalJSON() ([]byte, error)                     { r
 func (c OverloadedError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c PageLocation) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c ParentOrganizationRequiredErrorCode) MarshalJSON() ([]byte, error)   { return marshalString(c) }
+func (c PauseTurn) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c Pending) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c PendingConfiguration) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
 func (c PermissionError) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
@@ -2884,26 +2939,33 @@ func (c RequestBodyTooLargeAfterDecodingErrorCode) MarshalJSON() ([]byte, error)
 func (c RequestJSONValuesLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c RequiresAction) MarshalJSON() ([]byte, error)                   { return marshalString(c) }
-func (c Restrict) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c Restriction) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c RetriesExhausted) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c Retrying) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c RightClick) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
-func (c RoleActor) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
-func (c RootUserActor) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c S3AccessDeniedError) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c S3CopyError) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c S3Mount) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
-func (c S3MountError) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
-func (c S3NotFoundError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
-func (c S3Object) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
-func (c SafeguardsReview) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
-func (c SandboxEgressRestrictedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c SandboxPath) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
-func (c ScanFailedErrorCode) MarshalJSON() ([]byte, error)              { return marshalString(c) }
-func (c ScanPendingErrorCode) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c Schedule) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c RequiresAction) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c Restrict) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c Restriction) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c BetaResumptionRequestChangedErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaResumptionTokenCheckUnavailableErrorCode) MarshalJSON() ([]byte, error) {
+	return marshalString(c)
+}
+func (c BetaResumptionTokenInvalidErrorCode) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c BetaResumptionTokenRequiredErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaResumptionTokenUnusableErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c RetriesExhausted) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c Retrying) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c RightClick) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c RoleActor) MarshalJSON() ([]byte, error)                            { return marshalString(c) }
+func (c RootUserActor) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
+func (c S3AccessDeniedError) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c S3CopyError) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c S3Mount) MarshalJSON() ([]byte, error)                              { return marshalString(c) }
+func (c S3MountError) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
+func (c S3NotFoundError) MarshalJSON() ([]byte, error)                      { return marshalString(c) }
+func (c S3Object) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
+func (c SafeguardsReview) MarshalJSON() ([]byte, error)                     { return marshalString(c) }
+func (c SandboxEgressRestrictedErrorCode) MarshalJSON() ([]byte, error)     { return marshalString(c) }
+func (c SandboxPath) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c ScanFailedErrorCode) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c ScanPendingErrorCode) MarshalJSON() ([]byte, error)                 { return marshalString(c) }
+func (c Schedule) MarshalJSON() ([]byte, error)                             { return marshalString(c) }
 func (c SchemaCompilationRateLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
@@ -2917,6 +2979,7 @@ func (c SeatTier) MarshalJSON() ([]byte, error)                             { re
 func (c Self) MarshalJSON() ([]byte, error)                                 { return marshalString(c) }
 func (c SelfHosted) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c SelfHostedResourcesUnsupportedError) MarshalJSON() ([]byte, error)  { return marshalString(c) }
+func (c ServerTimeout) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c ServerToolUse) MarshalJSON() ([]byte, error)                        { return marshalString(c) }
 func (c ServiceAccount) MarshalJSON() ([]byte, error)                       { return marshalString(c) }
 func (c ServiceAccountActor) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
@@ -3000,6 +3063,7 @@ func (c BetaSpendLimitsAdminAPIWritesNotEnabledErrorCode) MarshalJSON() ([]byte,
 	return marshalString(c)
 }
 func (c StaticBearer) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
+func (c StopSequence) MarshalJSON() ([]byte, error)                          { return marshalString(c) }
 func (c Stopped) MarshalJSON() ([]byte, error)                               { return marshalString(c) }
 func (c BetaStorageAlreadyRegisteredErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
 func (c BetaStorageAttachLimitReachedErrorCode) MarshalJSON() ([]byte, error) {

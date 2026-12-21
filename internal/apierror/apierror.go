@@ -910,6 +910,38 @@ const (
 	// [shared.RequestJSONValuesLimitExceededErrorDetails] details.
 	ErrorCodeRequestJSONValuesLimitExceeded ErrorCode = "request_json_values_limit_exceeded"
 
+	// The request differs from the paused request in a field that it must keep, or the
+	// blocks you appended are not the complete blocks returned before the pause. The
+	// message names the first field that differs. Send the same value, or the complete
+	// blocks.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionRequestChangedErrorDetails] details.
+	ErrorCodeBetaResumptionRequestChanged ErrorCode = "resumption_request_changed"
+
+	// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+	// from the paused response, unchanged.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionTokenInvalidErrorDetails] details.
+	ErrorCodeBetaResumptionTokenInvalid ErrorCode = "resumption_token_invalid"
+
+	// With `resumption` enabled, only a token can continue this response. Send the
+	// token from the paused response. If it has no token, start a new turn or disable
+	// `resumption`.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionTokenRequiredErrorDetails] details.
+	ErrorCodeBetaResumptionTokenRequired ErrorCode = "resumption_token_required"
+
+	// The request could not continue from `resumption.token`. To start a new turn,
+	// remove the token and the blocks you appended, or on a Thread, create a new
+	// Thread.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionTokenUnusableErrorDetails] details.
+	ErrorCodeBetaResumptionTokenUnusable ErrorCode = "resumption_token_unusable"
+
 	// The version in `plugin_version_id` did not pass its content scan, so it cannot
 	// be served.
 	//
@@ -1666,4 +1698,11 @@ const (
 	// Returned with HTTP status 529 and [shared.CompactionUnavailableErrorDetails]
 	// details.
 	ErrorCodeCompactionUnavailable ErrorCode = "compaction_unavailable"
+
+	// The server cannot check `resumption.token`, for a temporary reason. The token
+	// stays usable. Send the same request again.
+	//
+	// Returned with HTTP status 529 and
+	// [shared.BetaResumptionTokenCheckUnavailableErrorDetails] details.
+	ErrorCodeBetaResumptionTokenCheckUnavailable ErrorCode = "resumption_token_check_unavailable"
 )

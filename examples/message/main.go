@@ -18,8 +18,7 @@ func main() {
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
 		},
-		Model:         anthropic.ModelClaudeSonnet5_5,
-		StopSequences: []string{"```\n"},
+		Model: anthropic.ModelClaudeSonnet5_5,
 	})
 	if err != nil {
 		panic(err)
@@ -27,7 +26,7 @@ func main() {
 
 	for _, block := range message.Content {
 		if block.Type == "text" {
-			println("[assistant]: " + block.Text + message.StopSequence)
+			println("[assistant]: " + block.Text)
 		}
 	}
 }

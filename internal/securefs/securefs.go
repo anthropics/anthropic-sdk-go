@@ -103,19 +103,27 @@ func (e *Error) Unwrap() error {
 
 // TrustedPath is a location chosen by someone the program trusts. The only way to name a place that is not inside a
 // Root. The zero value names nothing.
-type TrustedPath struct{ path string }
+type TrustedPath struct{ path, uncollapsed string }
 
 // Trust states that whoever chose this string may point anywhere the process can reach.
 func Trust(path string) (TrustedPath, error) {
 	// On its own, filepath.Abs takes a working directory such as a/link from PWD, and then reads ".." as a.
 	if directory, err := syscall.Getwd(); err == nil && !filepath.IsAbs(path) && runtime.GOOS != "windows" {
-		path = filepath.Join(directory, path)
+		path = joinUncollapsed(directory, path)
 	}
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return TrustedPath{}, translate(err, path)
 	}
-	return TrustedPath{absolute}, nil
+	if !filepath.IsAbs(path) {
+		path = absolute
+	}
+	return TrustedPath{path: absolute, uncollapsed: path}, nil
+}
+
+func joinUncollapsed(directory, path string) string {
+	const separator = string(filepath.Separator)
+	return strings.TrimSuffix(directory, separator) + separator + path
 }
 
 // FromEnv is the value of an environment variable, trimmed. Unset or empty is false.
@@ -144,10 +152,10 @@ func (p TrustedPath) Child(name string) (TrustedPath, error) {
 	if err := parseName(name); err != nil {
 		return TrustedPath{}, err
 	}
-	return TrustedPath{filepath.Join(p.path, name)}, nil
+	return TrustedPath{path: filepath.Join(p.path, name), uncollapsed: joinUncollapsed(p.uncollapsed, name)}, nil
 }
 
-// Value is to show to someone, or to hand to a process.
+// Value is to show to someone, or to hand to a process. It collapses "..", which uploads and downloads leave to the OS.
 func (p TrustedPath) Value() string { return p.path }
 
 // ReplacedFiles: a replaced file becomes 0600, or keeps its mode, for a tree that people edit too. A new file is
@@ -640,7 +648,7 @@ func (r *OwnedRoot) Destroy() error {
 }
 
 // SubprocessPath is where something in a Root is on the host, for a process. Its name may come from anyone, so it is no
-// TrustedPath. Its field has a name of its own, or a conversion would make a TrustedPath of it.
+// TrustedPath.
 type SubprocessPath struct{ value string }
 
 func (p SubprocessPath) Value() string { return p.value }
@@ -678,7 +686,7 @@ func WriteConfigFile(path TrustedPath, data []byte) error {
 }
 
 // OpenUploadFile opens a file to send, read-only. The errors are those of package os. The caller closes it.
-func OpenUploadFile(path TrustedPath) (*os.File, error) { return os.Open(path.path) }
+func OpenUploadFile(path TrustedPath) (*os.File, error) { return os.Open(path.uncollapsed) }
 
 // WriteDownloadFile saves a response, written in place. A new file gets what the umask leaves of 0666. The errors are
 // those of package os.
@@ -687,7 +695,7 @@ func WriteDownloadFile(path TrustedPath, data io.Reader, ifExists IfExists) erro
 	if ifExists == ReplaceExisting {
 		how = os.O_TRUNC
 	}
-	file, err := os.OpenFile(path.path, os.O_WRONLY|os.O_CREATE|how, 0o666)
+	file, err := os.OpenFile(path.uncollapsed, os.O_WRONLY|os.O_CREATE|how, 0o666)
 	if err != nil {
 		return err
 	}
@@ -1418,7 +1426,7 @@ func writeTrusted(path TrustedPath, data []byte, mode, parentMode fs.FileMode) e
 	if path.path == "" { // filepath.Dir would make it the working directory
 		return refuse(InvalidPath, "")
 	}
-	parent, err := ensureRootAt(TrustedPath{filepath.Dir(path.path)}, OwnerOnly, parentMode)
+	parent, err := ensureRootAt(TrustedPath{path: filepath.Dir(path.path)}, OwnerOnly, parentMode)
 	if err != nil {
 		return err
 	}

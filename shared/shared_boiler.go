@@ -291,13 +291,14 @@ type anyErrorDetails interface {
 //	case shared.BetaEnvironmentNotFoundErrorDetails:
 //	case shared.BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails:
 //	case shared.BetaSlackChannelSetUpSettingsConflictErrorDetails:
-//	case shared.BetaBundleAttachmentNotSupportedErrorDetails:
-//	case shared.BetaBundleOnCallErrorDetails:
+//	case shared.BetaBundleLimitExceededErrorDetails:
 //	case shared.BetaCMEKNotRuledOutErrorDetails:
 //	case shared.BetaCMEKOperationUnsupportedErrorDetails:
+//	case shared.BetaRemoteSessionsNotEnabledErrorDetails:
+//	case shared.BetaBundleAttachmentNotSupportedErrorDetails:
+//	case shared.BetaBundleOnCallErrorDetails:
 //	case shared.BetaPluginLimitExceededErrorDetails:
 //	case shared.BetaPluginNotAvailableErrorDetails:
-//	case shared.BetaRemoteSessionsNotEnabledErrorDetails:
 //	case shared.BetaRepositoryLimitExceededErrorDetails:
 //	case shared.BetaRepositoryNotAvailableErrorDetails:
 //	case shared.BetaRepositoryReadOnlyErrorDetails:
@@ -668,20 +669,22 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsSlackChannelSetUpEnvironmentNotFound()
 	case "slack_channel_set_up_settings_conflict":
 		return u.AsSlackChannelSetUpSettingsConflict()
-	case "bundle_attachment_not_supported":
-		return u.AsBundleAttachmentNotSupported()
-	case "bundle_on_call":
-		return u.AsBundleOnCall()
+	case "bundle_limit_exceeded":
+		return u.AsBundleLimitExceeded()
 	case "cmek_not_ruled_out":
 		return u.AsCMEKNotRuledOut()
 	case "cmek_operation_unsupported":
 		return u.AsCMEKOperationUnsupported()
+	case "remote_sessions_not_enabled":
+		return u.AsRemoteSessionsNotEnabled()
+	case "bundle_attachment_not_supported":
+		return u.AsBundleAttachmentNotSupported()
+	case "bundle_on_call":
+		return u.AsBundleOnCall()
 	case "plugin_limit_exceeded":
 		return u.AsPluginLimitExceeded()
 	case "plugin_not_available":
 		return u.AsPluginNotAvailable()
-	case "remote_sessions_not_enabled":
-		return u.AsRemoteSessionsNotEnabled()
 	case "repository_limit_exceeded":
 		return u.AsRepositoryLimitExceeded()
 	case "repository_not_available":
@@ -1596,12 +1599,7 @@ func (u ErrorDetailsUnion) AsSlackChannelSetUpSettingsConflict() (v BetaSlackCha
 	return
 }
 
-func (u ErrorDetailsUnion) AsBundleAttachmentNotSupported() (v BetaBundleAttachmentNotSupportedErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsBundleOnCall() (v BetaBundleOnCallErrorDetails) {
+func (u ErrorDetailsUnion) AsBundleLimitExceeded() (v BetaBundleLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1616,17 +1614,27 @@ func (u ErrorDetailsUnion) AsCMEKOperationUnsupported() (v BetaCMEKOperationUnsu
 	return
 }
 
+func (u ErrorDetailsUnion) AsRemoteSessionsNotEnabled() (v BetaRemoteSessionsNotEnabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBundleAttachmentNotSupported() (v BetaBundleAttachmentNotSupportedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBundleOnCall() (v BetaBundleOnCallErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsPluginLimitExceeded() (v BetaPluginLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
 
 func (u ErrorDetailsUnion) AsPluginNotAvailable() (v BetaPluginNotAvailableErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsRemoteSessionsNotEnabled() (v BetaRemoteSessionsNotEnabledErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -3197,20 +3205,12 @@ func (r *BetaSlackChannelSetUpSettingsConflictErrorDetails) UnmarshalJSON(data [
 func (BetaSlackChannelSetUpSettingsConflictErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
-func (r BetaBundleAttachmentNotSupportedErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaBundleAttachmentNotSupportedErrorDetails) UnmarshalJSON(data []byte) error {
+func (r BetaBundleLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBundleLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-func (BetaBundleAttachmentNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
-
-// Returns the unmodified JSON received from the API
-func (r BetaBundleOnCallErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaBundleOnCallErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaBundleOnCallErrorDetails) ImplErrorDetailsUnion() {}
+func (BetaBundleLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaCMEKNotRuledOutErrorDetails) RawJSON() string { return r.JSON.raw }
@@ -3229,6 +3229,30 @@ func (r *BetaCMEKOperationUnsupportedErrorDetails) UnmarshalJSON(data []byte) er
 func (BetaCMEKOperationUnsupportedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
+func (r BetaRemoteSessionsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRemoteSessionsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRemoteSessionsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBundleAttachmentNotSupportedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBundleAttachmentNotSupportedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBundleAttachmentNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBundleOnCallErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBundleOnCallErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBundleOnCallErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
 func (r BetaPluginLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
 func (r *BetaPluginLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -3243,14 +3267,6 @@ func (r *BetaPluginNotAvailableErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaPluginNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
-
-// Returns the unmodified JSON received from the API
-func (r BetaRemoteSessionsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaRemoteSessionsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaRemoteSessionsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaRepositoryLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }

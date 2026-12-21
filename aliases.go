@@ -57,6 +57,12 @@ const ErrorCodeBAAConfirmationRequired = apierror.ErrorCodeBAAConfirmationRequir
 // [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 const ErrorCodeBetaBundleAttachmentNotSupported = apierror.ErrorCodeBetaBundleAttachmentNotSupported
 
+// The organization has reached the limit on Bundles.
+//
+// Returned with HTTP status 400 and [shared.BetaBundleLimitExceededErrorDetails]
+// details.
+const ErrorCodeBetaBundleLimitExceeded = apierror.ErrorCodeBetaBundleLimitExceeded
+
 // This Bundle is managed in claude.ai and can't be changed through the API.
 //
 // Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
@@ -2854,16 +2860,10 @@ type BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails = shared.BetaSlackChan
 // This is an alias to an internal type.
 type BetaSlackChannelSetUpSettingsConflictErrorDetails = shared.BetaSlackChannelSetUpSettingsConflictErrorDetails
 
-// The Bundle has an attachment this API does not support editing, so the Bundle
-// can be changed only in claude.ai.
+// The organization has reached the limit on Bundles.
 //
 // This is an alias to an internal type.
-type BetaBundleAttachmentNotSupportedErrorDetails = shared.BetaBundleAttachmentNotSupportedErrorDetails
-
-// This Bundle is managed in claude.ai and can't be changed through the API.
-//
-// This is an alias to an internal type.
-type BetaBundleOnCallErrorDetails = shared.BetaBundleOnCallErrorDetails
+type BetaBundleLimitExceededErrorDetails = shared.BetaBundleLimitExceededErrorDetails
 
 // The request is not supported for an organization that may use customer-managed
 // encryption keys.
@@ -2877,6 +2877,22 @@ type BetaCMEKNotRuledOutErrorDetails = shared.BetaCMEKNotRuledOutErrorDetails
 // This is an alias to an internal type.
 type BetaCMEKOperationUnsupportedErrorDetails = shared.BetaCMEKOperationUnsupportedErrorDetails
 
+// Remote sessions are not enabled for the organization.
+//
+// This is an alias to an internal type.
+type BetaRemoteSessionsNotEnabledErrorDetails = shared.BetaRemoteSessionsNotEnabledErrorDetails
+
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaBundleAttachmentNotSupportedErrorDetails = shared.BetaBundleAttachmentNotSupportedErrorDetails
+
+// This Bundle is managed in claude.ai and can't be changed through the API.
+//
+// This is an alias to an internal type.
+type BetaBundleOnCallErrorDetails = shared.BetaBundleOnCallErrorDetails
+
 // The update adds an entry, and the list would hold more distinct entries than the
 // limit.
 //
@@ -2887,11 +2903,6 @@ type BetaPluginLimitExceededErrorDetails = shared.BetaPluginLimitExceededErrorDe
 //
 // This is an alias to an internal type.
 type BetaPluginNotAvailableErrorDetails = shared.BetaPluginNotAvailableErrorDetails
-
-// Remote sessions are not enabled for the organization.
-//
-// This is an alias to an internal type.
-type BetaRemoteSessionsNotEnabledErrorDetails = shared.BetaRemoteSessionsNotEnabledErrorDetails
 
 // The update adds an entry, and the request or the Bundle would hold more than the
 // limit.

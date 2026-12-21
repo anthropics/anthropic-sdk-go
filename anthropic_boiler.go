@@ -23145,6 +23145,13 @@ func (r *BetaClaudeTagBundle) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+func (r BetaOrganizationClaudeTagBundleNewParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaOrganizationClaudeTagBundleNewParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 func (r BetaOrganizationClaudeTagBundleUpdateParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }

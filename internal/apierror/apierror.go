@@ -242,6 +242,12 @@ const (
 	// [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 	ErrorCodeBetaBundleAttachmentNotSupported ErrorCode = "bundle_attachment_not_supported"
 
+	// The organization has reached the limit on Bundles.
+	//
+	// Returned with HTTP status 400 and [shared.BetaBundleLimitExceededErrorDetails]
+	// details.
+	ErrorCodeBetaBundleLimitExceeded ErrorCode = "bundle_limit_exceeded"
+
 	// This Bundle is managed in claude.ai and can't be changed through the API.
 	//
 	// Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.

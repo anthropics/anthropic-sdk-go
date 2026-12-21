@@ -303,10 +303,11 @@ type EnforcedSpendLimitReachedErrorDetails struct {
 // [BetaEnvironmentNotFoundErrorDetails],
 // [BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails],
 // [BetaSlackChannelSetUpSettingsConflictErrorDetails],
-// [BetaBundleAttachmentNotSupportedErrorDetails], [BetaBundleOnCallErrorDetails],
-// [BetaCMEKNotRuledOutErrorDetails], [BetaCMEKOperationUnsupportedErrorDetails],
-// [BetaPluginLimitExceededErrorDetails], [BetaPluginNotAvailableErrorDetails],
+// [BetaBundleLimitExceededErrorDetails], [BetaCMEKNotRuledOutErrorDetails],
+// [BetaCMEKOperationUnsupportedErrorDetails],
 // [BetaRemoteSessionsNotEnabledErrorDetails],
+// [BetaBundleAttachmentNotSupportedErrorDetails], [BetaBundleOnCallErrorDetails],
+// [BetaPluginLimitExceededErrorDetails], [BetaPluginNotAvailableErrorDetails],
 // [BetaRepositoryLimitExceededErrorDetails],
 // [BetaRepositoryNotAvailableErrorDetails], [BetaRepositoryReadOnlyErrorDetails],
 // [BetaRepositoryRenamedErrorDetails], [BetaRepositoryWritableErrorDetails].
@@ -396,9 +397,10 @@ type ErrorDetailsUnion struct {
 	// "compliance_configuration_restricted",
 	// "organization_level_scoped_api_key_required", "environment_not_found",
 	// "slack_channel_set_up_environment_not_found",
-	// "slack_channel_set_up_settings_conflict", "bundle_attachment_not_supported",
-	// "bundle_on_call", "cmek_not_ruled_out", "cmek_operation_unsupported",
-	// "plugin_limit_exceeded", "plugin_not_available", "remote_sessions_not_enabled",
+	// "slack_channel_set_up_settings_conflict", "bundle_limit_exceeded",
+	// "cmek_not_ruled_out", "cmek_operation_unsupported",
+	// "remote_sessions_not_enabled", "bundle_attachment_not_supported",
+	// "bundle_on_call", "plugin_limit_exceeded", "plugin_not_available",
 	// "repository_limit_exceeded", "repository_not_available", "repository_read_only",
 	// "repository_renamed", "repository_writable".
 	ErrorCode string `json:"error_code"`
@@ -3021,21 +3023,9 @@ type BetaSlackChannelSetUpSettingsConflictErrorDetails struct {
 	} `json:"-"`
 }
 
-// The Bundle has an attachment this API does not support editing, so the Bundle
-// can be changed only in claude.ai.
-type BetaBundleAttachmentNotSupportedErrorDetails struct {
-	ErrorCode constant.BetaBundleAttachmentNotSupportedErrorCode `json:"error_code" default:"bundle_attachment_not_supported"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// This Bundle is managed in claude.ai and can't be changed through the API.
-type BetaBundleOnCallErrorDetails struct {
-	ErrorCode constant.BetaBundleOnCallErrorCode `json:"error_code" default:"bundle_on_call"`
+// The organization has reached the limit on Bundles.
+type BetaBundleLimitExceededErrorDetails struct {
+	ErrorCode constant.BetaBundleLimitExceededErrorCode `json:"error_code" default:"bundle_limit_exceeded"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ErrorCode   respjson.Field
@@ -3068,6 +3058,40 @@ type BetaCMEKOperationUnsupportedErrorDetails struct {
 	} `json:"-"`
 }
 
+// Remote sessions are not enabled for the organization.
+type BetaRemoteSessionsNotEnabledErrorDetails struct {
+	ErrorCode constant.BetaRemoteSessionsNotEnabledErrorCode `json:"error_code" default:"remote_sessions_not_enabled"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
+type BetaBundleAttachmentNotSupportedErrorDetails struct {
+	ErrorCode constant.BetaBundleAttachmentNotSupportedErrorCode `json:"error_code" default:"bundle_attachment_not_supported"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// This Bundle is managed in claude.ai and can't be changed through the API.
+type BetaBundleOnCallErrorDetails struct {
+	ErrorCode constant.BetaBundleOnCallErrorCode `json:"error_code" default:"bundle_on_call"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ErrorCode   respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // The update adds an entry, and the list would hold more distinct entries than the
 // limit.
 type BetaPluginLimitExceededErrorDetails struct {
@@ -3090,17 +3114,6 @@ type BetaPluginNotAvailableErrorDetails struct {
 	JSON struct {
 		ErrorCode   respjson.Field
 		PluginIDs   respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// Remote sessions are not enabled for the organization.
-type BetaRemoteSessionsNotEnabledErrorDetails struct {
-	ErrorCode constant.BetaRemoteSessionsNotEnabledErrorCode `json:"error_code" default:"remote_sessions_not_enabled"`
-	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
-	JSON struct {
-		ErrorCode   respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`

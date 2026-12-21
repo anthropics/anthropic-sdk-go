@@ -42,6 +42,45 @@ func NewBetaOrganizationClaudeTagBundleService(opts ...option.RequestOption) (r 
 	return
 }
 
+// Create a Bundle. The new Bundle grants nothing and is not attached to anything.
+// Two Bundles can have the same `display_name`, so sending the request again
+// creates a second Bundle. After a timeout or a 5xx error, wait briefly, then list
+// the Bundles before you send the request again. The request returns 400 if the
+// organization already has 400 or more Bundles.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeBetaBundleLimitExceeded] (HTTP 400)
+//   - [ErrorCodeBetaCMEKNotRuledOut] (HTTP 400)
+//   - [ErrorCodeBetaCMEKOperationUnsupported] (HTTP 400)
+//   - [ErrorCodeBetaAPIKeyScopeMissing] (HTTP 403)
+//   - [ErrorCodeBetaClaudeTagWritesNotEnabled] (HTTP 403)
+//   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
+//   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
+//   - [ErrorCodeBetaRemoteSessionsNotEnabled] (HTTP 403)
+func (r *BetaOrganizationClaudeTagBundleService) New(ctx context.Context, params BetaOrganizationClaudeTagBundleNewParams, opts ...option.RequestOption) (res *BetaClaudeTagBundle, err error) {
+	opts = slices.Clip(opts)
+	if len(params.Betas) > 0 {
+		headerValues := make([]string, len(params.Betas))
+		for i, v := range params.Betas {
+			headerValues[i] = fmt.Sprintf("%v", v)
+		}
+		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
+			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
+			return nil
+		}))
+	}
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "experimental-claude-tag-2026-10-21")}, opts...)
+	path := "v1/organizations/claude_tag/bundles"
+	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.claude_tag.bundles.create", "/v1/organizations/claude_tag/bundles"), requestconfig.WithSpanCreatedID("anthropic.organization.claude_tag.bundle.id", &res, func(created *BetaClaudeTagBundle) string { return created.ID }))
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
+	return res, err
+}
+
 // Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and
 // Get Bundle Repositories return its Plugins and repositories.
 //
@@ -77,21 +116,25 @@ func (r *BetaOrganizationClaudeTagBundleService) Get(ctx context.Context, bundle
 	return res, err
 }
 
-// Change a Bundle's instructions. The update is partial: a field left out is
-// unchanged, and `instructions` sent as null or as an empty string clears them.
-// The later of two updates wins. Sessions that start after the change use the new
-// instructions; sessions already running keep the ones they started with. Some
-// Bundles are managed in claude.ai, and an update of one returns 400.
+// Change a Bundle's name, description, or instructions. The update is partial: a
+// field left out is unchanged. To clear `description` or `instructions`, send null
+// or an empty string. The later of two updates wins. Sessions that start after the
+// change use the new instructions; sessions already running keep the ones they
+// started with. Some Bundles are managed in claude.ai, and an update of one
+// returns 400.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeBetaBundleAttachmentNotSupported] (HTTP 400)
 //   - [ErrorCodeBetaBundleOnCall] (HTTP 400)
+//   - [ErrorCodeBetaCMEKNotRuledOut] (HTTP 400)
+//   - [ErrorCodeBetaCMEKOperationUnsupported] (HTTP 400)
 //   - [ErrorCodeBetaAPIKeyScopeMissing] (HTTP 403)
 //   - [ErrorCodeBetaClaudeTagWritesNotEnabled] (HTTP 403)
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
+//   - [ErrorCodeBetaRemoteSessionsNotEnabled] (HTTP 403)
 //   - [ErrorCodeBetaSlackChannelSetUpSettingsConflict] (HTTP 409)
 func (r *BetaOrganizationClaudeTagBundleService) Update(ctx context.Context, bundleID string, params BetaOrganizationClaudeTagBundleUpdateParams, opts ...option.RequestOption) (res *BetaClaudeTagBundle, err error) {
 	opts = slices.Clip(opts)
@@ -173,16 +216,17 @@ func (r *BetaOrganizationClaudeTagBundleService) ListAutoPaging(ctx context.Cont
 }
 
 // A named set of access that Claude can use in a Slack channel or a Slack
-// workspace: connectors, Plugins, repositories and credentials. Created and edited
-// in claude.ai; this API also changes its instructions, Plugins and repositories.
+// workspace: connectors, Plugins, repositories, credentials, and domains. You can
+// create and edit a Bundle in claude.ai or through this API. You can change its
+// connectors or delete the Bundle only in claude.ai.
 type BetaClaudeTagBundle struct {
 	// The Bundle's identifier. Starts with `capp_`.
 	ID string `json:"id" api:"required"`
 	// Time the Bundle was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
-	// What the Bundle is for. Null when it has none. Read-only.
+	// What the Bundle is for. Null when it has none.
 	Description string `json:"description" api:"required"`
-	// The Bundle's name. Always set. Read-only.
+	// The Bundle's name. Always set.
 	DisplayName string `json:"display_name" api:"required"`
 	// Instructions for Claude, added to the instructions of every session that can use
 	// the Bundle. Null when it has none.
@@ -204,6 +248,23 @@ type BetaClaudeTagBundle struct {
 	} `json:"-"`
 }
 
+type BetaOrganizationClaudeTagBundleNewParams struct {
+	// The Bundle's name: a single line of up to 200 bytes (UTF-8) that is not blank.
+	// Another Bundle can have the same name.
+	DisplayName string `json:"display_name" api:"required"`
+	// What the Bundle is for, up to 2,000 bytes (UTF-8). Leading and trailing white
+	// space is removed. If null or blank, the Bundle has no description.
+	Description param.Opt[string] `json:"description,omitzero"`
+	// Instructions for Claude, up to 10,000 bytes (UTF-8), added to the instructions
+	// of every session that can use the Bundle. If null or empty, the Bundle has no
+	// instructions.
+	Instructions param.Opt[string] `json:"instructions,omitzero"`
+	// This endpoint is in beta: requests must send
+	// `experimental-claude-tag-2026-10-21` in this header.
+	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
+	paramObj
+}
+
 type BetaOrganizationClaudeTagBundleGetParams struct {
 	// This endpoint is in beta: requests must send
 	// `experimental-claude-tag-2026-10-21` in this header.
@@ -212,9 +273,15 @@ type BetaOrganizationClaudeTagBundleGetParams struct {
 }
 
 type BetaOrganizationClaudeTagBundleUpdateParams struct {
+	// What the Bundle is for, up to 2,000 bytes (UTF-8). Leading and trailing white
+	// space is removed. Null or blank clears it.
+	Description param.Opt[string] `json:"description,omitzero"`
 	// Instructions for Claude, up to 10,000 bytes (UTF-8), added to the instructions
 	// of every session that can use the Bundle. Null or an empty string clears them.
 	Instructions param.Opt[string] `json:"instructions,omitzero"`
+	// The Bundle's name: a single line of up to 200 bytes (UTF-8) that is not blank.
+	// Another Bundle can have the same name.
+	DisplayName param.Opt[string] `json:"display_name,omitzero"`
 	// This endpoint is in beta: requests must send
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`

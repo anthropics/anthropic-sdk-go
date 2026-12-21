@@ -116,6 +116,7 @@ type BudgetReached string                                          // Always "bu
 type BuiltIn string                                                // Always "built_in"
 type Bundle string                                                 // Always "bundle"
 type BetaBundleAttachmentNotSupportedErrorCode string              // Always "bundle_attachment_not_supported"
+type BetaBundleLimitExceededErrorCode string                       // Always "bundle_limit_exceeded"
 type BetaBundleOnCallErrorCode string                              // Always "bundle_on_call"
 type BundlePlugins string                                          // Always "bundle_plugins"
 type BundleRepositories string                                     // Always "bundle_repositories"
@@ -949,6 +950,9 @@ func (c BuiltIn) Default() BuiltIn                               { return "built
 func (c Bundle) Default() Bundle                                 { return "bundle" }
 func (c BetaBundleAttachmentNotSupportedErrorCode) Default() BetaBundleAttachmentNotSupportedErrorCode {
 	return "bundle_attachment_not_supported"
+}
+func (c BetaBundleLimitExceededErrorCode) Default() BetaBundleLimitExceededErrorCode {
+	return "bundle_limit_exceeded"
 }
 func (c BetaBundleOnCallErrorCode) Default() BetaBundleOnCallErrorCode { return "bundle_on_call" }
 func (c BundlePlugins) Default() BundlePlugins                         { return "bundle_plugins" }
@@ -2260,13 +2264,14 @@ func (c Bundle) MarshalJSON() ([]byte, error)                               { re
 func (c BetaBundleAttachmentNotSupportedErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
-func (c BetaBundleOnCallErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
-func (c BundlePlugins) MarshalJSON() ([]byte, error)             { return marshalString(c) }
-func (c BundleRepositories) MarshalJSON() ([]byte, error)        { return marshalString(c) }
-func (c BundleTargetDeleted) MarshalJSON() ([]byte, error)       { return marshalString(c) }
-func (c Caller) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c Cancel) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
-func (c Canceled) MarshalJSON() ([]byte, error)                  { return marshalString(c) }
+func (c BetaBundleLimitExceededErrorCode) MarshalJSON() ([]byte, error) { return marshalString(c) }
+func (c BetaBundleOnCallErrorCode) MarshalJSON() ([]byte, error)        { return marshalString(c) }
+func (c BundlePlugins) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
+func (c BundleRepositories) MarshalJSON() ([]byte, error)               { return marshalString(c) }
+func (c BundleTargetDeleted) MarshalJSON() ([]byte, error)              { return marshalString(c) }
+func (c Caller) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Cancel) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
+func (c Canceled) MarshalJSON() ([]byte, error)                         { return marshalString(c) }
 func (c CannotInviteEmailsWithUnverifiedDomainsErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }

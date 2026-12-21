@@ -10568,6 +10568,17 @@ type BetaResumptionUnavailable struct {
 	} `json:"-"`
 }
 
+// The model's output didn't match your schema.
+type BetaSchemaEnforcementFailedStopDetails struct {
+	Type constant.SchemaEnforcementFailed `json:"type" default:"schema_enforcement_failed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // The properties Content, Source, Title, Type are required.
 type BetaSearchResultBlockParam struct {
 	Content []BetaTextBlockParam `json:"content,omitzero" api:"required"`
@@ -10787,7 +10798,8 @@ const (
 // [BetaRefusalStopDetails], [BetaPauseStopDetails], [BetaMaxTokensStopDetails],
 // [BetaServerTimeoutStopDetails], [BetaEndTurnStopDetails],
 // [BetaToolUseStopDetails], [BetaStopSequenceStopDetails],
-// [BetaCompactionStopDetails], [BetaModelContextWindowExceededStopDetails].
+// [BetaCompactionStopDetails], [BetaModelContextWindowExceededStopDetails],
+// [BetaSchemaEnforcementFailedStopDetails].
 //
 // Use the [BetaStopDetailsUnion.AsAny] method to switch on the variant.
 //
@@ -10807,7 +10819,8 @@ type BetaStopDetailsUnion struct {
 	// [BetaStopDetailsResumptionUnion]
 	Resumption BetaStopDetailsUnionResumption `json:"resumption"`
 	// Any of "refusal", "pause_turn", "max_tokens", "server_timeout", "end_turn",
-	// "tool_use", "stop_sequence", "compaction", "model_context_window_exceeded".
+	// "tool_use", "stop_sequence", "compaction", "model_context_window_exceeded",
+	// "schema_enforcement_failed".
 	Type string `json:"type"`
 	JSON struct {
 		Category                respjson.Field

@@ -607,6 +607,7 @@ type ScanFailedErrorCode string                                    // Always "sc
 type ScanPendingErrorCode string                                   // Always "scan_pending"
 type Schedule string                                               // Always "schedule"
 type SchemaCompilationRateLimitExceededErrorCode string            // Always "schema_compilation_rate_limit_exceeded"
+type SchemaEnforcementFailed string                                // Always "schema_enforcement_failed"
 type ScopedAPIKeyActor string                                      // Always "scoped_api_key_actor"
 type Screenshot string                                             // Always "screenshot"
 type Scroll string                                                 // Always "scroll"
@@ -1848,6 +1849,9 @@ func (c Schedule) Default() Schedule                         { return "schedule"
 func (c SchemaCompilationRateLimitExceededErrorCode) Default() SchemaCompilationRateLimitExceededErrorCode {
 	return "schema_compilation_rate_limit_exceeded"
 }
+func (c SchemaEnforcementFailed) Default() SchemaEnforcementFailed {
+	return "schema_enforcement_failed"
+}
 func (c ScopedAPIKeyActor) Default() ScopedAPIKeyActor       { return "scoped_api_key_actor" }
 func (c Screenshot) Default() Screenshot                     { return "screenshot" }
 func (c Scroll) Default() Scroll                             { return "scroll" }
@@ -2969,6 +2973,7 @@ func (c Schedule) MarshalJSON() ([]byte, error)                             { re
 func (c SchemaCompilationRateLimitExceededErrorCode) MarshalJSON() ([]byte, error) {
 	return marshalString(c)
 }
+func (c SchemaEnforcementFailed) MarshalJSON() ([]byte, error)              { return marshalString(c) }
 func (c ScopedAPIKeyActor) MarshalJSON() ([]byte, error)                    { return marshalString(c) }
 func (c Screenshot) MarshalJSON() ([]byte, error)                           { return marshalString(c) }
 func (c Scroll) MarshalJSON() ([]byte, error)                               { return marshalString(c) }

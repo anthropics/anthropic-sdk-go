@@ -7670,6 +7670,12 @@ func (r *BetaResumptionUnavailable) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+// Returns the unmodified JSON received from the API
+func (r BetaSchemaEnforcementFailedStopDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaSchemaEnforcementFailedStopDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 func (r BetaSearchResultBlockParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
@@ -7869,6 +7875,7 @@ func (BetaToolUseStopDetails) implBetaStopDetailsUnion()                    {}
 func (BetaStopSequenceStopDetails) implBetaStopDetailsUnion()               {}
 func (BetaCompactionStopDetails) implBetaStopDetailsUnion()                 {}
 func (BetaModelContextWindowExceededStopDetails) implBetaStopDetailsUnion() {}
+func (BetaSchemaEnforcementFailedStopDetails) implBetaStopDetailsUnion()    {}
 
 // Use the following switch statement to find the correct variant
 //
@@ -7882,6 +7889,7 @@ func (BetaModelContextWindowExceededStopDetails) implBetaStopDetailsUnion() {}
 //	case anthropic.BetaStopSequenceStopDetails:
 //	case anthropic.BetaCompactionStopDetails:
 //	case anthropic.BetaModelContextWindowExceededStopDetails:
+//	case anthropic.BetaSchemaEnforcementFailedStopDetails:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -7905,6 +7913,8 @@ func (u BetaStopDetailsUnion) AsAny() anyBetaStopDetails {
 		return u.AsCompaction()
 	case "model_context_window_exceeded":
 		return u.AsModelContextWindowExceeded()
+	case "schema_enforcement_failed":
+		return u.AsSchemaEnforcementFailed()
 	}
 	return nil
 }
@@ -7950,6 +7960,11 @@ func (u BetaStopDetailsUnion) AsCompaction() (v BetaCompactionStopDetails) {
 }
 
 func (u BetaStopDetailsUnion) AsModelContextWindowExceeded() (v BetaModelContextWindowExceededStopDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaStopDetailsUnion) AsSchemaEnforcementFailed() (v BetaSchemaEnforcementFailedStopDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }

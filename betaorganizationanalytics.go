@@ -1069,7 +1069,8 @@ type BetaAnalyticsCostUsersItem struct {
 	Speed BetaAnalyticsCostUsersItemSpeed `json:"speed" api:"required"`
 	// Start of the row's UTC time bucket (inclusive), as an RFC 3339 timestamp. Null
 	// unless `bucket_width` is set; without `bucket_width`, each row aggregates the
-	// full requested range.
+	// requested range with `starting_at` and `ending_at` each rounded down to the
+	// hour.
 	StartingAt time.Time `json:"starting_at" api:"required" format:"date-time"`
 	// Token type when `cost_type` is `tokens`; null otherwise.
 	//
@@ -2772,7 +2773,8 @@ type BetaAnalyticsUsageUsersItem struct {
 	Speed BetaAnalyticsUsageUsersItemSpeed `json:"speed" api:"required"`
 	// Start of the row's UTC time bucket (inclusive), as an RFC 3339 timestamp. Null
 	// unless `bucket_width` is set; without `bucket_width`, each row aggregates the
-	// full requested range.
+	// requested range with `starting_at` and `ending_at` each rounded down to the
+	// hour.
 	StartingAt time.Time `json:"starting_at" api:"required" format:"date-time"`
 	// Total token count across all token types. This is the value the default
 	// `order_by` (`total_tokens`) sorts on.

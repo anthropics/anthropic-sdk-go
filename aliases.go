@@ -57,6 +57,12 @@ const ErrorCodeBAAConfirmationRequired = apierror.ErrorCodeBAAConfirmationRequir
 // [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 const ErrorCodeBetaBundleAttachmentNotSupported = apierror.ErrorCodeBetaBundleAttachmentNotSupported
 
+// The organization has reached the limit on Bundles.
+//
+// Returned with HTTP status 400 and [shared.BetaBundleLimitExceededErrorDetails]
+// details.
+const ErrorCodeBetaBundleLimitExceeded = apierror.ErrorCodeBetaBundleLimitExceeded
+
 // This Bundle is managed in claude.ai and can't be changed through the API.
 //
 // Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
@@ -247,12 +253,56 @@ const ErrorCodeBetaConnectorRequiresSetup = apierror.ErrorCodeBetaConnectorRequi
 // details.
 const ErrorCodeBetaConnectorUnavailable = apierror.ErrorCodeBetaConnectorUnavailable
 
+// The update lets the credential match a request that it did not match before, or
+// changes a setting in `auth`, and leaves the secret out.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialAuthRequiredErrorDetails] details.
+const ErrorCodeBetaCredentialAuthRequired = apierror.ErrorCodeBetaCredentialAuthRequired
+
+// The request includes a host that no credential may reach.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialHostNotAllowedErrorDetails] details.
+const ErrorCodeBetaCredentialHostNotAllowed = apierror.ErrorCodeBetaCredentialHostNotAllowed
+
+// The organization has a network rule that blocks requests to a host in the
+// request or requires approval for them.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialHostRestrictedErrorDetails] details.
+const ErrorCodeBetaCredentialHostRestricted = apierror.ErrorCodeBetaCredentialHostRestricted
+
+// The Bundle holds as many credentials as it can. Only a create returns this.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaCredentialLimitExceededErrorDetails] details.
+const ErrorCodeBetaCredentialLimitExceeded = apierror.ErrorCodeBetaCredentialLimitExceeded
+
+// The credential is read-only: it is changed in claude.ai.
+//
+// Returned with HTTP status 400 and [shared.BetaCredentialReadOnlyErrorDetails]
+// details.
+const ErrorCodeBetaCredentialReadOnly = apierror.ErrorCodeBetaCredentialReadOnly
+
 // The request's PDFs hold too much text, or its cited documents and web search
 // results could be split into too many sentences. Send less text.
 //
 // Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
 // details.
 const ErrorCodeDocumentTextLimitExceeded = apierror.ErrorCodeDocumentTextLimitExceeded
+
+// The Bundle holds as many Bundle Domains as it can. Only a create returns this.
+//
+// Returned with HTTP status 400 and [shared.BetaDomainLimitExceededErrorDetails]
+// details.
+const ErrorCodeBetaDomainLimitExceeded = apierror.ErrorCodeBetaDomainLimitExceeded
+
+// The Bundle Domain is read-only.
+//
+// Returned with HTTP status 400 and [shared.BetaDomainReadOnlyErrorDetails]
+// details.
+const ErrorCodeBetaDomainReadOnly = apierror.ErrorCodeBetaDomainReadOnly
 
 // The organization restricts invites to an allowed list of email domains, and the
 // list is empty or does not include the email address's domain.
@@ -675,6 +725,38 @@ const ErrorCodeBetaRequestBodyTimeout = apierror.ErrorCodeBetaRequestBodyTimeout
 // [shared.RequestJSONValuesLimitExceededErrorDetails] details.
 const ErrorCodeRequestJSONValuesLimitExceeded = apierror.ErrorCodeRequestJSONValuesLimitExceeded
 
+// The request differs from the paused request in a field that it must keep, or the
+// blocks you appended are not the complete blocks returned before the pause. The
+// message names the first field that differs. Send the same value, or the complete
+// blocks.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionRequestChangedErrorDetails] details.
+const ErrorCodeBetaResumptionRequestChanged = apierror.ErrorCodeBetaResumptionRequestChanged
+
+// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+// from the paused response, unchanged.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionTokenInvalidErrorDetails] details.
+const ErrorCodeBetaResumptionTokenInvalid = apierror.ErrorCodeBetaResumptionTokenInvalid
+
+// With `resumption` enabled, only a token can continue this response. Send the
+// token from the paused response. If it has no token, start a new turn or disable
+// `resumption`.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionTokenRequiredErrorDetails] details.
+const ErrorCodeBetaResumptionTokenRequired = apierror.ErrorCodeBetaResumptionTokenRequired
+
+// The request could not continue from `resumption.token`. To start a new turn,
+// remove the token and the blocks you appended, or on a Thread, create a new
+// Thread.
+//
+// Returned with HTTP status 400 and
+// [shared.BetaResumptionTokenUnusableErrorDetails] details.
+const ErrorCodeBetaResumptionTokenUnusable = apierror.ErrorCodeBetaResumptionTokenUnusable
+
 // The version in `plugin_version_id` did not pass its content scan, so it cannot
 // be served.
 //
@@ -1025,6 +1107,13 @@ const ErrorCodeBetaCannotSignOutOwner = apierror.ErrorCodeBetaCannotSignOutOwner
 // [shared.BetaCannotSignOutPrivilegedMemberErrorDetails] details.
 const ErrorCodeBetaCannotSignOutPrivilegedMember = apierror.ErrorCodeBetaCannotSignOutPrivilegedMember
 
+// Bundle Credentials are not enabled for the organization. An organization owner
+// can delete the credential in claude.ai.
+//
+// Returned with HTTP status 403 and
+// [shared.BetaClaudeTagCredentialsNotEnabledErrorDetails] details.
+const ErrorCodeBetaClaudeTagCredentialsNotEnabled = apierror.ErrorCodeBetaClaudeTagCredentialsNotEnabled
+
 // Changes through the Claude Tag API are not enabled for the organization.
 //
 // Returned with HTTP status 403 and
@@ -1193,6 +1282,26 @@ const ErrorCodeThreadNotFound = apierror.ErrorCodeThreadNotFound
 // Returned with HTTP status 409 and
 // [shared.ConcurrentMembershipChangeErrorDetails] details.
 const ErrorCodeConcurrentMembershipChange = apierror.ErrorCodeConcurrentMembershipChange
+
+// Another credential of the Bundle has the same `allowed_hosts` and
+// `path_prefixes`.
+//
+// Returned with HTTP status 409 and
+// [shared.BetaCredentialAlreadyExistsErrorDetails] details.
+const ErrorCodeBetaCredentialAlreadyExists = apierror.ErrorCodeBetaCredentialAlreadyExists
+
+// `allowed_hosts` covers a host that a read-only credential of the Bundle also
+// covers.
+//
+// Returned with HTTP status 409 and [shared.BetaCredentialHostInUseErrorDetails]
+// details.
+const ErrorCodeBetaCredentialHostInUse = apierror.ErrorCodeBetaCredentialHostInUse
+
+// Another Bundle Domain of the Bundle has the same `match` and `action`.
+//
+// Returned with HTTP status 409 and [shared.BetaDomainAlreadyExistsErrorDetails]
+// details.
+const ErrorCodeBetaDomainAlreadyExists = apierror.ErrorCodeBetaDomainAlreadyExists
 
 // The external key changed while the request was validating it. Send the request
 // again.
@@ -1404,6 +1513,13 @@ const ErrorCodeWorkspaceCreatedIncomplete = apierror.ErrorCodeWorkspaceCreatedIn
 // Returned with HTTP status 529 and [shared.CompactionUnavailableErrorDetails]
 // details.
 const ErrorCodeCompactionUnavailable = apierror.ErrorCodeCompactionUnavailable
+
+// The server cannot check `resumption.token`, for a temporary reason. The token
+// stays usable. Send the same request again.
+//
+// Returned with HTTP status 529 and
+// [shared.BetaResumptionTokenCheckUnavailableErrorDetails] details.
+const ErrorCodeBetaResumptionTokenCheckUnavailable = apierror.ErrorCodeBetaResumptionTokenCheckUnavailable
 
 // This is an alias to an internal type.
 type APIErrorObject = shared.APIErrorObject
@@ -2075,11 +2191,45 @@ type ScanPendingErrorDetails = shared.ScanPendingErrorDetails
 // This is an alias to an internal type.
 type BetaMCPServerNameInvalidErrorDetails = shared.BetaMCPServerNameInvalidErrorDetails
 
+// The request differs from the paused request in a field that it must keep, or the
+// blocks you appended are not the complete blocks returned before the pause. The
+// message names the first field that differs. Send the same value, or the complete
+// blocks.
+//
+// This is an alias to an internal type.
+type BetaResumptionRequestChangedErrorDetails = shared.BetaResumptionRequestChangedErrorDetails
+
+// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+// from the paused response, unchanged.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenInvalidErrorDetails = shared.BetaResumptionTokenInvalidErrorDetails
+
+// With `resumption` enabled, only a token can continue this response. Send the
+// token from the paused response. If it has no token, start a new turn or disable
+// `resumption`.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenRequiredErrorDetails = shared.BetaResumptionTokenRequiredErrorDetails
+
+// The request could not continue from `resumption.token`. To start a new turn,
+// remove the token and the blocks you appended, or on a Thread, create a new
+// Thread.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenUnusableErrorDetails = shared.BetaResumptionTokenUnusableErrorDetails
+
 // An admin of the organization has turned off MCP servers in the Console, so the
 // request cannot use `mcp_servers`.
 //
 // This is an alias to an internal type.
 type BetaOrganizationMCPServersDisabledErrorDetails = shared.BetaOrganizationMCPServersDisabledErrorDetails
+
+// The server cannot check `resumption.token`, for a temporary reason. The token
+// stays usable. Send the same request again.
+//
+// This is an alias to an internal type.
+type BetaResumptionTokenCheckUnavailableErrorDetails = shared.BetaResumptionTokenCheckUnavailableErrorDetails
 
 // Anthropic has turned off creating environments for this organization. Existing
 // environments still work.
@@ -2854,16 +3004,10 @@ type BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails = shared.BetaSlackChan
 // This is an alias to an internal type.
 type BetaSlackChannelSetUpSettingsConflictErrorDetails = shared.BetaSlackChannelSetUpSettingsConflictErrorDetails
 
-// The Bundle has an attachment this API does not support editing, so the Bundle
-// can be changed only in claude.ai.
+// The organization has reached the limit on Bundles.
 //
 // This is an alias to an internal type.
-type BetaBundleAttachmentNotSupportedErrorDetails = shared.BetaBundleAttachmentNotSupportedErrorDetails
-
-// This Bundle is managed in claude.ai and can't be changed through the API.
-//
-// This is an alias to an internal type.
-type BetaBundleOnCallErrorDetails = shared.BetaBundleOnCallErrorDetails
+type BetaBundleLimitExceededErrorDetails = shared.BetaBundleLimitExceededErrorDetails
 
 // The request is not supported for an organization that may use customer-managed
 // encryption keys.
@@ -2877,6 +3021,22 @@ type BetaCMEKNotRuledOutErrorDetails = shared.BetaCMEKNotRuledOutErrorDetails
 // This is an alias to an internal type.
 type BetaCMEKOperationUnsupportedErrorDetails = shared.BetaCMEKOperationUnsupportedErrorDetails
 
+// Remote sessions are not enabled for the organization.
+//
+// This is an alias to an internal type.
+type BetaRemoteSessionsNotEnabledErrorDetails = shared.BetaRemoteSessionsNotEnabledErrorDetails
+
+// The Bundle has an attachment this API does not support editing, so the Bundle
+// can be changed only in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaBundleAttachmentNotSupportedErrorDetails = shared.BetaBundleAttachmentNotSupportedErrorDetails
+
+// This Bundle is managed in claude.ai and can't be changed through the API.
+//
+// This is an alias to an internal type.
+type BetaBundleOnCallErrorDetails = shared.BetaBundleOnCallErrorDetails
+
 // The update adds an entry, and the list would hold more distinct entries than the
 // limit.
 //
@@ -2887,11 +3047,6 @@ type BetaPluginLimitExceededErrorDetails = shared.BetaPluginLimitExceededErrorDe
 //
 // This is an alias to an internal type.
 type BetaPluginNotAvailableErrorDetails = shared.BetaPluginNotAvailableErrorDetails
-
-// Remote sessions are not enabled for the organization.
-//
-// This is an alias to an internal type.
-type BetaRemoteSessionsNotEnabledErrorDetails = shared.BetaRemoteSessionsNotEnabledErrorDetails
 
 // The update adds an entry, and the request or the Bundle would hold more than the
 // limit.
@@ -2921,6 +3076,66 @@ type BetaRepositoryRenamedErrorDetails = shared.BetaRepositoryRenamedErrorDetail
 //
 // This is an alias to an internal type.
 type BetaRepositoryWritableErrorDetails = shared.BetaRepositoryWritableErrorDetails
+
+// The update lets the credential match a request that it did not match before, or
+// changes a setting in `auth`, and leaves the secret out.
+//
+// This is an alias to an internal type.
+type BetaCredentialAuthRequiredErrorDetails = shared.BetaCredentialAuthRequiredErrorDetails
+
+// The request includes a host that no credential may reach.
+//
+// This is an alias to an internal type.
+type BetaCredentialHostNotAllowedErrorDetails = shared.BetaCredentialHostNotAllowedErrorDetails
+
+// The organization has a network rule that blocks requests to a host in the
+// request or requires approval for them.
+//
+// This is an alias to an internal type.
+type BetaCredentialHostRestrictedErrorDetails = shared.BetaCredentialHostRestrictedErrorDetails
+
+// The Bundle holds as many credentials as it can. Only a create returns this.
+//
+// This is an alias to an internal type.
+type BetaCredentialLimitExceededErrorDetails = shared.BetaCredentialLimitExceededErrorDetails
+
+// Another credential of the Bundle has the same `allowed_hosts` and
+// `path_prefixes`.
+//
+// This is an alias to an internal type.
+type BetaCredentialAlreadyExistsErrorDetails = shared.BetaCredentialAlreadyExistsErrorDetails
+
+// `allowed_hosts` covers a host that a read-only credential of the Bundle also
+// covers.
+//
+// This is an alias to an internal type.
+type BetaCredentialHostInUseErrorDetails = shared.BetaCredentialHostInUseErrorDetails
+
+// The credential is read-only: it is changed in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaCredentialReadOnlyErrorDetails = shared.BetaCredentialReadOnlyErrorDetails
+
+// Bundle Credentials are not enabled for the organization. An organization owner
+// can delete the credential in claude.ai.
+//
+// This is an alias to an internal type.
+type BetaClaudeTagCredentialsNotEnabledErrorDetails = shared.BetaClaudeTagCredentialsNotEnabledErrorDetails
+
+// The Bundle holds as many Bundle Domains as it can. Only a create returns this.
+//
+// This is an alias to an internal type.
+type BetaDomainLimitExceededErrorDetails = shared.BetaDomainLimitExceededErrorDetails
+
+// Another Bundle Domain of the Bundle has the same `match` and `action`.
+//
+// This is an alias to an internal type.
+type BetaDomainAlreadyExistsErrorDetails = shared.BetaDomainAlreadyExistsErrorDetails
+
+// The Bundle Domain is read-only.
+//
+// This is an alias to an internal type.
+type BetaDomainReadOnlyErrorDetails = shared.BetaDomainReadOnlyErrorDetails
 
 // Deprecated: AuthenticationError has been renamed to AuthenticationErrorObject
 //

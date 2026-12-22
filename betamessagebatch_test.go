@@ -133,10 +133,16 @@ func TestBetaMessageBatchNewWithOptionalParams(t *testing.T) {
 						"foo": "bar",
 					},
 				},
-				ServiceTier:   "auto",
-				Speed:         "standard",
-				StopSequences: []string{"string"},
-				Stream:        anthropic.Bool(false),
+				Resumption: anthropic.BetaResumptionParamUnion{
+					OfEnabled: &anthropic.BetaResumptionEnabledParam{
+						Token: anthropic.String("token"),
+					},
+				},
+				ServerTimeoutMinutes: anthropic.Int(15),
+				ServiceTier:          "auto",
+				Speed:                "standard",
+				StopSequences:        []string{"string"},
+				Stream:               anthropic.Bool(false),
 				System: []anthropic.BetaTextBlockParam{{
 					Text: "Today's date is 2024-06-01.",
 					CacheControl: anthropic.BetaCacheControlEphemeralParam{

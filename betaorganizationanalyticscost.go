@@ -381,7 +381,9 @@ type BetaOrganizationAnalyticsCostListParams struct {
 	// `time_bucket_width`, defaults to the earlier of now and `starting_at` + 31 days.
 	// The range may span at most 31 days. With `claude_project_id` or a tag in
 	// `group_by[]`, the limit can be lower and `ending_at` can be required: see the
-	// `claude_project_id` row field and `group_by[]`.
+	// `claude_project_id` row field and `group_by[]`. A `starting_at` or `ending_at`
+	// in the last second of a minute, such as 23:59:59, counts as the start of the
+	// next minute.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Opaque cursor from a previous response's `next_page` field.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`

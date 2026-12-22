@@ -147,9 +147,6 @@ func NewClient(ctx context.Context, cfg ClientConfig, opts ...option.RequestOpti
 func rejectUserProfileActionURLs(rc *requestconfig.RequestConfig) error {
 	return rc.Apply(option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 		// Only the request of an SDK method has a route. Any other is sent whatever its path.
-		if strings.HasPrefix(rc.OpenTelemetry.SpanRoute, "/v1/organizations/academy/enrollments") {
-			return nil, errors.New("aws: the AWS gateway does not serve /v1/organizations/academy/enrollments")
-		}
 		if strings.HasPrefix(rc.OpenTelemetry.SpanRoute, "/v1/user_profiles/{user_profile_id}/action_urls") {
 			return nil, errors.New("aws: the AWS gateway does not serve user profile action URLs; create them with a first-party client")
 		}

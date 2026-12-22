@@ -354,6 +354,24 @@ func TestAccumulateMessageDeltaStopDetails(t *testing.T) {
 	}
 }
 
+func TestAccumulateToleratesUnknownTypes(t *testing.T) {
+	events := []string{
+		messageStartWithUsage,
+		`{"type":"content_block_start","index":0,"content_block":{"type":"new_text","new_text":""}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"new_text_delta","new_text":"Hello"}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"S"}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"citations_delta","citation":{"type":"new_location"}}}`,
+		`{"type":"content_block_stop","index":0}`,
+	}
+	const want = `{"type":"new_text","new_text":"","signature":"S","citations":[{"type":"new_location"}]}`
+	if got := accumulateMessage(t, events...).Content[0].RawJSON(); got != want {
+		t.Errorf("Expected block %s, got %s", want, got)
+	}
+	if got := accumulateBetaMessage(t, events...).Content[0].RawJSON(); got != want {
+		t.Errorf("Expected beta block %s, got %s", want, got)
+	}
+}
+
 func TestToolResultHelpersSendIsErrorOnlyWhenTrue(t *testing.T) {
 	var body []byte
 	client := anthropic.NewClient(

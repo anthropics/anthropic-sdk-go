@@ -75,6 +75,10 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
 //   - [ErrorCodeRequestJSONValuesLimitExceeded] (HTTP 400)
+//   - [ErrorCodeBetaResumptionRequestChanged] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenInvalid] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenRequired] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenUnusable] (HTTP 400)
 //   - [ErrorCodeThreadAlreadyContinued] (HTTP 400)
 //   - [ErrorCodeThreadContinueInFlight] (HTTP 400)
 //   - [ErrorCodeThreadFingerprintMismatch] (HTTP 400)
@@ -99,6 +103,7 @@ func NewBetaMessageService(opts ...option.RequestOption) (r BetaMessageService) 
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
 //   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
+//   - [ErrorCodeBetaResumptionTokenCheckUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
 func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParams, opts ...option.RequestOption) (res *BetaMessage, err error) {
@@ -182,6 +187,10 @@ func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParam
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
 //   - [ErrorCodeRequestJSONValuesLimitExceeded] (HTTP 400)
+//   - [ErrorCodeBetaResumptionRequestChanged] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenInvalid] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenRequired] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenUnusable] (HTTP 400)
 //   - [ErrorCodeThreadAlreadyContinued] (HTTP 400)
 //   - [ErrorCodeThreadContinueInFlight] (HTTP 400)
 //   - [ErrorCodeThreadFingerprintMismatch] (HTTP 400)
@@ -206,6 +215,7 @@ func (r *BetaMessageService) New(ctx context.Context, params BetaMessageNewParam
 //   - [ErrorCodeCMEKKeyUnreachable] (HTTP 503)
 //   - [ErrorCodeStorageNotReady] (HTTP 503)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
+//   - [ErrorCodeBetaResumptionTokenCheckUnavailable] (HTTP 529)
 //
 // Note: If you choose to set a timeout for this request, we recommend 10 minutes.
 func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessageNewParams, opts ...option.RequestOption) (stream *ssestream.Stream[BetaRawMessageStreamEventUnion]) {
@@ -269,6 +279,10 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 //   - [ErrorCodeRequestBodyEncodingInvalid] (HTTP 400)
 //   - [ErrorCodeRequestBodyEncodingUnsupported] (HTTP 400)
 //   - [ErrorCodeRequestJSONValuesLimitExceeded] (HTTP 400)
+//   - [ErrorCodeBetaResumptionRequestChanged] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenInvalid] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenRequired] (HTTP 400)
+//   - [ErrorCodeBetaResumptionTokenUnusable] (HTTP 400)
 //   - [ErrorCodeToolNameConflict] (HTTP 400)
 //   - [ErrorCodeToolReferenceUnresolved] (HTTP 400)
 //   - [ErrorCodeBetaOrganizationMCPServersDisabled] (HTTP 403)
@@ -276,6 +290,7 @@ func (r *BetaMessageService) NewStreaming(ctx context.Context, params BetaMessag
 //   - [ErrorCodeRequestBodyTooLargeAfterDecoding] (HTTP 413)
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 //   - [ErrorCodeCompactionUnavailable] (HTTP 529)
+//   - [ErrorCodeBetaResumptionTokenCheckUnavailable] (HTTP 529)
 func (r *BetaMessageService) CountTokens(ctx context.Context, params BetaMessageCountTokensParams, opts ...option.RequestOption) (res *BetaMessageTokensCount, err error) {
 	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
@@ -4909,6 +4924,17 @@ type BetaCompactionIterationUsage struct {
 	} `json:"-"`
 }
 
+// The server compacted the conversation.
+type BetaCompactionStopDetails struct {
+	Type constant.Compaction `json:"type" default:"compaction"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // `cursor_position`'s config overrides.
 type BetaComputerCursorPositionConfig struct {
 	// Defer loading for this member. Must resolve to the same value on every enabled
@@ -7142,6 +7168,17 @@ type BetaEncryptedCodeExecutionResultBlockParam struct {
 	paramObj
 }
 
+// The model reached a natural stopping point.
+type BetaEndTurnStopDetails struct {
+	Type constant.EndTurn `json:"type" default:"end_turn"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // Marks the point in `content` where one model's output gives way to the next.
 //
 // One block appears per hop where a preceding model actually ran this turn and
@@ -7680,6 +7717,137 @@ const (
 	BetaImageTransformationsParamOversizedImageError    BetaImageTransformationsParamOversizedImage = "error"
 )
 
+// BetaIncompleteContentBlockUnion contains all possible properties and values from
+// [BetaIncompleteTextBlock], [BetaIncompleteThinkingBlock],
+// [BetaIncompleteToolUseBlock], [BetaIncompleteServerToolUseBlock],
+// [BetaIncompleteMCPToolUseBlock].
+//
+// Use the [BetaIncompleteContentBlockUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaIncompleteContentBlockUnion struct {
+	// This field is from variant [BetaIncompleteTextBlock].
+	Citations []BetaTextCitationUnion `json:"citations"`
+	// This field is from variant [BetaIncompleteTextBlock].
+	Text string `json:"text"`
+	// Any of "incomplete_text", "incomplete_thinking", "incomplete_tool_use",
+	// "incomplete_server_tool_use", "incomplete_mcp_tool_use".
+	Type string `json:"type"`
+	// This field is from variant [BetaIncompleteThinkingBlock].
+	Thinking    string `json:"thinking"`
+	Name        string `json:"name"`
+	PartialJSON string `json:"partial_json"`
+	ToolUseID   string `json:"tool_use_id"`
+	// This field is from variant [BetaIncompleteToolUseBlock].
+	ToolsetName string `json:"toolset_name"`
+	// This field is from variant [BetaIncompleteToolUseBlock].
+	Caller BetaToolUseCallerUnion `json:"caller"`
+	// This field is from variant [BetaIncompleteMCPToolUseBlock].
+	ServerName string `json:"server_name"`
+	JSON       struct {
+		Citations   respjson.Field
+		Text        respjson.Field
+		Type        respjson.Field
+		Thinking    respjson.Field
+		Name        respjson.Field
+		PartialJSON respjson.Field
+		ToolUseID   respjson.Field
+		ToolsetName respjson.Field
+		Caller      respjson.Field
+		ServerName  respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaIncompleteMCPToolUseBlock struct {
+	Name string `json:"name" api:"required"`
+	// The input so far. It can be empty, and it can be invalid JSON.
+	PartialJSON string                        `json:"partial_json" api:"required"`
+	ServerName  string                        `json:"server_name" api:"required"`
+	ToolUseID   string                        `json:"tool_use_id" api:"required"`
+	Type        constant.IncompleteMCPToolUse `json:"type" default:"incomplete_mcp_tool_use"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Name        respjson.Field
+		PartialJSON respjson.Field
+		ServerName  respjson.Field
+		ToolUseID   respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaIncompleteServerToolUseBlock struct {
+	Name string `json:"name" api:"required"`
+	// The input so far. It can be empty, and it can be invalid JSON.
+	PartialJSON string                           `json:"partial_json" api:"required"`
+	ToolUseID   string                           `json:"tool_use_id" api:"required"`
+	Type        constant.IncompleteServerToolUse `json:"type" default:"incomplete_server_tool_use"`
+	// Which party invoked the tool call: the model directly, or a server tool on its
+	// behalf.
+	Caller BetaToolUseCallerUnion `json:"caller"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Name        respjson.Field
+		PartialJSON respjson.Field
+		ToolUseID   respjson.Field
+		Type        respjson.Field
+		Caller      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaIncompleteTextBlock struct {
+	Citations []BetaTextCitationUnion `json:"citations" api:"required"`
+	Text      string                  `json:"text" api:"required"`
+	Type      constant.IncompleteText `json:"type" default:"incomplete_text"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Citations   respjson.Field
+		Text        respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaIncompleteThinkingBlock struct {
+	Thinking string                      `json:"thinking" api:"required"`
+	Type     constant.IncompleteThinking `json:"type" default:"incomplete_thinking"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Thinking    respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaIncompleteToolUseBlock struct {
+	Name string `json:"name" api:"required"`
+	// The input so far. It can be empty, and it can be invalid JSON.
+	PartialJSON string                     `json:"partial_json" api:"required"`
+	ToolUseID   string                     `json:"tool_use_id" api:"required"`
+	ToolsetName string                     `json:"toolset_name" api:"required"`
+	Type        constant.IncompleteToolUse `json:"type" default:"incomplete_tool_use"`
+	// Which party invoked the tool call: the model directly, or a server tool on its
+	// behalf.
+	Caller BetaToolUseCallerUnion `json:"caller"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Name        respjson.Field
+		PartialJSON respjson.Field
+		ToolUseID   respjson.Field
+		ToolsetName respjson.Field
+		Type        respjson.Field
+		Caller      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 type BetaInputJSONDelta struct {
 	PartialJSON string                  `json:"partial_json" api:"required"`
 	Type        constant.InputJSONDelta `json:"type" default:"input_json_delta"`
@@ -7799,6 +7967,20 @@ type BetaJSONOutputFormatParam struct {
 	// This field can be elided, and will marshal its zero value as "json_schema".
 	Type constant.JSONSchema `json:"type" default:"json_schema"`
 	paramObj
+}
+
+// The response reached `max_tokens`.
+type BetaMaxTokensStopDetails struct {
+	// Whether this stop has a token.
+	Resumption BetaStopDetailsResumptionUnion `json:"resumption" api:"required"`
+	Type       constant.MaxTokens             `json:"type" default:"max_tokens"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Resumption  respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
 }
 
 // A tool as an MCP server lists it: its name on that server, its description, and
@@ -8424,7 +8606,7 @@ type BetaMessage struct {
 	// Structured information about why model output stopped.
 	//
 	// This is `null` when the `stop_reason` has no additional detail to report.
-	StopDetails BetaRefusalStopDetails `json:"stop_details" api:"required"`
+	StopDetails BetaStopDetailsUnion `json:"stop_details" api:"required"`
 	// The reason the response stopped.
 	//
 	// Possible values:
@@ -8446,7 +8628,7 @@ type BetaMessage struct {
 	// This value is null only in the `message_start` event of a streaming response.
 	//
 	// Any of "end_turn", "max_tokens", "stop_sequence", "tool_use", "pause_turn",
-	// "compaction", "refusal", "model_context_window_exceeded",
+	// "server_timeout", "compaction", "refusal", "model_context_window_exceeded",
 	// "schema_enforcement_failed".
 	StopReason BetaStopReason `json:"stop_reason" api:"required"`
 	// Which custom stop sequence was generated, if any.
@@ -8474,6 +8656,11 @@ type BetaMessage struct {
 	// Total input tokens in a request is the summation of `input_tokens`,
 	// `cache_creation_input_tokens`, and `cache_read_input_tokens`.
 	Usage BetaUsage `json:"usage" api:"required"`
+	// The block that was left out of `content` because the response stopped before the
+	// block finished. `[]` when no block was left out or the block is not shown, and
+	// in `message_start`: a streaming client builds the list from the block that
+	// closes with `incomplete: true`. Do not send an item back in a request.
+	IncompleteContent []BetaIncompleteContentBlockUnion `json:"incomplete_content"`
 	// Changes the API made to the request's input before showing it to the model, and
 	// blocks that failed a binding check but were left unchanged: one entry per block,
 	// in request order. Two entry types today. `thinking_dropped` — a `thinking`,
@@ -8509,6 +8696,7 @@ type BetaMessage struct {
 		StopSequence         respjson.Field
 		Type                 respjson.Field
 		Usage                respjson.Field
+		IncompleteContent    respjson.Field
 		InputTransformations respjson.Field
 		ExtraFields          map[string]respjson.Field
 		raw                  string
@@ -8683,6 +8871,17 @@ type BetaMetadataParam struct {
 	paramObj
 }
 
+// The turn filled the model's context window.
+type BetaModelContextWindowExceededStopDetails struct {
+	Type constant.ModelContextWindowExceeded `json:"type" default:"model_context_window_exceeded"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 type BetaOutputConfigParam struct {
 	// How much effort the model should put into its response. Higher effort levels may
 	// result in more thorough analysis but take longer.
@@ -8728,6 +8927,22 @@ type BetaOutputTokensDetails struct {
 		ThinkingTokens respjson.Field
 		ExtraFields    map[string]respjson.Field
 		raw            string
+	} `json:"-"`
+}
+
+// The server paused the turn. The caller continues it by sending the request again
+// with the response's content at the end of `messages` in an `assistant` message.
+// That request also sends the token, or disables `resumption`.
+type BetaPauseStopDetails struct {
+	// Whether this stop has a token.
+	Resumption BetaStopDetailsResumptionUnion `json:"resumption" api:"required"`
+	Type       constant.PauseTurn             `json:"type" default:"pause_turn"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Resumption  respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
 	} `json:"-"`
 }
 
@@ -8800,11 +9015,14 @@ type BetaRawContentBlockDeltaEvent struct {
 	Delta BetaRawContentBlockDeltaUnion `json:"delta" api:"required"`
 	Index int64                         `json:"index" api:"required"`
 	Type  constant.ContentBlockDelta    `json:"type" default:"content_block_delta"`
+	// `true` when the response that returned the token already showed this output.
+	Replayed bool `json:"replayed"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Delta       respjson.Field
 		Index       respjson.Field
 		Type        respjson.Field
+		Replayed    respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -9081,10 +9299,17 @@ type BetaRawContentBlockStartEventContentBlockUnionContentContent struct {
 type BetaRawContentBlockStopEvent struct {
 	Index int64                     `json:"index" api:"required"`
 	Type  constant.ContentBlockStop `json:"type" default:"content_block_stop"`
+	// `true` when the block is left out of `content`, because the response stopped or
+	// a fallback model took over before the block was complete. A `fallback` block
+	// that follows has the same `index`. Do not run an incomplete `tool_use` block, or
+	// parse the input of an incomplete `tool_use`, `server_tool_use` or `mcp_tool_use`
+	// block. `false` when the block is in `content`.
+	Incomplete bool `json:"incomplete"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Index       respjson.Field
 		Type        respjson.Field
+		Incomplete  respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
@@ -9152,9 +9377,9 @@ type BetaRawMessageDeltaEventDelta struct {
 	// Structured information about why model output stopped.
 	//
 	// This is `null` when the `stop_reason` has no additional detail to report.
-	StopDetails BetaRefusalStopDetails `json:"stop_details" api:"required"`
+	StopDetails BetaStopDetailsUnion `json:"stop_details" api:"required"`
 	// Any of "end_turn", "max_tokens", "stop_sequence", "tool_use", "pause_turn",
-	// "compaction", "refusal", "model_context_window_exceeded",
+	// "server_timeout", "compaction", "refusal", "model_context_window_exceeded",
 	// "schema_enforcement_failed".
 	StopReason   BetaStopReason `json:"stop_reason" api:"required"`
 	StopSequence string         `json:"stop_sequence" api:"required"`
@@ -9217,7 +9442,11 @@ type BetaRawMessageStreamEventUnion struct {
 	// This field is from variant [BetaRawContentBlockStartEvent].
 	ContentBlock BetaRawContentBlockStartEventContentBlockUnion `json:"content_block"`
 	Index        int64                                          `json:"index"`
-	JSON         struct {
+	// This field is from variant [BetaRawContentBlockDeltaEvent].
+	Replayed bool `json:"replayed"`
+	// This field is from variant [BetaRawContentBlockStopEvent].
+	Incomplete bool `json:"incomplete"`
+	JSON       struct {
 		Message              respjson.Field
 		Type                 respjson.Field
 		ContextManagement    respjson.Field
@@ -9226,6 +9455,8 @@ type BetaRawMessageStreamEventUnion struct {
 		InputTransformations respjson.Field
 		ContentBlock         respjson.Field
 		Index                respjson.Field
+		Replayed             respjson.Field
+		Incomplete           respjson.Field
 		raw                  string
 	} `json:"-"`
 }
@@ -9240,7 +9471,7 @@ type BetaRawMessageStreamEventUnionDelta struct {
 	// This field is from variant [BetaRawMessageDeltaEventDelta].
 	Container BetaContainer `json:"container"`
 	// This field is from variant [BetaRawMessageDeltaEventDelta].
-	StopDetails BetaRefusalStopDetails `json:"stop_details"`
+	StopDetails BetaStopDetailsUnion `json:"stop_details"`
 	// This field is from variant [BetaRawMessageDeltaEventDelta].
 	StopReason BetaStopReason `json:"stop_reason"`
 	// This field is from variant [BetaRawMessageDeltaEventDelta].
@@ -9370,8 +9601,12 @@ type BetaRefusalStopDetails struct {
 	// attempt could not be made (the fallback model's rate limit was exhausted, or it
 	// was overloaded); names the fallback model the caller can retry directly. Null
 	// otherwise.
-	RecommendedModel string           `json:"recommended_model" api:"required"`
-	Type             constant.Refusal `json:"type" default:"refusal"`
+	RecommendedModel string `json:"recommended_model" api:"required"`
+	// Whether another model can take over the turn with a token. `null` when the
+	// request does not enable `resumption`. When it is set, `fallback_credit_token`
+	// and `fallback_has_prefill_claim` are `null`.
+	Resumption BetaRefusalStopDetailsResumptionUnion `json:"resumption" api:"required"`
+	Type       constant.Refusal                      `json:"type" default:"refusal"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Category                respjson.Field
@@ -9379,6 +9614,7 @@ type BetaRefusalStopDetails struct {
 		FallbackCreditToken     respjson.Field
 		FallbackHasPrefillClaim respjson.Field
 		RecommendedModel        respjson.Field
+		Resumption              respjson.Field
 		Type                    respjson.Field
 		ExtraFields             map[string]respjson.Field
 		raw                     string
@@ -9413,6 +9649,25 @@ const (
 	// cybersecurity work can also trigger this category.
 	BetaRefusalStopDetailsCategoryCryptanalysis BetaRefusalStopDetailsCategory = "cryptanalysis"
 )
+
+// BetaRefusalStopDetailsResumptionUnion contains all possible properties and
+// values from [BetaResumptionAvailableOnOtherModel], [BetaResumptionUnavailable].
+//
+// Use the [BetaRefusalStopDetailsResumptionUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaRefusalStopDetailsResumptionUnion struct {
+	// This field is from variant [BetaResumptionAvailableOnOtherModel].
+	Token string `json:"token"`
+	// Any of "available_on_other_model", "unavailable".
+	Type string `json:"type"`
+	JSON struct {
+		Token respjson.Field
+		Type  respjson.Field
+		raw   string
+	} `json:"-"`
+}
 
 // The properties Source, Type are required.
 type BetaRequestDocumentBlockParam struct {
@@ -10228,6 +10483,102 @@ type BetaResponseToolUnionConfigsZoom struct {
 	} `json:"-"`
 }
 
+// This stop has a token.
+type BetaResumptionAvailable struct {
+	// Opaque token that continues the turn. Send the request again with the response's
+	// content at the end of `messages` in an `assistant` message, and `resumption` set
+	// to `{"type": "enabled", "token": "..."}`, using this value as the token.
+	//
+	// Store the token and send it back unchanged, within 24 hours. It can be far
+	// larger than the rest of the response, and its size and encoding can change.
+	Token string             `json:"token" api:"required"`
+	Type  constant.Available `json:"type" default:"available"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Token       respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// This refusal has a token for another model.
+type BetaResumptionAvailableOnOtherModel struct {
+	// Opaque token that lets another model take over the turn. Send the request again
+	// with `model` set to a permitted fallback target of the model that refused,
+	// without `fallbacks`, and with `resumption` set to
+	// `{"type": "enabled", "token": "..."}`, using this value as the token. To
+	// continue the turn, end `messages` in all of the complete blocks of the turn. To
+	// start again, send none of them. The token expires 5 minutes after the refusal.
+	Token string                         `json:"token" api:"required"`
+	Type  constant.AvailableOnOtherModel `json:"type" default:"available_on_other_model"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Token       respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+func NewBetaResumptionDisabledParam() BetaResumptionDisabledParam {
+	return BetaResumptionDisabledParam{
+		Type: "disabled",
+	}
+}
+
+// End the response at a limit.
+//
+// This struct has a constant value, construct it with
+// [NewBetaResumptionDisabledParam].
+type BetaResumptionDisabledParam struct {
+	Type constant.Disabled `json:"type" default:"disabled"`
+	paramObj
+}
+
+// Pause the turn at a limit.
+//
+// The property Type is required.
+type BetaResumptionEnabledParam struct {
+	// The token in `stop_details.resumption` of the response that this request
+	// continues.
+	Token param.Opt[string] `json:"token,omitzero"`
+	// This field can be elided, and will marshal its zero value as "enabled".
+	Type constant.Enabled `json:"type" default:"enabled"`
+	paramObj
+}
+
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaResumptionParamUnion struct {
+	OfEnabled  *BetaResumptionEnabledParam  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaResumptionDisabledParam `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
+}
+
+// This stop has no token.
+type BetaResumptionUnavailable struct {
+	Type constant.Unavailable `json:"type" default:"unavailable"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// The model's output didn't match your schema.
+type BetaSchemaEnforcementFailedStopDetails struct {
+	Type constant.SchemaEnforcementFailed `json:"type" default:"schema_enforcement_failed"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // The properties Content, Source, Title, Type are required.
 type BetaSearchResultBlockParam struct {
 	Content []BetaTextBlockParam `json:"content,omitzero" api:"required"`
@@ -10239,6 +10590,20 @@ type BetaSearchResultBlockParam struct {
 	// This field can be elided, and will marshal its zero value as "search_result".
 	Type constant.SearchResult `json:"type" default:"search_result"`
 	paramObj
+}
+
+// The response reached the server timeout.
+type BetaServerTimeoutStopDetails struct {
+	// Whether this stop has a token.
+	Resumption BetaStopDetailsResumptionUnion `json:"resumption" api:"required"`
+	Type       constant.ServerTimeout         `json:"type" default:"server_timeout"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Resumption  respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
 }
 
 // Tool invocation generated by a server-side tool.
@@ -10429,6 +10794,80 @@ const (
 	BetaSkillParamsTypeCustom    BetaSkillParamsType = "custom"
 )
 
+// BetaStopDetailsUnion contains all possible properties and values from
+// [BetaRefusalStopDetails], [BetaPauseStopDetails], [BetaMaxTokensStopDetails],
+// [BetaServerTimeoutStopDetails], [BetaEndTurnStopDetails],
+// [BetaToolUseStopDetails], [BetaStopSequenceStopDetails],
+// [BetaCompactionStopDetails], [BetaModelContextWindowExceededStopDetails],
+// [BetaSchemaEnforcementFailedStopDetails].
+//
+// Use the [BetaStopDetailsUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaStopDetailsUnion struct {
+	// This field is from variant [BetaRefusalStopDetails].
+	Category BetaRefusalStopDetailsCategory `json:"category"`
+	// This field is from variant [BetaRefusalStopDetails].
+	Explanation string `json:"explanation"`
+	// This field is from variant [BetaRefusalStopDetails].
+	FallbackCreditToken string `json:"fallback_credit_token"`
+	// This field is from variant [BetaRefusalStopDetails].
+	FallbackHasPrefillClaim bool `json:"fallback_has_prefill_claim"`
+	// This field is from variant [BetaRefusalStopDetails].
+	RecommendedModel string `json:"recommended_model"`
+	// This field is a union of [BetaRefusalStopDetailsResumptionUnion],
+	// [BetaStopDetailsResumptionUnion]
+	Resumption BetaStopDetailsUnionResumption `json:"resumption"`
+	// Any of "refusal", "pause_turn", "max_tokens", "server_timeout", "end_turn",
+	// "tool_use", "stop_sequence", "compaction", "model_context_window_exceeded",
+	// "schema_enforcement_failed".
+	Type string `json:"type"`
+	JSON struct {
+		Category                respjson.Field
+		Explanation             respjson.Field
+		FallbackCreditToken     respjson.Field
+		FallbackHasPrefillClaim respjson.Field
+		RecommendedModel        respjson.Field
+		Resumption              respjson.Field
+		Type                    respjson.Field
+		raw                     string
+	} `json:"-"`
+}
+
+// BetaStopDetailsUnionResumption is an implicit subunion of
+// [BetaStopDetailsUnion]. BetaStopDetailsUnionResumption provides convenient
+// access to the sub-properties of the union.
+//
+// For type safety it is recommended to directly use a variant of the
+// [BetaStopDetailsUnion].
+type BetaStopDetailsUnionResumption struct {
+	Token string `json:"token"`
+	Type  string `json:"type"`
+	JSON  struct {
+		Token respjson.Field
+		Type  respjson.Field
+		raw   string
+	} `json:"-"`
+}
+
+// BetaStopDetailsResumptionUnion contains all possible properties and values from
+// [BetaResumptionAvailable], [BetaResumptionUnavailable].
+//
+// Use the [BetaStopDetailsResumptionUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaStopDetailsResumptionUnion struct {
+	// This field is from variant [BetaResumptionAvailable].
+	Token string `json:"token"`
+	// Any of "available", "unavailable".
+	Type string `json:"type"`
+	JSON struct {
+		Token respjson.Field
+		Type  respjson.Field
+		raw   string
+	} `json:"-"`
+}
+
 type BetaStopReason string
 
 const (
@@ -10437,11 +10876,23 @@ const (
 	BetaStopReasonStopSequence               BetaStopReason = "stop_sequence"
 	BetaStopReasonToolUse                    BetaStopReason = "tool_use"
 	BetaStopReasonPauseTurn                  BetaStopReason = "pause_turn"
+	BetaStopReasonServerTimeout              BetaStopReason = "server_timeout"
 	BetaStopReasonCompaction                 BetaStopReason = "compaction"
 	BetaStopReasonRefusal                    BetaStopReason = "refusal"
 	BetaStopReasonModelContextWindowExceeded BetaStopReason = "model_context_window_exceeded"
 	BetaStopReasonSchemaEnforcementFailed    BetaStopReason = "schema_enforcement_failed"
 )
+
+// The model wrote a stop sequence.
+type BetaStopSequenceStopDetails struct {
+	Type constant.StopSequence `json:"type" default:"stop_sequence"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
 
 // Compact the whole conversation and return a signed `compaction` block, alone,
 // that a later request sends back first in `messages`, in place of the messages it
@@ -12547,6 +12998,17 @@ type BetaToolUseCallerUnion struct {
 	} `json:"-"`
 }
 
+// The model called one or more tools.
+type BetaToolUseStopDetails struct {
+	Type constant.ToolUse `json:"type" default:"tool_use"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
 // The properties Type, Value are required.
 type BetaToolUsesKeepParam struct {
 	Value int64 `json:"value" api:"required"`
@@ -14480,6 +14942,13 @@ type BetaMessageNewParams struct {
 	// Specifies the geographic region for inference processing. If not specified, the
 	// workspace's `default_inference_geo` is used.
 	InferenceGeo param.Opt[string] `json:"inference_geo,omitzero"`
+	// How many minutes the server works on the request: an integer from 15 to 60. The
+	// default is 60. The value is an upper bound and is not precise. A request that is
+	// still running at the timeout ends in a `timeout_error`. With `resumption`
+	// enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+	// new output or the server cannot stop it cleanly. A client that enables
+	// `resumption` can set its own timeout to the same value.
+	ServerTimeoutMinutes param.Opt[int64] `json:"server_timeout_minutes,omitzero"`
 	// The user profile ID to attribute this request to. Use when acting on behalf of a
 	// party other than your organization.
 	UserProfileID param.Opt[string] `header:"anthropic-user-profile-id,omitzero" json:"-"`
@@ -14583,6 +15052,12 @@ type BetaMessageNewParams struct {
 	// replaces this parameter. See
 	// [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
+	// With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+	// timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+	// and `stop_details.resumption` says whether a token continues the turn. After a
+	// refusal, the token is for another model. `{"type": "disabled"}`, the default,
+	// returns no token.
+	Resumption BetaResumptionParamUnion `json:"resumption,omitzero"`
 	// Determines whether to use priority capacity (if available) or standard capacity
 	// for this request.
 	//
@@ -14899,6 +15374,11 @@ type BetaMessageCountTokensParams struct {
 	// replaces this parameter. See
 	// [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
+	// Accepted here so that you can count the request that continues a paused turn.
+	// The request must match the paused request in the fields that this endpoint
+	// accepts. The block that the token stands for is counted. Counting does not use
+	// the token up.
+	Resumption BetaResumptionParamUnion `json:"resumption,omitzero"`
 	// System prompt.
 	//
 	// A system prompt is a way of providing context and instructions to Claude, such

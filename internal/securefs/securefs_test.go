@@ -454,6 +454,33 @@ func TestARelativePathStartsAtTheRealWorkingDirectory(t *testing.T) {
 	equal(t, path.Value(), w.at("root/a.txt"))
 }
 
+func TestAnUploadAndADownloadGoUpFromWhereALinkLeads(t *testing.T) {
+	w := newWorld(t)
+	w.link("root/d", "l")
+	t.Setenv("SECURE_FS_FILE", "l/../from-env")
+	t.Chdir(w.base)
+	absolute, err := Trust(w.base + "/l/../absolute")
+	ok(t, err)
+	relative, err := Trust("l/../relative")
+	ok(t, err)
+	parent, err := Trust("l/..")
+	ok(t, err)
+	child, err := parent.Child("child")
+	ok(t, err)
+	fromEnv, _, err := FromEnv("SECURE_FS_FILE")
+	ok(t, err)
+	t.Chdir(w.at("root/d"))
+
+	for _, path := range []TrustedPath{absolute, relative, child, fromEnv} {
+		ok(t, WriteDownloadFile(path, strings.NewReader(""), RefuseExisting))
+		file, err := OpenUploadFile(path)
+		ok(t, err)
+		ok(t, file.Close())
+	}
+
+	equal(t, w.names("root"), "a.txt absolute child d from-env relative")
+}
+
 type world struct {
 	t    *testing.T
 	base string

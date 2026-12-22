@@ -132,9 +132,15 @@ func TestBetaMessageNewWithOptionalParams(t *testing.T) {
 				"foo": "bar",
 			},
 		},
-		ServiceTier:   anthropic.BetaMessageNewParamsServiceTierAuto,
-		Speed:         anthropic.BetaMessageNewParamsSpeedStandard,
-		StopSequences: []string{"string"},
+		Resumption: anthropic.BetaResumptionParamUnion{
+			OfEnabled: &anthropic.BetaResumptionEnabledParam{
+				Token: anthropic.String("token"),
+			},
+		},
+		ServerTimeoutMinutes: anthropic.Int(15),
+		ServiceTier:          anthropic.BetaMessageNewParamsServiceTierAuto,
+		Speed:                anthropic.BetaMessageNewParamsSpeedStandard,
+		StopSequences:        []string{"string"},
 		System: []anthropic.BetaTextBlockParam{{
 			Text: "Today's date is 2024-06-01.",
 			CacheControl: anthropic.BetaCacheControlEphemeralParam{
@@ -301,6 +307,11 @@ func TestBetaMessageCountTokensWithOptionalParams(t *testing.T) {
 		OutputFormat: anthropic.BetaJSONOutputFormatParam{
 			Schema: map[string]any{
 				"foo": "bar",
+			},
+		},
+		Resumption: anthropic.BetaResumptionParamUnion{
+			OfEnabled: &anthropic.BetaResumptionEnabledParam{
+				Token: anthropic.String("token"),
 			},
 		},
 		Speed: anthropic.BetaMessageCountTokensParamsSpeedStandard,
@@ -513,7 +524,7 @@ Therefore, the answer is..."}}`,
 					{Type: "text", Text: "I cannot help"},
 				},
 				StopReason: "refusal",
-				StopDetails: anthropic.BetaRefusalStopDetails{
+				StopDetails: anthropic.BetaStopDetailsUnion{
 					Type:        "refusal",
 					Category:    "cyber",
 					Explanation: "Declined by a streaming policy classifier.",
@@ -598,6 +609,32 @@ Therefore, the answer is..."}}`,
 				},
 				StopReason: "end_turn",
 				Usage:      anthropic.BetaUsage{OutputTokens: 5},
+			},
+		},
+		"cut-off tool call": {
+			events: []string{
+				`{"type": "message_start", "message": {}}`,
+				`{"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_id", "name": "get_weather", "input": {}}}`,
+				`{"type": "content_block_stop", "index": 0, "incomplete": true}`,
+				`{"type": "message_stop"}`,
+			},
+			expected: anthropic.BetaMessage{
+				Content: []anthropic.BetaContentBlockUnion{},
+				IncompleteContent: []anthropic.BetaIncompleteContentBlockUnion{
+					{Type: "incomplete_tool_use", ToolUseID: "toolu_id", Name: "get_weather"},
+				},
+			},
+		},
+		"cut-off block of an unknown type": {
+			events: []string{
+				`{"type": "message_start", "message": {"incomplete_content": []}}`,
+				`{"type": "content_block_start", "index": 0, "content_block": {"type": "new_type"}}`,
+				`{"type": "content_block_stop", "index": 0, "incomplete": true}`,
+				`{"type": "message_stop"}`,
+			},
+			expected: anthropic.BetaMessage{
+				Content:           []anthropic.BetaContentBlockUnion{},
+				IncompleteContent: []anthropic.BetaIncompleteContentBlockUnion{},
 			},
 		},
 		"interleaved content blocks": {

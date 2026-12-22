@@ -23145,6 +23145,13 @@ func (r *BetaClaudeTagBundle) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+func (r BetaOrganizationClaudeTagBundleNewParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaOrganizationClaudeTagBundleNewParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 func (r BetaOrganizationClaudeTagBundleUpdateParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalParam(r.paramObj, &r)
 }
@@ -23185,6 +23192,726 @@ func (r BetaOrganizationClaudeTagBundleRepositoryUpdateParams) MarshalJSON() (da
 }
 func (r *BetaOrganizationClaudeTagBundleRepositoryUpdateParams) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredential) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredential) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialAnthropicOIDCAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialAnthropicOIDCAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaClaudeTagBundleCredentialAuth is implemented by each variant of
+// [BetaClaudeTagBundleCredentialAuthUnion] to add type safety for the return type
+// of [BetaClaudeTagBundleCredentialAuthUnion.AsAny]
+type anyBetaClaudeTagBundleCredentialAuth interface {
+	implBetaClaudeTagBundleCredentialAuthUnion()
+}
+
+func (BetaClaudeTagBundleCredentialBearerAuth) implBetaClaudeTagBundleCredentialAuthUnion()        {}
+func (BetaClaudeTagBundleCredentialBasicAuth) implBetaClaudeTagBundleCredentialAuthUnion()         {}
+func (BetaClaudeTagBundleCredentialAnthropicOIDCAuth) implBetaClaudeTagBundleCredentialAuthUnion() {}
+func (BetaClaudeTagBundleCredentialAWSSigV4Auth) implBetaClaudeTagBundleCredentialAuthUnion()      {}
+func (BetaClaudeTagBundleCredentialBodyParamAuthResp) implBetaClaudeTagBundleCredentialAuthUnion() {}
+func (BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuth) implBetaClaudeTagBundleCredentialAuthUnion() {
+}
+func (BetaClaudeTagBundleCredentialMCPOAuthAuth) implBetaClaudeTagBundleCredentialAuthUnion() {}
+func (BetaClaudeTagBundleCredentialOAuth2AuthorizationCodeAuth) implBetaClaudeTagBundleCredentialAuthUnion() {
+}
+func (BetaClaudeTagBundleCredentialOAuth2ClientCredentialsAuth) implBetaClaudeTagBundleCredentialAuthUnion() {
+}
+func (BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth) implBetaClaudeTagBundleCredentialAuthUnion() {
+}
+func (BetaClaudeTagBundleCredentialGCPIAPAuth) implBetaClaudeTagBundleCredentialAuthUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaClaudeTagBundleCredentialAuthUnion.AsAny().(type) {
+//	case anthropic.BetaClaudeTagBundleCredentialBearerAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialBasicAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialAnthropicOIDCAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialAWSSigV4Auth:
+//	case anthropic.BetaClaudeTagBundleCredentialBodyParamAuthResp:
+//	case anthropic.BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialMCPOAuthAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialOAuth2AuthorizationCodeAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialOAuth2ClientCredentialsAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth:
+//	case anthropic.BetaClaudeTagBundleCredentialGCPIAPAuth:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsAny() anyBetaClaudeTagBundleCredentialAuth {
+	switch u.Type {
+	case "bearer":
+		return u.AsBearer()
+	case "basic":
+		return u.AsBasic()
+	case "anthropic_oidc":
+		return u.AsAnthropicOIDC()
+	case "aws_sigv4":
+		return u.AsAWSSigV4()
+	case "body_param":
+		return u.AsBodyParam()
+	case "gcp_service_account_key":
+		return u.AsGCPServiceAccountKey()
+	case "mcp_oauth":
+		return u.AsMCPOAuth()
+	case "oauth2_authorization_code":
+		return u.AsOAuth2AuthorizationCode()
+	case "oauth2_client_credentials":
+		return u.AsOAuth2ClientCredentials()
+	case "oauth2_jwt_bearer":
+		return u.AsOAuth2JWTBearer()
+	case "gcp_iap":
+		return u.AsGCPIAP()
+	}
+	return nil
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsBearer() (v BetaClaudeTagBundleCredentialBearerAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsBasic() (v BetaClaudeTagBundleCredentialBasicAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsAnthropicOIDC() (v BetaClaudeTagBundleCredentialAnthropicOIDCAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsAWSSigV4() (v BetaClaudeTagBundleCredentialAWSSigV4Auth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsBodyParam() (v BetaClaudeTagBundleCredentialBodyParamAuthResp) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsGCPServiceAccountKey() (v BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsMCPOAuth() (v BetaClaudeTagBundleCredentialMCPOAuthAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsOAuth2AuthorizationCode() (v BetaClaudeTagBundleCredentialOAuth2AuthorizationCodeAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsOAuth2ClientCredentials() (v BetaClaudeTagBundleCredentialOAuth2ClientCredentialsAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsOAuth2JWTBearer() (v BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUnion) AsGCPIAP() (v BetaClaudeTagBundleCredentialGCPIAPAuth) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaClaudeTagBundleCredentialAuthUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaClaudeTagBundleCredentialAuthUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBearer, u.OfBasic, u.OfGCPServiceAccountKey, u.OfOAuth2JWTBearer)
+}
+func (u *BetaClaudeTagBundleCredentialAuthParamUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaClaudeTagBundleCredentialAuthParamUnion) asAny() any {
+	if !param.IsOmitted(u.OfBearer) {
+		return u.OfBearer
+	} else if !param.IsOmitted(u.OfBasic) {
+		return u.OfBasic
+	} else if !param.IsOmitted(u.OfGCPServiceAccountKey) {
+		return u.OfGCPServiceAccountKey
+	} else if !param.IsOmitted(u.OfOAuth2JWTBearer) {
+		return u.OfOAuth2JWTBearer
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetHeaders() []BetaClaudeTagBundleCredentialHeaderParam {
+	if vt := u.OfBearer; vt != nil {
+		return vt.Headers
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetPassword() *string {
+	if vt := u.OfBasic; vt != nil {
+		return &vt.Password
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetUsername() *string {
+	if vt := u.OfBasic; vt != nil {
+		return &vt.Username
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetKey() *string {
+	if vt := u.OfGCPServiceAccountKey; vt != nil {
+		return &vt.Key
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetAudience() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil {
+		return &vt.Audience
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetIssuer() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil {
+		return &vt.Issuer
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetPrivateKey() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil {
+		return &vt.PrivateKey
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetTokenEndpoint() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil {
+		return &vt.TokenEndpoint
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetJWTLifetimeSeconds() *int64 {
+	if vt := u.OfOAuth2JWTBearer; vt != nil && vt.JWTLifetimeSeconds.Valid() {
+		return &vt.JWTLifetimeSeconds.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetType() *string {
+	if vt := u.OfBearer; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfBasic; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfGCPServiceAccountKey; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfOAuth2JWTBearer; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetScope() *string {
+	if vt := u.OfGCPServiceAccountKey; vt != nil {
+		return (*string)(&vt.Scope)
+	} else if vt := u.OfOAuth2JWTBearer; vt != nil && vt.Scope.Valid() {
+		return &vt.Scope.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthParamUnion) GetSubject() *string {
+	if vt := u.OfGCPServiceAccountKey; vt != nil && vt.Subject.Valid() {
+		return &vt.Subject.Value
+	} else if vt := u.OfOAuth2JWTBearer; vt != nil && vt.Subject.Valid() {
+		return &vt.Subject.Value
+	}
+	return nil
+}
+
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion[param.ParamStruct](u, u.OfBearer, u.OfBasic, u.OfGCPServiceAccountKey, u.OfOAuth2JWTBearer)
+}
+func (u *BetaClaudeTagBundleCredentialAuthUpdateUnionParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaClaudeTagBundleCredentialAuthUpdateUnionParam) asAny() any {
+	if !param.IsOmitted(u.OfBearer) {
+		return u.OfBearer
+	} else if !param.IsOmitted(u.OfBasic) {
+		return u.OfBasic
+	} else if !param.IsOmitted(u.OfGCPServiceAccountKey) {
+		return u.OfGCPServiceAccountKey
+	} else if !param.IsOmitted(u.OfOAuth2JWTBearer) {
+		return u.OfOAuth2JWTBearer
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetHeaders() []BetaClaudeTagBundleCredentialHeaderParam {
+	if vt := u.OfBearer; vt != nil {
+		return vt.Headers
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetPassword() *string {
+	if vt := u.OfBasic; vt != nil {
+		return &vt.Password
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetUsername() *string {
+	if vt := u.OfBasic; vt != nil {
+		return &vt.Username
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetKey() *string {
+	if vt := u.OfGCPServiceAccountKey; vt != nil && vt.Key.Valid() {
+		return &vt.Key.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetAudience() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil && vt.Audience.Valid() {
+		return &vt.Audience.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetIssuer() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil && vt.Issuer.Valid() {
+		return &vt.Issuer.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetJWTLifetimeSeconds() *int64 {
+	if vt := u.OfOAuth2JWTBearer; vt != nil && vt.JWTLifetimeSeconds.Valid() {
+		return &vt.JWTLifetimeSeconds.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetPrivateKey() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil && vt.PrivateKey.Valid() {
+		return &vt.PrivateKey.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetTokenEndpoint() *string {
+	if vt := u.OfOAuth2JWTBearer; vt != nil && vt.TokenEndpoint.Valid() {
+		return &vt.TokenEndpoint.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetType() *string {
+	if vt := u.OfBearer; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfBasic; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfGCPServiceAccountKey; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfOAuth2JWTBearer; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetScope() *string {
+	if vt := u.OfGCPServiceAccountKey; vt != nil && vt.Scope.Valid() {
+		return &vt.Scope.Value
+	} else if vt := u.OfOAuth2JWTBearer; vt != nil && vt.Scope.Valid() {
+		return &vt.Scope.Value
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleCredentialAuthUpdateUnionParam) GetSubject() *string {
+	if vt := u.OfGCPServiceAccountKey; vt != nil && vt.Subject.Valid() {
+		return &vt.Subject.Value
+	} else if vt := u.OfOAuth2JWTBearer; vt != nil && vt.Subject.Valid() {
+		return &vt.Subject.Value
+	}
+	return nil
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialAWSSigV4Auth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialAWSSigV4Auth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialBasicAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialBasicAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialBasicAuthParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialBasicAuthParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialBearerAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialBearerAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialBearerAuthParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialBearerAuthParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialBodyParamAuthResp) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialBodyParamAuthResp) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialGCPIAPAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialGCPIAPAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthUpdateParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialGCPServiceAccountKeyAuthUpdateParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialHeader) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialHeader) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialHeaderParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialHeaderParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialMCPOAuthAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialMCPOAuthAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialOAuth2AuthorizationCodeAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialOAuth2AuthorizationCodeAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialOAuth2ClientCredentialsAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialOAuth2ClientCredentialsAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleCredentialOAuth2JWTBearerAuth) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthUpdateParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleCredentialOAuth2JWTBearerAuthUpdateParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagDeletedBundleCredential) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagDeletedBundleCredential) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaOrganizationClaudeTagBundleCredentialNewParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaOrganizationClaudeTagBundleCredentialNewParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaOrganizationClaudeTagBundleCredentialUpdateParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaOrganizationClaudeTagBundleCredentialUpdateParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// URLQuery serializes [BetaOrganizationClaudeTagBundleCredentialListParams]'s
+// query parameters as `url.Values`.
+func (r BetaOrganizationClaudeTagBundleCredentialListParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleDomain) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleDomain) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// anyBetaClaudeTagBundleDomainAction is implemented by each variant of
+// [BetaClaudeTagBundleDomainActionUnion] to add type safety for the return type of
+// [BetaClaudeTagBundleDomainActionUnion.AsAny]
+type anyBetaClaudeTagBundleDomainAction interface {
+	implBetaClaudeTagBundleDomainActionUnion()
+}
+
+func (BetaClaudeTagBundleDomainAllow) implBetaClaudeTagBundleDomainActionUnion() {}
+func (BetaClaudeTagBundleDomainBlock) implBetaClaudeTagBundleDomainActionUnion() {}
+
+// Use the following switch statement to find the correct variant
+//
+//	switch variant := BetaClaudeTagBundleDomainActionUnion.AsAny().(type) {
+//	case anthropic.BetaClaudeTagBundleDomainAllow:
+//	case anthropic.BetaClaudeTagBundleDomainBlock:
+//	default:
+//	  fmt.Errorf("no variant present")
+//	}
+func (u BetaClaudeTagBundleDomainActionUnion) AsAny() anyBetaClaudeTagBundleDomainAction {
+	switch u.Type {
+	case "allow":
+		return u.AsAllow()
+	case "block":
+		return u.AsBlock()
+	}
+	return nil
+}
+
+func (u BetaClaudeTagBundleDomainActionUnion) AsAllow() (v BetaClaudeTagBundleDomainAllow) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u BetaClaudeTagBundleDomainActionUnion) AsBlock() (v BetaClaudeTagBundleDomainBlock) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+// Returns the unmodified JSON received from the API
+func (u BetaClaudeTagBundleDomainActionUnion) RawJSON() string { return u.JSON.raw }
+
+func (r *BetaClaudeTagBundleDomainActionUnion) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this BetaClaudeTagBundleDomainActionUnion to a
+// BetaClaudeTagBundleDomainActionUnionParam.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// BetaClaudeTagBundleDomainActionUnionParam.Overrides()
+func (r BetaClaudeTagBundleDomainActionUnion) ToParam() BetaClaudeTagBundleDomainActionUnionParam {
+	return param.Override[BetaClaudeTagBundleDomainActionUnionParam](json.RawMessage(r.RawJSON()))
+}
+
+func (u BetaClaudeTagBundleDomainActionUnionParam) MarshalJSON() ([]byte, error) {
+	return param.MarshalUnion[param.ParamStruct](u, u.OfAllow, u.OfBlock)
+}
+func (u *BetaClaudeTagBundleDomainActionUnionParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, u)
+}
+
+func (u *BetaClaudeTagBundleDomainActionUnionParam) asAny() any {
+	if !param.IsOmitted(u.OfAllow) {
+		return u.OfAllow
+	} else if !param.IsOmitted(u.OfBlock) {
+		return u.OfBlock
+	}
+	return nil
+}
+
+// Returns a pointer to the underlying variant's property, if present.
+func (u BetaClaudeTagBundleDomainActionUnionParam) GetType() *string {
+	if vt := u.OfAllow; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	} else if vt := u.OfBlock; vt != nil {
+		return paramutil.AddrOrDefault(vt.Type)
+	}
+	return nil
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleDomainAllow) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleDomainAllow) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this BetaClaudeTagBundleDomainAllow to a
+// BetaClaudeTagBundleDomainAllowParam.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// BetaClaudeTagBundleDomainAllowParam.Overrides()
+func (r BetaClaudeTagBundleDomainAllow) ToParam() BetaClaudeTagBundleDomainAllowParam {
+	return param.Override[BetaClaudeTagBundleDomainAllowParam](json.RawMessage(r.RawJSON()))
+}
+
+func (r BetaClaudeTagBundleDomainAllowParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleDomainAllowParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleDomainBlock) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleDomainBlock) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// ToParam converts this BetaClaudeTagBundleDomainBlock to a
+// BetaClaudeTagBundleDomainBlockParam.
+//
+// Warning: the fields of the param type will not be present. ToParam should only
+// be used at the last possible moment before sending a request. Test for this with
+// BetaClaudeTagBundleDomainBlockParam.Overrides()
+func (r BetaClaudeTagBundleDomainBlock) ToParam() BetaClaudeTagBundleDomainBlockParam {
+	return param.Override[BetaClaudeTagBundleDomainBlockParam](json.RawMessage(r.RawJSON()))
+}
+
+func (r BetaClaudeTagBundleDomainBlockParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleDomainBlockParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagBundleDomainMatch) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagBundleDomainMatch) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleDomainMatchParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleDomainMatchParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaClaudeTagBundleDomainMatchUpdateParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaClaudeTagBundleDomainMatchUpdateParam) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagDeletedBundleDomain) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagDeletedBundleDomain) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaOrganizationClaudeTagBundleDomainNewParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaOrganizationClaudeTagBundleDomainNewParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r BetaOrganizationClaudeTagBundleDomainUpdateParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalParam(r.paramObj, &r)
+}
+func (r *BetaOrganizationClaudeTagBundleDomainUpdateParams) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// URLQuery serializes [BetaOrganizationClaudeTagBundleDomainListParams]'s query
+// parameters as `url.Values`.
+func (r BetaOrganizationClaudeTagBundleDomainListParams) URLQuery() (v url.Values, err error) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 // anyBetaClaudeTagBundleTarget is implemented by each variant of

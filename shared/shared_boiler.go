@@ -201,7 +201,12 @@ type anyErrorDetails interface {
 //	case shared.ScanFailedErrorDetails:
 //	case shared.ScanPendingErrorDetails:
 //	case shared.BetaMCPServerNameInvalidErrorDetails:
+//	case shared.BetaResumptionRequestChangedErrorDetails:
+//	case shared.BetaResumptionTokenInvalidErrorDetails:
+//	case shared.BetaResumptionTokenRequiredErrorDetails:
+//	case shared.BetaResumptionTokenUnusableErrorDetails:
 //	case shared.BetaOrganizationMCPServersDisabledErrorDetails:
+//	case shared.BetaResumptionTokenCheckUnavailableErrorDetails:
 //	case shared.BetaEnvironmentCreateDisabledErrorDetails:
 //	case shared.BetaEnvironmentArchivedErrorDetails:
 //	case shared.BetaInvalidConfigTypeChangeErrorDetails:
@@ -291,18 +296,30 @@ type anyErrorDetails interface {
 //	case shared.BetaEnvironmentNotFoundErrorDetails:
 //	case shared.BetaSlackChannelSetUpEnvironmentNotFoundErrorDetails:
 //	case shared.BetaSlackChannelSetUpSettingsConflictErrorDetails:
-//	case shared.BetaBundleAttachmentNotSupportedErrorDetails:
-//	case shared.BetaBundleOnCallErrorDetails:
+//	case shared.BetaBundleLimitExceededErrorDetails:
 //	case shared.BetaCMEKNotRuledOutErrorDetails:
 //	case shared.BetaCMEKOperationUnsupportedErrorDetails:
+//	case shared.BetaRemoteSessionsNotEnabledErrorDetails:
+//	case shared.BetaBundleAttachmentNotSupportedErrorDetails:
+//	case shared.BetaBundleOnCallErrorDetails:
 //	case shared.BetaPluginLimitExceededErrorDetails:
 //	case shared.BetaPluginNotAvailableErrorDetails:
-//	case shared.BetaRemoteSessionsNotEnabledErrorDetails:
 //	case shared.BetaRepositoryLimitExceededErrorDetails:
 //	case shared.BetaRepositoryNotAvailableErrorDetails:
 //	case shared.BetaRepositoryReadOnlyErrorDetails:
 //	case shared.BetaRepositoryRenamedErrorDetails:
 //	case shared.BetaRepositoryWritableErrorDetails:
+//	case shared.BetaCredentialAuthRequiredErrorDetails:
+//	case shared.BetaCredentialHostNotAllowedErrorDetails:
+//	case shared.BetaCredentialHostRestrictedErrorDetails:
+//	case shared.BetaCredentialLimitExceededErrorDetails:
+//	case shared.BetaCredentialAlreadyExistsErrorDetails:
+//	case shared.BetaCredentialHostInUseErrorDetails:
+//	case shared.BetaCredentialReadOnlyErrorDetails:
+//	case shared.BetaClaudeTagCredentialsNotEnabledErrorDetails:
+//	case shared.BetaDomainLimitExceededErrorDetails:
+//	case shared.BetaDomainAlreadyExistsErrorDetails:
+//	case shared.BetaDomainReadOnlyErrorDetails:
 //	default:
 //	  fmt.Errorf("no variant present")
 //	}
@@ -488,8 +505,18 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsScanPending()
 	case "mcp_server_name_invalid":
 		return u.AsMCPServerNameInvalid()
+	case "resumption_request_changed":
+		return u.AsResumptionRequestChanged()
+	case "resumption_token_invalid":
+		return u.AsResumptionTokenInvalid()
+	case "resumption_token_required":
+		return u.AsResumptionTokenRequired()
+	case "resumption_token_unusable":
+		return u.AsResumptionTokenUnusable()
 	case "organization_mcp_servers_disabled":
 		return u.AsOrganizationMCPServersDisabled()
+	case "resumption_token_check_unavailable":
+		return u.AsResumptionTokenCheckUnavailable()
 	case "environment_create_disabled":
 		return u.AsEnvironmentCreateDisabled()
 	case "environment_archived":
@@ -668,20 +695,22 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsSlackChannelSetUpEnvironmentNotFound()
 	case "slack_channel_set_up_settings_conflict":
 		return u.AsSlackChannelSetUpSettingsConflict()
-	case "bundle_attachment_not_supported":
-		return u.AsBundleAttachmentNotSupported()
-	case "bundle_on_call":
-		return u.AsBundleOnCall()
+	case "bundle_limit_exceeded":
+		return u.AsBundleLimitExceeded()
 	case "cmek_not_ruled_out":
 		return u.AsCMEKNotRuledOut()
 	case "cmek_operation_unsupported":
 		return u.AsCMEKOperationUnsupported()
+	case "remote_sessions_not_enabled":
+		return u.AsRemoteSessionsNotEnabled()
+	case "bundle_attachment_not_supported":
+		return u.AsBundleAttachmentNotSupported()
+	case "bundle_on_call":
+		return u.AsBundleOnCall()
 	case "plugin_limit_exceeded":
 		return u.AsPluginLimitExceeded()
 	case "plugin_not_available":
 		return u.AsPluginNotAvailable()
-	case "remote_sessions_not_enabled":
-		return u.AsRemoteSessionsNotEnabled()
 	case "repository_limit_exceeded":
 		return u.AsRepositoryLimitExceeded()
 	case "repository_not_available":
@@ -692,6 +721,28 @@ func (u ErrorDetailsUnion) AsAny() anyErrorDetails {
 		return u.AsRepositoryRenamed()
 	case "repository_writable":
 		return u.AsRepositoryWritable()
+	case "credential_auth_required":
+		return u.AsCredentialAuthRequired()
+	case "credential_host_not_allowed":
+		return u.AsCredentialHostNotAllowed()
+	case "credential_host_restricted":
+		return u.AsCredentialHostRestricted()
+	case "credential_limit_exceeded":
+		return u.AsCredentialLimitExceeded()
+	case "credential_already_exists":
+		return u.AsCredentialAlreadyExists()
+	case "credential_host_in_use":
+		return u.AsCredentialHostInUse()
+	case "credential_read_only":
+		return u.AsCredentialReadOnly()
+	case "claude_tag_credentials_not_enabled":
+		return u.AsClaudeTagCredentialsNotEnabled()
+	case "domain_limit_exceeded":
+		return u.AsDomainLimitExceeded()
+	case "domain_already_exists":
+		return u.AsDomainAlreadyExists()
+	case "domain_read_only":
+		return u.AsDomainReadOnly()
 	}
 	return nil
 }
@@ -1146,7 +1197,32 @@ func (u ErrorDetailsUnion) AsMCPServerNameInvalid() (v BetaMCPServerNameInvalidE
 	return
 }
 
+func (u ErrorDetailsUnion) AsResumptionRequestChanged() (v BetaResumptionRequestChangedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenInvalid() (v BetaResumptionTokenInvalidErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenRequired() (v BetaResumptionTokenRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenUnusable() (v BetaResumptionTokenUnusableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsOrganizationMCPServersDisabled() (v BetaOrganizationMCPServersDisabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsResumptionTokenCheckUnavailable() (v BetaResumptionTokenCheckUnavailableErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1596,12 +1672,7 @@ func (u ErrorDetailsUnion) AsSlackChannelSetUpSettingsConflict() (v BetaSlackCha
 	return
 }
 
-func (u ErrorDetailsUnion) AsBundleAttachmentNotSupported() (v BetaBundleAttachmentNotSupportedErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsBundleOnCall() (v BetaBundleOnCallErrorDetails) {
+func (u ErrorDetailsUnion) AsBundleLimitExceeded() (v BetaBundleLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1616,17 +1687,27 @@ func (u ErrorDetailsUnion) AsCMEKOperationUnsupported() (v BetaCMEKOperationUnsu
 	return
 }
 
+func (u ErrorDetailsUnion) AsRemoteSessionsNotEnabled() (v BetaRemoteSessionsNotEnabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBundleAttachmentNotSupported() (v BetaBundleAttachmentNotSupportedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsBundleOnCall() (v BetaBundleOnCallErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
 func (u ErrorDetailsUnion) AsPluginLimitExceeded() (v BetaPluginLimitExceededErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
 
 func (u ErrorDetailsUnion) AsPluginNotAvailable() (v BetaPluginNotAvailableErrorDetails) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u ErrorDetailsUnion) AsRemoteSessionsNotEnabled() (v BetaRemoteSessionsNotEnabledErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -1652,6 +1733,61 @@ func (u ErrorDetailsUnion) AsRepositoryRenamed() (v BetaRepositoryRenamedErrorDe
 }
 
 func (u ErrorDetailsUnion) AsRepositoryWritable() (v BetaRepositoryWritableErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialAuthRequired() (v BetaCredentialAuthRequiredErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialHostNotAllowed() (v BetaCredentialHostNotAllowedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialHostRestricted() (v BetaCredentialHostRestrictedErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialLimitExceeded() (v BetaCredentialLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialAlreadyExists() (v BetaCredentialAlreadyExistsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialHostInUse() (v BetaCredentialHostInUseErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsCredentialReadOnly() (v BetaCredentialReadOnlyErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsClaudeTagCredentialsNotEnabled() (v BetaClaudeTagCredentialsNotEnabledErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDomainLimitExceeded() (v BetaDomainLimitExceededErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDomainAlreadyExists() (v BetaDomainAlreadyExistsErrorDetails) {
+	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
+	return
+}
+
+func (u ErrorDetailsUnion) AsDomainReadOnly() (v BetaDomainReadOnlyErrorDetails) {
 	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
 	return
 }
@@ -2463,12 +2599,52 @@ func (r *BetaMCPServerNameInvalidErrorDetails) UnmarshalJSON(data []byte) error 
 func (BetaMCPServerNameInvalidErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
+func (r BetaResumptionRequestChangedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionRequestChangedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionRequestChangedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenInvalidErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenInvalidErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenInvalidErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenUnusableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenUnusableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenUnusableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
 func (r BetaOrganizationMCPServersDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
 func (r *BetaOrganizationMCPServersDisabledErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
 func (BetaOrganizationMCPServersDisabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaResumptionTokenCheckUnavailableErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaResumptionTokenCheckUnavailableErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaResumptionTokenCheckUnavailableErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaEnvironmentCreateDisabledErrorDetails) RawJSON() string { return r.JSON.raw }
@@ -3197,20 +3373,12 @@ func (r *BetaSlackChannelSetUpSettingsConflictErrorDetails) UnmarshalJSON(data [
 func (BetaSlackChannelSetUpSettingsConflictErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
-func (r BetaBundleAttachmentNotSupportedErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaBundleAttachmentNotSupportedErrorDetails) UnmarshalJSON(data []byte) error {
+func (r BetaBundleLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBundleLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
-func (BetaBundleAttachmentNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
-
-// Returns the unmodified JSON received from the API
-func (r BetaBundleOnCallErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaBundleOnCallErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaBundleOnCallErrorDetails) ImplErrorDetailsUnion() {}
+func (BetaBundleLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaCMEKNotRuledOutErrorDetails) RawJSON() string { return r.JSON.raw }
@@ -3229,6 +3397,30 @@ func (r *BetaCMEKOperationUnsupportedErrorDetails) UnmarshalJSON(data []byte) er
 func (BetaCMEKOperationUnsupportedErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
+func (r BetaRemoteSessionsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaRemoteSessionsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaRemoteSessionsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBundleAttachmentNotSupportedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBundleAttachmentNotSupportedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBundleAttachmentNotSupportedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaBundleOnCallErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaBundleOnCallErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaBundleOnCallErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
 func (r BetaPluginLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
 func (r *BetaPluginLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
@@ -3243,14 +3435,6 @@ func (r *BetaPluginNotAvailableErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaPluginNotAvailableErrorDetails) ImplErrorDetailsUnion() {}
-
-// Returns the unmodified JSON received from the API
-func (r BetaRemoteSessionsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaRemoteSessionsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func (BetaRemoteSessionsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
 
 // Returns the unmodified JSON received from the API
 func (r BetaRepositoryLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
@@ -3291,3 +3475,91 @@ func (r *BetaRepositoryWritableErrorDetails) UnmarshalJSON(data []byte) error {
 }
 
 func (BetaRepositoryWritableErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialAuthRequiredErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialAuthRequiredErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialAuthRequiredErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialHostNotAllowedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialHostNotAllowedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialHostNotAllowedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialHostRestrictedErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialHostRestrictedErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialHostRestrictedErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialAlreadyExistsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialAlreadyExistsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialAlreadyExistsErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialHostInUseErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialHostInUseErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialHostInUseErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaCredentialReadOnlyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaCredentialReadOnlyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaCredentialReadOnlyErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaClaudeTagCredentialsNotEnabledErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaClaudeTagCredentialsNotEnabledErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaClaudeTagCredentialsNotEnabledErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDomainLimitExceededErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaDomainLimitExceededErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaDomainLimitExceededErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDomainAlreadyExistsErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaDomainAlreadyExistsErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaDomainAlreadyExistsErrorDetails) ImplErrorDetailsUnion() {}
+
+// Returns the unmodified JSON received from the API
+func (r BetaDomainReadOnlyErrorDetails) RawJSON() string { return r.JSON.raw }
+func (r *BetaDomainReadOnlyErrorDetails) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (BetaDomainReadOnlyErrorDetails) ImplErrorDetailsUnion() {}

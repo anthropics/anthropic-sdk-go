@@ -242,6 +242,12 @@ const (
 	// [shared.BetaBundleAttachmentNotSupportedErrorDetails] details.
 	ErrorCodeBetaBundleAttachmentNotSupported ErrorCode = "bundle_attachment_not_supported"
 
+	// The organization has reached the limit on Bundles.
+	//
+	// Returned with HTTP status 400 and [shared.BetaBundleLimitExceededErrorDetails]
+	// details.
+	ErrorCodeBetaBundleLimitExceeded ErrorCode = "bundle_limit_exceeded"
+
 	// This Bundle is managed in claude.ai and can't be changed through the API.
 	//
 	// Returned with HTTP status 400 and [shared.BetaBundleOnCallErrorDetails] details.
@@ -432,12 +438,56 @@ const (
 	// details.
 	ErrorCodeBetaConnectorUnavailable ErrorCode = "connector_unavailable"
 
+	// The update lets the credential match a request that it did not match before, or
+	// changes a setting in `auth`, and leaves the secret out.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaCredentialAuthRequiredErrorDetails] details.
+	ErrorCodeBetaCredentialAuthRequired ErrorCode = "credential_auth_required"
+
+	// The request includes a host that no credential may reach.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaCredentialHostNotAllowedErrorDetails] details.
+	ErrorCodeBetaCredentialHostNotAllowed ErrorCode = "credential_host_not_allowed"
+
+	// The organization has a network rule that blocks requests to a host in the
+	// request or requires approval for them.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaCredentialHostRestrictedErrorDetails] details.
+	ErrorCodeBetaCredentialHostRestricted ErrorCode = "credential_host_restricted"
+
+	// The Bundle holds as many credentials as it can. Only a create returns this.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaCredentialLimitExceededErrorDetails] details.
+	ErrorCodeBetaCredentialLimitExceeded ErrorCode = "credential_limit_exceeded"
+
+	// The credential is read-only: it is changed in claude.ai.
+	//
+	// Returned with HTTP status 400 and [shared.BetaCredentialReadOnlyErrorDetails]
+	// details.
+	ErrorCodeBetaCredentialReadOnly ErrorCode = "credential_read_only"
+
 	// The request's PDFs hold too much text, or its cited documents and web search
 	// results could be split into too many sentences. Send less text.
 	//
 	// Returned with HTTP status 400 and [shared.DocumentTextLimitExceededErrorDetails]
 	// details.
 	ErrorCodeDocumentTextLimitExceeded ErrorCode = "document_text_limit_exceeded"
+
+	// The Bundle holds as many Bundle Domains as it can. Only a create returns this.
+	//
+	// Returned with HTTP status 400 and [shared.BetaDomainLimitExceededErrorDetails]
+	// details.
+	ErrorCodeBetaDomainLimitExceeded ErrorCode = "domain_limit_exceeded"
+
+	// The Bundle Domain is read-only.
+	//
+	// Returned with HTTP status 400 and [shared.BetaDomainReadOnlyErrorDetails]
+	// details.
+	ErrorCodeBetaDomainReadOnly ErrorCode = "domain_read_only"
 
 	// The organization restricts invites to an allowed list of email domains, and the
 	// list is empty or does not include the email address's domain.
@@ -860,6 +910,38 @@ const (
 	// [shared.RequestJSONValuesLimitExceededErrorDetails] details.
 	ErrorCodeRequestJSONValuesLimitExceeded ErrorCode = "request_json_values_limit_exceeded"
 
+	// The request differs from the paused request in a field that it must keep, or the
+	// blocks you appended are not the complete blocks returned before the pause. The
+	// message names the first field that differs. Send the same value, or the complete
+	// blocks.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionRequestChangedErrorDetails] details.
+	ErrorCodeBetaResumptionRequestChanged ErrorCode = "resumption_request_changed"
+
+	// `resumption.token` is malformed or was not issued by Anthropic. Send the token
+	// from the paused response, unchanged.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionTokenInvalidErrorDetails] details.
+	ErrorCodeBetaResumptionTokenInvalid ErrorCode = "resumption_token_invalid"
+
+	// With `resumption` enabled, only a token can continue this response. Send the
+	// token from the paused response. If it has no token, start a new turn or disable
+	// `resumption`.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionTokenRequiredErrorDetails] details.
+	ErrorCodeBetaResumptionTokenRequired ErrorCode = "resumption_token_required"
+
+	// The request could not continue from `resumption.token`. To start a new turn,
+	// remove the token and the blocks you appended, or on a Thread, create a new
+	// Thread.
+	//
+	// Returned with HTTP status 400 and
+	// [shared.BetaResumptionTokenUnusableErrorDetails] details.
+	ErrorCodeBetaResumptionTokenUnusable ErrorCode = "resumption_token_unusable"
+
 	// The version in `plugin_version_id` did not pass its content scan, so it cannot
 	// be served.
 	//
@@ -1210,6 +1292,13 @@ const (
 	// [shared.BetaCannotSignOutPrivilegedMemberErrorDetails] details.
 	ErrorCodeBetaCannotSignOutPrivilegedMember ErrorCode = "cannot_sign_out_privileged_member"
 
+	// Bundle Credentials are not enabled for the organization. An organization owner
+	// can delete the credential in claude.ai.
+	//
+	// Returned with HTTP status 403 and
+	// [shared.BetaClaudeTagCredentialsNotEnabledErrorDetails] details.
+	ErrorCodeBetaClaudeTagCredentialsNotEnabled ErrorCode = "claude_tag_credentials_not_enabled"
+
 	// Changes through the Claude Tag API are not enabled for the organization.
 	//
 	// Returned with HTTP status 403 and
@@ -1378,6 +1467,26 @@ const (
 	// Returned with HTTP status 409 and
 	// [shared.ConcurrentMembershipChangeErrorDetails] details.
 	ErrorCodeConcurrentMembershipChange ErrorCode = "concurrent_membership_change"
+
+	// Another credential of the Bundle has the same `allowed_hosts` and
+	// `path_prefixes`.
+	//
+	// Returned with HTTP status 409 and
+	// [shared.BetaCredentialAlreadyExistsErrorDetails] details.
+	ErrorCodeBetaCredentialAlreadyExists ErrorCode = "credential_already_exists"
+
+	// `allowed_hosts` covers a host that a read-only credential of the Bundle also
+	// covers.
+	//
+	// Returned with HTTP status 409 and [shared.BetaCredentialHostInUseErrorDetails]
+	// details.
+	ErrorCodeBetaCredentialHostInUse ErrorCode = "credential_host_in_use"
+
+	// Another Bundle Domain of the Bundle has the same `match` and `action`.
+	//
+	// Returned with HTTP status 409 and [shared.BetaDomainAlreadyExistsErrorDetails]
+	// details.
+	ErrorCodeBetaDomainAlreadyExists ErrorCode = "domain_already_exists"
 
 	// The external key changed while the request was validating it. Send the request
 	// again.
@@ -1589,4 +1698,11 @@ const (
 	// Returned with HTTP status 529 and [shared.CompactionUnavailableErrorDetails]
 	// details.
 	ErrorCodeCompactionUnavailable ErrorCode = "compaction_unavailable"
+
+	// The server cannot check `resumption.token`, for a temporary reason. The token
+	// stays usable. Send the same request again.
+	//
+	// Returned with HTTP status 529 and
+	// [shared.BetaResumptionTokenCheckUnavailableErrorDetails] details.
+	ErrorCodeBetaResumptionTokenCheckUnavailable ErrorCode = "resumption_token_check_unavailable"
 )

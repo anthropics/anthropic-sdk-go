@@ -66,12 +66,11 @@ type Client struct {
 	// anthropic.NewClient does not pick up first-party credentials. A credential
 	// option before it is not applied, and neither is that of a first-party client
 	// whose method it is passed to.
-	Options      []option.RequestOption
-	Messages     anthropic.MessageService
-	Files        anthropic.FileService
-	Skills       anthropic.SkillService
-	UserProfiles anthropic.UserProfileService
-	Beta         anthropic.BetaService
+	Options  []option.RequestOption
+	Messages anthropic.MessageService
+	Files    anthropic.FileService
+	Skills   anthropic.SkillService
+	Beta     anthropic.BetaService
 }
 
 // NewClient returns a client for cfg. It never reads the first-party
@@ -83,12 +82,11 @@ func NewClient(cfg ClientConfig, opts ...option.RequestOption) (*Client, error) 
 		return nil, err
 	}
 	return &Client{
-		Options:      options,
-		Messages:     anthropic.NewMessageService(options...),
-		Files:        anthropic.NewFileService(options...),
-		Skills:       anthropic.NewSkillService(options...),
-		UserProfiles: anthropic.NewUserProfileService(options...),
-		Beta:         anthropic.NewBetaService(options...),
+		Options:  options,
+		Messages: anthropic.NewMessageService(options...),
+		Files:    anthropic.NewFileService(options...),
+		Skills:   anthropic.NewSkillService(options...),
+		Beta:     anthropic.NewBetaService(options...),
 	}, nil
 }
 

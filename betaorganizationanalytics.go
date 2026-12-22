@@ -1069,7 +1069,8 @@ type BetaAnalyticsCostUsersItem struct {
 	Speed BetaAnalyticsCostUsersItemSpeed `json:"speed" api:"required"`
 	// Start of the row's UTC time bucket (inclusive), as an RFC 3339 timestamp. Null
 	// unless `bucket_width` is set; without `bucket_width`, each row aggregates the
-	// full requested range.
+	// requested range with `starting_at` and `ending_at` each rounded down to the
+	// hour.
 	StartingAt time.Time `json:"starting_at" api:"required" format:"date-time"`
 	// Token type when `cost_type` is `tokens`; null otherwise.
 	//
@@ -1708,17 +1709,18 @@ type BetaAnalyticsReportUserActor struct {
 	// True when the account has been deleted, or when the user is no longer a member
 	// of the organization or its associated organizations (for example, their
 	// membership was removed or they were deprovisioned via your identity provider).
-	// `email_address` stays populated for removed users and is null when the account
-	// has been deleted. `name` follows the rules described on that field. The
+	// `email_address` and `name` follow the rules described on those fields. The
 	// `user_id` is still populated for reconciliation.
 	Deleted bool `json:"deleted" api:"required"`
-	// The user's current email address, including for users who are no longer members
-	// of the organization. Null when the account has been deleted and for
-	// system-minted service accounts.
+	// The user's current email address, including for most users who are no longer
+	// members of the organization. Null when the account has been deleted and for
+	// system-minted service accounts. Can also be withheld (null) for a user who is no
+	// longer a member.
 	EmailAddress string `json:"email_address" api:"required"`
-	// The user's current full name. Null when the user has not set one.
-	// `"Deleted User"` when the account has been deleted, or when the user is no
-	// longer a member and the organization hides removed users' names.
+	// The user's current full name. `"Deleted User"` when the account has been
+	// deleted, or when the user is no longer a member and the organization hides
+	// removed users' names. Otherwise null when the user has not set one, or when
+	// `email_address` is withheld.
 	Name string `json:"name" api:"required"`
 	// Actor type. Always `"user_actor"`.
 	Type constant.UserActor `json:"type" default:"user_actor"`
@@ -2772,7 +2774,8 @@ type BetaAnalyticsUsageUsersItem struct {
 	Speed BetaAnalyticsUsageUsersItemSpeed `json:"speed" api:"required"`
 	// Start of the row's UTC time bucket (inclusive), as an RFC 3339 timestamp. Null
 	// unless `bucket_width` is set; without `bucket_width`, each row aggregates the
-	// full requested range.
+	// requested range with `starting_at` and `ending_at` each rounded down to the
+	// hour.
 	StartingAt time.Time `json:"starting_at" api:"required" format:"date-time"`
 	// Total token count across all token types. This is the value the default
 	// `order_by` (`total_tokens`) sorts on.
@@ -2977,21 +2980,22 @@ type BetaAnalyticsUserActor struct {
 	// True when the account has been deleted, or when the user is no longer a member
 	// of the organization or its associated organizations (for example, their
 	// membership was removed or they were deprovisioned via your identity provider).
-	// `email_address` stays populated for removed users and is null when the account
-	// has been deleted. `name` follows the rules described on that field. The
+	// `email_address` and `name` follow the rules described on those fields. The
 	// `user_id` is still populated for reconciliation.
 	Deleted bool `json:"deleted" api:"required"`
-	// The user's email address, including for users who are no longer members of the
-	// organization or its associated organizations. Null when the account has been
-	// deleted (check `deleted`) and for system-minted service accounts, which have no
-	// person's mailbox behind them (check `name`).
+	// The user's email address, including for most users who are no longer members of
+	// the organization or its associated organizations. Null when the account has been
+	// deleted and for system-minted service accounts, which have no person's mailbox
+	// behind them (check `name`). Can also be withheld (null) for a user who is no
+	// longer a member.
 	EmailAddress string `json:"email_address" api:"required"`
 	// The user's full name. Null when the user has not set a name. Returns
 	// `"Deleted User"` when the account itself has been deleted, or when the user is
 	// no longer a member of the organization or its associated organizations and the
 	// organization has chosen to hide the names of removed users. Otherwise, the name
-	// stays populated for removed users. Rows for system-minted service accounts
-	// render the service name (for example, `"Claude Security"`) or null.
+	// stays populated for removed users, unless `email_address` is withheld. The name
+	// is then null too. Rows for system-minted service accounts render the service
+	// name (for example, `"Claude Security"`) or null.
 	Name string `json:"name" api:"required"`
 	// Actor type. Always `"user_actor"`.
 	Type constant.UserActor `json:"type" default:"user_actor"`

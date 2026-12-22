@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.27.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.26.0...v2.27.0) (2026-12-22)
+
+### Features
+
+* **api:** add schema_enforcement_failed to the beta stop_details types
+* **api:** add support for Claude Tag Bundle credentials and domains
+* **api:** add support for creating and renaming Claude Tag Bundles
+* **api:** add support for resumption and server timeouts
+
+  Send the `resumption-2026-10-08` beta and enable `resumption` to continue a response that stopped at a limit. `server_timeout_minutes` sets how long the server works on a request. In the beta types, `stop_details` is now a union, so check its type before reading a refusal's fields.
+
+* **client:** add betaresumption.WithResumes and ResumeIf, which continue a turn that stops early
+* **threads:** resume stopped turns in threads and tool runners
+
+
+### Bug Fixes
+
+* **client:** hide the methods that a cloud platform lacks from its client
+* **tools:** continue a paused turn before a new tool runner sends tool changes or a compaction
+
+
+### Chores
+
+* **docs:** describe how analytics reports round date ranges
+* **internal:** keep the AWS client's refused requests as they are in released versions
+
+
+### Documentation
+
+* **api:** describe who can set Workspace safeguards_storage to none
+* **api:** say when analytics reports withhold a former member's email address
+* use Claude Opus 5.6 and Sonnet 5.6 in examples
+
 ## [2.26.0](https://github.com/anthropics/anthropic-sdk-go/compare/v2.25.0...v2.26.0) (2026-12-21)
 
 ### Features

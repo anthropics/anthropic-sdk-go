@@ -12,10 +12,12 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,6 +25,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/eventstreamapi"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/smithy-go/auth/bearer"
 	"github.com/tidwall/gjson"
@@ -2262,6 +2265,99 @@ func TestBedrockServiceRequests(t *testing.T) {
 			}
 			if gotAuth != wantAuth {
 				t.Errorf("Authorization = %q, want %q", gotAuth, wantAuth)
+			}
+		})
+	}
+}
+
+func TestBedrockAWSConfigHTTPClient(t *testing.T) {
+	t.Setenv("AWS_BEARER_TOKEN_BEDROCK", "")
+	t.Setenv("AWS_CONFIG_FILE", t.TempDir()+"/config")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", t.TempDir()+"/credentials")
+	t.Setenv("AWS_EC2_METADATA_DISABLED", "true")
+	t.Setenv("ANTHROPIC_BEDROCK_BASE_URL", "")
+
+	tests := []struct {
+		name     string
+		load     bool
+		useProxy bool
+		override bool
+	}{
+		{name: "WithConfig uses configured proxy", useProxy: true},
+		{name: "WithLoadDefaultConfig uses configured proxy", load: true, useProxy: true},
+		{name: "nil AWS HTTP client preserves SDK client"},
+		{name: "later SDK HTTP client overrides AWS client", useProxy: true, override: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var directRequests, proxyRequests atomic.Int32
+			respond := func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/model/claude-3-sonnet/invoke" {
+					t.Errorf("unexpected request path: %q", r.URL.Path)
+				}
+				if !strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 ") {
+					t.Error("request was not signed with SigV4")
+				}
+				writeMessagesResponse(w)
+			}
+			origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				directRequests.Add(1)
+				respond(w, r)
+			}))
+			t.Cleanup(origin.Close)
+			proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				proxyRequests.Add(1)
+				respond(w, r)
+			}))
+			t.Cleanup(proxy.Close)
+			proxyURL, err := url.Parse(proxy.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			transport := &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+			t.Cleanup(transport.CloseIdleConnections)
+			proxyClient := &http.Client{Transport: transport}
+			cfg := makeStaticAWSConfig("us-east-1")
+			var bedrockOption option.RequestOption
+			if tt.load {
+				bedrockOption = WithLoadDefaultConfig(
+					context.Background(),
+					config.WithRegion(cfg.Region),
+					config.WithCredentialsProvider(cfg.Credentials),
+					config.WithHTTPClient(proxyClient),
+				)
+			} else {
+				if tt.useProxy {
+					cfg.HTTPClient = proxyClient
+				}
+				bedrockOption = WithConfig(cfg)
+			}
+
+			opts := []option.RequestOption{
+				option.WithHTTPClient(origin.Client()),
+				bedrockOption,
+				option.WithBaseURL(origin.URL),
+				option.WithMaxRetries(0),
+			}
+			if tt.override {
+				opts = append(opts, option.WithHTTPClient(origin.Client()))
+			}
+			client := anthropic.NewClient(opts...)
+			_, err = client.Messages.New(context.Background(), anthropic.MessageNewParams{
+				Model:     "claude-3-sonnet",
+				MaxTokens: 1,
+			})
+			if err != nil {
+				t.Fatalf("request failed: %v", err)
+			}
+			var wantProxy, wantDirect int32 = 0, 1
+			if tt.useProxy && !tt.override {
+				wantProxy, wantDirect = 1, 0
+			}
+			if proxyRequests.Load() != wantProxy || directRequests.Load() != wantDirect {
+				t.Errorf("proxy requests = %d, direct requests = %d; want %d, %d",
+					proxyRequests.Load(), directRequests.Load(), wantProxy, wantDirect)
 			}
 		})
 	}

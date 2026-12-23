@@ -273,6 +273,11 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // precedence over the variable. Either one gets every request and is used as
 // given, so it needs the /anthropic path itself if its server expects one.
 //
+// If cfg.HTTPClient is set, it is used for Bedrock requests, including its
+// proxy and transport settings. An [option.WithHTTPClient] that follows
+// this option takes precedence. If cfg.HTTPClient is nil, the existing SDK
+// HTTP client is unchanged.
+//
 // The returned option is an [option.Join] of [option.WithoutEnvironmentDefaults]
 // and the Bedrock configuration, so a client constructed with it skips the
 // SDK's first-party credential autoload entirely: environment credentials
@@ -294,6 +299,11 @@ func WithConfig(cfg aws.Config) option.RequestOption {
 	return option.Join(option.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
 		if credentialErr != nil {
 			return credentialErr
+		}
+		if cfg.HTTPClient != nil {
+			if err := rc.Apply(option.WithHTTPClient(cfg.HTTPClient)); err != nil {
+				return err
+			}
 		}
 		if err := rc.Apply(option.WithBaseURL(cmp.Or(envBaseURL, fmt.Sprintf("https://bedrock-runtime.%s.amazonaws.com", cfg.Region)))); err != nil {
 			return err

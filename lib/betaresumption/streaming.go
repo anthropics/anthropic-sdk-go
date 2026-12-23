@@ -83,9 +83,12 @@ func (s *joinedStream) Read(p []byte) (int, error) {
 		}
 		if s.stream.Next() {
 			s.err = s.forward(s.stream.Current())
-		} else if s.err = s.stream.Err(); s.err == nil {
-			s.releaseEnding(nil)
-			s.err = io.EOF
+		} else {
+			s.err = cmp.Or(s.stream.Err(), io.EOF)
+			if s.ctx.Err() == nil {
+				// A drop before message_stop must not discard an already received delta.
+				s.releaseEnding(nil)
+			}
 		}
 	}
 	return s.out.Read(p)

@@ -1264,7 +1264,7 @@ func (r *BetaToolRunnerStreaming) nextStreaming(runnerCtx context.Context, yield
 
 // AllStreaming returns an iterator of iterators, where each inner iterator yields
 // streaming events for a single turn of the conversation. The outer iterator continues
-// until the conversation completes.
+// until the conversation completes or an inner iterator yields an error.
 //
 // Example usage:
 //
@@ -1283,8 +1283,10 @@ func (r *BetaToolRunnerStreaming) AllStreaming(ctx context.Context) iter.Seq2[it
 	return func(yield func(iter.Seq2[BetaRawMessageStreamEventUnion, error], error) bool) {
 		defer r.loopSpan.stop()
 		for !r.completed {
+			// A previous invocation may have failed. Only this turn can stop this loop.
+			r.err = nil
 			eventSeq := r.NextStreaming(ctx)
-			if !yield(eventSeq, nil) {
+			if !yield(eventSeq, nil) || r.err != nil {
 				return
 			}
 		}

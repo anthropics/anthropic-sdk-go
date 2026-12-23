@@ -3,6 +3,7 @@ package anthropic
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -1303,6 +1304,67 @@ func TestBetaToolRunner_All_YieldsFinalMessageOnce(t *testing.T) {
 	}
 	if last := runner.LastMessage(); last == nil || last.ID != "msg_2" {
 		t.Fatalf("LastMessage = %v, want msg_2", last)
+	}
+}
+
+func TestBetaToolRunnerStreaming_AllStreamingStopsOnFollowUpError(t *testing.T) {
+	server, _ := toolUseServer(t, true)
+	client := newTestToolRunnerClient(server)
+	tool := &stubBetaTool{name: "weather"}
+	var attempts int
+	failFollowUp := option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+		attempts++
+		if attempts > 1 {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return next(req)
+	})
+
+	// Cap the loop so a regression can't keep retrying the failed turn.
+	runner := client.Beta.Messages.NewToolRunnerStreaming([]BetaTool{tool}, newCappedRunnerParams(3), failFollowUp)
+	var failures int
+	for events := range runner.AllStreaming(t.Context()) {
+		for _, err := range events {
+			if err != nil {
+				if !errors.Is(err, io.ErrUnexpectedEOF) {
+					t.Fatalf("unexpected stream error: %v", err)
+				}
+				failures++
+			}
+		}
+	}
+	if !errors.Is(runner.Err(), io.ErrUnexpectedEOF) {
+		t.Fatalf("Err = %v, want the follow-up error", runner.Err())
+	}
+	if attempts != 2 || failures != 1 || tool.runs.Load() != 1 {
+		t.Fatalf("attempts = %d, errors = %d, tool runs = %d, want 2, 1, 1", attempts, failures, tool.runs.Load())
+	}
+}
+
+func TestBetaToolRunnerStreaming_AllStreamingCanRestartAfterCancellation(t *testing.T) {
+	server, calls := toolUseServer(t, true)
+	client := newTestToolRunnerClient(server)
+	runner := client.Beta.Messages.NewToolRunnerStreaming([]BetaTool{&stubBetaTool{name: "weather"}}, newCappedRunnerParams(3))
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	for events := range runner.AllStreaming(ctx) {
+		for range events {
+		}
+	}
+	if !errors.Is(runner.Err(), context.Canceled) || runner.IterationCount() != 1 {
+		t.Fatalf("Err = %v, iterations = %d, want cancellation after one attempt", runner.Err(), runner.IterationCount())
+	}
+
+	for events := range runner.AllStreaming(t.Context()) {
+		for _, err := range events {
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if runner.Err() != nil || calls.Load() != 2 {
+		t.Fatalf("Err = %v, requests = %d, want two successful requests", runner.Err(), calls.Load())
 	}
 }
 

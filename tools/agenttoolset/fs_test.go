@@ -375,6 +375,18 @@ func TestExecEdit(t *testing.T) {
 			want:        "xba",
 		},
 		{
+			description: "overlapping multibyte matches are ambiguous without replace_all",
+			initial:     "前猫猫猫後",
+			input:       map[string]any{"file_path": "f.txt", "old_string": "猫猫", "new_string": "X"},
+			wantErr:     true,
+		},
+		{
+			description: "replace_all skips overlapping multibyte matches",
+			initial:     "前猫猫猫後",
+			input:       map[string]any{"file_path": "f.txt", "old_string": "猫猫", "new_string": "X", "replace_all": true},
+			want:        "前X猫後",
+		},
+		{
 			description: "ambiguous old_string with replace_all true rewrites every occurrence",
 			initial:     "x\nx\n",
 			input:       map[string]any{"file_path": "f.txt", "old_string": "x", "new_string": "y", "replace_all": true},

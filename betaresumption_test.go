@@ -569,6 +569,28 @@ func TestBetaAutoResume_ACanceledStreamKeepsTheCauseUnchanged(t *testing.T) {
 	require.Same(t, request, apiErr.Request)
 }
 
+func TestBetaAutoResume_KeepsTheDeltaWhenTheConnectionDropsBeforeMessageStop(t *testing.T) {
+	server := newResumeServer(t, cutOffStream(
+		messageStartEvent("m1"), textEvents(0, "end"),
+		threadEvent("message_delta", `{"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":7}}`),
+	))
+	client := server.client(autoResume(1))
+	stream := client.Beta.Messages.NewStreaming(context.Background(), messageParams())
+	defer stream.Close()
+	var message BetaMessage
+	var events []string
+	for stream.Next() {
+		events = append(events, stream.Current().Type)
+		require.NoError(t, message.Accumulate(stream.Current()))
+	}
+
+	require.ErrorIs(t, stream.Err(), io.ErrUnexpectedEOF)
+	require.Equal(t, []string{"message_start", "content_block_start", "content_block_delta", "content_block_stop", "message_delta"}, events)
+	require.Equal(t, BetaStopReasonEndTurn, message.StopReason)
+	require.Equal(t, int64(7), message.Usage.OutputTokens)
+	server.requireRequests(t, 1)
+}
+
 func TestBetaAutoResume_KeepsAResponseWhoseConnectionDropsAfterMessageStop(t *testing.T) {
 	server := newResumeServer(t, cutOffStream(timedOut("T1").response(1).events), cutOffStream(ended().response(2).events))
 

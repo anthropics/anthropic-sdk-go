@@ -698,3 +698,90 @@ func TestStructuredSchemaHelpersPreserveFalseSubschemas(t *testing.T) {
 		})
 	}
 }
+
+func TestSchemaHelpersPreserveLargeIntegerLiterals(t *testing.T) {
+	const id int64 = 9007199254740993
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"ids": map[string]any{"type": "array", "minItems": 1, "items": map[string]any{
+				"oneOf": []any{
+					map[string]any{"description": "invalid variant"},
+					map[string]any{"enum": []int64{id - 1, id}},
+					map[string]any{"const": -id},
+					map[string]any{"enum": []any{42, 1.5, "9007199254740993"}},
+				},
+			}},
+		},
+	}
+
+	output := BetaJSONSchemaOutputFormat(schema)
+	tool := BetaToolInputSchema(schema)
+	for name, result := range map[string]map[string]any{"output": output.Schema.(map[string]any), "tool": tool.ExtraFields} {
+		t.Run(name, func(t *testing.T) {
+			array := result["properties"].(map[string]any)["ids"].(map[string]any)
+			variants := array["items"].(map[string]any)["anyOf"].([]any)
+			raw, err := json.Marshal(variants)
+			if err != nil {
+				t.Fatal(err)
+			}
+			const want = `[{"enum":[9007199254740992,9007199254740993]},{"const":-9007199254740993},{"enum":[42,1.5,"9007199254740993"]}]`
+			if string(raw) != want {
+				t.Errorf("got %s, want %s", raw, want)
+			}
+			ordinary := variants[2].(map[string]any)["enum"].([]any)
+			if array["minItems"] != float64(1) || ordinary[0] != float64(42) || ordinary[1] != 1.5 {
+				t.Errorf("ordinary numbers changed type: %#v", array)
+			}
+		})
+	}
+	for _, param := range []any{output, tool} {
+		raw, err := json.Marshal(param)
+		if err != nil || !strings.Contains(string(raw), `"enum":[9007199254740992,9007199254740993]`) || !strings.Contains(string(raw), `"const":-9007199254740993`) {
+			t.Errorf("marshaled %T = %s, error %v", param, raw, err)
+		}
+	}
+}
+
+func TestSchemaHelpersPreserveIntegerDefinitionsOnWire(t *testing.T) {
+	const maxID uint64 = 18446744073709551615
+	schema := map[string]any{
+		"type": "object",
+		"$defs": map[string]any{
+			"ID": map[string]any{"anyOf": []any{
+				map[string]any{"const": maxID},
+				map[string]any{"allOf": []any{map[string]any{"enum": []int64{-9007199254740993, 1}}}},
+			}},
+		},
+		"additionalProperties": map[string]any{"enum": []uint64{maxID, maxID - 1}},
+	}
+
+	for name, param := range map[string]any{"output": BetaJSONSchemaOutputFormat(schema), "tool": BetaToolInputSchema(schema)} {
+		t.Run(name, func(t *testing.T) {
+			wire, err := json.Marshal(param)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got map[string]any
+			decoder := json.NewDecoder(strings.NewReader(string(wire)))
+			decoder.UseNumber()
+			if err := decoder.Decode(&got); err != nil {
+				t.Fatal(err)
+			}
+			if name == "output" {
+				got = got["schema"].(map[string]any)
+			}
+			actual, err := json.Marshal(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := json.Marshal(schema)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(actual) != string(want) {
+				t.Errorf("got %s, want %s", actual, want)
+			}
+		})
+	}
+}

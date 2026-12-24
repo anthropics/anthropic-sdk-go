@@ -1,6 +1,7 @@
 package anthropic
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -162,6 +163,19 @@ func transformSchemaMap(jsonSchema map[string]any) map[string]any {
 		return nil
 	}
 
+	// Schema.UnmarshalJSON decodes enum and const into float64. Recover the
+	// literals before transformSchema moves or prunes alternatives.
+	hasLiterals := bytes.Contains(b, []byte(`"enum"`)) || bytes.Contains(b, []byte(`"const"`))
+	if hasLiterals {
+		var source map[string]any
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.UseNumber()
+		if err := dec.Decode(&source); err != nil {
+			return nil
+		}
+		restoreSchemaLiterals(&s, source)
+	}
+
 	transformSchema(&s)
 
 	result, err := json.Marshal(&s)
@@ -170,10 +184,74 @@ func transformSchemaMap(jsonSchema map[string]any) map[string]any {
 	}
 
 	var out map[string]any
-	if err := json.Unmarshal(result, &out); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(result))
+	if hasLiterals {
+		dec.UseNumber()
+	}
+	if err := dec.Decode(&out); err != nil {
 		return nil
 	}
+	if hasLiterals {
+		normalizeSchemaNumbers(out)
+	}
 	return out
+}
+
+func restoreSchemaLiterals(s *jsonschema.Schema, source any) {
+	fields, ok := source.(map[string]any)
+	if !ok || s == nil {
+		return
+	}
+	if enum, ok := fields["enum"].([]any); ok {
+		s.Enum = enum
+	}
+	if value, ok := fields["const"]; ok {
+		s.Const = value
+	}
+	defs, _ := fields["$defs"].(map[string]any)
+	for name, def := range s.Definitions {
+		restoreSchemaLiterals(def, defs[name])
+	}
+	if s.Properties != nil {
+		props, _ := fields["properties"].(map[string]any)
+		for pair := s.Properties.Oldest(); pair != nil; pair = pair.Next() {
+			restoreSchemaLiterals(pair.Value, props[pair.Key])
+		}
+	}
+	restoreSchemaLiterals(s.Items, fields["items"])
+	restoreSchemaLiterals(s.AdditionalProperties, fields["additionalProperties"])
+	for key, variants := range map[string][]*jsonschema.Schema{"allOf": s.AllOf, "anyOf": s.AnyOf, "oneOf": s.OneOf} {
+		values, _ := fields[key].([]any)
+		for i := 0; i < len(values) && i < len(variants); i++ {
+			restoreSchemaLiterals(variants[i], values[i])
+		}
+	}
+}
+
+// Keep the usual float64 map values unless that changes an integer on the wire.
+func normalizeSchemaNumbers(value any) any {
+	switch v := value.(type) {
+	case json.Number:
+		f, err := v.Float64()
+		if err != nil {
+			return v
+		}
+		if !strings.ContainsAny(v.String(), ".eE") {
+			if encoded, _ := json.Marshal(f); string(encoded) != v.String() {
+				return v
+			}
+		}
+		return f
+	case []any:
+		for i, child := range v {
+			v[i] = normalizeSchemaNumbers(child)
+		}
+	case map[string]any:
+		for name, child := range v {
+			v[name] = normalizeSchemaNumbers(child)
+		}
+	}
+	return value
 }
 
 // formatExtraValue renders a value extracted from the schema for inclusion in

@@ -21,6 +21,9 @@ type BetaManagedAgentsEventAccumulator struct {
 	// are dropped at span.model_request_end because the server will never
 	// complete them. The buffered event stream is the authoritative transcript.
 	AgentMessages map[string]BetaManagedAgentsAgentMessageEvent
+
+	// deltas has the streamed text behind each preview, by event id.
+	deltas map[string]*deltaBuffers
 }
 
 func (acc *BetaManagedAgentsEventAccumulator) Accumulate(event BetaManagedAgentsStreamSessionEventsUnion) {
@@ -101,18 +104,28 @@ func accumulateManagedAgentsEvent[E interface {
 			_ = block.UnmarshalJSON([]byte(delta.Delta.Content.RawJSON()))
 			msg.Content = append(msg.Content, block)
 		} else {
-			msg.Content[idx].Text += delta.Delta.Content.Text
+			buffers := acc.deltas[delta.EventID]
+			if buffers == nil {
+				buffers = &deltaBuffers{}
+				if acc.deltas == nil {
+					acc.deltas = map[string]*deltaBuffers{}
+				}
+				acc.deltas[delta.EventID] = buffers
+			}
+			buffers.append(int64(idx), &msg.Content[idx].Text, delta.Delta.Content.Text)
 		}
 		acc.AgentMessages[delta.EventID] = msg
 
 	case "agent.message":
 		msg := event.AsAgentMessage()
 		acc.AgentMessages[msg.ID] = msg
+		delete(acc.deltas, msg.ID)
 
 	case "span.model_request_end":
 		for id, msg := range acc.AgentMessages {
 			if !msg.JSON.ProcessedAt.Valid() {
 				delete(acc.AgentMessages, id)
+				delete(acc.deltas, id)
 			}
 		}
 	}

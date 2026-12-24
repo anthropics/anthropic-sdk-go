@@ -80,7 +80,7 @@ func (acc *Message) Accumulate(event MessageStreamEventUnion) error {
 		cb := &acc.Content[event.Index]
 		switch event.Delta.Type {
 		case "text_delta":
-			cb.Text += event.Delta.Text
+			acc.deltas.append(event.Index, &cb.Text, event.Delta.Text)
 		case "input_json_delta":
 			if len(event.Delta.PartialJSON) != 0 {
 				if string(cb.Input) == "{}" {
@@ -90,7 +90,7 @@ func (acc *Message) Accumulate(event MessageStreamEventUnion) error {
 				}
 			}
 		case "thinking_delta":
-			cb.Thinking += event.Delta.Thinking
+			acc.deltas.append(event.Index, &cb.Thinking, event.Delta.Thinking)
 		case "signature_delta":
 			cb.Signature += event.Delta.Signature
 		case "citations_delta":
@@ -107,6 +107,7 @@ func (acc *Message) Accumulate(event MessageStreamEventUnion) error {
 			refreshContentBlockRaw(&acc.Content[i])
 		}
 		acc.JSON.raw, _ = sjson.SetRaw(acc.JSON.raw, "content", rawArray(acc.Content))
+		acc.deltas = deltaBuffers{}
 	case "content_block_stop":
 		if err := checkContentBlockIndex(event.Type, event.Index, len(acc.Content)); err != nil {
 			return err
@@ -115,6 +116,33 @@ func (acc *Message) Accumulate(event MessageStreamEventUnion) error {
 	}
 
 	return nil
+}
+
+// deltaBuffers appends streamed text to string fields in amortized constant
+// time. It has one builder per content block. The zero value is ready to use.
+type deltaBuffers struct {
+	// self tells a copy from the original: a copy must not write to its builders.
+	self     *deltaBuffers
+	builders []*strings.Builder
+}
+
+// append sets *dst to *dst + delta. While *dst is what the last append left
+// there, the two strings share memory and comparing them compares pointers. A
+// value that the caller has assigned since then is copied once.
+func (d *deltaBuffers) append(index int64, dst *string, delta string) {
+	if d.self != d {
+		*d = deltaBuffers{self: d}
+	}
+	for int64(len(d.builders)) <= index {
+		d.builders = append(d.builders, &strings.Builder{})
+	}
+	b := d.builders[index]
+	if *dst != b.String() {
+		b.Reset()
+		b.WriteString(*dst)
+	}
+	b.WriteString(delta)
+	*dst = b.String()
 }
 
 // refreshContentBlockRaw overlays the delta-mutated fields onto the block's

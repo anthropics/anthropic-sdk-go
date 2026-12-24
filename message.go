@@ -5283,6 +5283,8 @@ type Message struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
+	// deltas has the streamed text behind the fields of Content. It is no part of the wire JSON.
+	deltas deltaBuffers
 }
 
 func MessageCountTokensToolParamOfTool(inputSchema ToolInputSchemaParam, name string) MessageCountTokensToolUnionParam {

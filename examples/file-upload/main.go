@@ -38,12 +38,16 @@ func main() {
 				}),
 			),
 		},
-		Model: anthropic.ModelClaudeSonnet5_5,
+		Model: anthropic.ModelClaudeSonnet5_6,
 	})
 	if err != nil {
 		fmt.Printf("Error creating message: %v\n", err)
 		return
 	}
 
-	println("[assistant]: " + message.Content[0].Text + message.StopSequence)
+	for _, block := range message.Content {
+		if block.Type == "text" {
+			println("[assistant]: " + block.Text + message.StopSequence)
+		}
+	}
 }

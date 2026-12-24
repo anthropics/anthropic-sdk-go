@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -60,6 +57,7 @@ func (r *OrganizationWorkspaceMemberService) Get(ctx context.Context, userID str
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeWorkspaceMemberLimitExceeded] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceMemberService) Update(ctx context.Context, userID string, params OrganizationWorkspaceMemberUpdateParams, opts ...option.RequestOption) (res *WorkspaceMember, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if params.WorkspaceID == "" {
@@ -110,6 +108,7 @@ func (r *OrganizationWorkspaceMemberService) ListAutoPaging(ctx context.Context,
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeWorkspaceMemberLimitExceeded] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceMemberService) Add(ctx context.Context, workspaceID string, body OrganizationWorkspaceMemberAddParams, opts ...option.RequestOption) (res *WorkspaceMember, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
@@ -123,6 +122,11 @@ func (r *OrganizationWorkspaceMemberService) Add(ctx context.Context, workspaceI
 }
 
 // Delete Workspace Member
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceMemberService) Remove(ctx context.Context, userID string, body OrganizationWorkspaceMemberRemoveParams, opts ...option.RequestOption) (res *OrganizationWorkspaceMemberRemoveResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if body.WorkspaceID == "" {
@@ -158,12 +162,6 @@ type OrganizationWorkspaceMemberRemoveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationWorkspaceMemberRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationWorkspaceMemberRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceMemberGetParams struct {
 	// ID of the Workspace.
 	WorkspaceID string `path:"workspace_id" api:"required" json:"-"`
@@ -181,14 +179,6 @@ type OrganizationWorkspaceMemberUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationWorkspaceMemberUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceMemberUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceMemberUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceMemberListParams struct {
 	// ID of the object to use as a cursor for pagination. When provided, returns the
 	// page of results immediately after this object.
@@ -203,15 +193,6 @@ type OrganizationWorkspaceMemberListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [OrganizationWorkspaceMemberListParams]'s query parameters
-// as `url.Values`.
-func (r OrganizationWorkspaceMemberListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type OrganizationWorkspaceMemberAddParams struct {
 	// ID of the User.
 	UserID string `json:"user_id" api:"required"`
@@ -221,14 +202,6 @@ type OrganizationWorkspaceMemberAddParams struct {
 	// "workspace_restricted_developer", "workspace_user".
 	WorkspaceRole NoBillingWorkspaceRole `json:"workspace_role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationWorkspaceMemberAddParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceMemberAddParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceMemberAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationWorkspaceMemberRemoveParams struct {

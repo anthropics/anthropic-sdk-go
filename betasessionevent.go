@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -45,6 +40,7 @@ func NewBetaSessionEventService(opts ...option.RequestOption) (r BetaSessionEven
 // List Events
 func (r *BetaSessionEventService) List(ctx context.Context, sessionID string, params BetaSessionEventListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsSessionEventUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -86,6 +82,7 @@ func (r *BetaSessionEventService) ListAutoPaging(ctx context.Context, sessionID 
 
 // Send Events
 func (r *BetaSessionEventService) Send(ctx context.Context, sessionID string, params BetaSessionEventSendParams, opts ...option.RequestOption) (res *BetaManagedAgentsSendSessionEvents, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -118,6 +115,7 @@ func (r *BetaSessionEventService) StreamEvents(ctx context.Context, sessionID st
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -133,6 +131,7 @@ func (r *BetaSessionEventService) StreamEvents(ctx context.Context, sessionID st
 	}
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "managed-agents-2026-04-01")}, opts...)
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	if sessionID == "" {
 		err = errors.New("missing required session_id parameter")
 		return ssestream.NewStream[BetaManagedAgentsStreamSessionEventsUnion](nil, err)
@@ -144,6 +143,10 @@ func (r *BetaSessionEventService) StreamEvents(ctx context.Context, sessionID st
 	return ssestream.NewStream[BetaManagedAgentsStreamSessionEventsUnion](ssestream.NewDecoder(raw), err)
 }
 
+// The server's per-invocation judgement under the auto permission policy. Its type
+// always equals the event's top-level evaluated_permission. Open union: clients
+// must tolerate unknown variants.
+//
 // BetaManagedAgentsAgentAutoEvaluatedPermissionUnion contains all possible
 // properties and values from [BetaManagedAgentsAgentAutoEvaluatedPermissionAllow],
 // [BetaManagedAgentsAgentAutoEvaluatedPermissionAsk],
@@ -164,63 +167,6 @@ type BetaManagedAgentsAgentAutoEvaluatedPermissionUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentAutoEvaluatedPermission is implemented by each variant
-// of [BetaManagedAgentsAgentAutoEvaluatedPermissionUnion] to add type safety for
-// the return type of [BetaManagedAgentsAgentAutoEvaluatedPermissionUnion.AsAny]
-type anyBetaManagedAgentsAgentAutoEvaluatedPermission interface {
-	implBetaManagedAgentsAgentAutoEvaluatedPermissionUnion()
-}
-
-func (BetaManagedAgentsAgentAutoEvaluatedPermissionAllow) implBetaManagedAgentsAgentAutoEvaluatedPermissionUnion() {
-}
-func (BetaManagedAgentsAgentAutoEvaluatedPermissionAsk) implBetaManagedAgentsAgentAutoEvaluatedPermissionUnion() {
-}
-func (BetaManagedAgentsAgentAutoEvaluatedPermissionDeny) implBetaManagedAgentsAgentAutoEvaluatedPermissionUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentAutoEvaluatedPermissionUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAgentAutoEvaluatedPermissionAllow:
-//	case anthropic.BetaManagedAgentsAgentAutoEvaluatedPermissionAsk:
-//	case anthropic.BetaManagedAgentsAgentAutoEvaluatedPermissionDeny:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentAutoEvaluatedPermissionUnion) AsAny() anyBetaManagedAgentsAgentAutoEvaluatedPermission {
-	switch u.Type {
-	case "allow":
-		return u.AsAllow()
-	case "ask":
-		return u.AsAsk()
-	case "deny":
-		return u.AsDeny()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentAutoEvaluatedPermissionUnion) AsAllow() (v BetaManagedAgentsAgentAutoEvaluatedPermissionAllow) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentAutoEvaluatedPermissionUnion) AsAsk() (v BetaManagedAgentsAgentAutoEvaluatedPermissionAsk) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentAutoEvaluatedPermissionUnion) AsDeny() (v BetaManagedAgentsAgentAutoEvaluatedPermissionDeny) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentAutoEvaluatedPermissionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The server judged the invocation safe to execute without client approval.
 type BetaManagedAgentsAgentAutoEvaluatedPermissionAllow struct {
 	Type constant.Allow `json:"type" default:"allow"`
@@ -230,12 +176,6 @@ type BetaManagedAgentsAgentAutoEvaluatedPermissionAllow struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentAutoEvaluatedPermissionAllow) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionAllow) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The server reached no judgement; the invocation is held for client approval.
@@ -254,18 +194,15 @@ type BetaManagedAgentsAgentAutoEvaluatedPermissionAsk struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentAutoEvaluatedPermissionAsk) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionAsk) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// The server judged the invocation high-risk; it does not execute and a synthetic
-// error tool result is appended.
+// The server judged the invocation high-risk, or reached no judgement and did not
+// hold it for client approval (for example, because the organization is out of
+// credits or has reached a spend limit): it is not executed, and an error tool
+// result is appended in its place.
 type BetaManagedAgentsAgentAutoEvaluatedPermissionDeny struct {
 	// The judgement's grounds in registry-bound terms. Open registry; currently
-	// "high_risk" (judged high-risk; the call does not run). Clients must tolerate
-	// values outside this set.
+	// "high_risk" (judged high-risk; the call does not run) and "indeterminate" (no
+	// judgement was reached; the call does not run). Clients must tolerate values
+	// outside this set.
 	ReasonCode string        `json:"reason_code" api:"required"`
 	Type       constant.Deny `json:"type" default:"deny"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -277,16 +214,19 @@ type BetaManagedAgentsAgentAutoEvaluatedPermissionDeny struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentAutoEvaluatedPermissionDeny) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentAutoEvaluatedPermissionDeny) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Event emitted when the agent calls a custom tool. The session goes idle until
-// the client sends a `user.custom_tool_result` event with the result. The client
-// can send it as soon as this event arrives, without waiting for
-// `session.status_idle`.
+// Event emitted when the agent calls a custom tool. When `evaluated_permission` is
+// present, act on it as soon as this event arrives, without waiting for
+// `session.status_idle`: on `allow`, run the tool and send
+// `user.custom_tool_result`; on `ask`, send `user.tool_confirmation`; on `deny`,
+// do not run the tool. The session stays `running` while it has other work to do,
+// so an idle event for this call can come much later, or never. When
+// `evaluated_permission` is absent, no decision is shown and the server may have
+// refused the call: run it only once a `session.status_idle` lists its id in
+// `stop_reason.event_ids`, even if that takes a long time or never happens. In
+// either case, the server can close a call before the client answers it, for
+// example at an interrupt: a result for this event's id that the client did not
+// send then appears on the thread that made the call. The call is then over: do
+// not start the tool, stop it if it is running, and send nothing more for this id.
 type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
@@ -297,6 +237,26 @@ type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	// Timestamp when this tool use was processed.
 	ProcessedAt time.Time                   `json:"processed_at" api:"required" format:"date-time"`
 	Type        constant.AgentCustomToolUse `json:"type" default:"agent.custom_tool_use"`
+	// The server's permission decision for this call. allow: the call waits for the
+	// client to run the tool and send `user.custom_tool_result`. ask: the call waits
+	// for a `user.tool_confirmation` naming this event's id; if the client allows the
+	// call, it then runs the tool and sends `user.custom_tool_result` for the same id,
+	// and no new `agent.custom_tool_use` event comes for it. deny: the call is not for
+	// the client to run; the server closes it with an error result itself, and any
+	// result the client sends for this id has no effect. Can be absent, for example on
+	// events recorded before custom tools carried a permission policy. An absent value
+	// is not a decision, and the server may have refused the call: run such a call
+	// only once a `session.status_idle` lists its id in `stop_reason.event_ids`. If
+	// `evaluated_permission` is present, do not wait for an idle event.
+	//
+	// Any of "allow", "ask", "deny".
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// Which resolved permission_policy produced evaluated_permission: always_allow,
+	// always_ask, or auto (with the server's per-invocation judgement). Absent when
+	// evaluated_permission is absent, and when the server refused the call before any
+	// policy applied (for example, the tool was removed from the session); such a
+	// refusal has evaluated_permission deny.
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// When set, this event was cross-posted from a subagent's thread to surface its
 	// custom tool use on the primary thread's stream. Empty on the thread's own
 	// events. Informational only: the server routes the matching
@@ -305,21 +265,17 @@ type BetaManagedAgentsAgentCustomToolUseEvent struct {
 	SessionThreadID string `json:"session_thread_id" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID              respjson.Field
-		Input           respjson.Field
-		Name            respjson.Field
-		ProcessedAt     respjson.Field
-		Type            respjson.Field
-		SessionThreadID respjson.Field
-		ExtraFields     map[string]respjson.Field
-		raw             string
+		ID                  respjson.Field
+		Input               respjson.Field
+		Name                respjson.Field
+		ProcessedAt         respjson.Field
+		Type                respjson.Field
+		EvaluatedPermission respjson.Field
+		Evaluation          respjson.Field
+		SessionThreadID     respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentCustomToolUseEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentCustomToolUseEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaManagedAgentsAgentEvaluatedPermission string
@@ -356,12 +312,9 @@ type BetaManagedAgentsAgentMCPToolResultEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentMCPToolResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentMCPToolResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsAgentMCPToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -398,71 +351,6 @@ type BetaManagedAgentsAgentMCPToolResultEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentMCPToolResultEventContent is implemented by each
-// variant of [BetaManagedAgentsAgentMCPToolResultEventContentUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsAgentMCPToolResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsAgentMCPToolResultEventContent interface {
-	implBetaManagedAgentsAgentMCPToolResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsAgentMCPToolResultEventContentUnion()     {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsAgentMCPToolResultEventContentUnion()    {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsAgentMCPToolResultEventContentUnion() {}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsAgentMCPToolResultEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentMCPToolResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentMCPToolResultEventContentUnion) AsAny() anyBetaManagedAgentsAgentMCPToolResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentMCPToolResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMCPToolResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMCPToolResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMCPToolResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentMCPToolResultEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentMCPToolResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentMCPToolResultEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsAgentMCPToolResultEventContentUnion].
 // BetaManagedAgentsAgentMCPToolResultEventContentUnionSource provides convenient
@@ -490,10 +378,6 @@ type BetaManagedAgentsAgentMCPToolResultEventContentUnionSource struct {
 		FileID    respjson.Field
 		raw       string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsAgentMCPToolResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Event emitted when the agent invokes a tool provided by an MCP server.
@@ -542,12 +426,6 @@ type BetaManagedAgentsAgentMCPToolUseEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentMCPToolUseEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentMCPToolUseEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An agent response event in the session conversation.
 type BetaManagedAgentsAgentMessageEvent struct {
 	// Unique identifier for this event.
@@ -568,12 +446,8 @@ type BetaManagedAgentsAgentMessageEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentMessageEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentMessageEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in an agent message.
+//
 // BetaManagedAgentsAgentMessageEventContentUnion contains all possible properties
 // and values from [BetaManagedAgentsTextBlock], [BetaManagedAgentsRedactedBlock].
 //
@@ -591,51 +465,6 @@ type BetaManagedAgentsAgentMessageEventContentUnion struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsAgentMessageEventContent is implemented by each variant of
-// [BetaManagedAgentsAgentMessageEventContentUnion] to add type safety for the
-// return type of [BetaManagedAgentsAgentMessageEventContentUnion.AsAny]
-type anyBetaManagedAgentsAgentMessageEventContent interface {
-	implBetaManagedAgentsAgentMessageEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsAgentMessageEventContentUnion()     {}
-func (BetaManagedAgentsRedactedBlock) implBetaManagedAgentsAgentMessageEventContentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentMessageEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsRedactedBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentMessageEventContentUnion) AsAny() anyBetaManagedAgentsAgentMessageEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "redacted":
-		return u.AsRedacted()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentMessageEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentMessageEventContentUnion) AsRedacted() (v BetaManagedAgentsRedactedBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentMessageEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentMessageEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Indicates the agent is making forward progress via extended thinking. A progress
@@ -656,12 +485,6 @@ type BetaManagedAgentsAgentThinkingEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentThinkingEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentThinkingEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Indicates that context compaction (summarization) occurred during the session.
 type BetaManagedAgentsAgentThreadContextCompactedEvent struct {
 	// Unique identifier for this event.
@@ -677,12 +500,6 @@ type BetaManagedAgentsAgentThreadContextCompactedEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentThreadContextCompactedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentThreadContextCompactedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Delivery event written to the target thread's input stream when an
@@ -713,12 +530,8 @@ type BetaManagedAgentsAgentThreadMessageReceivedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentThreadMessageReceivedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentThreadMessageReceivedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion contains all
 // possible properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -750,76 +563,6 @@ type BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentThreadMessageReceivedEventContent is implemented by
-// each variant of [BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion.AsAny]
-type anyBetaManagedAgentsAgentThreadMessageReceivedEventContent interface {
-	implBetaManagedAgentsAgentThreadMessageReceivedEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsAgentThreadMessageReceivedEventContentUnion() {
-}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsAgentThreadMessageReceivedEventContentUnion() {
-}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsAgentThreadMessageReceivedEventContentUnion() {
-}
-func (BetaManagedAgentsRedactedBlock) implBetaManagedAgentsAgentThreadMessageReceivedEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsRedactedBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) AsAny() anyBetaManagedAgentsAgentThreadMessageReceivedEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "redacted":
-		return u.AsRedacted()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) AsRedacted() (v BetaManagedAgentsRedactedBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentThreadMessageReceivedEventContentUnionSource is an
 // implicit subunion of
 // [BetaManagedAgentsAgentThreadMessageReceivedEventContentUnion].
@@ -842,10 +585,6 @@ type BetaManagedAgentsAgentThreadMessageReceivedEventContentUnionSource struct {
 		FileID    respjson.Field
 		raw       string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsAgentThreadMessageReceivedEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Observability event emitted to the sender's output stream when an agent-to-agent
@@ -876,12 +615,8 @@ type BetaManagedAgentsAgentThreadMessageSentEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentThreadMessageSentEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentThreadMessageSentEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsAgentThreadMessageSentEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -913,72 +648,6 @@ type BetaManagedAgentsAgentThreadMessageSentEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentThreadMessageSentEventContent is implemented by each
-// variant of [BetaManagedAgentsAgentThreadMessageSentEventContentUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsAgentThreadMessageSentEventContentUnion.AsAny]
-type anyBetaManagedAgentsAgentThreadMessageSentEventContent interface {
-	implBetaManagedAgentsAgentThreadMessageSentEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsAgentThreadMessageSentEventContentUnion()  {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsAgentThreadMessageSentEventContentUnion() {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsAgentThreadMessageSentEventContentUnion() {
-}
-func (BetaManagedAgentsRedactedBlock) implBetaManagedAgentsAgentThreadMessageSentEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentThreadMessageSentEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsRedactedBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentThreadMessageSentEventContentUnion) AsAny() anyBetaManagedAgentsAgentThreadMessageSentEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "redacted":
-		return u.AsRedacted()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentThreadMessageSentEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentThreadMessageSentEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentThreadMessageSentEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentThreadMessageSentEventContentUnion) AsRedacted() (v BetaManagedAgentsRedactedBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentThreadMessageSentEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentThreadMessageSentEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentThreadMessageSentEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsAgentThreadMessageSentEventContentUnion].
 // BetaManagedAgentsAgentThreadMessageSentEventContentUnionSource provides
@@ -1002,10 +671,10 @@ type BetaManagedAgentsAgentThreadMessageSentEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsAgentThreadMessageSentEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Names the resolved permission_policy that produced evaluated_permission, and
+// under auto carries the judgement. Open union: clients must tolerate unknown
+// variants.
+//
 // BetaManagedAgentsAgentToolEvaluationUnion contains all possible properties and
 // values from [BetaManagedAgentsAgentToolEvaluationAlwaysAllow],
 // [BetaManagedAgentsAgentToolEvaluationAlwaysAsk],
@@ -1027,62 +696,6 @@ type BetaManagedAgentsAgentToolEvaluationUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentToolEvaluation is implemented by each variant of
-// [BetaManagedAgentsAgentToolEvaluationUnion] to add type safety for the return
-// type of [BetaManagedAgentsAgentToolEvaluationUnion.AsAny]
-type anyBetaManagedAgentsAgentToolEvaluation interface {
-	implBetaManagedAgentsAgentToolEvaluationUnion()
-}
-
-func (BetaManagedAgentsAgentToolEvaluationAlwaysAllow) implBetaManagedAgentsAgentToolEvaluationUnion() {
-}
-func (BetaManagedAgentsAgentToolEvaluationAlwaysAsk) implBetaManagedAgentsAgentToolEvaluationUnion() {
-}
-func (BetaManagedAgentsAgentToolEvaluationAuto) implBetaManagedAgentsAgentToolEvaluationUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentToolEvaluationUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsAgentToolEvaluationAlwaysAllow:
-//	case anthropic.BetaManagedAgentsAgentToolEvaluationAlwaysAsk:
-//	case anthropic.BetaManagedAgentsAgentToolEvaluationAuto:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAny() anyBetaManagedAgentsAgentToolEvaluation {
-	switch u.Type {
-	case "always_allow":
-		return u.AsAlwaysAllow()
-	case "always_ask":
-		return u.AsAlwaysAsk()
-	case "auto":
-		return u.AsAuto()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAlwaysAllow() (v BetaManagedAgentsAgentToolEvaluationAlwaysAllow) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAlwaysAsk() (v BetaManagedAgentsAgentToolEvaluationAlwaysAsk) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolEvaluationUnion) AsAuto() (v BetaManagedAgentsAgentToolEvaluationAuto) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentToolEvaluationUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentToolEvaluationUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The resolved permission_policy was always_allow; accompanies
 // evaluated_permission "allow".
 type BetaManagedAgentsAgentToolEvaluationAlwaysAllow struct {
@@ -1095,12 +708,6 @@ type BetaManagedAgentsAgentToolEvaluationAlwaysAllow struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolEvaluationAlwaysAllow) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolEvaluationAlwaysAllow) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The resolved permission_policy was always_ask; accompanies evaluated_permission
 // "ask".
 type BetaManagedAgentsAgentToolEvaluationAlwaysAsk struct {
@@ -1111,12 +718,6 @@ type BetaManagedAgentsAgentToolEvaluationAlwaysAsk struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolEvaluationAlwaysAsk) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolEvaluationAlwaysAsk) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The resolved permission_policy was auto: the server judged this invocation
@@ -1132,12 +733,6 @@ type BetaManagedAgentsAgentToolEvaluationAuto struct {
 		ExtraFields         map[string]respjson.Field
 		raw                 string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolEvaluationAuto) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolEvaluationAuto) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Event representing the result of an agent tool execution.
@@ -1166,12 +761,9 @@ type BetaManagedAgentsAgentToolResultEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsAgentToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -1208,69 +800,6 @@ type BetaManagedAgentsAgentToolResultEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsAgentToolResultEventContent is implemented by each variant
-// of [BetaManagedAgentsAgentToolResultEventContentUnion] to add type safety for
-// the return type of [BetaManagedAgentsAgentToolResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsAgentToolResultEventContent interface {
-	implBetaManagedAgentsAgentToolResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsAgentToolResultEventContentUnion()         {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsAgentToolResultEventContentUnion()        {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsAgentToolResultEventContentUnion()     {}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsAgentToolResultEventContentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsAgentToolResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsAgentToolResultEventContentUnion) AsAny() anyBetaManagedAgentsAgentToolResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsAgentToolResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsAgentToolResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsAgentToolResultEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsAgentToolResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsAgentToolResultEventContentUnionSource is an implicit subunion
 // of [BetaManagedAgentsAgentToolResultEventContentUnion].
 // BetaManagedAgentsAgentToolResultEventContentUnionSource provides convenient
@@ -1298,10 +827,6 @@ type BetaManagedAgentsAgentToolResultEventContentUnionSource struct {
 		FileID    respjson.Field
 		raw       string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsAgentToolResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Event emitted when the agent invokes a built-in agent tool.
@@ -1348,12 +873,6 @@ type BetaManagedAgentsAgentToolUseEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAgentToolUseEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAgentToolUseEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Base64-encoded document data.
 type BetaManagedAgentsBase64DocumentSource struct {
 	// Base64-encoded document data.
@@ -1371,22 +890,6 @@ type BetaManagedAgentsBase64DocumentSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBase64DocumentSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBase64DocumentSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsBase64DocumentSource to a
-// BetaManagedAgentsBase64DocumentSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsBase64DocumentSourceParam.Overrides()
-func (r BetaManagedAgentsBase64DocumentSource) ToParam() BetaManagedAgentsBase64DocumentSourceParam {
-	return param.Override[BetaManagedAgentsBase64DocumentSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Base64-encoded document data.
 //
 // The properties Data, MediaType, Type are required.
@@ -1398,14 +901,6 @@ type BetaManagedAgentsBase64DocumentSourceParam struct {
 	// This field can be elided, and will marshal its zero value as "base64".
 	Type constant.Base64 `json:"type" default:"base64"`
 	paramObj
-}
-
-func (r BetaManagedAgentsBase64DocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBase64DocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsBase64DocumentSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Base64-encoded image data.
@@ -1426,22 +921,6 @@ type BetaManagedAgentsBase64ImageSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBase64ImageSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBase64ImageSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsBase64ImageSource to a
-// BetaManagedAgentsBase64ImageSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsBase64ImageSourceParam.Overrides()
-func (r BetaManagedAgentsBase64ImageSource) ToParam() BetaManagedAgentsBase64ImageSourceParam {
-	return param.Override[BetaManagedAgentsBase64ImageSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Base64-encoded image data.
 //
 // The properties Data, MediaType, Type are required.
@@ -1456,23 +935,15 @@ type BetaManagedAgentsBase64ImageSourceParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsBase64ImageSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsBase64ImageSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsBase64ImageSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The caller's organization or workspace cannot make model requests — out of
 // credits or spend limit reached. Retrying with the same credentials will not
 // succeed; the caller must resolve the billing state.
-type BetaManagedAgentsBillingError struct {
+type BetaManagedAgentsBillingErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsBillingErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.BillingError                         `json:"type" default:"billing_error"`
+	RetryStatus BetaManagedAgentsBillingErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.BillingError                               `json:"type" default:"billing_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -1483,93 +954,38 @@ type BetaManagedAgentsBillingError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsBillingError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsBillingError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsBillingErrorRetryStatusUnion contains all possible properties
-// and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsBillingErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsBillingErrorRetryStatusUnion.AsAny] method to switch
-// on the variant.
+// Use the [BetaManagedAgentsBillingErrorObjectRetryStatusUnion.AsAny] method to
+// switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsBillingErrorRetryStatusUnion struct {
+type BetaManagedAgentsBillingErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsBillingErrorRetryStatus is implemented by each variant of
-// [BetaManagedAgentsBillingErrorRetryStatusUnion] to add type safety for the
-// return type of [BetaManagedAgentsBillingErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsBillingErrorRetryStatus interface {
-	implBetaManagedAgentsBillingErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsBillingErrorRetryStatusUnion()  {}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsBillingErrorRetryStatusUnion() {}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsBillingErrorRetryStatusUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsBillingErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsBillingErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsBillingErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsBillingErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBillingErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsBillingErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsBillingErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsBillingErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The turn stopped because the context was compacted the maximum number of times
 // in a row without the model producing a message or a tool call, not because a
 // request failed. The thread goes idle with `stop_reason: retries_exhausted` (a
-// child thread then terminates); the next `user.message` starts a new turn.
-type BetaManagedAgentsCompactionLimitReachedError struct {
+// child thread then terminates); the next `user.message` starts a new turn. If the
+// session has `async_tools` enabled, the thread can stay `running` first. It can
+// also go idle with `requires_action`, without terminating, if a tool call still
+// waits on the client.
+type BetaManagedAgentsCompactionLimitReachedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.CompactionLimitReachedError                         `json:"type" default:"compaction_limit_reached_error"`
+	RetryStatus BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.CompactionLimitReachedError                               `json:"type" default:"compaction_limit_reached_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -1580,21 +996,18 @@ type BetaManagedAgentsCompactionLimitReachedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCompactionLimitReachedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCompactionLimitReachedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion contains all
+// What the client should do next.
+//
+// BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion.AsAny]
+// Use the
+// [BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion.AsAny]
 // method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion struct {
+type BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
@@ -1603,76 +1016,16 @@ type BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsCompactionLimitReachedErrorRetryStatus is implemented by
-// each variant of [BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsCompactionLimitReachedErrorRetryStatus interface {
-	implBetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsCompactionLimitReachedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An `environment_variable` credential's `auth.networking.allowed_hosts` includes
 // a host the environment's network policy does not permit.
-type BetaManagedAgentsCredentialHostUnreachableError struct {
+type BetaManagedAgentsCredentialHostUnreachableErrorObject struct {
 	// ID of the affected credential.
 	CredentialID string `json:"credential_id" api:"required"`
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.CredentialHostUnreachableError                         `json:"type" default:"credential_host_unreachable_error"`
+	RetryStatus BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.CredentialHostUnreachableError                               `json:"type" default:"credential_host_unreachable_error"`
 	// ID of the vault containing the affected credential.
 	VaultID string `json:"vault_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1687,88 +1040,24 @@ type BetaManagedAgentsCredentialHostUnreachableError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsCredentialHostUnreachableError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsCredentialHostUnreachableError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion contains all
-// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion contains
+// all possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion.AsAny]
+// Use the
+// [BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion.AsAny]
 // method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion struct {
+type BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsCredentialHostUnreachableErrorRetryStatus is implemented by
-// each variant of
-// [BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsCredentialHostUnreachableErrorRetryStatus interface {
-	implBetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsCredentialHostUnreachableErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Document content, either specified directly as base64 data, as text, or as a
@@ -1792,22 +1081,8 @@ type BetaManagedAgentsDocumentBlock struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDocumentBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDocumentBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsDocumentBlock to a
-// BetaManagedAgentsDocumentBlockParam.
+// The source of the document data.
 //
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsDocumentBlockParam.Overrides()
-func (r BetaManagedAgentsDocumentBlock) ToParam() BetaManagedAgentsDocumentBlockParam {
-	return param.Override[BetaManagedAgentsDocumentBlockParam](json.RawMessage(r.RawJSON()))
-}
-
 // BetaManagedAgentsDocumentBlockSourceUnion contains all possible properties and
 // values from [BetaManagedAgentsBase64DocumentSource],
 // [BetaManagedAgentsPlainTextDocumentSource],
@@ -1836,69 +1111,6 @@ type BetaManagedAgentsDocumentBlockSourceUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsDocumentBlockSource is implemented by each variant of
-// [BetaManagedAgentsDocumentBlockSourceUnion] to add type safety for the return
-// type of [BetaManagedAgentsDocumentBlockSourceUnion.AsAny]
-type anyBetaManagedAgentsDocumentBlockSource interface {
-	implBetaManagedAgentsDocumentBlockSourceUnion()
-}
-
-func (BetaManagedAgentsBase64DocumentSource) implBetaManagedAgentsDocumentBlockSourceUnion()    {}
-func (BetaManagedAgentsPlainTextDocumentSource) implBetaManagedAgentsDocumentBlockSourceUnion() {}
-func (BetaManagedAgentsURLDocumentSource) implBetaManagedAgentsDocumentBlockSourceUnion()       {}
-func (BetaManagedAgentsFileDocumentSource) implBetaManagedAgentsDocumentBlockSourceUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsDocumentBlockSourceUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBase64DocumentSource:
-//	case anthropic.BetaManagedAgentsPlainTextDocumentSource:
-//	case anthropic.BetaManagedAgentsURLDocumentSource:
-//	case anthropic.BetaManagedAgentsFileDocumentSource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsDocumentBlockSourceUnion) AsAny() anyBetaManagedAgentsDocumentBlockSource {
-	switch u.Type {
-	case "base64":
-		return u.AsBase64()
-	case "text":
-		return u.AsText()
-	case "url":
-		return u.AsURL()
-	case "file":
-		return u.AsFile()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsDocumentBlockSourceUnion) AsBase64() (v BetaManagedAgentsBase64DocumentSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDocumentBlockSourceUnion) AsText() (v BetaManagedAgentsPlainTextDocumentSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDocumentBlockSourceUnion) AsURL() (v BetaManagedAgentsURLDocumentSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsDocumentBlockSourceUnion) AsFile() (v BetaManagedAgentsFileDocumentSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsDocumentBlockSourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsDocumentBlockSourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Document content, either specified directly as base64 data, as text, or as a
 // reference via a URL.
 //
@@ -1915,103 +1127,17 @@ type BetaManagedAgentsDocumentBlockParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsDocumentBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsDocumentBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsDocumentBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// The source of the document data.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsDocumentBlockSourceUnionParam struct {
-	OfBase64 *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline"`
-	OfText   *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline"`
-	OfURL    *BetaManagedAgentsURLDocumentSourceParam       `json:",omitzero,inline"`
-	OfFile   *BetaManagedAgentsFileDocumentSourceParam      `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsDocumentBlockSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBase64, u.OfText, u.OfURL, u.OfFile)
-}
-func (u *BetaManagedAgentsDocumentBlockSourceUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsDocumentBlockSourceUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfBase64) {
-		return u.OfBase64
-	} else if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	} else if !param.IsOmitted(u.OfURL) {
-		return u.OfURL
-	} else if !param.IsOmitted(u.OfFile) {
-		return u.OfFile
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDocumentBlockSourceUnionParam) GetURL() *string {
-	if vt := u.OfURL; vt != nil {
-		return &vt.URL
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDocumentBlockSourceUnionParam) GetFileID() *string {
-	if vt := u.OfFile; vt != nil {
-		return &vt.FileID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDocumentBlockSourceUnionParam) GetData() *string {
-	if vt := u.OfBase64; vt != nil {
-		return (*string)(&vt.Data)
-	} else if vt := u.OfText; vt != nil {
-		return (*string)(&vt.Data)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDocumentBlockSourceUnionParam) GetMediaType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return (*string)(&vt.MediaType)
-	} else if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.MediaType)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsDocumentBlockSourceUnionParam) GetType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfURL; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfFile; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsDocumentBlockSourceUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBase64DocumentSourceParam]("base64"),
-		apijson.Discriminator[BetaManagedAgentsPlainTextDocumentSourceParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsURLDocumentSourceParam]("url"),
-		apijson.Discriminator[BetaManagedAgentsFileDocumentSourceParam]("file"),
-	)
+	OfBase64   *BetaManagedAgentsBase64DocumentSourceParam    `json:",omitzero,inline" variant:"base64"`
+	OfText     *BetaManagedAgentsPlainTextDocumentSourceParam `json:",omitzero,inline" variant:"text"`
+	OfURL      *BetaManagedAgentsURLDocumentSourceParam       `json:",omitzero,inline" variant:"url"`
+	OfFile     *BetaManagedAgentsFileDocumentSourceParam      `json:",omitzero,inline" variant:"file"`
+	paramUnion `discriminator:"type"`
 }
 
 func BetaManagedAgentsEventParamsOfUserMessage(content []BetaManagedAgentsUserMessageEventParamsContentUnion) BetaManagedAgentsEventParamsUnion {
@@ -2059,194 +1185,20 @@ func BetaManagedAgentsEventParamsOfSystemMessage(content []BetaManagedAgentsSyst
 	return BetaManagedAgentsEventParamsUnion{OfSystemMessage: &systemMessage}
 }
 
+// Union type for event parameters that can be sent to a session.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsEventParamsUnion struct {
-	OfUserMessage          *BetaManagedAgentsUserMessageEventParams          `json:",omitzero,inline"`
-	OfUserInterrupt        *BetaManagedAgentsUserInterruptEventParams        `json:",omitzero,inline"`
-	OfUserToolConfirmation *BetaManagedAgentsUserToolConfirmationEventParams `json:",omitzero,inline"`
-	OfUserCustomToolResult *BetaManagedAgentsUserCustomToolResultEventParams `json:",omitzero,inline"`
-	OfUserDefineOutcome    *BetaManagedAgentsUserDefineOutcomeEventParams    `json:",omitzero,inline"`
-	OfUserToolResult       *BetaManagedAgentsUserToolResultEventParams       `json:",omitzero,inline"`
-	OfSystemMessage        *BetaManagedAgentsSystemMessageEventParams        `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsEventParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUserMessage,
-		u.OfUserInterrupt,
-		u.OfUserToolConfirmation,
-		u.OfUserCustomToolResult,
-		u.OfUserDefineOutcome,
-		u.OfUserToolResult,
-		u.OfSystemMessage)
-}
-func (u *BetaManagedAgentsEventParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsEventParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfUserMessage) {
-		return u.OfUserMessage
-	} else if !param.IsOmitted(u.OfUserInterrupt) {
-		return u.OfUserInterrupt
-	} else if !param.IsOmitted(u.OfUserToolConfirmation) {
-		return u.OfUserToolConfirmation
-	} else if !param.IsOmitted(u.OfUserCustomToolResult) {
-		return u.OfUserCustomToolResult
-	} else if !param.IsOmitted(u.OfUserDefineOutcome) {
-		return u.OfUserDefineOutcome
-	} else if !param.IsOmitted(u.OfUserToolResult) {
-		return u.OfUserToolResult
-	} else if !param.IsOmitted(u.OfSystemMessage) {
-		return u.OfSystemMessage
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetSessionThreadID() *string {
-	if vt := u.OfUserInterrupt; vt != nil && vt.SessionThreadID.Valid() {
-		return &vt.SessionThreadID.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetResult() *string {
-	if vt := u.OfUserToolConfirmation; vt != nil {
-		return (*string)(&vt.Result)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetDenyMessage() *string {
-	if vt := u.OfUserToolConfirmation; vt != nil && vt.DenyMessage.Valid() {
-		return &vt.DenyMessage.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetCustomToolUseID() *string {
-	if vt := u.OfUserCustomToolResult; vt != nil {
-		return &vt.CustomToolUseID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetDescription() *string {
-	if vt := u.OfUserDefineOutcome; vt != nil {
-		return &vt.Description
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetRubric() *BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion {
-	if vt := u.OfUserDefineOutcome; vt != nil {
-		return &vt.Rubric
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetMaxIterations() *int64 {
-	if vt := u.OfUserDefineOutcome; vt != nil && vt.MaxIterations.Valid() {
-		return &vt.MaxIterations.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetType() *string {
-	if vt := u.OfUserMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserInterrupt; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserToolConfirmation; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserCustomToolResult; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserDefineOutcome; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUserToolResult; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSystemMessage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetToolUseID() *string {
-	if vt := u.OfUserToolConfirmation; vt != nil {
-		return (*string)(&vt.ToolUseID)
-	} else if vt := u.OfUserToolResult; vt != nil {
-		return (*string)(&vt.ToolUseID)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsEventParamsUnion) GetIsError() *bool {
-	if vt := u.OfUserCustomToolResult; vt != nil && vt.IsError.Valid() {
-		return &vt.IsError.Value
-	} else if vt := u.OfUserToolResult; vt != nil && vt.IsError.Valid() {
-		return &vt.IsError.Value
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsEventParamsUnion) GetContent() (res betaManagedAgentsEventParamsUnionContent) {
-	if vt := u.OfUserMessage; vt != nil {
-		res.any = &vt.Content
-	} else if vt := u.OfUserCustomToolResult; vt != nil {
-		res.any = &vt.Content
-	} else if vt := u.OfUserToolResult; vt != nil {
-		res.any = &vt.Content
-	} else if vt := u.OfSystemMessage; vt != nil {
-		res.any = &vt.Content
-	}
-	return
-}
-
-// Can have the runtime types
-// [*[]BetaManagedAgentsUserMessageEventParamsContentUnion],
-// [*[]BetaManagedAgentsUserCustomToolResultEventParamsContentUnion],
-// [*[]BetaManagedAgentsUserToolResultEventParamsContentUnion],
-// [*[]BetaManagedAgentsSystemContentBlockParam]
-type betaManagedAgentsEventParamsUnionContent struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *[]anthropic.BetaManagedAgentsUserMessageEventParamsContentUnion:
-//	case *[]anthropic.BetaManagedAgentsUserCustomToolResultEventParamsContentUnion:
-//	case *[]anthropic.BetaManagedAgentsUserToolResultEventParamsContentUnion:
-//	case *[]anthropic.BetaManagedAgentsSystemContentBlockParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsEventParamsUnionContent) AsAny() any { return u.any }
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsEventParamsUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsUserMessageEventParams]("user.message"),
-		apijson.Discriminator[BetaManagedAgentsUserInterruptEventParams]("user.interrupt"),
-		apijson.Discriminator[BetaManagedAgentsUserToolConfirmationEventParams]("user.tool_confirmation"),
-		apijson.Discriminator[BetaManagedAgentsUserCustomToolResultEventParams]("user.custom_tool_result"),
-		apijson.Discriminator[BetaManagedAgentsUserDefineOutcomeEventParams]("user.define_outcome"),
-		apijson.Discriminator[BetaManagedAgentsUserToolResultEventParams]("user.tool_result"),
-		apijson.Discriminator[BetaManagedAgentsSystemMessageEventParams]("system.message"),
-	)
+	OfUserMessage          *BetaManagedAgentsUserMessageEventParams          `json:",omitzero,inline" variant:"user.message"`
+	OfUserInterrupt        *BetaManagedAgentsUserInterruptEventParams        `json:",omitzero,inline" variant:"user.interrupt"`
+	OfUserToolConfirmation *BetaManagedAgentsUserToolConfirmationEventParams `json:",omitzero,inline" variant:"user.tool_confirmation"`
+	OfUserCustomToolResult *BetaManagedAgentsUserCustomToolResultEventParams `json:",omitzero,inline" variant:"user.custom_tool_result"`
+	OfUserDefineOutcome    *BetaManagedAgentsUserDefineOutcomeEventParams    `json:",omitzero,inline" variant:"user.define_outcome"`
+	OfUserToolResult       *BetaManagedAgentsUserToolResultEventParams       `json:",omitzero,inline" variant:"user.tool_result"`
+	OfSystemMessage        *BetaManagedAgentsSystemMessageEventParams        `json:",omitzero,inline" variant:"system.message"`
+	paramUnion             `discriminator:"type"`
 }
 
 // Document referenced by file ID.
@@ -2263,22 +1215,6 @@ type BetaManagedAgentsFileDocumentSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileDocumentSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsFileDocumentSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsFileDocumentSource to a
-// BetaManagedAgentsFileDocumentSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsFileDocumentSourceParam.Overrides()
-func (r BetaManagedAgentsFileDocumentSource) ToParam() BetaManagedAgentsFileDocumentSourceParam {
-	return param.Override[BetaManagedAgentsFileDocumentSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Document referenced by file ID.
 //
 // The properties FileID, Type are required.
@@ -2288,14 +1224,6 @@ type BetaManagedAgentsFileDocumentSourceParam struct {
 	// This field can be elided, and will marshal its zero value as "file".
 	Type constant.File `json:"type" default:"file"`
 	paramObj
-}
-
-func (r BetaManagedAgentsFileDocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileDocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsFileDocumentSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Image referenced by file ID.
@@ -2312,22 +1240,6 @@ type BetaManagedAgentsFileImageSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileImageSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsFileImageSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsFileImageSource to a
-// BetaManagedAgentsFileImageSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsFileImageSourceParam.Overrides()
-func (r BetaManagedAgentsFileImageSource) ToParam() BetaManagedAgentsFileImageSourceParam {
-	return param.Override[BetaManagedAgentsFileImageSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Image referenced by file ID.
 //
 // The properties FileID, Type are required.
@@ -2339,12 +1251,51 @@ type BetaManagedAgentsFileImageSourceParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsFileImageSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileImageSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
+// The agent went on without an image or document, because its File no longer
+// exists or the session cannot access it.
+type BetaManagedAgentsFileNotFoundErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.FileNotFoundError                               `json:"type" default:"file_not_found_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
 }
-func (r *BetaManagedAgentsFileImageSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
 }
 
 // Rubric referenced by a file uploaded via the Files API.
@@ -2361,12 +1312,6 @@ type BetaManagedAgentsFileRubric struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileRubric) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsFileRubric) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Rubric referenced by a file uploaded via the Files API.
 //
 // The properties FileID, Type are required.
@@ -2376,14 +1321,6 @@ type BetaManagedAgentsFileRubricParams struct {
 	// This field can be elided, and will marshal its zero value as "file".
 	Type constant.File `json:"type" default:"file"`
 	paramObj
-}
-
-func (r BetaManagedAgentsFileRubricParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsFileRubricParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsFileRubricParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Image content specified directly as base64 data or as a reference via a URL.
@@ -2400,22 +1337,8 @@ type BetaManagedAgentsImageBlock struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsImageBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsImageBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsImageBlock to a
-// BetaManagedAgentsImageBlockParam.
+// The source of the image data.
 //
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsImageBlockParam.Overrides()
-func (r BetaManagedAgentsImageBlock) ToParam() BetaManagedAgentsImageBlockParam {
-	return param.Override[BetaManagedAgentsImageBlockParam](json.RawMessage(r.RawJSON()))
-}
-
 // BetaManagedAgentsImageBlockSourceUnion contains all possible properties and
 // values from [BetaManagedAgentsBase64ImageSource],
 // [BetaManagedAgentsURLImageSource], [BetaManagedAgentsFileImageSource].
@@ -2445,60 +1368,6 @@ type BetaManagedAgentsImageBlockSourceUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsImageBlockSource is implemented by each variant of
-// [BetaManagedAgentsImageBlockSourceUnion] to add type safety for the return type
-// of [BetaManagedAgentsImageBlockSourceUnion.AsAny]
-type anyBetaManagedAgentsImageBlockSource interface {
-	implBetaManagedAgentsImageBlockSourceUnion()
-}
-
-func (BetaManagedAgentsBase64ImageSource) implBetaManagedAgentsImageBlockSourceUnion() {}
-func (BetaManagedAgentsURLImageSource) implBetaManagedAgentsImageBlockSourceUnion()    {}
-func (BetaManagedAgentsFileImageSource) implBetaManagedAgentsImageBlockSourceUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsImageBlockSourceUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBase64ImageSource:
-//	case anthropic.BetaManagedAgentsURLImageSource:
-//	case anthropic.BetaManagedAgentsFileImageSource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsImageBlockSourceUnion) AsAny() anyBetaManagedAgentsImageBlockSource {
-	switch u.Type {
-	case "base64":
-		return u.AsBase64()
-	case "url":
-		return u.AsURL()
-	case "file":
-		return u.AsFile()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsImageBlockSourceUnion) AsBase64() (v BetaManagedAgentsBase64ImageSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsImageBlockSourceUnion) AsURL() (v BetaManagedAgentsURLImageSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsImageBlockSourceUnion) AsFile() (v BetaManagedAgentsFileImageSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsImageBlockSourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsImageBlockSourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Image content specified directly as base64 data or as a reference via a URL.
 //
 // The properties Source, Type are required.
@@ -2510,98 +1379,69 @@ type BetaManagedAgentsImageBlockParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsImageBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsImageBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsImageBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// The source of the image data.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsImageBlockSourceUnionParam struct {
-	OfBase64 *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline"`
-	OfURL    *BetaManagedAgentsURLImageSourceParam    `json:",omitzero,inline"`
-	OfFile   *BetaManagedAgentsFileImageSourceParam   `json:",omitzero,inline"`
-	paramUnion
+	OfBase64   *BetaManagedAgentsBase64ImageSourceParam `json:",omitzero,inline" variant:"base64"`
+	OfURL      *BetaManagedAgentsURLImageSourceParam    `json:",omitzero,inline" variant:"url"`
+	OfFile     *BetaManagedAgentsFileImageSourceParam   `json:",omitzero,inline" variant:"file"`
+	paramUnion `discriminator:"type"`
 }
 
-func (u BetaManagedAgentsImageBlockSourceUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfBase64, u.OfURL, u.OfFile)
-}
-func (u *BetaManagedAgentsImageBlockSourceUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsImageBlockSourceUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfBase64) {
-		return u.OfBase64
-	} else if !param.IsOmitted(u.OfURL) {
-		return u.OfURL
-	} else if !param.IsOmitted(u.OfFile) {
-		return u.OfFile
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsImageBlockSourceUnionParam) GetData() *string {
-	if vt := u.OfBase64; vt != nil {
-		return &vt.Data
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsImageBlockSourceUnionParam) GetMediaType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return &vt.MediaType
-	}
-	return nil
+// The agent went on without an image, because its width or height is over the
+// limit. The limit is lower on a model request with many images.
+type BetaManagedAgentsImageDimensionsTooLargeErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ImageDimensionsTooLargeError                               `json:"type" default:"image_dimensions_too_large_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
 }
 
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsImageBlockSourceUnionParam) GetURL() *string {
-	if vt := u.OfURL; vt != nil {
-		return &vt.URL
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsImageBlockSourceUnionParam) GetFileID() *string {
-	if vt := u.OfFile; vt != nil {
-		return &vt.FileID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsImageBlockSourceUnionParam) GetType() *string {
-	if vt := u.OfBase64; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfURL; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfFile; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsImageBlockSourceUnionParam](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsBase64ImageSourceParam]("base64"),
-		apijson.Discriminator[BetaManagedAgentsURLImageSourceParam]("url"),
-		apijson.Discriminator[BetaManagedAgentsFileImageSourceParam]("file"),
-	)
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
 }
 
 // No run was created, because the session was at its limit of open workflow runs,
 // which are runs that have not ended. Only `workflow_run.error` carries this type.
-type BetaManagedAgentsMaxWorkflowRunsWorkflowRunError struct {
+type BetaManagedAgentsMaxWorkflowRunsWorkflowRunErrorObject struct {
 	// Short explanation written by the server. It never contains content from the run
 	// or its agents.
 	Message string                        `json:"message" api:"required"`
@@ -2615,21 +1455,15 @@ type BetaManagedAgentsMaxWorkflowRunsWorkflowRunError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMaxWorkflowRunsWorkflowRunError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMaxWorkflowRunsWorkflowRunError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Authentication to an MCP server failed.
-type BetaManagedAgentsMCPAuthenticationFailedError struct {
+type BetaManagedAgentsMCPAuthenticationFailedErrorObject struct {
 	// Name of the MCP server that failed authentication.
 	MCPServerName string `json:"mcp_server_name" api:"required"`
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.MCPAuthenticationFailedError                         `json:"type" default:"mcp_authentication_failed_error"`
+	RetryStatus BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MCPAuthenticationFailedError                               `json:"type" default:"mcp_authentication_failed_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		MCPServerName respjson.Field
@@ -2641,21 +1475,18 @@ type BetaManagedAgentsMCPAuthenticationFailedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPAuthenticationFailedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPAuthenticationFailedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion contains all
+// What the client should do next.
+//
+// BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion contains all
 // possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion.AsAny]
+// Use the
+// [BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion.AsAny]
 // method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion struct {
+type BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
@@ -2664,75 +1495,15 @@ type BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatus is implemented by
-// each variant of [BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatus interface {
-	implBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsMCPAuthenticationFailedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Failed to connect to an MCP server.
-type BetaManagedAgentsMCPConnectionFailedError struct {
+type BetaManagedAgentsMCPConnectionFailedErrorObject struct {
 	// Name of the MCP server that failed to connect.
 	MCPServerName string `json:"mcp_server_name" api:"required"`
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.MCPConnectionFailedError                         `json:"type" default:"mcp_connection_failed_error"`
+	RetryStatus BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MCPConnectionFailedError                               `json:"type" default:"mcp_connection_failed_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		MCPServerName respjson.Field
@@ -2744,21 +1515,17 @@ type BetaManagedAgentsMCPConnectionFailedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMCPConnectionFailedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMCPConnectionFailedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion.AsAny] method
-// to switch on the variant.
+// Use the [BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion struct {
+type BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
@@ -2767,74 +1534,157 @@ type BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsMCPConnectionFailedErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsMCPConnectionFailedErrorRetryStatus interface {
-	implBetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion()
+// The agent went on without an image or document, because its URL could not be
+// downloaded.
+type BetaManagedAgentsMediaDownloadFailedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaDownloadFailedError                               `json:"type" default:"media_download_failed_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
 }
 
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
 //
-//	switch variant := BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsMCPConnectionFailedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
+// BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
 }
 
-func (u BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
+// The agent went on without an image or document, because its content could not be
+// read.
+type BetaManagedAgentsMediaProcessingFailedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaProcessingFailedError                               `json:"type" default:"media_processing_failed_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
 }
 
-func (u BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the
+// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
 }
 
-func (u BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
+// The agent went on without an image or document, because a model request was
+// rejected for a cause that has no type of its own. The image or document may be
+// fine.
+type BetaManagedAgentsMediaRejectedErrorObject struct {
+	// The block's zero-based position in that event's `content`. Null when the
+	// position is not known.
+	ContentIndex int64 `json:"content_index" api:"required"`
+	// The `id` of the event whose `content` holds the block. Null when the event is
+	// not known.
+	EventID string `json:"event_id" api:"required"`
+	// Human-readable error description.
+	Message string `json:"message" api:"required"`
+	// What the client should do next. Always `retrying`: the session keeps running
+	// without the content block.
+	RetryStatus BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.MediaRejectedError                               `json:"type" default:"media_rejected_error"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ContentIndex respjson.Field
+		EventID      respjson.Field
+		Message      respjson.Field
+		RetryStatus  respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
+	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// What the client should do next. Always `retrying`: the session keeps running
+// without the content block.
+//
+// BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
+//
+// Use the [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion.AsAny] method
+// to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion struct {
+	// Any of "retrying", "exhausted", "terminal".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
 }
 
 // The model is currently overloaded. Emitted after automatic retries are
 // exhausted.
-type BetaManagedAgentsModelOverloadedError struct {
+type BetaManagedAgentsModelOverloadedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsModelOverloadedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.ModelOverloadedError                         `json:"type" default:"model_overloaded_error"`
+	RetryStatus BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ModelOverloadedError                               `json:"type" default:"model_overloaded_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -2845,94 +1695,32 @@ type BetaManagedAgentsModelOverloadedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsModelOverloadedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsModelOverloadedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsModelOverloadedErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsModelOverloadedErrorRetryStatusUnion.AsAny] method to
-// switch on the variant.
+// Use the [BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsModelOverloadedErrorRetryStatusUnion struct {
+type BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsModelOverloadedErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsModelOverloadedErrorRetryStatusUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsModelOverloadedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsModelOverloadedErrorRetryStatus interface {
-	implBetaManagedAgentsModelOverloadedErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsModelOverloadedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsModelOverloadedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsModelOverloadedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsModelOverloadedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsModelOverloadedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsModelOverloadedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsModelOverloadedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelOverloadedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelOverloadedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsModelOverloadedErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsModelOverloadedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The model request was rate-limited.
-type BetaManagedAgentsModelRateLimitedError struct {
+type BetaManagedAgentsModelRateLimitedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.ModelRateLimitedError                         `json:"type" default:"model_rate_limited_error"`
+	RetryStatus BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ModelRateLimitedError                               `json:"type" default:"model_rate_limited_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -2943,94 +1731,32 @@ type BetaManagedAgentsModelRateLimitedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsModelRateLimitedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsModelRateLimitedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion.AsAny] method to
-// switch on the variant.
+// Use the [BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion struct {
+type BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsModelRateLimitedErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsModelRateLimitedErrorRetryStatus interface {
-	implBetaManagedAgentsModelRateLimitedErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsModelRateLimitedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsModelRateLimitedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsModelRateLimitedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsModelRateLimitedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A model request failed for a reason other than overload or rate-limiting.
-type BetaManagedAgentsModelRequestFailedError struct {
+type BetaManagedAgentsModelRequestFailedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.ModelRequestFailedError                         `json:"type" default:"model_request_failed_error"`
+	RetryStatus BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ModelRequestFailedError                               `json:"type" default:"model_request_failed_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -3041,85 +1767,23 @@ type BetaManagedAgentsModelRequestFailedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsModelRequestFailedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsModelRequestFailedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion.AsAny] method
-// to switch on the variant.
+// Use the [BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion struct {
+type BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsModelRequestFailedErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsModelRequestFailedErrorRetryStatus interface {
-	implBetaManagedAgentsModelRequestFailedErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsModelRequestFailedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsModelRequestFailedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsModelRequestFailedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsModelRequestFailedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Plain text document content.
@@ -3139,22 +1803,6 @@ type BetaManagedAgentsPlainTextDocumentSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsPlainTextDocumentSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsPlainTextDocumentSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsPlainTextDocumentSource to a
-// BetaManagedAgentsPlainTextDocumentSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsPlainTextDocumentSourceParam.Overrides()
-func (r BetaManagedAgentsPlainTextDocumentSource) ToParam() BetaManagedAgentsPlainTextDocumentSourceParam {
-	return param.Override[BetaManagedAgentsPlainTextDocumentSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Plain text document content.
 //
 // The properties Data, MediaType, Type are required.
@@ -3170,16 +1818,8 @@ type BetaManagedAgentsPlainTextDocumentSourceParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsPlainTextDocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsPlainTextDocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsPlainTextDocumentSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The plan, a program that the agent wrote, failed, or the server refused it.
-type BetaManagedAgentsProgramWorkflowRunError struct {
+type BetaManagedAgentsProgramWorkflowRunErrorObject struct {
 	// Short explanation written by the server. It never contains content from the run
 	// or its agents.
 	Message string                `json:"message" api:"required"`
@@ -3193,12 +1833,6 @@ type BetaManagedAgentsProgramWorkflowRunError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsProgramWorkflowRunError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsProgramWorkflowRunError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Placeholder for content withheld by Anthropic model policy.
 type BetaManagedAgentsRedactedBlock struct {
 	Type constant.Redacted `json:"type" default:"redacted"`
@@ -3208,22 +1842,6 @@ type BetaManagedAgentsRedactedBlock struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRedactedBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRedactedBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsRedactedBlock to a
-// BetaManagedAgentsRedactedBlockParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsRedactedBlockParam.Overrides()
-func (r BetaManagedAgentsRedactedBlock) ToParam() BetaManagedAgentsRedactedBlockParam {
-	return param.Override[BetaManagedAgentsRedactedBlockParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaManagedAgentsRedactedBlockParam() BetaManagedAgentsRedactedBlockParam {
@@ -3241,17 +1859,9 @@ type BetaManagedAgentsRedactedBlockParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsRedactedBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsRedactedBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsRedactedBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The repository host rejected the credentials, or required credentials and
 // received none.
-type BetaManagedAgentsRepositoryAuthenticationError struct {
+type BetaManagedAgentsRepositoryAuthenticationErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// URL of the repository that could not be cloned. Null when it could not be
@@ -3259,8 +1869,8 @@ type BetaManagedAgentsRepositoryAuthenticationError struct {
 	RepositoryURL string `json:"repository_url" api:"required"`
 	// What the client should do next. Always `retrying`: the session keeps running
 	// without the repository.
-	RetryStatus BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.RepositoryAuthenticationError                         `json:"type" default:"repository_authentication_error"`
+	RetryStatus BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.RepositoryAuthenticationError                               `json:"type" default:"repository_authentication_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message       respjson.Field
@@ -3272,91 +1882,29 @@ type BetaManagedAgentsRepositoryAuthenticationError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRepositoryAuthenticationError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRepositoryAuthenticationError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion contains all
-// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
+// BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion contains
+// all possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion.AsAny]
+// Use the
+// [BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion.AsAny]
 // method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion struct {
+type BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsRepositoryAuthenticationErrorRetryStatus is implemented by
-// each variant of [BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsRepositoryAuthenticationErrorRetryStatus interface {
-	implBetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsRepositoryAuthenticationErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The requested branch or commit does not exist in the repository.
-type BetaManagedAgentsRepositoryCheckoutError struct {
+type BetaManagedAgentsRepositoryCheckoutErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// URL of the repository that could not be cloned. Null when it could not be
@@ -3364,8 +1912,8 @@ type BetaManagedAgentsRepositoryCheckoutError struct {
 	RepositoryURL string `json:"repository_url" api:"required"`
 	// What the client should do next. Always `retrying`: the session keeps running
 	// without the repository.
-	RetryStatus BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.RepositoryCheckoutError                         `json:"type" default:"repository_checkout_error"`
+	RetryStatus BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.RepositoryCheckoutError                               `json:"type" default:"repository_checkout_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message       respjson.Field
@@ -3377,89 +1925,28 @@ type BetaManagedAgentsRepositoryCheckoutError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRepositoryCheckoutError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRepositoryCheckoutError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
+// BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion.AsAny] method
-// to switch on the variant.
+// Use the [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion struct {
+type BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsRepositoryCheckoutErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsRepositoryCheckoutErrorRetryStatus interface {
-	implBetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsRepositoryCheckoutErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The repository could not be cloned.
-type BetaManagedAgentsRepositoryCloneError struct {
+type BetaManagedAgentsRepositoryCloneErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// URL of the repository that could not be cloned. Null when it could not be
@@ -3467,8 +1954,8 @@ type BetaManagedAgentsRepositoryCloneError struct {
 	RepositoryURL string `json:"repository_url" api:"required"`
 	// What the client should do next. Always `retrying`: the session keeps running
 	// without the repository.
-	RetryStatus BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.RepositoryCloneError                         `json:"type" default:"repository_clone_error"`
+	RetryStatus BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.RepositoryCloneError                               `json:"type" default:"repository_clone_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message       respjson.Field
@@ -3480,89 +1967,28 @@ type BetaManagedAgentsRepositoryCloneError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRepositoryCloneError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRepositoryCloneError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
+// BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion.AsAny] method to
-// switch on the variant.
+// Use the [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion struct {
+type BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsRepositoryCloneErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsRepositoryCloneErrorRetryStatus interface {
-	implBetaManagedAgentsRepositoryCloneErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsRepositoryCloneErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsRepositoryCloneErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsRepositoryCloneErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsRepositoryCloneErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The repository host refused access to the repository.
-type BetaManagedAgentsRepositoryForbiddenError struct {
+type BetaManagedAgentsRepositoryForbiddenErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// URL of the repository that could not be cloned. Null when it could not be
@@ -3570,8 +1996,8 @@ type BetaManagedAgentsRepositoryForbiddenError struct {
 	RepositoryURL string `json:"repository_url" api:"required"`
 	// What the client should do next. Always `retrying`: the session keeps running
 	// without the repository.
-	RetryStatus BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.RepositoryForbiddenError                         `json:"type" default:"repository_forbidden_error"`
+	RetryStatus BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.RepositoryForbiddenError                               `json:"type" default:"repository_forbidden_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message       respjson.Field
@@ -3583,91 +2009,28 @@ type BetaManagedAgentsRepositoryForbiddenError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRepositoryForbiddenError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRepositoryForbiddenError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
+// BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion.AsAny] method
-// to switch on the variant.
+// Use the [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion struct {
+type BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsRepositoryForbiddenErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsRepositoryForbiddenErrorRetryStatus interface {
-	implBetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsRepositoryForbiddenErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The repository host reported the repository as not found.
-type BetaManagedAgentsRepositoryNotFoundError struct {
+type BetaManagedAgentsRepositoryNotFoundErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// URL of the repository that could not be cloned. Null when it could not be
@@ -3675,8 +2038,8 @@ type BetaManagedAgentsRepositoryNotFoundError struct {
 	RepositoryURL string `json:"repository_url" api:"required"`
 	// What the client should do next. Always `retrying`: the session keeps running
 	// without the repository.
-	RetryStatus BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.RepositoryNotFoundError                         `json:"type" default:"repository_not_found_error"`
+	RetryStatus BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.RepositoryNotFoundError                               `json:"type" default:"repository_not_found_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message       respjson.Field
@@ -3688,21 +2051,18 @@ type BetaManagedAgentsRepositoryNotFoundError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRepositoryNotFoundError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRepositoryNotFoundError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next. Always `retrying`: the session keeps running
+// without the repository.
+//
+// BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion.AsAny] method
-// to switch on the variant.
+// Use the [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion struct {
+type BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
@@ -3711,66 +2071,12 @@ type BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsRepositoryNotFoundErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsRepositoryNotFoundErrorRetryStatus interface {
-	implBetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsRepositoryNotFoundErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// This turn is dead; queued inputs are flushed and the session returns to idle.
-// Client may send a new prompt.
+// This turn is dead and the session returns to idle. Client may send a new prompt.
+// User messages that the agent has not yet read stay queued for a later turn. If
+// the session has `async_tools` enabled, it can stay `running` with no time limit.
+// The client can send a new prompt before it goes idle, which can end open tool
+// calls. It can also go idle with `requires_action` if a tool call still waits on
+// the client.
 type BetaManagedAgentsRetryStatusExhausted struct {
 	Type constant.Exhausted `json:"type" default:"exhausted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -3779,12 +2085,6 @@ type BetaManagedAgentsRetryStatusExhausted struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRetryStatusExhausted) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRetryStatusExhausted) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The server is retrying automatically. Client should wait; the same error type
@@ -3800,12 +2100,6 @@ type BetaManagedAgentsRetryStatusRetrying struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRetryStatusRetrying) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRetryStatusRetrying) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The session encountered a terminal error and will transition to `terminated`
 // state.
 type BetaManagedAgentsRetryStatusTerminal struct {
@@ -3816,12 +2110,6 @@ type BetaManagedAgentsRetryStatusTerminal struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsRetryStatusTerminal) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsRetryStatusTerminal) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A block containing a web search result.
@@ -3847,22 +2135,6 @@ type BetaManagedAgentsSearchResultBlock struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSearchResultBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSearchResultBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsSearchResultBlock to a
-// BetaManagedAgentsSearchResultBlockParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsSearchResultBlockParam.Overrides()
-func (r BetaManagedAgentsSearchResultBlock) ToParam() BetaManagedAgentsSearchResultBlockParam {
-	return param.Override[BetaManagedAgentsSearchResultBlockParam](json.RawMessage(r.RawJSON()))
-}
-
 // A block containing a web search result.
 //
 // The properties Citations, Content, Source, Title, Type are required.
@@ -3880,14 +2152,6 @@ type BetaManagedAgentsSearchResultBlockParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsSearchResultBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSearchResultBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsSearchResultBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Citation settings for a search result.
 type BetaManagedAgentsSearchResultCitations struct {
 	// Whether citations are enabled for this search result.
@@ -3900,22 +2164,6 @@ type BetaManagedAgentsSearchResultCitations struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSearchResultCitations) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSearchResultCitations) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsSearchResultCitations to a
-// BetaManagedAgentsSearchResultCitationsParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsSearchResultCitationsParam.Overrides()
-func (r BetaManagedAgentsSearchResultCitations) ToParam() BetaManagedAgentsSearchResultCitationsParam {
-	return param.Override[BetaManagedAgentsSearchResultCitationsParam](json.RawMessage(r.RawJSON()))
-}
-
 // Citation settings for a search result.
 //
 // The property Enabled is required.
@@ -3923,14 +2171,6 @@ type BetaManagedAgentsSearchResultCitationsParam struct {
 	// Whether citations are enabled for this search result.
 	Enabled bool `json:"enabled" api:"required"`
 	paramObj
-}
-
-func (r BetaManagedAgentsSearchResultCitationsParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSearchResultCitationsParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsSearchResultCitationsParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Text content within a search result.
@@ -3947,22 +2187,6 @@ type BetaManagedAgentsSearchResultContent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSearchResultContent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSearchResultContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsSearchResultContent to a
-// BetaManagedAgentsSearchResultContentParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsSearchResultContentParam.Overrides()
-func (r BetaManagedAgentsSearchResultContent) ToParam() BetaManagedAgentsSearchResultContentParam {
-	return param.Override[BetaManagedAgentsSearchResultContentParam](json.RawMessage(r.RawJSON()))
-}
-
 // Text content within a search result.
 //
 // The properties Text, Type are required.
@@ -3972,14 +2196,6 @@ type BetaManagedAgentsSearchResultContentParam struct {
 	// This field can be elided, and will marshal its zero value as "text".
 	Type constant.Text `json:"type" default:"text"`
 	paramObj
-}
-
-func (r BetaManagedAgentsSearchResultContentParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSearchResultContentParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsSearchResultContentParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Events that were successfully sent to the session.
@@ -3994,12 +2210,8 @@ type BetaManagedAgentsSendSessionEvents struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSendSessionEvents) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSendSessionEvents) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Union type for events that can be sent to a session.
+//
 // BetaManagedAgentsSendSessionEventsDataUnion contains all possible properties and
 // values from [BetaManagedAgentsUserMessageEvent],
 // [BetaManagedAgentsUserInterruptEvent],
@@ -4060,96 +2272,6 @@ type BetaManagedAgentsSendSessionEventsDataUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsSendSessionEventsData is implemented by each variant of
-// [BetaManagedAgentsSendSessionEventsDataUnion] to add type safety for the return
-// type of [BetaManagedAgentsSendSessionEventsDataUnion.AsAny]
-type anyBetaManagedAgentsSendSessionEventsData interface {
-	implBetaManagedAgentsSendSessionEventsDataUnion()
-}
-
-func (BetaManagedAgentsUserMessageEvent) implBetaManagedAgentsSendSessionEventsDataUnion()          {}
-func (BetaManagedAgentsUserInterruptEvent) implBetaManagedAgentsSendSessionEventsDataUnion()        {}
-func (BetaManagedAgentsUserToolConfirmationEvent) implBetaManagedAgentsSendSessionEventsDataUnion() {}
-func (BetaManagedAgentsUserCustomToolResultEvent) implBetaManagedAgentsSendSessionEventsDataUnion() {}
-func (BetaManagedAgentsUserDefineOutcomeEvent) implBetaManagedAgentsSendSessionEventsDataUnion()    {}
-func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsSendSessionEventsDataUnion()       {}
-func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsSendSessionEventsDataUnion()        {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSendSessionEventsDataUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUserMessageEvent:
-//	case anthropic.BetaManagedAgentsUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsUserToolResultEvent:
-//	case anthropic.BetaManagedAgentsSystemMessageEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsAny() anyBetaManagedAgentsSendSessionEventsData {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "user.tool_result":
-		return u.AsUserToolResult()
-	case "system.message":
-		return u.AsSystemMessage()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserMessage() (v BetaManagedAgentsUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserInterrupt() (v BetaManagedAgentsUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserToolConfirmation() (v BetaManagedAgentsUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserCustomToolResult() (v BetaManagedAgentsUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserDefineOutcome() (v BetaManagedAgentsUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsUserToolResult() (v BetaManagedAgentsUserToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSendSessionEventsDataUnion) AsSystemMessage() (v BetaManagedAgentsSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSendSessionEventsDataUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSendSessionEventsDataUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSendSessionEventsDataUnionContent is an implicit subunion of
 // [BetaManagedAgentsSendSessionEventsDataUnion].
 // BetaManagedAgentsSendSessionEventsDataUnionContent provides convenient access to
@@ -4185,10 +2307,6 @@ type BetaManagedAgentsSendSessionEventsDataUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSendSessionEventsDataUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent stopped because the session's tracked list cost reached its budget, or
 // because its usage includes a model with no list price (which the budget cannot
 // measure). Raise the budget to continue — or, if raising is rejected because a
@@ -4201,12 +2319,6 @@ type BetaManagedAgentsSessionBudgetReached struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionBudgetReached) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionBudgetReached) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Emitted when a session has been deleted. Terminates any active event stream — no
@@ -4227,12 +2339,6 @@ type BetaManagedAgentsSessionDeletedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionDeletedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionDeletedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The agent completed its turn naturally and is ready for the next user message.
 type BetaManagedAgentsSessionEndTurn struct {
 	Type constant.EndTurn `json:"type" default:"end_turn"`
@@ -4242,12 +2348,6 @@ type BetaManagedAgentsSessionEndTurn struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionEndTurn) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionEndTurn) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An error event indicating a problem occurred during session execution.
@@ -4269,28 +2369,27 @@ type BetaManagedAgentsSessionErrorEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionErrorEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionErrorEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionErrorEventErrorUnion contains all possible properties
-// and values from [BetaManagedAgentsUnknownError],
-// [BetaManagedAgentsModelOverloadedError],
-// [BetaManagedAgentsModelRateLimitedError],
-// [BetaManagedAgentsModelRequestFailedError],
-// [BetaManagedAgentsMCPConnectionFailedError],
-// [BetaManagedAgentsMCPAuthenticationFailedError],
-// [BetaManagedAgentsBillingError],
-// [BetaManagedAgentsCredentialHostUnreachableError],
-// [BetaManagedAgentsToolUseLimitReachedError],
-// [BetaManagedAgentsCompactionLimitReachedError],
-// [BetaManagedAgentsRepositoryAuthenticationError],
-// [BetaManagedAgentsRepositoryForbiddenError],
-// [BetaManagedAgentsRepositoryNotFoundError],
-// [BetaManagedAgentsRepositoryCheckoutError],
-// [BetaManagedAgentsRepositoryCloneError].
+// and values from [BetaManagedAgentsUnknownErrorObject],
+// [BetaManagedAgentsModelOverloadedErrorObject],
+// [BetaManagedAgentsModelRateLimitedErrorObject],
+// [BetaManagedAgentsModelRequestFailedErrorObject],
+// [BetaManagedAgentsMCPConnectionFailedErrorObject],
+// [BetaManagedAgentsMCPAuthenticationFailedErrorObject],
+// [BetaManagedAgentsBillingErrorObject],
+// [BetaManagedAgentsCredentialHostUnreachableErrorObject],
+// [BetaManagedAgentsToolUseLimitReachedErrorObject],
+// [BetaManagedAgentsCompactionLimitReachedErrorObject],
+// [BetaManagedAgentsRepositoryAuthenticationErrorObject],
+// [BetaManagedAgentsRepositoryForbiddenErrorObject],
+// [BetaManagedAgentsRepositoryNotFoundErrorObject],
+// [BetaManagedAgentsRepositoryCheckoutErrorObject],
+// [BetaManagedAgentsRepositoryCloneErrorObject],
+// [BetaManagedAgentsMediaDownloadFailedErrorObject],
+// [BetaManagedAgentsMediaProcessingFailedErrorObject],
+// [BetaManagedAgentsImageDimensionsTooLargeErrorObject],
+// [BetaManagedAgentsFileNotFoundErrorObject],
+// [BetaManagedAgentsMediaRejectedErrorObject].
 //
 // Use the [BetaManagedAgentsSessionErrorEventErrorUnion.AsAny] method to switch on
 // the variant.
@@ -4298,21 +2397,26 @@ func (r *BetaManagedAgentsSessionErrorEvent) UnmarshalJSON(data []byte) error {
 // Use the methods beginning with 'As' to cast the union to one of its variants.
 type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	Message string `json:"message"`
-	// This field is a union of [BetaManagedAgentsUnknownErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelOverloadedErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsBillingErrorRetryStatusUnion],
-	// [BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion],
-	// [BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion],
-	// [BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion]
+	// This field is a union of [BetaManagedAgentsUnknownErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsBillingErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus `json:"retry_status"`
 	// Any of "unknown_error", "model_overloaded_error", "model_rate_limited_error",
 	// "model_request_failed_error", "mcp_connection_failed_error",
@@ -4320,14 +2424,21 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 	// "credential_host_unreachable_error", "tool_use_limit_reached_error",
 	// "compaction_limit_reached_error", "repository_authentication_error",
 	// "repository_forbidden_error", "repository_not_found_error",
-	// "repository_checkout_error", "repository_clone_error".
+	// "repository_checkout_error", "repository_clone_error",
+	// "media_download_failed_error", "media_processing_failed_error",
+	// "image_dimensions_too_large_error", "file_not_found_error",
+	// "media_rejected_error".
 	Type          string `json:"type"`
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsCredentialHostUnreachableError].
+	// This field is from variant
+	// [BetaManagedAgentsCredentialHostUnreachableErrorObject].
 	CredentialID string `json:"credential_id"`
-	// This field is from variant [BetaManagedAgentsCredentialHostUnreachableError].
+	// This field is from variant
+	// [BetaManagedAgentsCredentialHostUnreachableErrorObject].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -4336,174 +2447,10 @@ type BetaManagedAgentsSessionErrorEventErrorUnion struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsSessionErrorEventError is implemented by each variant of
-// [BetaManagedAgentsSessionErrorEventErrorUnion] to add type safety for the return
-// type of [BetaManagedAgentsSessionErrorEventErrorUnion.AsAny]
-type anyBetaManagedAgentsSessionErrorEventError interface {
-	implBetaManagedAgentsSessionErrorEventErrorUnion()
-}
-
-func (BetaManagedAgentsUnknownError) implBetaManagedAgentsSessionErrorEventErrorUnion()             {}
-func (BetaManagedAgentsModelOverloadedError) implBetaManagedAgentsSessionErrorEventErrorUnion()     {}
-func (BetaManagedAgentsModelRateLimitedError) implBetaManagedAgentsSessionErrorEventErrorUnion()    {}
-func (BetaManagedAgentsModelRequestFailedError) implBetaManagedAgentsSessionErrorEventErrorUnion()  {}
-func (BetaManagedAgentsMCPConnectionFailedError) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
-func (BetaManagedAgentsMCPAuthenticationFailedError) implBetaManagedAgentsSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsBillingError) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
-func (BetaManagedAgentsCredentialHostUnreachableError) implBetaManagedAgentsSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsToolUseLimitReachedError) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
-func (BetaManagedAgentsCompactionLimitReachedError) implBetaManagedAgentsSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsRepositoryAuthenticationError) implBetaManagedAgentsSessionErrorEventErrorUnion() {
-}
-func (BetaManagedAgentsRepositoryForbiddenError) implBetaManagedAgentsSessionErrorEventErrorUnion() {}
-func (BetaManagedAgentsRepositoryNotFoundError) implBetaManagedAgentsSessionErrorEventErrorUnion()  {}
-func (BetaManagedAgentsRepositoryCheckoutError) implBetaManagedAgentsSessionErrorEventErrorUnion()  {}
-func (BetaManagedAgentsRepositoryCloneError) implBetaManagedAgentsSessionErrorEventErrorUnion()     {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionErrorEventErrorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUnknownError:
-//	case anthropic.BetaManagedAgentsModelOverloadedError:
-//	case anthropic.BetaManagedAgentsModelRateLimitedError:
-//	case anthropic.BetaManagedAgentsModelRequestFailedError:
-//	case anthropic.BetaManagedAgentsMCPConnectionFailedError:
-//	case anthropic.BetaManagedAgentsMCPAuthenticationFailedError:
-//	case anthropic.BetaManagedAgentsBillingError:
-//	case anthropic.BetaManagedAgentsCredentialHostUnreachableError:
-//	case anthropic.BetaManagedAgentsToolUseLimitReachedError:
-//	case anthropic.BetaManagedAgentsCompactionLimitReachedError:
-//	case anthropic.BetaManagedAgentsRepositoryAuthenticationError:
-//	case anthropic.BetaManagedAgentsRepositoryForbiddenError:
-//	case anthropic.BetaManagedAgentsRepositoryNotFoundError:
-//	case anthropic.BetaManagedAgentsRepositoryCheckoutError:
-//	case anthropic.BetaManagedAgentsRepositoryCloneError:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsAny() anyBetaManagedAgentsSessionErrorEventError {
-	switch u.Type {
-	case "unknown_error":
-		return u.AsUnknownError()
-	case "model_overloaded_error":
-		return u.AsModelOverloadedError()
-	case "model_rate_limited_error":
-		return u.AsModelRateLimitedError()
-	case "model_request_failed_error":
-		return u.AsModelRequestFailedError()
-	case "mcp_connection_failed_error":
-		return u.AsMCPConnectionFailedError()
-	case "mcp_authentication_failed_error":
-		return u.AsMCPAuthenticationFailedError()
-	case "billing_error":
-		return u.AsBillingError()
-	case "credential_host_unreachable_error":
-		return u.AsCredentialHostUnreachableError()
-	case "tool_use_limit_reached_error":
-		return u.AsToolUseLimitReachedError()
-	case "compaction_limit_reached_error":
-		return u.AsCompactionLimitReachedError()
-	case "repository_authentication_error":
-		return u.AsRepositoryAuthenticationError()
-	case "repository_forbidden_error":
-		return u.AsRepositoryForbiddenError()
-	case "repository_not_found_error":
-		return u.AsRepositoryNotFoundError()
-	case "repository_checkout_error":
-		return u.AsRepositoryCheckoutError()
-	case "repository_clone_error":
-		return u.AsRepositoryCloneError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsUnknownError() (v BetaManagedAgentsUnknownError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsModelOverloadedError() (v BetaManagedAgentsModelOverloadedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsModelRateLimitedError() (v BetaManagedAgentsModelRateLimitedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsModelRequestFailedError() (v BetaManagedAgentsModelRequestFailedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMCPConnectionFailedError() (v BetaManagedAgentsMCPConnectionFailedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsMCPAuthenticationFailedError() (v BetaManagedAgentsMCPAuthenticationFailedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsBillingError() (v BetaManagedAgentsBillingError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsCredentialHostUnreachableError() (v BetaManagedAgentsCredentialHostUnreachableError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsToolUseLimitReachedError() (v BetaManagedAgentsToolUseLimitReachedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsCompactionLimitReachedError() (v BetaManagedAgentsCompactionLimitReachedError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryAuthenticationError() (v BetaManagedAgentsRepositoryAuthenticationError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryForbiddenError() (v BetaManagedAgentsRepositoryForbiddenError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryNotFoundError() (v BetaManagedAgentsRepositoryNotFoundError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryCheckoutError() (v BetaManagedAgentsRepositoryCheckoutError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) AsRepositoryCloneError() (v BetaManagedAgentsRepositoryCloneError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionErrorEventErrorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionErrorEventErrorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus is an implicit subunion
@@ -4521,10 +2468,8 @@ type BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSessionErrorEventErrorUnionRetryStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Union type for all event types in a session.
+//
 // BetaManagedAgentsSessionEventUnion contains all possible properties and values
 // from [BetaManagedAgentsUserMessageEvent], [BetaManagedAgentsUserInterruptEvent],
 // [BetaManagedAgentsUserToolConfirmationEvent],
@@ -4611,12 +2556,12 @@ type BetaManagedAgentsSessionEventUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -4628,7 +2573,7 @@ type BetaManagedAgentsSessionEventUnion struct {
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageSentEvent].
 	ToAgentName string `json:"to_agent_name"`
 	// This field is a union of [BetaManagedAgentsSessionErrorEventErrorUnion],
-	// [BetaManagedAgentsWorkflowRunErrorUnion]
+	// [BetaManagedAgentsWorkflowRunErrorObjectUnion]
 	Error BetaManagedAgentsSessionEventUnionError `json:"error"`
 	// This field is from variant [BetaManagedAgentsSessionStatusIdleEvent].
 	StopDetails BetaManagedAgentsSessionRefusalStopDetails `json:"stop_details"`
@@ -4670,6 +2615,7 @@ type BetaManagedAgentsSessionEventUnion struct {
 	// This field is from variant [BetaManagedAgentsWorkflowRunPhaseEndedEvent].
 	PhaseStartedID string `json:"phase_started_id"`
 	JSON           struct {
+		redacted
 		ID                       respjson.Field
 		Content                  respjson.Field
 		Type                     respjson.Field
@@ -4682,9 +2628,9 @@ type BetaManagedAgentsSessionEventUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -4714,412 +2660,6 @@ type BetaManagedAgentsSessionEventUnion struct {
 		PhaseStartedID           respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsSessionEvent is implemented by each variant of
-// [BetaManagedAgentsSessionEventUnion] to add type safety for the return type of
-// [BetaManagedAgentsSessionEventUnion.AsAny]
-type anyBetaManagedAgentsSessionEvent interface {
-	implBetaManagedAgentsSessionEventUnion()
-}
-
-func (BetaManagedAgentsUserMessageEvent) implBetaManagedAgentsSessionEventUnion()                   {}
-func (BetaManagedAgentsUserInterruptEvent) implBetaManagedAgentsSessionEventUnion()                 {}
-func (BetaManagedAgentsUserToolConfirmationEvent) implBetaManagedAgentsSessionEventUnion()          {}
-func (BetaManagedAgentsUserCustomToolResultEvent) implBetaManagedAgentsSessionEventUnion()          {}
-func (BetaManagedAgentsAgentCustomToolUseEvent) implBetaManagedAgentsSessionEventUnion()            {}
-func (BetaManagedAgentsAgentMessageEvent) implBetaManagedAgentsSessionEventUnion()                  {}
-func (BetaManagedAgentsAgentThinkingEvent) implBetaManagedAgentsSessionEventUnion()                 {}
-func (BetaManagedAgentsAgentMCPToolUseEvent) implBetaManagedAgentsSessionEventUnion()               {}
-func (BetaManagedAgentsAgentMCPToolResultEvent) implBetaManagedAgentsSessionEventUnion()            {}
-func (BetaManagedAgentsAgentToolUseEvent) implBetaManagedAgentsSessionEventUnion()                  {}
-func (BetaManagedAgentsAgentToolResultEvent) implBetaManagedAgentsSessionEventUnion()               {}
-func (BetaManagedAgentsAgentThreadMessageReceivedEvent) implBetaManagedAgentsSessionEventUnion()    {}
-func (BetaManagedAgentsAgentThreadMessageSentEvent) implBetaManagedAgentsSessionEventUnion()        {}
-func (BetaManagedAgentsAgentThreadContextCompactedEvent) implBetaManagedAgentsSessionEventUnion()   {}
-func (BetaManagedAgentsSessionErrorEvent) implBetaManagedAgentsSessionEventUnion()                  {}
-func (BetaManagedAgentsSessionStatusRescheduledEvent) implBetaManagedAgentsSessionEventUnion()      {}
-func (BetaManagedAgentsSessionStatusRunningEvent) implBetaManagedAgentsSessionEventUnion()          {}
-func (BetaManagedAgentsSessionStatusIdleEvent) implBetaManagedAgentsSessionEventUnion()             {}
-func (BetaManagedAgentsSessionStatusTerminatedEvent) implBetaManagedAgentsSessionEventUnion()       {}
-func (BetaManagedAgentsSessionThreadCreatedEvent) implBetaManagedAgentsSessionEventUnion()          {}
-func (BetaManagedAgentsSpanOutcomeEvaluationStartEvent) implBetaManagedAgentsSessionEventUnion()    {}
-func (BetaManagedAgentsSpanOutcomeEvaluationEndEvent) implBetaManagedAgentsSessionEventUnion()      {}
-func (BetaManagedAgentsSpanModelRequestStartEvent) implBetaManagedAgentsSessionEventUnion()         {}
-func (BetaManagedAgentsSpanModelRequestEndEvent) implBetaManagedAgentsSessionEventUnion()           {}
-func (BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) implBetaManagedAgentsSessionEventUnion()  {}
-func (BetaManagedAgentsUserDefineOutcomeEvent) implBetaManagedAgentsSessionEventUnion()             {}
-func (BetaManagedAgentsSessionDeletedEvent) implBetaManagedAgentsSessionEventUnion()                {}
-func (BetaManagedAgentsSessionThreadStatusRunningEvent) implBetaManagedAgentsSessionEventUnion()    {}
-func (BetaManagedAgentsSessionThreadStatusIdleEvent) implBetaManagedAgentsSessionEventUnion()       {}
-func (BetaManagedAgentsSessionThreadStatusTerminatedEvent) implBetaManagedAgentsSessionEventUnion() {}
-func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsSessionEventUnion()                {}
-func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgentsSessionEventUnion() {
-}
-func (BetaManagedAgentsSessionUpdatedEvent) implBetaManagedAgentsSessionEventUnion()           {}
-func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsSessionEventUnion()            {}
-func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsSessionEventUnion()             {}
-func (BetaManagedAgentsWorkflowRunCreatedEvent) implBetaManagedAgentsSessionEventUnion()       {}
-func (BetaManagedAgentsWorkflowRunStatusEndedEvent) implBetaManagedAgentsSessionEventUnion()   {}
-func (BetaManagedAgentsWorkflowRunPhaseStartedEvent) implBetaManagedAgentsSessionEventUnion()  {}
-func (BetaManagedAgentsWorkflowRunPhaseEndedEvent) implBetaManagedAgentsSessionEventUnion()    {}
-func (BetaManagedAgentsWorkflowRunStatusRunningEvent) implBetaManagedAgentsSessionEventUnion() {}
-func (BetaManagedAgentsWorkflowRunStatusIdleEvent) implBetaManagedAgentsSessionEventUnion()    {}
-func (BetaManagedAgentsWorkflowRunErrorEvent) implBetaManagedAgentsSessionEventUnion()         {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionEventUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUserMessageEvent:
-//	case anthropic.BetaManagedAgentsUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentCustomToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentThinkingEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageReceivedEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageSentEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadContextCompactedEvent:
-//	case anthropic.BetaManagedAgentsSessionErrorEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadCreatedEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationStartEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationEndEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestStartEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestEndEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent:
-//	case anthropic.BetaManagedAgentsUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsSessionDeletedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsUserToolResultEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionUpdatedEvent:
-//	case anthropic.BetaManagedAgentsSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunCreatedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusEndedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunPhaseStartedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunPhaseEndedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunErrorEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionEventUnion) AsAny() anyBetaManagedAgentsSessionEvent {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "agent.custom_tool_use":
-		return u.AsAgentCustomToolUse()
-	case "agent.message":
-		return u.AsAgentMessage()
-	case "agent.thinking":
-		return u.AsAgentThinking()
-	case "agent.mcp_tool_use":
-		return u.AsAgentMCPToolUse()
-	case "agent.mcp_tool_result":
-		return u.AsAgentMCPToolResult()
-	case "agent.tool_use":
-		return u.AsAgentToolUse()
-	case "agent.tool_result":
-		return u.AsAgentToolResult()
-	case "agent.thread_message_received":
-		return u.AsAgentThreadMessageReceived()
-	case "agent.thread_message_sent":
-		return u.AsAgentThreadMessageSent()
-	case "agent.thread_context_compacted":
-		return u.AsAgentThreadContextCompacted()
-	case "session.error":
-		return u.AsSessionError()
-	case "session.status_rescheduled":
-		return u.AsSessionStatusRescheduled()
-	case "session.status_running":
-		return u.AsSessionStatusRunning()
-	case "session.status_idle":
-		return u.AsSessionStatusIdle()
-	case "session.status_terminated":
-		return u.AsSessionStatusTerminated()
-	case "session.thread_created":
-		return u.AsSessionThreadCreated()
-	case "span.outcome_evaluation_start":
-		return u.AsSpanOutcomeEvaluationStart()
-	case "span.outcome_evaluation_end":
-		return u.AsSpanOutcomeEvaluationEnd()
-	case "span.model_request_start":
-		return u.AsSpanModelRequestStart()
-	case "span.model_request_end":
-		return u.AsSpanModelRequestEnd()
-	case "span.outcome_evaluation_ongoing":
-		return u.AsSpanOutcomeEvaluationOngoing()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "session.deleted":
-		return u.AsSessionDeleted()
-	case "session.thread_status_running":
-		return u.AsSessionThreadStatusRunning()
-	case "session.thread_status_idle":
-		return u.AsSessionThreadStatusIdle()
-	case "session.thread_status_terminated":
-		return u.AsSessionThreadStatusTerminated()
-	case "user.tool_result":
-		return u.AsUserToolResult()
-	case "session.thread_status_rescheduled":
-		return u.AsSessionThreadStatusRescheduled()
-	case "session.updated":
-		return u.AsSessionUpdated()
-	case "system.message":
-		return u.AsSystemMessage()
-	case "session.usage":
-		return u.AsSessionUsage()
-	case "workflow_run.created":
-		return u.AsWorkflowRunCreated()
-	case "workflow_run.status_ended":
-		return u.AsWorkflowRunStatusEnded()
-	case "workflow_run.phase_started":
-		return u.AsWorkflowRunPhaseStarted()
-	case "workflow_run.phase_ended":
-		return u.AsWorkflowRunPhaseEnded()
-	case "workflow_run.status_running":
-		return u.AsWorkflowRunStatusRunning()
-	case "workflow_run.status_idle":
-		return u.AsWorkflowRunStatusIdle()
-	case "workflow_run.error":
-		return u.AsWorkflowRunError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserMessage() (v BetaManagedAgentsUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserInterrupt() (v BetaManagedAgentsUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserToolConfirmation() (v BetaManagedAgentsUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserCustomToolResult() (v BetaManagedAgentsUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentCustomToolUse() (v BetaManagedAgentsAgentCustomToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentMessage() (v BetaManagedAgentsAgentMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentThinking() (v BetaManagedAgentsAgentThinkingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentMCPToolUse() (v BetaManagedAgentsAgentMCPToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentMCPToolResult() (v BetaManagedAgentsAgentMCPToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentToolUse() (v BetaManagedAgentsAgentToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentToolResult() (v BetaManagedAgentsAgentToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentThreadMessageReceived() (v BetaManagedAgentsAgentThreadMessageReceivedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentThreadMessageSent() (v BetaManagedAgentsAgentThreadMessageSentEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsAgentThreadContextCompacted() (v BetaManagedAgentsAgentThreadContextCompactedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionError() (v BetaManagedAgentsSessionErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionStatusRescheduled() (v BetaManagedAgentsSessionStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionStatusRunning() (v BetaManagedAgentsSessionStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionStatusIdle() (v BetaManagedAgentsSessionStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionStatusTerminated() (v BetaManagedAgentsSessionStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionThreadCreated() (v BetaManagedAgentsSessionThreadCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSpanOutcomeEvaluationStart() (v BetaManagedAgentsSpanOutcomeEvaluationStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSpanOutcomeEvaluationEnd() (v BetaManagedAgentsSpanOutcomeEvaluationEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSpanModelRequestStart() (v BetaManagedAgentsSpanModelRequestStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSpanModelRequestEnd() (v BetaManagedAgentsSpanModelRequestEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSpanOutcomeEvaluationOngoing() (v BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserDefineOutcome() (v BetaManagedAgentsUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionDeleted() (v BetaManagedAgentsSessionDeletedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionThreadStatusRunning() (v BetaManagedAgentsSessionThreadStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionThreadStatusIdle() (v BetaManagedAgentsSessionThreadStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionThreadStatusTerminated() (v BetaManagedAgentsSessionThreadStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsUserToolResult() (v BetaManagedAgentsUserToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionThreadStatusRescheduled() (v BetaManagedAgentsSessionThreadStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionUpdated() (v BetaManagedAgentsSessionUpdatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSystemMessage() (v BetaManagedAgentsSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunCreated() (v BetaManagedAgentsWorkflowRunCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunStatusEnded() (v BetaManagedAgentsWorkflowRunStatusEndedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunPhaseStarted() (v BetaManagedAgentsWorkflowRunPhaseStartedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunPhaseEnded() (v BetaManagedAgentsWorkflowRunPhaseEndedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunStatusRunning() (v BetaManagedAgentsWorkflowRunStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunStatusIdle() (v BetaManagedAgentsWorkflowRunStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionEventUnion) AsWorkflowRunError() (v BetaManagedAgentsWorkflowRunErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionEventUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionEventUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionEventUnionContent is an implicit subunion of
@@ -5183,10 +2723,6 @@ type BetaManagedAgentsSessionEventUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsSessionEventUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionEventUnionResult is an implicit subunion of
 // [BetaManagedAgentsSessionEventUnion]. BetaManagedAgentsSessionEventUnionResult
 // provides convenient access to the sub-properties of the union.
@@ -5204,7 +2740,7 @@ type BetaManagedAgentsSessionEventUnionResult struct {
 	OfString string `json:",inline"`
 	Type     string `json:"type"`
 	// This field is from variant [BetaManagedAgentsWorkflowRunResultUnion].
-	Error BetaManagedAgentsWorkflowRunErrorUnion `json:"error"`
+	Error BetaManagedAgentsWorkflowRunErrorObjectUnion `json:"error"`
 	JSON  struct {
 		OfBetaManagedAgentsUserToolConfirmationEventResult respjson.Field
 		OfString                                           respjson.Field
@@ -5212,10 +2748,6 @@ type BetaManagedAgentsSessionEventUnionResult struct {
 		Error                                              respjson.Field
 		raw                                                string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionEventUnionResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionEventUnionError is an implicit subunion of
@@ -5226,21 +2758,26 @@ func (r *BetaManagedAgentsSessionEventUnionResult) UnmarshalJSON(data []byte) er
 // [BetaManagedAgentsSessionEventUnion].
 type BetaManagedAgentsSessionEventUnionError struct {
 	Message string `json:"message"`
-	// This field is a union of [BetaManagedAgentsUnknownErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelOverloadedErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsBillingErrorRetryStatusUnion],
-	// [BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion],
-	// [BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion],
-	// [BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion]
+	// This field is a union of [BetaManagedAgentsUnknownErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsBillingErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsSessionEventUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                             `json:"type"`
 	MCPServerName string                                             `json:"mcp_server_name"`
@@ -5249,6 +2786,8 @@ type BetaManagedAgentsSessionEventUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -5257,12 +2796,10 @@ type BetaManagedAgentsSessionEventUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionEventUnionError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionEventUnionErrorRetryStatus is an implicit subunion of
@@ -5278,10 +2815,6 @@ type BetaManagedAgentsSessionEventUnionErrorRetryStatus struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionEventUnionErrorRetryStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionEventUnionStopReason is an implicit subunion of
@@ -5302,10 +2835,6 @@ type BetaManagedAgentsSessionEventUnionStopReason struct {
 		EventIDs respjson.Field
 		raw      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionEventUnionStopReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsSessionEventUnionUsage is an implicit subunion of
@@ -5342,10 +2871,6 @@ type BetaManagedAgentsSessionEventUnionUsage struct {
 		ServerToolUse            respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsSessionEventUnionUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The `type` of a session event.
@@ -5407,18 +2932,13 @@ type BetaManagedAgentsSessionRefusal struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionRefusal) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionRefusal) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Structured information about a refusal.
 type BetaManagedAgentsSessionRefusalStopDetails struct {
 	// The policy category that triggered the refusal, or `null` when there is no named
 	// category. New values can be added over time.
 	//
-	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms".
+	// Any of "cyber", "bio", "frontier_llm", "reasoning_extraction", "general_harms",
+	// "cryptanalysis".
 	Category BetaManagedAgentsSessionRefusalStopDetailsCategory `json:"category" api:"required"`
 	// Human-readable explanation of the refusal, or `null` when none is available. The
 	// wording can change, so do not parse it.
@@ -5434,12 +2954,6 @@ type BetaManagedAgentsSessionRefusalStopDetails struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionRefusalStopDetails) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionRefusalStopDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The policy category that triggered the refusal, or `null` when there is no named
 // category. New values can be added over time.
 type BetaManagedAgentsSessionRefusalStopDetailsCategory string
@@ -5450,14 +2964,19 @@ const (
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryFrontierLLM         BetaManagedAgentsSessionRefusalStopDetailsCategory = "frontier_llm"
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryReasoningExtraction BetaManagedAgentsSessionRefusalStopDetailsCategory = "reasoning_extraction"
 	BetaManagedAgentsSessionRefusalStopDetailsCategoryGeneralHarms        BetaManagedAgentsSessionRefusalStopDetailsCategory = "general_harms"
+	BetaManagedAgentsSessionRefusalStopDetailsCategoryCryptanalysis       BetaManagedAgentsSessionRefusalStopDetailsCategory = "cryptanalysis"
 )
 
 // The agent is idle waiting on one or more blocking user-input events (tool
 // confirmation, custom tool result, etc.). Resolving all of them transitions the
-// session back to running.
+// session back to running. If the session has `async_tools` enabled, it can also
+// go back to running after some of them are resolved, after an accepted
+// `user.message`, or with no input from the client.
 type BetaManagedAgentsSessionRequiresAction struct {
 	// The ids of events the agent is blocked on. Resolving fewer than all re-emits
-	// `session.status_idle` with the remainder.
+	// `session.status_idle` with the remainder. If the session has `async_tools`
+	// enabled, it can go to `running` first, and the next idle event can list other
+	// ids. Several idle events can list the same id, so execute each call only once.
 	EventIDs []string                `json:"event_ids" api:"required"`
 	Type     constant.RequiresAction `json:"type" default:"requires_action"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -5467,12 +2986,6 @@ type BetaManagedAgentsSessionRequiresAction struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionRequiresAction) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionRequiresAction) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The turn ended because repeated errors exhausted the retry budget or an error
@@ -5485,12 +2998,6 @@ type BetaManagedAgentsSessionRetriesExhausted struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionRetriesExhausted) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionRetriesExhausted) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Indicates the agent has paused and is awaiting user input.
@@ -5516,12 +3023,6 @@ type BetaManagedAgentsSessionStatusIdleEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionStatusIdleEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionStatusIdleEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionStatusIdleEventStopReasonUnion contains all possible
 // properties and values from [BetaManagedAgentsSessionEndTurn],
 // [BetaManagedAgentsSessionRequiresAction],
@@ -5545,82 +3046,6 @@ type BetaManagedAgentsSessionStatusIdleEventStopReasonUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsSessionStatusIdleEventStopReason is implemented by each
-// variant of [BetaManagedAgentsSessionStatusIdleEventStopReasonUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsSessionStatusIdleEventStopReasonUnion.AsAny]
-type anyBetaManagedAgentsSessionStatusIdleEventStopReason interface {
-	implBetaManagedAgentsSessionStatusIdleEventStopReasonUnion()
-}
-
-func (BetaManagedAgentsSessionEndTurn) implBetaManagedAgentsSessionStatusIdleEventStopReasonUnion() {}
-func (BetaManagedAgentsSessionRequiresAction) implBetaManagedAgentsSessionStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionRetriesExhausted) implBetaManagedAgentsSessionStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionBudgetReached) implBetaManagedAgentsSessionStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionRefusal) implBetaManagedAgentsSessionStatusIdleEventStopReasonUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionStatusIdleEventStopReasonUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsSessionEndTurn:
-//	case anthropic.BetaManagedAgentsSessionRequiresAction:
-//	case anthropic.BetaManagedAgentsSessionRetriesExhausted:
-//	case anthropic.BetaManagedAgentsSessionBudgetReached:
-//	case anthropic.BetaManagedAgentsSessionRefusal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) AsAny() anyBetaManagedAgentsSessionStatusIdleEventStopReason {
-	switch u.Type {
-	case "end_turn":
-		return u.AsEndTurn()
-	case "requires_action":
-		return u.AsRequiresAction()
-	case "retries_exhausted":
-		return u.AsRetriesExhausted()
-	case "budget_reached":
-		return u.AsBudgetReached()
-	case "refusal":
-		return u.AsRefusal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) AsEndTurn() (v BetaManagedAgentsSessionEndTurn) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) AsRequiresAction() (v BetaManagedAgentsSessionRequiresAction) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) AsRetriesExhausted() (v BetaManagedAgentsSessionRetriesExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) AsBudgetReached() (v BetaManagedAgentsSessionBudgetReached) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) AsRefusal() (v BetaManagedAgentsSessionRefusal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionStatusIdleEventStopReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Indicates the session is recovering from an error state and is rescheduled for
 // execution.
 type BetaManagedAgentsSessionStatusRescheduledEvent struct {
@@ -5637,12 +3062,6 @@ type BetaManagedAgentsSessionStatusRescheduledEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionStatusRescheduledEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionStatusRescheduledEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Indicates the session is actively running and the agent is working.
@@ -5662,12 +3081,6 @@ type BetaManagedAgentsSessionStatusRunningEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionStatusRunningEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionStatusRunningEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Indicates the session has terminated, either due to an error or completion.
 type BetaManagedAgentsSessionStatusTerminatedEvent struct {
 	// Unique identifier for this event.
@@ -5683,12 +3096,6 @@ type BetaManagedAgentsSessionStatusTerminatedEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionStatusTerminatedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionStatusTerminatedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Emitted when a child thread is created. Written to the parent thread's output
@@ -5717,12 +3124,6 @@ type BetaManagedAgentsSessionThreadCreatedEvent struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadCreatedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadCreatedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A session thread has yielded and is awaiting input. Emitted on the thread's own
@@ -5755,12 +3156,6 @@ type BetaManagedAgentsSessionThreadStatusIdleEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadStatusIdleEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadStatusIdleEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion contains all
 // possible properties and values from [BetaManagedAgentsSessionEndTurn],
 // [BetaManagedAgentsSessionRequiresAction],
@@ -5782,86 +3177,6 @@ type BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion struct {
 		EventIDs respjson.Field
 		raw      string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsSessionThreadStatusIdleEventStopReason is implemented by
-// each variant of [BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion]
-// to add type safety for the return type of
-// [BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion.AsAny]
-type anyBetaManagedAgentsSessionThreadStatusIdleEventStopReason interface {
-	implBetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion()
-}
-
-func (BetaManagedAgentsSessionEndTurn) implBetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionRequiresAction) implBetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionRetriesExhausted) implBetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionBudgetReached) implBetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion() {
-}
-func (BetaManagedAgentsSessionRefusal) implBetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsSessionEndTurn:
-//	case anthropic.BetaManagedAgentsSessionRequiresAction:
-//	case anthropic.BetaManagedAgentsSessionRetriesExhausted:
-//	case anthropic.BetaManagedAgentsSessionBudgetReached:
-//	case anthropic.BetaManagedAgentsSessionRefusal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) AsAny() anyBetaManagedAgentsSessionThreadStatusIdleEventStopReason {
-	switch u.Type {
-	case "end_turn":
-		return u.AsEndTurn()
-	case "requires_action":
-		return u.AsRequiresAction()
-	case "retries_exhausted":
-		return u.AsRetriesExhausted()
-	case "budget_reached":
-		return u.AsBudgetReached()
-	case "refusal":
-		return u.AsRefusal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) AsEndTurn() (v BetaManagedAgentsSessionEndTurn) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) AsRequiresAction() (v BetaManagedAgentsSessionRequiresAction) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) AsRetriesExhausted() (v BetaManagedAgentsSessionRetriesExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) AsBudgetReached() (v BetaManagedAgentsSessionBudgetReached) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) AsRefusal() (v BetaManagedAgentsSessionRefusal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsSessionThreadStatusIdleEventStopReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A session thread hit a transient error and is retrying automatically. Emitted on
@@ -5889,12 +3204,6 @@ type BetaManagedAgentsSessionThreadStatusRescheduledEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadStatusRescheduledEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadStatusRescheduledEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A session thread has begun executing. Emitted on the thread's own stream and
 // cross-posted to the primary stream for child threads.
 type BetaManagedAgentsSessionThreadStatusRunningEvent struct {
@@ -5919,12 +3228,6 @@ type BetaManagedAgentsSessionThreadStatusRunningEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadStatusRunningEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadStatusRunningEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A session thread has terminated and will accept no further input. Emitted on the
 // thread's own stream and cross-posted to the primary stream for child threads.
 type BetaManagedAgentsSessionThreadStatusTerminatedEvent struct {
@@ -5947,12 +3250,6 @@ type BetaManagedAgentsSessionThreadStatusTerminatedEvent struct {
 		ExtraFields     map[string]respjson.Field
 		raw             string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionThreadStatusTerminatedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionThreadStatusTerminatedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Point-in-time snapshot of a session's cumulative usage.
@@ -5988,12 +3285,6 @@ type BetaManagedAgentsSessionUsageSnapshot struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionUsageSnapshot) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionUsageSnapshot) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Emitted when a model request completes.
 type BetaManagedAgentsSpanModelRequestEndEvent struct {
 	// Unique identifier for this event.
@@ -6020,12 +3311,6 @@ type BetaManagedAgentsSpanModelRequestEndEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSpanModelRequestEndEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSpanModelRequestEndEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Emitted when a model request is initiated by the agent.
 type BetaManagedAgentsSpanModelRequestStartEvent struct {
 	// Unique identifier for this event.
@@ -6041,12 +3326,6 @@ type BetaManagedAgentsSpanModelRequestStartEvent struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSpanModelRequestStartEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSpanModelRequestStartEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Token usage for a single model request.
@@ -6074,12 +3353,6 @@ type BetaManagedAgentsSpanModelUsage struct {
 		ExtraFields              map[string]respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSpanModelUsage) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSpanModelUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Inference speed tier this request actually ran at. Mirrors `usage.speed` on
@@ -6138,12 +3411,6 @@ type BetaManagedAgentsSpanOutcomeEvaluationEndEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSpanOutcomeEvaluationEndEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSpanOutcomeEvaluationEndEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Periodic heartbeat emitted while an outcome evaluation cycle is in progress.
 // Distinguishes 'evaluation is actively running' from 'evaluation is stuck'
 // between the corresponding `span.outcome_evaluation_start` and
@@ -6171,12 +3438,6 @@ type BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Emitted when an outcome evaluation cycle begins.
 type BetaManagedAgentsSpanOutcomeEvaluationStartEvent struct {
 	// Unique identifier for this event.
@@ -6201,12 +3462,8 @@ type BetaManagedAgentsSpanOutcomeEvaluationStartEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSpanOutcomeEvaluationStartEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSpanOutcomeEvaluationStartEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Server-sent event in the session stream.
+//
 // BetaManagedAgentsStreamSessionEventsUnion contains all possible properties and
 // values from [BetaManagedAgentsUserMessageEvent],
 // [BetaManagedAgentsUserInterruptEvent],
@@ -6296,12 +3553,12 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 	IsError         bool   `json:"is_error"`
 	Input           any    `json:"input"`
 	Name            string `json:"name"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
+	// This field is from variant [BetaManagedAgentsAgentCustomToolUseEvent].
+	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
 	MCPServerName string `json:"mcp_server_name"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	EvaluatedPermission BetaManagedAgentsAgentEvaluatedPermission `json:"evaluated_permission"`
-	// This field is from variant [BetaManagedAgentsAgentMCPToolUseEvent].
-	Evaluation BetaManagedAgentsAgentToolEvaluationUnion `json:"evaluation"`
 	// This field is from variant [BetaManagedAgentsAgentMCPToolResultEvent].
 	MCPToolUseID string `json:"mcp_tool_use_id"`
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageReceivedEvent].
@@ -6313,7 +3570,7 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 	// This field is from variant [BetaManagedAgentsAgentThreadMessageSentEvent].
 	ToAgentName string `json:"to_agent_name"`
 	// This field is a union of [BetaManagedAgentsSessionErrorEventErrorUnion],
-	// [BetaManagedAgentsWorkflowRunErrorUnion]
+	// [BetaManagedAgentsWorkflowRunErrorObjectUnion]
 	Error BetaManagedAgentsStreamSessionEventsUnionError `json:"error"`
 	// This field is from variant [BetaManagedAgentsSessionStatusIdleEvent].
 	StopDetails BetaManagedAgentsSessionRefusalStopDetails `json:"stop_details"`
@@ -6361,6 +3618,7 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 	// This field is from variant [BetaManagedAgentsWorkflowRunPhaseEndedEvent].
 	PhaseStartedID string `json:"phase_started_id"`
 	JSON           struct {
+		redacted
 		ID                       respjson.Field
 		Content                  respjson.Field
 		Type                     respjson.Field
@@ -6373,9 +3631,9 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 		IsError                  respjson.Field
 		Input                    respjson.Field
 		Name                     respjson.Field
-		MCPServerName            respjson.Field
 		EvaluatedPermission      respjson.Field
 		Evaluation               respjson.Field
+		MCPServerName            respjson.Field
 		MCPToolUseID             respjson.Field
 		FromSessionThreadID      respjson.Field
 		FromAgentName            respjson.Field
@@ -6408,442 +3666,6 @@ type BetaManagedAgentsStreamSessionEventsUnion struct {
 		PhaseStartedID           respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsStreamSessionEvents is implemented by each variant of
-// [BetaManagedAgentsStreamSessionEventsUnion] to add type safety for the return
-// type of [BetaManagedAgentsStreamSessionEventsUnion.AsAny]
-type anyBetaManagedAgentsStreamSessionEvents interface {
-	implBetaManagedAgentsStreamSessionEventsUnion()
-}
-
-func (BetaManagedAgentsUserMessageEvent) implBetaManagedAgentsStreamSessionEventsUnion()          {}
-func (BetaManagedAgentsUserInterruptEvent) implBetaManagedAgentsStreamSessionEventsUnion()        {}
-func (BetaManagedAgentsUserToolConfirmationEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsUserCustomToolResultEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsAgentCustomToolUseEvent) implBetaManagedAgentsStreamSessionEventsUnion()   {}
-func (BetaManagedAgentsAgentMessageEvent) implBetaManagedAgentsStreamSessionEventsUnion()         {}
-func (BetaManagedAgentsAgentThinkingEvent) implBetaManagedAgentsStreamSessionEventsUnion()        {}
-func (BetaManagedAgentsAgentMCPToolUseEvent) implBetaManagedAgentsStreamSessionEventsUnion()      {}
-func (BetaManagedAgentsAgentMCPToolResultEvent) implBetaManagedAgentsStreamSessionEventsUnion()   {}
-func (BetaManagedAgentsAgentToolUseEvent) implBetaManagedAgentsStreamSessionEventsUnion()         {}
-func (BetaManagedAgentsAgentToolResultEvent) implBetaManagedAgentsStreamSessionEventsUnion()      {}
-func (BetaManagedAgentsAgentThreadMessageReceivedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsAgentThreadMessageSentEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsAgentThreadContextCompactedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionErrorEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsSessionStatusRescheduledEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionStatusRunningEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsSessionStatusIdleEvent) implBetaManagedAgentsStreamSessionEventsUnion()    {}
-func (BetaManagedAgentsSessionStatusTerminatedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadCreatedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsSpanOutcomeEvaluationStartEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanOutcomeEvaluationEndEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSpanModelRequestStartEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsSpanModelRequestEndEvent) implBetaManagedAgentsStreamSessionEventsUnion()   {}
-func (BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsUserDefineOutcomeEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsSessionDeletedEvent) implBetaManagedAgentsStreamSessionEventsUnion()    {}
-func (BetaManagedAgentsSessionThreadStatusRunningEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusIdleEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionThreadStatusTerminatedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsUserToolResultEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsSessionThreadStatusRescheduledEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsSessionUpdatedEvent) implBetaManagedAgentsStreamSessionEventsUnion()         {}
-func (BetaManagedAgentsStartEvent) implBetaManagedAgentsStreamSessionEventsUnion()                  {}
-func (BetaManagedAgentsDeltaEvent) implBetaManagedAgentsStreamSessionEventsUnion()                  {}
-func (BetaManagedAgentsSystemMessageEvent) implBetaManagedAgentsStreamSessionEventsUnion()          {}
-func (BetaManagedAgentsSessionUsageEvent) implBetaManagedAgentsStreamSessionEventsUnion()           {}
-func (BetaManagedAgentsWorkflowRunCreatedEvent) implBetaManagedAgentsStreamSessionEventsUnion()     {}
-func (BetaManagedAgentsWorkflowRunStatusEndedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsWorkflowRunPhaseStartedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunPhaseEndedEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsWorkflowRunStatusRunningEvent) implBetaManagedAgentsStreamSessionEventsUnion() {
-}
-func (BetaManagedAgentsWorkflowRunStatusIdleEvent) implBetaManagedAgentsStreamSessionEventsUnion() {}
-func (BetaManagedAgentsWorkflowRunErrorEvent) implBetaManagedAgentsStreamSessionEventsUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsStreamSessionEventsUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsUserMessageEvent:
-//	case anthropic.BetaManagedAgentsUserInterruptEvent:
-//	case anthropic.BetaManagedAgentsUserToolConfirmationEvent:
-//	case anthropic.BetaManagedAgentsUserCustomToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentCustomToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMessageEvent:
-//	case anthropic.BetaManagedAgentsAgentThinkingEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentMCPToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentToolUseEvent:
-//	case anthropic.BetaManagedAgentsAgentToolResultEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageReceivedEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadMessageSentEvent:
-//	case anthropic.BetaManagedAgentsAgentThreadContextCompactedEvent:
-//	case anthropic.BetaManagedAgentsSessionErrorEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadCreatedEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationStartEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationEndEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestStartEvent:
-//	case anthropic.BetaManagedAgentsSpanModelRequestEndEvent:
-//	case anthropic.BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent:
-//	case anthropic.BetaManagedAgentsUserDefineOutcomeEvent:
-//	case anthropic.BetaManagedAgentsSessionDeletedEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusTerminatedEvent:
-//	case anthropic.BetaManagedAgentsUserToolResultEvent:
-//	case anthropic.BetaManagedAgentsSessionThreadStatusRescheduledEvent:
-//	case anthropic.BetaManagedAgentsSessionUpdatedEvent:
-//	case anthropic.BetaManagedAgentsStartEvent:
-//	case anthropic.BetaManagedAgentsDeltaEvent:
-//	case anthropic.BetaManagedAgentsSystemMessageEvent:
-//	case anthropic.BetaManagedAgentsSessionUsageEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunCreatedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusEndedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunPhaseStartedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunPhaseEndedEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusRunningEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunStatusIdleEvent:
-//	case anthropic.BetaManagedAgentsWorkflowRunErrorEvent:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAny() anyBetaManagedAgentsStreamSessionEvents {
-	switch u.Type {
-	case "user.message":
-		return u.AsUserMessage()
-	case "user.interrupt":
-		return u.AsUserInterrupt()
-	case "user.tool_confirmation":
-		return u.AsUserToolConfirmation()
-	case "user.custom_tool_result":
-		return u.AsUserCustomToolResult()
-	case "agent.custom_tool_use":
-		return u.AsAgentCustomToolUse()
-	case "agent.message":
-		return u.AsAgentMessage()
-	case "agent.thinking":
-		return u.AsAgentThinking()
-	case "agent.mcp_tool_use":
-		return u.AsAgentMCPToolUse()
-	case "agent.mcp_tool_result":
-		return u.AsAgentMCPToolResult()
-	case "agent.tool_use":
-		return u.AsAgentToolUse()
-	case "agent.tool_result":
-		return u.AsAgentToolResult()
-	case "agent.thread_message_received":
-		return u.AsAgentThreadMessageReceived()
-	case "agent.thread_message_sent":
-		return u.AsAgentThreadMessageSent()
-	case "agent.thread_context_compacted":
-		return u.AsAgentThreadContextCompacted()
-	case "session.error":
-		return u.AsSessionError()
-	case "session.status_rescheduled":
-		return u.AsSessionStatusRescheduled()
-	case "session.status_running":
-		return u.AsSessionStatusRunning()
-	case "session.status_idle":
-		return u.AsSessionStatusIdle()
-	case "session.status_terminated":
-		return u.AsSessionStatusTerminated()
-	case "session.thread_created":
-		return u.AsSessionThreadCreated()
-	case "span.outcome_evaluation_start":
-		return u.AsSpanOutcomeEvaluationStart()
-	case "span.outcome_evaluation_end":
-		return u.AsSpanOutcomeEvaluationEnd()
-	case "span.model_request_start":
-		return u.AsSpanModelRequestStart()
-	case "span.model_request_end":
-		return u.AsSpanModelRequestEnd()
-	case "span.outcome_evaluation_ongoing":
-		return u.AsSpanOutcomeEvaluationOngoing()
-	case "user.define_outcome":
-		return u.AsUserDefineOutcome()
-	case "session.deleted":
-		return u.AsSessionDeleted()
-	case "session.thread_status_running":
-		return u.AsSessionThreadStatusRunning()
-	case "session.thread_status_idle":
-		return u.AsSessionThreadStatusIdle()
-	case "session.thread_status_terminated":
-		return u.AsSessionThreadStatusTerminated()
-	case "user.tool_result":
-		return u.AsUserToolResult()
-	case "session.thread_status_rescheduled":
-		return u.AsSessionThreadStatusRescheduled()
-	case "session.updated":
-		return u.AsSessionUpdated()
-	case "event_start":
-		return u.AsEventStart()
-	case "event_delta":
-		return u.AsEventDelta()
-	case "system.message":
-		return u.AsSystemMessage()
-	case "session.usage":
-		return u.AsSessionUsage()
-	case "workflow_run.created":
-		return u.AsWorkflowRunCreated()
-	case "workflow_run.status_ended":
-		return u.AsWorkflowRunStatusEnded()
-	case "workflow_run.phase_started":
-		return u.AsWorkflowRunPhaseStarted()
-	case "workflow_run.phase_ended":
-		return u.AsWorkflowRunPhaseEnded()
-	case "workflow_run.status_running":
-		return u.AsWorkflowRunStatusRunning()
-	case "workflow_run.status_idle":
-		return u.AsWorkflowRunStatusIdle()
-	case "workflow_run.error":
-		return u.AsWorkflowRunError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserMessage() (v BetaManagedAgentsUserMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserInterrupt() (v BetaManagedAgentsUserInterruptEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserToolConfirmation() (v BetaManagedAgentsUserToolConfirmationEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserCustomToolResult() (v BetaManagedAgentsUserCustomToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentCustomToolUse() (v BetaManagedAgentsAgentCustomToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentMessage() (v BetaManagedAgentsAgentMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentThinking() (v BetaManagedAgentsAgentThinkingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentMCPToolUse() (v BetaManagedAgentsAgentMCPToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentMCPToolResult() (v BetaManagedAgentsAgentMCPToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentToolUse() (v BetaManagedAgentsAgentToolUseEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentToolResult() (v BetaManagedAgentsAgentToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentThreadMessageReceived() (v BetaManagedAgentsAgentThreadMessageReceivedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentThreadMessageSent() (v BetaManagedAgentsAgentThreadMessageSentEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsAgentThreadContextCompacted() (v BetaManagedAgentsAgentThreadContextCompactedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionError() (v BetaManagedAgentsSessionErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionStatusRescheduled() (v BetaManagedAgentsSessionStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionStatusRunning() (v BetaManagedAgentsSessionStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionStatusIdle() (v BetaManagedAgentsSessionStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionStatusTerminated() (v BetaManagedAgentsSessionStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionThreadCreated() (v BetaManagedAgentsSessionThreadCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSpanOutcomeEvaluationStart() (v BetaManagedAgentsSpanOutcomeEvaluationStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSpanOutcomeEvaluationEnd() (v BetaManagedAgentsSpanOutcomeEvaluationEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSpanModelRequestStart() (v BetaManagedAgentsSpanModelRequestStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSpanModelRequestEnd() (v BetaManagedAgentsSpanModelRequestEndEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSpanOutcomeEvaluationOngoing() (v BetaManagedAgentsSpanOutcomeEvaluationOngoingEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserDefineOutcome() (v BetaManagedAgentsUserDefineOutcomeEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionDeleted() (v BetaManagedAgentsSessionDeletedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionThreadStatusRunning() (v BetaManagedAgentsSessionThreadStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionThreadStatusIdle() (v BetaManagedAgentsSessionThreadStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionThreadStatusTerminated() (v BetaManagedAgentsSessionThreadStatusTerminatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsUserToolResult() (v BetaManagedAgentsUserToolResultEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionThreadStatusRescheduled() (v BetaManagedAgentsSessionThreadStatusRescheduledEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionUpdated() (v BetaManagedAgentsSessionUpdatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsEventStart() (v BetaManagedAgentsStartEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsEventDelta() (v BetaManagedAgentsDeltaEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSystemMessage() (v BetaManagedAgentsSystemMessageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsSessionUsage() (v BetaManagedAgentsSessionUsageEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunCreated() (v BetaManagedAgentsWorkflowRunCreatedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunStatusEnded() (v BetaManagedAgentsWorkflowRunStatusEndedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunPhaseStarted() (v BetaManagedAgentsWorkflowRunPhaseStartedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunPhaseEnded() (v BetaManagedAgentsWorkflowRunPhaseEndedEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunStatusRunning() (v BetaManagedAgentsWorkflowRunStatusRunningEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunStatusIdle() (v BetaManagedAgentsWorkflowRunStatusIdleEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsStreamSessionEventsUnion) AsWorkflowRunError() (v BetaManagedAgentsWorkflowRunErrorEvent) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsStreamSessionEventsUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsStreamSessionEventsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionEventsUnionContent is an implicit subunion of
@@ -6908,10 +3730,6 @@ type BetaManagedAgentsStreamSessionEventsUnionContent struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamSessionEventsUnionContent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsStreamSessionEventsUnionResult is an implicit subunion of
 // [BetaManagedAgentsStreamSessionEventsUnion].
 // BetaManagedAgentsStreamSessionEventsUnionResult provides convenient access to
@@ -6930,7 +3748,7 @@ type BetaManagedAgentsStreamSessionEventsUnionResult struct {
 	OfString string `json:",inline"`
 	Type     string `json:"type"`
 	// This field is from variant [BetaManagedAgentsWorkflowRunResultUnion].
-	Error BetaManagedAgentsWorkflowRunErrorUnion `json:"error"`
+	Error BetaManagedAgentsWorkflowRunErrorObjectUnion `json:"error"`
 	JSON  struct {
 		OfBetaManagedAgentsUserToolConfirmationEventResult respjson.Field
 		OfString                                           respjson.Field
@@ -6938,10 +3756,6 @@ type BetaManagedAgentsStreamSessionEventsUnionResult struct {
 		Error                                              respjson.Field
 		raw                                                string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionEventsUnionResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionEventsUnionError is an implicit subunion of
@@ -6953,21 +3767,26 @@ func (r *BetaManagedAgentsStreamSessionEventsUnionResult) UnmarshalJSON(data []b
 // [BetaManagedAgentsStreamSessionEventsUnion].
 type BetaManagedAgentsStreamSessionEventsUnionError struct {
 	Message string `json:"message"`
-	// This field is a union of [BetaManagedAgentsUnknownErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelOverloadedErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion],
-	// [BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion],
-	// [BetaManagedAgentsBillingErrorRetryStatusUnion],
-	// [BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion],
-	// [BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion],
-	// [BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion],
-	// [BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion]
+	// This field is a union of [BetaManagedAgentsUnknownErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsBillingErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaDownloadFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaProcessingFailedErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsImageDimensionsTooLargeErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsFileNotFoundErrorObjectRetryStatusUnion],
+	// [BetaManagedAgentsMediaRejectedErrorObjectRetryStatusUnion]
 	RetryStatus   BetaManagedAgentsStreamSessionEventsUnionErrorRetryStatus `json:"retry_status"`
 	Type          string                                                    `json:"type"`
 	MCPServerName string                                                    `json:"mcp_server_name"`
@@ -6976,6 +3795,8 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 	// This field is from variant [BetaManagedAgentsSessionErrorEventErrorUnion].
 	VaultID       string `json:"vault_id"`
 	RepositoryURL string `json:"repository_url"`
+	ContentIndex  int64  `json:"content_index"`
+	EventID       string `json:"event_id"`
 	JSON          struct {
 		Message       respjson.Field
 		RetryStatus   respjson.Field
@@ -6984,12 +3805,10 @@ type BetaManagedAgentsStreamSessionEventsUnionError struct {
 		CredentialID  respjson.Field
 		VaultID       respjson.Field
 		RepositoryURL respjson.Field
+		ContentIndex  respjson.Field
+		EventID       respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionEventsUnionError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionEventsUnionErrorRetryStatus is an implicit
@@ -7005,10 +3824,6 @@ type BetaManagedAgentsStreamSessionEventsUnionErrorRetryStatus struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionEventsUnionErrorRetryStatus) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionEventsUnionStopReason is an implicit subunion of
@@ -7029,10 +3844,6 @@ type BetaManagedAgentsStreamSessionEventsUnionStopReason struct {
 		EventIDs respjson.Field
 		raw      string
 	} `json:"-"`
-}
-
-func (r *BetaManagedAgentsStreamSessionEventsUnionStopReason) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaManagedAgentsStreamSessionEventsUnionUsage is an implicit subunion of
@@ -7072,10 +3883,6 @@ type BetaManagedAgentsStreamSessionEventsUnionUsage struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsStreamSessionEventsUnionUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Privileged context for the accompanying turn and all subsequent turns, appended
 // to the session's system context as a `role: "system"` turn rather than replacing
 // the top-level system prompt. At most one per request: it must be the final event
@@ -7092,14 +3899,6 @@ type BetaManagedAgentsSystemMessageEventParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsSystemMessageEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsSystemMessageEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsSystemMessageEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Regular text content.
 type BetaManagedAgentsTextBlock struct {
 	// The text content.
@@ -7114,22 +3913,6 @@ type BetaManagedAgentsTextBlock struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsTextBlock) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsTextBlock) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsTextBlock to a
-// BetaManagedAgentsTextBlockParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsTextBlockParam.Overrides()
-func (r BetaManagedAgentsTextBlock) ToParam() BetaManagedAgentsTextBlockParam {
-	return param.Override[BetaManagedAgentsTextBlockParam](json.RawMessage(r.RawJSON()))
-}
-
 // Regular text content.
 //
 // The properties Text, Type are required.
@@ -7139,14 +3922,6 @@ type BetaManagedAgentsTextBlockParam struct {
 	// This field can be elided, and will marshal its zero value as "text".
 	Type constant.Text `json:"type" default:"text"`
 	paramObj
-}
-
-func (r BetaManagedAgentsTextBlockParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTextBlockParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTextBlockParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Rubric content provided inline as text.
@@ -7163,12 +3938,6 @@ type BetaManagedAgentsTextRubric struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsTextRubric) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsTextRubric) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Rubric content provided inline as text.
 //
 // The properties Content, Type are required.
@@ -7181,16 +3950,8 @@ type BetaManagedAgentsTextRubricParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsTextRubricParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsTextRubricParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsTextRubricParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The run exceeded the limit on the number of threads that a run can create.
-type BetaManagedAgentsThreadLimitWorkflowRunError struct {
+type BetaManagedAgentsThreadLimitWorkflowRunErrorObject struct {
 	// Short explanation written by the server. It never contains content from the run
 	// or its agents.
 	Message string                    `json:"message" api:"required"`
@@ -7204,14 +3965,8 @@ type BetaManagedAgentsThreadLimitWorkflowRunError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsThreadLimitWorkflowRunError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsThreadLimitWorkflowRunError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The run reached its time limit.
-type BetaManagedAgentsTimeoutWorkflowRunError struct {
+type BetaManagedAgentsTimeoutWorkflowRunErrorObject struct {
 	// Short explanation written by the server. It never contains content from the run
 	// or its agents.
 	Message string                `json:"message" api:"required"`
@@ -7225,23 +3980,22 @@ type BetaManagedAgentsTimeoutWorkflowRunError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsTimeoutWorkflowRunError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsTimeoutWorkflowRunError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// The turn stopped because the agent loop reached its limit on tool-use rounds
-// (one model response that calls tools, plus running those tools, is one round),
-// not because a request failed. The thread goes idle with
+// The turn stopped at one of two limits on tool use, not because a request failed.
+// One limit is on tool-use rounds (one model response that calls tools, plus
+// running those tools, is one round). The other is on model responses in a row
+// that each request a single tool call and are cut off by the model's output or
+// context limit before the call is complete. None of those calls runs. `message`
+// states the limit that applied. The thread goes idle with
 // `stop_reason: retries_exhausted` (a child thread then terminates); the next
-// `user.message` starts a new turn.
-type BetaManagedAgentsToolUseLimitReachedError struct {
+// `user.message` starts a new turn. If the session has `async_tools` enabled, the
+// thread can stay `running` first. It can also go idle with `requires_action`,
+// without terminating, if a tool call still waits on the client.
+type BetaManagedAgentsToolUseLimitReachedErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.ToolUseLimitReachedError                         `json:"type" default:"tool_use_limit_reached_error"`
+	RetryStatus BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.ToolUseLimitReachedError                               `json:"type" default:"tool_use_limit_reached_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -7252,98 +4006,34 @@ type BetaManagedAgentsToolUseLimitReachedError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsToolUseLimitReachedError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsToolUseLimitReachedError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion contains all possible
-// properties and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion contains all
+// possible properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion.AsAny] method
-// to switch on the variant.
+// Use the [BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion.AsAny]
+// method to switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion struct {
+type BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
 		Type respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsToolUseLimitReachedErrorRetryStatus is implemented by each
-// variant of [BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion] to add
-// type safety for the return type of
-// [BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsToolUseLimitReachedErrorRetryStatus interface {
-	implBetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion() {
-}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsToolUseLimitReachedErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion) RawJSON() string {
-	return u.JSON.raw
-}
-
-func (r *BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An unknown or unexpected error occurred during session execution. A fallback
 // variant; clients that don't recognize a new error code can match on
 // `retry_status` and `message` alone.
-type BetaManagedAgentsUnknownError struct {
+type BetaManagedAgentsUnknownErrorObject struct {
 	// Human-readable error description.
 	Message string `json:"message" api:"required"`
 	// What the client should do next.
-	RetryStatus BetaManagedAgentsUnknownErrorRetryStatusUnion `json:"retry_status" api:"required"`
-	Type        constant.UnknownError                         `json:"type" default:"unknown_error"`
+	RetryStatus BetaManagedAgentsUnknownErrorObjectRetryStatusUnion `json:"retry_status" api:"required"`
+	Type        constant.UnknownError                               `json:"type" default:"unknown_error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Message     respjson.Field
@@ -7354,21 +4044,17 @@ type BetaManagedAgentsUnknownError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUnknownError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUnknownError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsUnknownErrorRetryStatusUnion contains all possible properties
-// and values from [BetaManagedAgentsRetryStatusRetrying],
+// What the client should do next.
+//
+// BetaManagedAgentsUnknownErrorObjectRetryStatusUnion contains all possible
+// properties and values from [BetaManagedAgentsRetryStatusRetrying],
 // [BetaManagedAgentsRetryStatusExhausted], [BetaManagedAgentsRetryStatusTerminal].
 //
-// Use the [BetaManagedAgentsUnknownErrorRetryStatusUnion.AsAny] method to switch
-// on the variant.
+// Use the [BetaManagedAgentsUnknownErrorObjectRetryStatusUnion.AsAny] method to
+// switch on the variant.
 //
 // Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsUnknownErrorRetryStatusUnion struct {
+type BetaManagedAgentsUnknownErrorObjectRetryStatusUnion struct {
 	// Any of "retrying", "exhausted", "terminal".
 	Type string `json:"type"`
 	JSON struct {
@@ -7377,62 +4063,8 @@ type BetaManagedAgentsUnknownErrorRetryStatusUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsUnknownErrorRetryStatus is implemented by each variant of
-// [BetaManagedAgentsUnknownErrorRetryStatusUnion] to add type safety for the
-// return type of [BetaManagedAgentsUnknownErrorRetryStatusUnion.AsAny]
-type anyBetaManagedAgentsUnknownErrorRetryStatus interface {
-	implBetaManagedAgentsUnknownErrorRetryStatusUnion()
-}
-
-func (BetaManagedAgentsRetryStatusRetrying) implBetaManagedAgentsUnknownErrorRetryStatusUnion()  {}
-func (BetaManagedAgentsRetryStatusExhausted) implBetaManagedAgentsUnknownErrorRetryStatusUnion() {}
-func (BetaManagedAgentsRetryStatusTerminal) implBetaManagedAgentsUnknownErrorRetryStatusUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsUnknownErrorRetryStatusUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsRetryStatusRetrying:
-//	case anthropic.BetaManagedAgentsRetryStatusExhausted:
-//	case anthropic.BetaManagedAgentsRetryStatusTerminal:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsUnknownErrorRetryStatusUnion) AsAny() anyBetaManagedAgentsUnknownErrorRetryStatus {
-	switch u.Type {
-	case "retrying":
-		return u.AsRetrying()
-	case "exhausted":
-		return u.AsExhausted()
-	case "terminal":
-		return u.AsTerminal()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsUnknownErrorRetryStatusUnion) AsRetrying() (v BetaManagedAgentsRetryStatusRetrying) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUnknownErrorRetryStatusUnion) AsExhausted() (v BetaManagedAgentsRetryStatusExhausted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUnknownErrorRetryStatusUnion) AsTerminal() (v BetaManagedAgentsRetryStatusTerminal) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsUnknownErrorRetryStatusUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsUnknownErrorRetryStatusUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A failure that has no type of its own.
-type BetaManagedAgentsUnknownWorkflowRunError struct {
+type BetaManagedAgentsUnknownWorkflowRunErrorObject struct {
 	// Short explanation written by the server. It never contains content from the run
 	// or its agents.
 	Message string                `json:"message" api:"required"`
@@ -7444,12 +4076,6 @@ type BetaManagedAgentsUnknownWorkflowRunError struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUnknownWorkflowRunError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUnknownWorkflowRunError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Document referenced by URL.
@@ -7466,22 +4092,6 @@ type BetaManagedAgentsURLDocumentSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsURLDocumentSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsURLDocumentSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsURLDocumentSource to a
-// BetaManagedAgentsURLDocumentSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsURLDocumentSourceParam.Overrides()
-func (r BetaManagedAgentsURLDocumentSource) ToParam() BetaManagedAgentsURLDocumentSourceParam {
-	return param.Override[BetaManagedAgentsURLDocumentSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Document referenced by URL.
 //
 // The properties Type, URL are required.
@@ -7491,14 +4101,6 @@ type BetaManagedAgentsURLDocumentSourceParam struct {
 	// This field can be elided, and will marshal its zero value as "url".
 	Type constant.URL `json:"type" default:"url"`
 	paramObj
-}
-
-func (r BetaManagedAgentsURLDocumentSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsURLDocumentSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsURLDocumentSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Image referenced by URL.
@@ -7515,22 +4117,6 @@ type BetaManagedAgentsURLImageSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsURLImageSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsURLImageSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaManagedAgentsURLImageSource to a
-// BetaManagedAgentsURLImageSourceParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaManagedAgentsURLImageSourceParam.Overrides()
-func (r BetaManagedAgentsURLImageSource) ToParam() BetaManagedAgentsURLImageSourceParam {
-	return param.Override[BetaManagedAgentsURLImageSourceParam](json.RawMessage(r.RawJSON()))
-}
-
 // Image referenced by URL.
 //
 // The properties Type, URL are required.
@@ -7542,22 +4128,15 @@ type BetaManagedAgentsURLImageSourceParam struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsURLImageSourceParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsURLImageSourceParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsURLImageSourceParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Event sent by the client providing the result of a custom tool execution.
 type BetaManagedAgentsUserCustomToolResultEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle`
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	CustomToolUseID string                        `json:"custom_tool_use_id" api:"required"`
 	Type            constant.UserCustomToolResult `json:"type" default:"user.custom_tool_result"`
 	// The result content returned by the tool.
@@ -7583,12 +4162,9 @@ type BetaManagedAgentsUserCustomToolResultEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserCustomToolResultEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserCustomToolResultEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // BetaManagedAgentsUserCustomToolResultEventContentUnion contains all possible
 // properties and values from [BetaManagedAgentsTextBlock],
 // [BetaManagedAgentsImageBlock], [BetaManagedAgentsDocumentBlock],
@@ -7625,71 +4201,6 @@ type BetaManagedAgentsUserCustomToolResultEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsUserCustomToolResultEventContent is implemented by each
-// variant of [BetaManagedAgentsUserCustomToolResultEventContentUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsUserCustomToolResultEventContentUnion.AsAny]
-type anyBetaManagedAgentsUserCustomToolResultEventContent interface {
-	implBetaManagedAgentsUserCustomToolResultEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsUserCustomToolResultEventContentUnion()     {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsUserCustomToolResultEventContentUnion()    {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsUserCustomToolResultEventContentUnion() {}
-func (BetaManagedAgentsSearchResultBlock) implBetaManagedAgentsUserCustomToolResultEventContentUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsUserCustomToolResultEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsSearchResultBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsUserCustomToolResultEventContentUnion) AsAny() anyBetaManagedAgentsUserCustomToolResultEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "search_result":
-		return u.AsSearchResult()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsUserCustomToolResultEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserCustomToolResultEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserCustomToolResultEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserCustomToolResultEventContentUnion) AsSearchResult() (v BetaManagedAgentsSearchResultBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsUserCustomToolResultEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsUserCustomToolResultEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsUserCustomToolResultEventContentUnionSource is an implicit
 // subunion of [BetaManagedAgentsUserCustomToolResultEventContentUnion].
 // BetaManagedAgentsUserCustomToolResultEventContentUnionSource provides convenient
@@ -7719,18 +4230,15 @@ type BetaManagedAgentsUserCustomToolResultEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsUserCustomToolResultEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for providing the result of a custom tool execution.
 //
 // The properties CustomToolUseID, Type are required.
 type BetaManagedAgentsUserCustomToolResultEventParams struct {
-	// The id of the `agent.custom_tool_use` event this result corresponds to. It is
-	// also listed in the last `session.status_idle`
+	// The id of the `agent.custom_tool_use` event this result corresponds to. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	CustomToolUseID string `json:"custom_tool_use_id" api:"required"`
 	// Whether the tool execution resulted in an error.
 	IsError param.Opt[bool] `json:"is_error,omitzero"`
@@ -7742,203 +4250,18 @@ type BetaManagedAgentsUserCustomToolResultEventParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsUserCustomToolResultEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserCustomToolResultEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserCustomToolResultEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserCustomToolResultEventParamsContentUnion struct {
-	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline"`
-	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline"`
-	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline"`
-	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument, u.OfSearchResult)
-}
-func (u *BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) asAny() any {
-	if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	} else if !param.IsOmitted(u.OfImage) {
-		return u.OfImage
-	} else if !param.IsOmitted(u.OfDocument) {
-		return u.OfDocument
-	} else if !param.IsOmitted(u.OfSearchResult) {
-		return u.OfSearchResult
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetText() *string {
-	if vt := u.OfText; vt != nil {
-		return &vt.Text
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetContext() *string {
-	if vt := u.OfDocument; vt != nil && vt.Context.Valid() {
-		return &vt.Context.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetCitations() *BetaManagedAgentsSearchResultCitationsParam {
-	if vt := u.OfSearchResult; vt != nil {
-		return &vt.Citations
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetContent() []BetaManagedAgentsSearchResultContentParam {
-	if vt := u.OfSearchResult; vt != nil {
-		return vt.Content
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetType() *string {
-	if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfImage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDocument; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSearchResult; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetTitle() *string {
-	if vt := u.OfDocument; vt != nil && vt.Title.Valid() {
-		return &vt.Title.Value
-	} else if vt := u.OfSearchResult; vt != nil {
-		return (*string)(&vt.Title)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsUserCustomToolResultEventParamsContentUnion) GetSource() (res betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) {
-	if vt := u.OfImage; vt != nil {
-		res.any = vt.Source.asAny()
-	} else if vt := u.OfDocument; vt != nil {
-		res.any = vt.Source.asAny()
-	} else if vt := u.OfSearchResult; vt != nil {
-		res.any = &vt.Source
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsBase64ImageSourceParam],
-// [*BetaManagedAgentsURLImageSourceParam],
-// [*BetaManagedAgentsFileImageSourceParam],
-// [*BetaManagedAgentsBase64DocumentSourceParam],
-// [*BetaManagedAgentsPlainTextDocumentSourceParam],
-// [*BetaManagedAgentsURLDocumentSourceParam],
-// [*BetaManagedAgentsFileDocumentSourceParam], [*string]
-type betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsBase64ImageSourceParam:
-//	case *anthropic.BetaManagedAgentsURLImageSourceParam:
-//	case *anthropic.BetaManagedAgentsFileImageSourceParam:
-//	case *anthropic.BetaManagedAgentsBase64DocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsPlainTextDocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsURLDocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsFileDocumentSourceParam:
-//	case *string:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) GetData() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetData()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetData()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) GetMediaType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetMediaType()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetMediaType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetType()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) GetURL() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetURL()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetURL()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserCustomToolResultEventParamsContentUnionSource) GetFileID() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetFileID()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetFileID()
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserCustomToolResultEventParamsContentUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsDocumentBlockParam]("document"),
-		apijson.Discriminator[BetaManagedAgentsSearchResultBlockParam]("search_result"),
-	)
+	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline" variant:"text"`
+	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline" variant:"image"`
+	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline" variant:"document"`
+	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline" variant:"search_result"`
+	paramUnion     `discriminator:"type"`
 }
 
 // Echo of a `user.define_outcome` input event. Carries the server-generated
@@ -7973,12 +4296,9 @@ type BetaManagedAgentsUserDefineOutcomeEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserDefineOutcomeEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserDefineOutcomeEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// How to grade the outcome. File rubrics are currently resolved to their text
+// content; clients should handle both variants.
+//
 // BetaManagedAgentsUserDefineOutcomeEventRubricUnion contains all possible
 // properties and values from [BetaManagedAgentsFileRubric],
 // [BetaManagedAgentsTextRubric].
@@ -8002,51 +4322,6 @@ type BetaManagedAgentsUserDefineOutcomeEventRubricUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsUserDefineOutcomeEventRubric is implemented by each variant
-// of [BetaManagedAgentsUserDefineOutcomeEventRubricUnion] to add type safety for
-// the return type of [BetaManagedAgentsUserDefineOutcomeEventRubricUnion.AsAny]
-type anyBetaManagedAgentsUserDefineOutcomeEventRubric interface {
-	implBetaManagedAgentsUserDefineOutcomeEventRubricUnion()
-}
-
-func (BetaManagedAgentsFileRubric) implBetaManagedAgentsUserDefineOutcomeEventRubricUnion() {}
-func (BetaManagedAgentsTextRubric) implBetaManagedAgentsUserDefineOutcomeEventRubricUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsUserDefineOutcomeEventRubricUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsFileRubric:
-//	case anthropic.BetaManagedAgentsTextRubric:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsUserDefineOutcomeEventRubricUnion) AsAny() anyBetaManagedAgentsUserDefineOutcomeEventRubric {
-	switch u.Type {
-	case "file":
-		return u.AsFile()
-	case "text":
-		return u.AsText()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsUserDefineOutcomeEventRubricUnion) AsFile() (v BetaManagedAgentsFileRubric) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserDefineOutcomeEventRubricUnion) AsText() (v BetaManagedAgentsTextRubric) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsUserDefineOutcomeEventRubricUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsUserDefineOutcomeEventRubricUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for defining an outcome the agent should work toward. The agent
 // begins work on receipt.
 //
@@ -8064,71 +4339,15 @@ type BetaManagedAgentsUserDefineOutcomeEventParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsUserDefineOutcomeEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserDefineOutcomeEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserDefineOutcomeEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// How to grade the outcome. Text or file reference.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion struct {
-	OfFile *BetaManagedAgentsFileRubricParams `json:",omitzero,inline"`
-	OfText *BetaManagedAgentsTextRubricParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfFile, u.OfText)
-}
-func (u *BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) asAny() any {
-	if !param.IsOmitted(u.OfFile) {
-		return u.OfFile
-	} else if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) GetFileID() *string {
-	if vt := u.OfFile; vt != nil {
-		return &vt.FileID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) GetContent() *string {
-	if vt := u.OfText; vt != nil {
-		return &vt.Content
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion) GetType() *string {
-	if vt := u.OfFile; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserDefineOutcomeEventParamsRubricUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsFileRubricParams]("file"),
-		apijson.Discriminator[BetaManagedAgentsTextRubricParams]("text"),
-	)
+	OfFile     *BetaManagedAgentsFileRubricParams `json:",omitzero,inline" variant:"file"`
+	OfText     *BetaManagedAgentsTextRubricParams `json:",omitzero,inline" variant:"text"`
+	paramUnion `discriminator:"type"`
 }
 
 // An interrupt event that pauses agent execution and returns control to the user.
@@ -8153,12 +4372,6 @@ type BetaManagedAgentsUserInterruptEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserInterruptEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserInterruptEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for sending an interrupt to pause the agent.
 //
 // The property Type is required.
@@ -8170,14 +4383,6 @@ type BetaManagedAgentsUserInterruptEventParams struct {
 	// This field can be elided, and will marshal its zero value as "user.interrupt".
 	Type constant.UserInterrupt `json:"type" default:"user.interrupt"`
 	paramObj
-}
-
-func (r BetaManagedAgentsUserInterruptEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserInterruptEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserInterruptEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A user message event in the session conversation.
@@ -8200,12 +4405,8 @@ type BetaManagedAgentsUserMessageEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserMessageEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserMessageEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // BetaManagedAgentsUserMessageEventContentUnion contains all possible properties
 // and values from [BetaManagedAgentsTextBlock], [BetaManagedAgentsImageBlock],
 // [BetaManagedAgentsDocumentBlock], [BetaManagedAgentsRedactedBlock].
@@ -8236,69 +4437,6 @@ type BetaManagedAgentsUserMessageEventContentUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsUserMessageEventContent is implemented by each variant of
-// [BetaManagedAgentsUserMessageEventContentUnion] to add type safety for the
-// return type of [BetaManagedAgentsUserMessageEventContentUnion.AsAny]
-type anyBetaManagedAgentsUserMessageEventContent interface {
-	implBetaManagedAgentsUserMessageEventContentUnion()
-}
-
-func (BetaManagedAgentsTextBlock) implBetaManagedAgentsUserMessageEventContentUnion()     {}
-func (BetaManagedAgentsImageBlock) implBetaManagedAgentsUserMessageEventContentUnion()    {}
-func (BetaManagedAgentsDocumentBlock) implBetaManagedAgentsUserMessageEventContentUnion() {}
-func (BetaManagedAgentsRedactedBlock) implBetaManagedAgentsUserMessageEventContentUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsUserMessageEventContentUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTextBlock:
-//	case anthropic.BetaManagedAgentsImageBlock:
-//	case anthropic.BetaManagedAgentsDocumentBlock:
-//	case anthropic.BetaManagedAgentsRedactedBlock:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsUserMessageEventContentUnion) AsAny() anyBetaManagedAgentsUserMessageEventContent {
-	switch u.Type {
-	case "text":
-		return u.AsText()
-	case "image":
-		return u.AsImage()
-	case "document":
-		return u.AsDocument()
-	case "redacted":
-		return u.AsRedacted()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsUserMessageEventContentUnion) AsText() (v BetaManagedAgentsTextBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserMessageEventContentUnion) AsImage() (v BetaManagedAgentsImageBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserMessageEventContentUnion) AsDocument() (v BetaManagedAgentsDocumentBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsUserMessageEventContentUnion) AsRedacted() (v BetaManagedAgentsRedactedBlock) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsUserMessageEventContentUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsUserMessageEventContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsUserMessageEventContentUnionSource is an implicit subunion of
 // [BetaManagedAgentsUserMessageEventContentUnion].
 // BetaManagedAgentsUserMessageEventContentUnionSource provides convenient access
@@ -8322,10 +4460,6 @@ type BetaManagedAgentsUserMessageEventContentUnionSource struct {
 	} `json:"-"`
 }
 
-func (r *BetaManagedAgentsUserMessageEventContentUnionSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Parameters for sending a user message to the session.
 //
 // The properties Content, Type are required.
@@ -8337,182 +4471,17 @@ type BetaManagedAgentsUserMessageEventParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsUserMessageEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserMessageEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserMessageEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a user message. Can be `text`, `image`, or `document`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserMessageEventParamsContentUnion struct {
-	OfText     *BetaManagedAgentsTextBlockParam     `json:",omitzero,inline"`
-	OfImage    *BetaManagedAgentsImageBlockParam    `json:",omitzero,inline"`
-	OfDocument *BetaManagedAgentsDocumentBlockParam `json:",omitzero,inline"`
-	OfRedacted *BetaManagedAgentsRedactedBlockParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsUserMessageEventParamsContentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument, u.OfRedacted)
-}
-func (u *BetaManagedAgentsUserMessageEventParamsContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsUserMessageEventParamsContentUnion) asAny() any {
-	if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	} else if !param.IsOmitted(u.OfImage) {
-		return u.OfImage
-	} else if !param.IsOmitted(u.OfDocument) {
-		return u.OfDocument
-	} else if !param.IsOmitted(u.OfRedacted) {
-		return u.OfRedacted
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserMessageEventParamsContentUnion) GetText() *string {
-	if vt := u.OfText; vt != nil {
-		return &vt.Text
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserMessageEventParamsContentUnion) GetContext() *string {
-	if vt := u.OfDocument; vt != nil && vt.Context.Valid() {
-		return &vt.Context.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserMessageEventParamsContentUnion) GetTitle() *string {
-	if vt := u.OfDocument; vt != nil && vt.Title.Valid() {
-		return &vt.Title.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserMessageEventParamsContentUnion) GetType() *string {
-	if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfImage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDocument; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfRedacted; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsUserMessageEventParamsContentUnion) GetSource() (res betaManagedAgentsUserMessageEventParamsContentUnionSource) {
-	if vt := u.OfImage; vt != nil {
-		res.any = vt.Source.asAny()
-	} else if vt := u.OfDocument; vt != nil {
-		res.any = vt.Source.asAny()
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsBase64ImageSourceParam],
-// [*BetaManagedAgentsURLImageSourceParam],
-// [*BetaManagedAgentsFileImageSourceParam],
-// [*BetaManagedAgentsBase64DocumentSourceParam],
-// [*BetaManagedAgentsPlainTextDocumentSourceParam],
-// [*BetaManagedAgentsURLDocumentSourceParam],
-// [*BetaManagedAgentsFileDocumentSourceParam]
-type betaManagedAgentsUserMessageEventParamsContentUnionSource struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsBase64ImageSourceParam:
-//	case *anthropic.BetaManagedAgentsURLImageSourceParam:
-//	case *anthropic.BetaManagedAgentsFileImageSourceParam:
-//	case *anthropic.BetaManagedAgentsBase64DocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsPlainTextDocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsURLDocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsFileDocumentSourceParam:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) GetData() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetData()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetData()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) GetMediaType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetMediaType()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetMediaType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetType()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) GetURL() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetURL()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetURL()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserMessageEventParamsContentUnionSource) GetFileID() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetFileID()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetFileID()
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserMessageEventParamsContentUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsDocumentBlockParam]("document"),
-		apijson.Discriminator[BetaManagedAgentsRedactedBlockParam]("redacted"),
-	)
+	OfText     *BetaManagedAgentsTextBlockParam     `json:",omitzero,inline" variant:"text"`
+	OfImage    *BetaManagedAgentsImageBlockParam    `json:",omitzero,inline" variant:"image"`
+	OfDocument *BetaManagedAgentsDocumentBlockParam `json:",omitzero,inline" variant:"document"`
+	OfRedacted *BetaManagedAgentsRedactedBlockParam `json:",omitzero,inline" variant:"redacted"`
+	paramUnion `discriminator:"type"`
 }
 
 // A tool confirmation event that approves or denies a pending tool execution.
@@ -8523,10 +4492,12 @@ type BetaManagedAgentsUserToolConfirmationEvent struct {
 	//
 	// Any of "allow", "deny".
 	Result BetaManagedAgentsUserToolConfirmationEventResult `json:"result" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle`
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`. A
+	// `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	ToolUseID string                        `json:"tool_use_id" api:"required"`
 	Type      constant.UserToolConfirmation `json:"type" default:"user.tool_confirmation"`
 	// Optional message providing context for a 'deny' decision. Only allowed when
@@ -8551,12 +4522,6 @@ type BetaManagedAgentsUserToolConfirmationEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserToolConfirmationEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserToolConfirmationEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The confirmation result: 'allow' or 'deny'.
 type BetaManagedAgentsUserToolConfirmationEventResult string
 
@@ -8573,10 +4538,12 @@ type BetaManagedAgentsUserToolConfirmationEventParams struct {
 	//
 	// Any of "allow", "deny".
 	Result BetaManagedAgentsUserToolConfirmationEventParamsResult `json:"result,omitzero" api:"required"`
-	// The id of the `agent.tool_use` or `agent.mcp_tool_use` event this result
-	// corresponds to, which can be found in the last `session.status_idle`
+	// The id of the `agent.tool_use`, `agent.mcp_tool_use` or `agent.custom_tool_use`
+	// event this confirmation answers. That event has `evaluated_permission` `ask`.
+	// Answer as soon as it arrives. A `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field can also list the id, but that event can come much
+	// later, or never.
 	ToolUseID string `json:"tool_use_id" api:"required"`
 	// Optional message providing context for a 'deny' decision. Only allowed when
 	// result is 'deny'.
@@ -8585,14 +4552,6 @@ type BetaManagedAgentsUserToolConfirmationEventParams struct {
 	// "user.tool_confirmation".
 	Type constant.UserToolConfirmation `json:"type" default:"user.tool_confirmation"`
 	paramObj
-}
-
-func (r BetaManagedAgentsUserToolConfirmationEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserToolConfirmationEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserToolConfirmationEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The confirmation result: 'allow' or 'deny'.
@@ -8612,7 +4571,10 @@ type BetaManagedAgentsUserToolResultEventParams struct {
 	// The id of the `agent.tool_use` event this result corresponds to, which can be
 	// found in the last `session.status_idle`
 	// [event's](https://platform.claude.com/docs/en/api/beta/sessions/events/list#beta_managed_agents_session_requires_action.event_ids)
-	// `stop_reason.event_ids` field.
+	// `stop_reason.event_ids` field. If the session has `async_tools` enabled, the
+	// session may never enter the idle state, so watch for `agent.tool_use` events and
+	// not session status. Run a call only if its `evaluated_permission` is `allow`, or
+	// after a `user.tool_confirmation` allows it.
 	ToolUseID string `json:"tool_use_id" api:"required"`
 	// Whether the tool execution resulted in an error.
 	IsError param.Opt[bool] `json:"is_error,omitzero"`
@@ -8623,203 +4585,18 @@ type BetaManagedAgentsUserToolResultEventParams struct {
 	paramObj
 }
 
-func (r BetaManagedAgentsUserToolResultEventParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaManagedAgentsUserToolResultEventParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaManagedAgentsUserToolResultEventParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Content block in a tool result. Can be `text`, `image`, `document`, or
+// `search_result`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaManagedAgentsUserToolResultEventParamsContentUnion struct {
-	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline"`
-	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline"`
-	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline"`
-	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfText, u.OfImage, u.OfDocument, u.OfSearchResult)
-}
-func (u *BetaManagedAgentsUserToolResultEventParamsContentUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaManagedAgentsUserToolResultEventParamsContentUnion) asAny() any {
-	if !param.IsOmitted(u.OfText) {
-		return u.OfText
-	} else if !param.IsOmitted(u.OfImage) {
-		return u.OfImage
-	} else if !param.IsOmitted(u.OfDocument) {
-		return u.OfDocument
-	} else if !param.IsOmitted(u.OfSearchResult) {
-		return u.OfSearchResult
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetText() *string {
-	if vt := u.OfText; vt != nil {
-		return &vt.Text
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetContext() *string {
-	if vt := u.OfDocument; vt != nil && vt.Context.Valid() {
-		return &vt.Context.Value
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetCitations() *BetaManagedAgentsSearchResultCitationsParam {
-	if vt := u.OfSearchResult; vt != nil {
-		return &vt.Citations
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetContent() []BetaManagedAgentsSearchResultContentParam {
-	if vt := u.OfSearchResult; vt != nil {
-		return vt.Content
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetType() *string {
-	if vt := u.OfText; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfImage; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDocument; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSearchResult; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetTitle() *string {
-	if vt := u.OfDocument; vt != nil && vt.Title.Valid() {
-		return &vt.Title.Value
-	} else if vt := u.OfSearchResult; vt != nil {
-		return (*string)(&vt.Title)
-	}
-	return nil
-}
-
-// Returns a subunion which exports methods to access subproperties
-//
-// Or use AsAny() to get the underlying value
-func (u BetaManagedAgentsUserToolResultEventParamsContentUnion) GetSource() (res betaManagedAgentsUserToolResultEventParamsContentUnionSource) {
-	if vt := u.OfImage; vt != nil {
-		res.any = vt.Source.asAny()
-	} else if vt := u.OfDocument; vt != nil {
-		res.any = vt.Source.asAny()
-	} else if vt := u.OfSearchResult; vt != nil {
-		res.any = &vt.Source
-	}
-	return
-}
-
-// Can have the runtime types [*BetaManagedAgentsBase64ImageSourceParam],
-// [*BetaManagedAgentsURLImageSourceParam],
-// [*BetaManagedAgentsFileImageSourceParam],
-// [*BetaManagedAgentsBase64DocumentSourceParam],
-// [*BetaManagedAgentsPlainTextDocumentSourceParam],
-// [*BetaManagedAgentsURLDocumentSourceParam],
-// [*BetaManagedAgentsFileDocumentSourceParam], [*string]
-type betaManagedAgentsUserToolResultEventParamsContentUnionSource struct{ any }
-
-// Use the following switch statement to get the type of the union:
-//
-//	switch u.AsAny().(type) {
-//	case *anthropic.BetaManagedAgentsBase64ImageSourceParam:
-//	case *anthropic.BetaManagedAgentsURLImageSourceParam:
-//	case *anthropic.BetaManagedAgentsFileImageSourceParam:
-//	case *anthropic.BetaManagedAgentsBase64DocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsPlainTextDocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsURLDocumentSourceParam:
-//	case *anthropic.BetaManagedAgentsFileDocumentSourceParam:
-//	case *string:
-//	default:
-//	    fmt.Errorf("not present")
-//	}
-func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) AsAny() any { return u.any }
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) GetData() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetData()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetData()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) GetMediaType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetMediaType()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetMediaType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) GetType() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetType()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetType()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) GetURL() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetURL()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetURL()
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u betaManagedAgentsUserToolResultEventParamsContentUnionSource) GetFileID() *string {
-	switch vt := u.any.(type) {
-	case *BetaManagedAgentsImageBlockSourceUnionParam:
-		return vt.GetFileID()
-	case *BetaManagedAgentsDocumentBlockSourceUnionParam:
-		return vt.GetFileID()
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaManagedAgentsUserToolResultEventParamsContentUnion](
-		"type",
-		apijson.Discriminator[BetaManagedAgentsTextBlockParam]("text"),
-		apijson.Discriminator[BetaManagedAgentsImageBlockParam]("image"),
-		apijson.Discriminator[BetaManagedAgentsDocumentBlockParam]("document"),
-		apijson.Discriminator[BetaManagedAgentsSearchResultBlockParam]("search_result"),
-	)
+	OfText         *BetaManagedAgentsTextBlockParam         `json:",omitzero,inline" variant:"text"`
+	OfImage        *BetaManagedAgentsImageBlockParam        `json:",omitzero,inline" variant:"image"`
+	OfDocument     *BetaManagedAgentsDocumentBlockParam     `json:",omitzero,inline" variant:"document"`
+	OfSearchResult *BetaManagedAgentsSearchResultBlockParam `json:",omitzero,inline" variant:"search_result"`
+	paramUnion     `discriminator:"type"`
 }
 
 // A workflow run was created. A workflow run is background work that the session's
@@ -8856,108 +4633,6 @@ type BetaManagedAgentsWorkflowRunCreatedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunCreatedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunCreatedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaManagedAgentsWorkflowRunErrorUnion contains all possible properties and
-// values from [BetaManagedAgentsTimeoutWorkflowRunError],
-// [BetaManagedAgentsProgramWorkflowRunError],
-// [BetaManagedAgentsUnknownWorkflowRunError],
-// [BetaManagedAgentsThreadLimitWorkflowRunError],
-// [BetaManagedAgentsMaxWorkflowRunsWorkflowRunError].
-//
-// Use the [BetaManagedAgentsWorkflowRunErrorUnion.AsAny] method to switch on the
-// variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaManagedAgentsWorkflowRunErrorUnion struct {
-	Message string `json:"message"`
-	// Any of "timeout_error", "program_error", "unknown_error", "thread_limit_error",
-	// "max_workflow_runs_error".
-	Type string `json:"type"`
-	JSON struct {
-		Message respjson.Field
-		Type    respjson.Field
-		raw     string
-	} `json:"-"`
-}
-
-// anyBetaManagedAgentsWorkflowRunError is implemented by each variant of
-// [BetaManagedAgentsWorkflowRunErrorUnion] to add type safety for the return type
-// of [BetaManagedAgentsWorkflowRunErrorUnion.AsAny]
-type anyBetaManagedAgentsWorkflowRunError interface {
-	implBetaManagedAgentsWorkflowRunErrorUnion()
-}
-
-func (BetaManagedAgentsTimeoutWorkflowRunError) implBetaManagedAgentsWorkflowRunErrorUnion()     {}
-func (BetaManagedAgentsProgramWorkflowRunError) implBetaManagedAgentsWorkflowRunErrorUnion()     {}
-func (BetaManagedAgentsUnknownWorkflowRunError) implBetaManagedAgentsWorkflowRunErrorUnion()     {}
-func (BetaManagedAgentsThreadLimitWorkflowRunError) implBetaManagedAgentsWorkflowRunErrorUnion() {}
-func (BetaManagedAgentsMaxWorkflowRunsWorkflowRunError) implBetaManagedAgentsWorkflowRunErrorUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWorkflowRunErrorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsTimeoutWorkflowRunError:
-//	case anthropic.BetaManagedAgentsProgramWorkflowRunError:
-//	case anthropic.BetaManagedAgentsUnknownWorkflowRunError:
-//	case anthropic.BetaManagedAgentsThreadLimitWorkflowRunError:
-//	case anthropic.BetaManagedAgentsMaxWorkflowRunsWorkflowRunError:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWorkflowRunErrorUnion) AsAny() anyBetaManagedAgentsWorkflowRunError {
-	switch u.Type {
-	case "timeout_error":
-		return u.AsTimeoutError()
-	case "program_error":
-		return u.AsProgramError()
-	case "unknown_error":
-		return u.AsUnknownError()
-	case "thread_limit_error":
-		return u.AsThreadLimitError()
-	case "max_workflow_runs_error":
-		return u.AsMaxWorkflowRunsError()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWorkflowRunErrorUnion) AsTimeoutError() (v BetaManagedAgentsTimeoutWorkflowRunError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkflowRunErrorUnion) AsProgramError() (v BetaManagedAgentsProgramWorkflowRunError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkflowRunErrorUnion) AsUnknownError() (v BetaManagedAgentsUnknownWorkflowRunError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkflowRunErrorUnion) AsThreadLimitError() (v BetaManagedAgentsThreadLimitWorkflowRunError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkflowRunErrorUnion) AsMaxWorkflowRunsError() (v BetaManagedAgentsMaxWorkflowRunsWorkflowRunError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWorkflowRunErrorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsWorkflowRunErrorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A workflow run met an error, or an error kept a run from being created. A run
 // that ends with a `result.type` of `error` emits this event before its
 // `workflow_run.status_ended`, with the same `error`.
@@ -8965,7 +4640,7 @@ type BetaManagedAgentsWorkflowRunErrorEvent struct {
 	// Unique identifier for this event.
 	ID string `json:"id" api:"required"`
 	// Why the run did not finish, or was not created.
-	Error BetaManagedAgentsWorkflowRunErrorUnion `json:"error" api:"required"`
+	Error BetaManagedAgentsWorkflowRunErrorObjectUnion `json:"error" api:"required"`
 	// Timestamp when this event was processed.
 	ProcessedAt time.Time                 `json:"processed_at" api:"required" format:"date-time"`
 	Type        constant.WorkflowRunError `json:"type" default:"workflow_run.error"`
@@ -8984,10 +4659,31 @@ type BetaManagedAgentsWorkflowRunErrorEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunErrorEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunErrorEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// Why a workflow run did not finish, or was not created. More types may be added.
+// On `workflow_run.status_ended`, for a `type` you do not recognize, rely on the
+// event's `result.type`.
+//
+// BetaManagedAgentsWorkflowRunErrorObjectUnion contains all possible properties
+// and values from [BetaManagedAgentsTimeoutWorkflowRunErrorObject],
+// [BetaManagedAgentsProgramWorkflowRunErrorObject],
+// [BetaManagedAgentsUnknownWorkflowRunErrorObject],
+// [BetaManagedAgentsThreadLimitWorkflowRunErrorObject],
+// [BetaManagedAgentsMaxWorkflowRunsWorkflowRunErrorObject].
+//
+// Use the [BetaManagedAgentsWorkflowRunErrorObjectUnion.AsAny] method to switch on
+// the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaManagedAgentsWorkflowRunErrorObjectUnion struct {
+	Message string `json:"message"`
+	// Any of "timeout_error", "program_error", "unknown_error", "thread_limit_error",
+	// "max_workflow_runs_error".
+	Type string `json:"type"`
+	JSON struct {
+		Message respjson.Field
+		Type    respjson.Field
+		raw     string
+	} `json:"-"`
 }
 
 // A phase that a workflow run's plan declares.
@@ -9007,12 +4703,6 @@ type BetaManagedAgentsWorkflowRunPhase struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunPhase) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunPhase) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A workflow run's plan left a phase, or the run's end closed it. Emitted once for
@@ -9046,12 +4736,6 @@ type BetaManagedAgentsWorkflowRunPhaseEndedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunPhaseEndedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunPhaseEndedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A workflow run's plan entered a phase.
 type BetaManagedAgentsWorkflowRunPhaseStartedEvent struct {
 	// Unique identifier for this event.
@@ -9077,15 +4761,11 @@ type BetaManagedAgentsWorkflowRunPhaseStartedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunPhaseStartedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunPhaseStartedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// How a workflow run ended.
+//
 // BetaManagedAgentsWorkflowRunResultUnion contains all possible properties and
 // values from [BetaManagedAgentsWorkflowRunResultCompleted],
-// [BetaManagedAgentsWorkflowRunResultError],
+// [BetaManagedAgentsWorkflowRunResultErrorObject],
 // [BetaManagedAgentsWorkflowRunResultStopped].
 //
 // Use the [BetaManagedAgentsWorkflowRunResultUnion.AsAny] method to switch on the
@@ -9095,67 +4775,13 @@ func (r *BetaManagedAgentsWorkflowRunPhaseStartedEvent) UnmarshalJSON(data []byt
 type BetaManagedAgentsWorkflowRunResultUnion struct {
 	// Any of "completed", "error", "stopped".
 	Type string `json:"type"`
-	// This field is from variant [BetaManagedAgentsWorkflowRunResultError].
-	Error BetaManagedAgentsWorkflowRunErrorUnion `json:"error"`
+	// This field is from variant [BetaManagedAgentsWorkflowRunResultErrorObject].
+	Error BetaManagedAgentsWorkflowRunErrorObjectUnion `json:"error"`
 	JSON  struct {
 		Type  respjson.Field
 		Error respjson.Field
 		raw   string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsWorkflowRunResult is implemented by each variant of
-// [BetaManagedAgentsWorkflowRunResultUnion] to add type safety for the return type
-// of [BetaManagedAgentsWorkflowRunResultUnion.AsAny]
-type anyBetaManagedAgentsWorkflowRunResult interface {
-	implBetaManagedAgentsWorkflowRunResultUnion()
-}
-
-func (BetaManagedAgentsWorkflowRunResultCompleted) implBetaManagedAgentsWorkflowRunResultUnion() {}
-func (BetaManagedAgentsWorkflowRunResultError) implBetaManagedAgentsWorkflowRunResultUnion()     {}
-func (BetaManagedAgentsWorkflowRunResultStopped) implBetaManagedAgentsWorkflowRunResultUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsWorkflowRunResultUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsWorkflowRunResultCompleted:
-//	case anthropic.BetaManagedAgentsWorkflowRunResultError:
-//	case anthropic.BetaManagedAgentsWorkflowRunResultStopped:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsWorkflowRunResultUnion) AsAny() anyBetaManagedAgentsWorkflowRunResult {
-	switch u.Type {
-	case "completed":
-		return u.AsCompleted()
-	case "error":
-		return u.AsError()
-	case "stopped":
-		return u.AsStopped()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsWorkflowRunResultUnion) AsCompleted() (v BetaManagedAgentsWorkflowRunResultCompleted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkflowRunResultUnion) AsError() (v BetaManagedAgentsWorkflowRunResultError) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsWorkflowRunResultUnion) AsStopped() (v BetaManagedAgentsWorkflowRunResultStopped) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsWorkflowRunResultUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsWorkflowRunResultUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The run's plan, a program that the agent wrote, finished. This does not say
@@ -9170,17 +4796,11 @@ type BetaManagedAgentsWorkflowRunResultCompleted struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunResultCompleted) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunResultCompleted) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The run failed or reached its time limit.
-type BetaManagedAgentsWorkflowRunResultError struct {
+type BetaManagedAgentsWorkflowRunResultErrorObject struct {
 	// Why the run did not finish.
-	Error BetaManagedAgentsWorkflowRunErrorUnion `json:"error" api:"required"`
-	Type  constant.Error                         `json:"type" default:"error"`
+	Error BetaManagedAgentsWorkflowRunErrorObjectUnion `json:"error" api:"required"`
+	Type  constant.Error                               `json:"type" default:"error"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		Error       respjson.Field
@@ -9188,12 +4808,6 @@ type BetaManagedAgentsWorkflowRunResultError struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunResultError) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunResultError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The agent stopped the run.
@@ -9205,12 +4819,6 @@ type BetaManagedAgentsWorkflowRunResultStopped struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunResultStopped) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunResultStopped) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A workflow run ended. Emitted once per run, as the last of the run's
@@ -9238,12 +4846,6 @@ type BetaManagedAgentsWorkflowRunStatusEndedEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunStatusEndedEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunStatusEndedEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A workflow run is idle. Emitted each time the run goes idle, whatever the cause.
 // If the run ends while idle, no `workflow_run.status_running` comes between this
 // event and its `workflow_run.status_ended`.
@@ -9265,12 +4867,6 @@ type BetaManagedAgentsWorkflowRunStatusIdleEvent struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunStatusIdleEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunStatusIdleEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A workflow run is running. Emitted when the run starts to execute, and each time
@@ -9296,11 +4892,157 @@ type BetaManagedAgentsWorkflowRunStatusRunningEvent struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsWorkflowRunStatusRunningEvent) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsWorkflowRunStatusRunningEvent) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
+// Deprecated: BetaManagedAgentsUnknownError has been renamed to
+// BetaManagedAgentsUnknownErrorObject
+type BetaManagedAgentsUnknownError = BetaManagedAgentsUnknownErrorObject
+
+// Deprecated: BetaManagedAgentsUnknownErrorRetryStatusUnion has been renamed to
+// BetaManagedAgentsUnknownErrorObjectRetryStatusUnion
+type BetaManagedAgentsUnknownErrorRetryStatusUnion = BetaManagedAgentsUnknownErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsModelOverloadedError has been renamed to
+// BetaManagedAgentsModelOverloadedErrorObject
+type BetaManagedAgentsModelOverloadedError = BetaManagedAgentsModelOverloadedErrorObject
+
+// Deprecated: BetaManagedAgentsModelOverloadedErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion
+type BetaManagedAgentsModelOverloadedErrorRetryStatusUnion = BetaManagedAgentsModelOverloadedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsModelRateLimitedError has been renamed to
+// BetaManagedAgentsModelRateLimitedErrorObject
+type BetaManagedAgentsModelRateLimitedError = BetaManagedAgentsModelRateLimitedErrorObject
+
+// Deprecated: BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion
+type BetaManagedAgentsModelRateLimitedErrorRetryStatusUnion = BetaManagedAgentsModelRateLimitedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsModelRequestFailedError has been renamed to
+// BetaManagedAgentsModelRequestFailedErrorObject
+type BetaManagedAgentsModelRequestFailedError = BetaManagedAgentsModelRequestFailedErrorObject
+
+// Deprecated: BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion
+type BetaManagedAgentsModelRequestFailedErrorRetryStatusUnion = BetaManagedAgentsModelRequestFailedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsMCPConnectionFailedError has been renamed to
+// BetaManagedAgentsMCPConnectionFailedErrorObject
+type BetaManagedAgentsMCPConnectionFailedError = BetaManagedAgentsMCPConnectionFailedErrorObject
+
+// Deprecated: BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion
+type BetaManagedAgentsMCPConnectionFailedErrorRetryStatusUnion = BetaManagedAgentsMCPConnectionFailedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsMCPAuthenticationFailedError has been renamed to
+// BetaManagedAgentsMCPAuthenticationFailedErrorObject
+type BetaManagedAgentsMCPAuthenticationFailedError = BetaManagedAgentsMCPAuthenticationFailedErrorObject
+
+// Deprecated: BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion has
+// been renamed to
+// BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion
+type BetaManagedAgentsMCPAuthenticationFailedErrorRetryStatusUnion = BetaManagedAgentsMCPAuthenticationFailedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsBillingError has been renamed to
+// BetaManagedAgentsBillingErrorObject
+type BetaManagedAgentsBillingError = BetaManagedAgentsBillingErrorObject
+
+// Deprecated: BetaManagedAgentsBillingErrorRetryStatusUnion has been renamed to
+// BetaManagedAgentsBillingErrorObjectRetryStatusUnion
+type BetaManagedAgentsBillingErrorRetryStatusUnion = BetaManagedAgentsBillingErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsToolUseLimitReachedError has been renamed to
+// BetaManagedAgentsToolUseLimitReachedErrorObject
+type BetaManagedAgentsToolUseLimitReachedError = BetaManagedAgentsToolUseLimitReachedErrorObject
+
+// Deprecated: BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion
+type BetaManagedAgentsToolUseLimitReachedErrorRetryStatusUnion = BetaManagedAgentsToolUseLimitReachedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsCompactionLimitReachedError has been renamed to
+// BetaManagedAgentsCompactionLimitReachedErrorObject
+type BetaManagedAgentsCompactionLimitReachedError = BetaManagedAgentsCompactionLimitReachedErrorObject
+
+// Deprecated: BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion has
+// been renamed to
+// BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion
+type BetaManagedAgentsCompactionLimitReachedErrorRetryStatusUnion = BetaManagedAgentsCompactionLimitReachedErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsCredentialHostUnreachableError has been renamed to
+// BetaManagedAgentsCredentialHostUnreachableErrorObject
+type BetaManagedAgentsCredentialHostUnreachableError = BetaManagedAgentsCredentialHostUnreachableErrorObject
+
+// Deprecated: BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion has
+// been renamed to
+// BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion
+type BetaManagedAgentsCredentialHostUnreachableErrorRetryStatusUnion = BetaManagedAgentsCredentialHostUnreachableErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsRepositoryAuthenticationError has been renamed to
+// BetaManagedAgentsRepositoryAuthenticationErrorObject
+type BetaManagedAgentsRepositoryAuthenticationError = BetaManagedAgentsRepositoryAuthenticationErrorObject
+
+// Deprecated: BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion has
+// been renamed to
+// BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion
+type BetaManagedAgentsRepositoryAuthenticationErrorRetryStatusUnion = BetaManagedAgentsRepositoryAuthenticationErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsRepositoryForbiddenError has been renamed to
+// BetaManagedAgentsRepositoryForbiddenErrorObject
+type BetaManagedAgentsRepositoryForbiddenError = BetaManagedAgentsRepositoryForbiddenErrorObject
+
+// Deprecated: BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion
+type BetaManagedAgentsRepositoryForbiddenErrorRetryStatusUnion = BetaManagedAgentsRepositoryForbiddenErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsRepositoryNotFoundError has been renamed to
+// BetaManagedAgentsRepositoryNotFoundErrorObject
+type BetaManagedAgentsRepositoryNotFoundError = BetaManagedAgentsRepositoryNotFoundErrorObject
+
+// Deprecated: BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion
+type BetaManagedAgentsRepositoryNotFoundErrorRetryStatusUnion = BetaManagedAgentsRepositoryNotFoundErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsRepositoryCheckoutError has been renamed to
+// BetaManagedAgentsRepositoryCheckoutErrorObject
+type BetaManagedAgentsRepositoryCheckoutError = BetaManagedAgentsRepositoryCheckoutErrorObject
+
+// Deprecated: BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion
+type BetaManagedAgentsRepositoryCheckoutErrorRetryStatusUnion = BetaManagedAgentsRepositoryCheckoutErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsRepositoryCloneError has been renamed to
+// BetaManagedAgentsRepositoryCloneErrorObject
+type BetaManagedAgentsRepositoryCloneError = BetaManagedAgentsRepositoryCloneErrorObject
+
+// Deprecated: BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion has been
+// renamed to BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion
+type BetaManagedAgentsRepositoryCloneErrorRetryStatusUnion = BetaManagedAgentsRepositoryCloneErrorObjectRetryStatusUnion
+
+// Deprecated: BetaManagedAgentsWorkflowRunResultError has been renamed to
+// BetaManagedAgentsWorkflowRunResultErrorObject
+type BetaManagedAgentsWorkflowRunResultError = BetaManagedAgentsWorkflowRunResultErrorObject
+
+// Deprecated: BetaManagedAgentsWorkflowRunErrorUnion has been renamed to
+// BetaManagedAgentsWorkflowRunErrorObjectUnion
+type BetaManagedAgentsWorkflowRunErrorUnion = BetaManagedAgentsWorkflowRunErrorObjectUnion
+
+// Deprecated: BetaManagedAgentsTimeoutWorkflowRunError has been renamed to
+// BetaManagedAgentsTimeoutWorkflowRunErrorObject
+type BetaManagedAgentsTimeoutWorkflowRunError = BetaManagedAgentsTimeoutWorkflowRunErrorObject
+
+// Deprecated: BetaManagedAgentsProgramWorkflowRunError has been renamed to
+// BetaManagedAgentsProgramWorkflowRunErrorObject
+type BetaManagedAgentsProgramWorkflowRunError = BetaManagedAgentsProgramWorkflowRunErrorObject
+
+// Deprecated: BetaManagedAgentsUnknownWorkflowRunError has been renamed to
+// BetaManagedAgentsUnknownWorkflowRunErrorObject
+type BetaManagedAgentsUnknownWorkflowRunError = BetaManagedAgentsUnknownWorkflowRunErrorObject
+
+// Deprecated: BetaManagedAgentsThreadLimitWorkflowRunError has been renamed to
+// BetaManagedAgentsThreadLimitWorkflowRunErrorObject
+type BetaManagedAgentsThreadLimitWorkflowRunError = BetaManagedAgentsThreadLimitWorkflowRunErrorObject
+
+// Deprecated: BetaManagedAgentsMaxWorkflowRunsWorkflowRunError has been renamed to
+// BetaManagedAgentsMaxWorkflowRunsWorkflowRunErrorObject
+type BetaManagedAgentsMaxWorkflowRunsWorkflowRunError = BetaManagedAgentsMaxWorkflowRunsWorkflowRunErrorObject
 
 type BetaSessionEventListParams struct {
 	// Return events created after this time (exclusive). Compared against the event's
@@ -9339,15 +5081,6 @@ type BetaSessionEventListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaSessionEventListParams]'s query parameters as
-// `url.Values`.
-func (r BetaSessionEventListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 // Sort direction for results, ordered by the event's `processed_at`. Defaults to
 // `asc` (chronological).
 type BetaSessionEventListParamsOrder string
@@ -9373,14 +5106,6 @@ type BetaSessionEventSendParams struct {
 	paramObj
 }
 
-func (r BetaSessionEventSendParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSessionEventSendParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSessionEventSendParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSessionEventStreamParams struct {
 	// Optional header to select the Workspace for this request. The value is a
 	// Workspace ID (for example, `wrkspc_011CZkZaBF1tNoB5wlCeusgy`).
@@ -9404,13 +5129,4 @@ type BetaSessionEventStreamParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaSessionEventStreamParams]'s query parameters as
-// `url.Values`.
-func (r BetaSessionEventStreamParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

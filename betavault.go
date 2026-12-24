@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -43,6 +40,7 @@ func NewBetaVaultService(opts ...option.RequestOption) (r BetaVaultService) {
 
 // Create a Vault
 func (r *BetaVaultService) New(ctx context.Context, params BetaVaultNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsVault, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -68,6 +66,7 @@ func (r *BetaVaultService) New(ctx context.Context, params BetaVaultNewParams, o
 
 // Retrieve a Vault
 func (r *BetaVaultService) Get(ctx context.Context, vaultID string, query BetaVaultGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsVault, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -96,6 +95,7 @@ func (r *BetaVaultService) Get(ctx context.Context, vaultID string, query BetaVa
 
 // Update a Vault
 func (r *BetaVaultService) Update(ctx context.Context, vaultID string, params BetaVaultUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsVault, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -125,6 +125,7 @@ func (r *BetaVaultService) Update(ctx context.Context, vaultID string, params Be
 // List Vaults
 func (r *BetaVaultService) List(ctx context.Context, params BetaVaultListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsVault], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -162,6 +163,7 @@ func (r *BetaVaultService) ListAutoPaging(ctx context.Context, params BetaVaultL
 
 // Delete a Vault
 func (r *BetaVaultService) Delete(ctx context.Context, vaultID string, body BetaVaultDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedVault, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -190,6 +192,7 @@ func (r *BetaVaultService) Delete(ctx context.Context, vaultID string, body Beta
 
 // Archive a Vault
 func (r *BetaVaultService) Archive(ctx context.Context, vaultID string, body BetaVaultArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsVault, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -219,21 +222,20 @@ func (r *BetaVaultService) Archive(ctx context.Context, vaultID string, body Bet
 // Confirmation of a deleted vault.
 type BetaManagedAgentsDeletedVault struct {
 	// The unique ID of the deleted vault (`vlt_...`).
+	//
+	// Deprecated: Use `vault_id` instead; `id` always has the same value.
 	ID   string                            `json:"id" api:"required"`
 	Type constant.VaultDeletedResponseType `json:"type" default:"vault_deleted"`
+	// The unique ID of the deleted vault (`vlt_...`).
+	VaultID string `json:"vault_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
 		Type        respjson.Field
+		VaultID     respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeletedVault) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeletedVault) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A vault that stores credentials for use by agents during sessions.
@@ -265,12 +267,6 @@ type BetaManagedAgentsVault struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsVault) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsVault) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaVaultNewParams struct {
 	// Human-readable name for the vault. 1-255 characters.
 	DisplayName string `json:"display_name" api:"required"`
@@ -288,14 +284,6 @@ type BetaVaultNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaVaultNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaVaultNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaVaultGetParams struct {
@@ -331,14 +319,6 @@ type BetaVaultUpdateParams struct {
 	paramObj
 }
 
-func (r BetaVaultUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaVaultUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaVaultUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaVaultListParams struct {
 	// Whether to include archived vaults in the results. Defaults to `false`.
 	IncludeArchived param.Opt[bool] `query:"include_archived,omitzero" json:"-"`
@@ -359,14 +339,6 @@ type BetaVaultListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaVaultListParams]'s query parameters as `url.Values`.
-func (r BetaVaultListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaVaultDeleteParams struct {

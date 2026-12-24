@@ -1,19 +1,19 @@
 package apijson
 
 import (
+	"encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/tidwall/gjson"
 )
 
 func P[T any](v T) *T { return &v }
 
 type Primitives struct {
 	A bool    `json:"a"`
-	B int     `json:"b"`
+	B int64   `json:"b"`
 	C uint    `json:"c"`
 	D float64 `json:"d"`
 	E float32 `json:"e"`
@@ -22,7 +22,7 @@ type Primitives struct {
 
 type PrimitivePointers struct {
 	A *bool    `json:"a"`
-	B *int     `json:"b"`
+	B *int64   `json:"b"`
 	C *uint    `json:"c"`
 	D *float64 `json:"d"`
 	E *float32 `json:"e"`
@@ -80,6 +80,14 @@ type EmbeddedStructsJSON struct {
 	raw         string
 }
 
+type Embed1 struct{ Embed2 }
+type Embed2 struct{ Embed3 }
+type Embed3 struct{ Embed4 }
+type Embed4 struct {
+	A string `json:"a"`
+	B string `json:"b"`
+}
+
 type Recursive struct {
 	Name  string     `json:"name"`
 	Child *Recursive `json:"child"`
@@ -107,14 +115,6 @@ type UnknownStruct struct {
 	Unknown any `json:"unknown"`
 }
 
-type UnionStruct struct {
-	Union Union `json:"union" format:"date"`
-}
-
-type Union interface {
-	union()
-}
-
 type Inline struct {
 	InlineField Primitives `json:",inline"`
 	JSON        InlineJSON `json:"-" api:"metadata"`
@@ -130,104 +130,6 @@ type InlineJSON struct {
 	raw         string
 }
 
-type UnionInteger int64
-
-func (UnionInteger) union() {}
-
-type UnionStructA struct {
-	Type string `json:"type"`
-	A    string `json:"a"`
-	B    string `json:"b"`
-}
-
-func (UnionStructA) union() {}
-
-type UnionStructB struct {
-	Type string `json:"type"`
-	A    string `json:"a"`
-}
-
-func (UnionStructB) union() {}
-
-type UnionTime time.Time
-
-func (UnionTime) union() {}
-
-func init() {
-	RegisterUnion[Union]("type",
-		UnionVariant{
-			TypeFilter: gjson.String,
-			Type:       reflect.TypeOf(UnionTime{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.Number,
-			Type:       reflect.TypeOf(UnionInteger(0)),
-		},
-		UnionVariant{
-			TypeFilter:         gjson.JSON,
-			DiscriminatorValue: "typeA",
-			Type:               reflect.TypeOf(UnionStructA{}),
-		},
-		UnionVariant{
-			TypeFilter:         gjson.JSON,
-			DiscriminatorValue: "typeB",
-			Type:               reflect.TypeOf(UnionStructB{}),
-		},
-	)
-}
-
-type ComplexUnionStruct struct {
-	Union ComplexUnion `json:"union"`
-}
-
-type ComplexUnion interface {
-	complexUnion()
-}
-
-type ComplexUnionA struct {
-	Boo string `json:"boo"`
-	Foo bool   `json:"foo"`
-}
-
-func (ComplexUnionA) complexUnion() {}
-
-type ComplexUnionB struct {
-	Boo bool   `json:"boo"`
-	Foo string `json:"foo"`
-}
-
-func (ComplexUnionB) complexUnion() {}
-
-type ComplexUnionC struct {
-	Boo int64 `json:"boo"`
-}
-
-func (ComplexUnionC) complexUnion() {}
-
-type ComplexUnionTypeA struct {
-	Baz  int64 `json:"baz"`
-	Type TypeA `json:"type"`
-}
-
-func (ComplexUnionTypeA) complexUnion() {}
-
-type TypeA string
-
-func (t TypeA) IsKnown() bool {
-	return t == "a"
-}
-
-type ComplexUnionTypeB struct {
-	Baz  int64 `json:"baz"`
-	Type TypeB `json:"type"`
-}
-
-type TypeB string
-
-func (t TypeB) IsKnown() bool {
-	return t == "b"
-}
-
 type UnmarshalStruct struct {
 	Foo  string `json:"foo"`
 	prop bool   `json:"-"`
@@ -236,85 +138,6 @@ type UnmarshalStruct struct {
 func (r *UnmarshalStruct) UnmarshalJSON(json []byte) error {
 	r.prop = true
 	return UnmarshalRoot(json, r)
-}
-
-func (ComplexUnionTypeB) complexUnion() {}
-
-func init() {
-	RegisterUnion[ComplexUnion]("",
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionA{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionB{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionC{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionTypeA{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(ComplexUnionTypeB{}),
-		},
-	)
-}
-
-type MarshallingUnionStruct struct {
-	Union MarshallingUnion
-}
-
-func (r *MarshallingUnionStruct) UnmarshalJSON(data []byte) (err error) {
-	*r = MarshallingUnionStruct{}
-	err = UnmarshalRoot(data, &r.Union)
-	return err
-}
-
-func (r MarshallingUnionStruct) MarshalJSON() (data []byte, err error) {
-	return MarshalRoot(r.Union)
-}
-
-type MarshallingUnion interface {
-	marshallingUnion()
-}
-
-type MarshallingUnionA struct {
-	Boo string `json:"boo"`
-}
-
-func (MarshallingUnionA) marshallingUnion() {}
-
-func (r *MarshallingUnionA) UnmarshalJSON(data []byte) (err error) {
-	return UnmarshalRoot(data, r)
-}
-
-type MarshallingUnionB struct {
-	Foo string `json:"foo"`
-}
-
-func (MarshallingUnionB) marshallingUnion() {}
-
-func (r *MarshallingUnionB) UnmarshalJSON(data []byte) (err error) {
-	return UnmarshalRoot(data, r)
-}
-
-func init() {
-	RegisterUnion[MarshallingUnion](
-		"",
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(MarshallingUnionA{}),
-		},
-		UnionVariant{
-			TypeFilter: gjson.JSON,
-			Type:       reflect.TypeOf(MarshallingUnionB{}),
-		},
-	)
 }
 
 var tests = map[string]struct {
@@ -336,6 +159,7 @@ var tests = map[string]struct {
 	"float_1.89":         {"1.89", float64(1.89)},
 	"string":             {`"str"`, "str"},
 	"string_int_coerce":  {`12`, "12"},
+	"float_huge_coerce":  {`{"a":[1e400]}`, map[string]any{"a": []any{math.Inf(1)}}},
 	"array_string":       {`["foo","bar"]`, []string{"foo", "bar"}},
 	"array_int":          {`[1,2]`, []int{1, 2}},
 	"array_int_coerce":   {`["1",2]`, []int{1, 2}},
@@ -384,7 +208,7 @@ var tests = map[string]struct {
 		`{"a":false,"b":237628372683,"c":654,"d":9999.43,"e":43.76,"f":[1,2,3,4,5]}`,
 		PrimitivePointers{
 			A: P(false),
-			B: P(237628372683),
+			B: P(int64(237628372683)),
 			C: P(uint(654)),
 			D: P(9999.43),
 			E: P(float32(43.76)),
@@ -398,6 +222,21 @@ var tests = map[string]struct {
 			Date:     time.Date(2006, time.January, 2, 0, 0, 0, 0, time.UTC),
 			DateTime: time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
 		},
+	},
+
+	"datetime_with_fraction": {
+		`{"date":"2006-01-02","date-time":"2006-01-02T15:04:05.117Z"}`,
+		DateTime{
+			Date:     time.Date(2006, time.January, 2, 0, 0, 0, 0, time.UTC),
+			DateTime: time.Date(2006, time.January, 2, 15, 4, 5, 117_000_000, time.UTC),
+		},
+	},
+
+	"datetime_without_format_tag": {
+		`{"at":"2006-01-02T15:04:05.117Z"}`,
+		struct {
+			At time.Time `json:"at"`
+		}{time.Date(2006, time.January, 2, 15, 4, 5, 117_000_000, time.UTC)},
 	},
 
 	"date_map_struct": {
@@ -438,6 +277,11 @@ var tests = map[string]struct {
 				raw: `{"a":1,"b":"bar"}`,
 			},
 		},
+	},
+
+	"deeply_embedded_struct": {
+		`{"a":"x","b":"y"}`,
+		Embed1{Embed2{Embed3{Embed4{A: "x", B: "y"}}}},
 	},
 
 	"recursive_struct": {
@@ -491,73 +335,24 @@ var tests = map[string]struct {
 		},
 	},
 
-	"union_integer": {
-		`{"union":12}`,
-		UnionStruct{
-			Union: UnionInteger(12),
-		},
+	"repeated_key_coerce": {
+		`{"a":"first","a":"last"}`,
+		Embed4{A: "last"},
 	},
 
-	"union_struct_discriminated_a": {
-		`{"union":{"a":"foo","b":"bar","type":"typeA"}}`,
-		UnionStruct{
-			Union: UnionStructA{
-				Type: "typeA",
-				A:    "foo",
-				B:    "bar",
-			},
-		},
+	"repeated_key_in_any_coerce": {
+		`{"a":{"b":"first","b":"last"}}`,
+		map[string]any{"a": map[string]any{"b": "last"}},
 	},
 
-	"union_struct_discriminated_b": {
-		`{"union":{"a":"foo","type":"typeB"}}`,
-		UnionStruct{
-			Union: UnionStructB{
-				Type: "typeB",
-				A:    "foo",
-			},
-		},
+	"second_root_value_coerce": {
+		`{"a":"first"}{"a":"last"}`,
+		Embed4{A: "first"},
 	},
 
-	"union_struct_time": {
-		`{"union":"2010-05-23"}`,
-		UnionStruct{
-			Union: UnionTime(time.Date(2010, 05, 23, 0, 0, 0, 0, time.UTC)),
-		},
-	},
-
-	"complex_union_a": {
-		`{"union":{"boo":"12","foo":true}}`,
-		ComplexUnionStruct{Union: ComplexUnionA{Boo: "12", Foo: true}},
-	},
-
-	"complex_union_b": {
-		`{"union":{"boo":true,"foo":"12"}}`,
-		ComplexUnionStruct{Union: ComplexUnionB{Boo: true, Foo: "12"}},
-	},
-
-	"complex_union_c": {
-		`{"union":{"boo":12}}`,
-		ComplexUnionStruct{Union: ComplexUnionC{Boo: 12}},
-	},
-
-	"complex_union_type_a": {
-		`{"union":{"baz":12,"type":"a"}}`,
-		ComplexUnionStruct{Union: ComplexUnionTypeA{Baz: 12, Type: TypeA("a")}},
-	},
-
-	"complex_union_type_b": {
-		`{"union":{"baz":12,"type":"b"}}`,
-		ComplexUnionStruct{Union: ComplexUnionTypeB{Baz: 12, Type: TypeB("b")}},
-	},
-
-	"marshalling_union_a": {
-		`{"boo":"hello"}`,
-		MarshallingUnionStruct{Union: MarshallingUnionA{Boo: "hello"}},
-	},
-	"marshalling_union_b": {
-		`{"foo":"hi"}`,
-		MarshallingUnionStruct{Union: MarshallingUnionB{Foo: "hi"}},
+	"second_root_value_in_map_coerce": {
+		`{"a":"first"}{"a":"last"}`,
+		map[string]string{"a": "first"},
 	},
 
 	"unmarshal": {
@@ -621,6 +416,29 @@ func TestEncode(t *testing.T) {
 				t.Fatalf("expected %+#v to serialize to %s but got %s", test.val, test.buf, string(raw))
 			}
 		})
+	}
+}
+
+func TestDecodeReadsNestedValuesOnce(t *testing.T) {
+	nested := strings.Repeat("[", 9000) + `"` + strings.Repeat("x", 1<<20) + `"` + strings.Repeat("]", 9000)
+
+	var want any
+	start := time.Now()
+	if err := json.Unmarshal([]byte(nested), &want); err != nil {
+		t.Fatal(err)
+	}
+	limit := 100 * time.Since(start)
+
+	var got any
+	start = time.Now()
+	if err := Unmarshal([]byte(nested), &got); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed > limit {
+		t.Fatalf("decoding took %s, more than 100 times as long as encoding/json", elapsed)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatal("decoded value differs from encoding/json's")
 	}
 }
 

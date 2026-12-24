@@ -111,8 +111,14 @@ func TestMessageBatchNewWithOptionalParams(t *testing.T) {
 					OfTool: &anthropic.ToolParam{
 						InputSchema: anthropic.ToolInputSchemaParam{
 							Properties: map[string]any{
-								"location": "bar",
-								"unit":     "bar",
+								"location": map[string]any{
+									"description": "The city and state, e.g. San Francisco, CA",
+									"type":        "string",
+								},
+								"unit": map[string]any{
+									"description": "Unit for the output - one of (celsius, fahrenheit)",
+									"type":        "string",
+								},
 							},
 							Required: []string{"location"},
 						},

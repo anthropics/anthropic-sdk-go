@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
@@ -19,25 +18,34 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewBetaOrganizationService] method instead.
 type BetaOrganizationService struct {
-	Options               []option.RequestOption
-	APIKeys               BetaOrganizationAPIKeyService
-	ExternalKeys          BetaOrganizationExternalKeyService
-	Federation            BetaOrganizationFederationService
-	Invites               BetaOrganizationInviteService
-	ServiceAccounts       BetaOrganizationServiceAccountService
-	Users                 BetaOrganizationUserService
-	Workspaces            BetaOrganizationWorkspaceService
-	RateLimits            BetaOrganizationRateLimitService
-	ComplianceSettings    BetaOrganizationComplianceSettingService
-	Analytics             BetaOrganizationAnalyticsService
-	SpendLimits           BetaOrganizationSpendLimitService
-	RBACGroups            BetaOrganizationRBACGroupService
-	RBACRoles             BetaOrganizationRBACRoleService
-	Plugins               BetaOrganizationPluginService
-	PluginMarketplaces    BetaOrganizationPluginMarketplaceService
-	TelemetryDestinations BetaOrganizationTelemetryDestinationService
-	Webhooks              BetaOrganizationWebhookService
-	ClaudeTag             BetaOrganizationClaudeTagService
+	Options                []option.RequestOption
+	APIKeys                BetaOrganizationAPIKeyService
+	ExternalKeys           BetaOrganizationExternalKeyService
+	Federation             BetaOrganizationFederationService
+	Invites                BetaOrganizationInviteService
+	ServiceAccounts        BetaOrganizationServiceAccountService
+	ExternalStorage        BetaOrganizationExternalStorageService
+	Providers              BetaOrganizationProviderService
+	Users                  BetaOrganizationUserService
+	Workspaces             BetaOrganizationWorkspaceService
+	RateLimits             BetaOrganizationRateLimitService
+	ComplianceSettings     BetaOrganizationComplianceSettingService
+	IPAllowlist            BetaOrganizationIPAllowlistService
+	Analytics              BetaOrganizationAnalyticsService
+	SpendLimits            BetaOrganizationSpendLimitService
+	RBACGroups             BetaOrganizationRBACGroupService
+	RBACRoles              BetaOrganizationRBACRoleService
+	Plugins                BetaOrganizationPluginService
+	PluginMarketplaces     BetaOrganizationPluginMarketplaceService
+	Academy                BetaOrganizationAcademyService
+	Connectors             BetaOrganizationConnectorService
+	ConnectorRequests      BetaOrganizationConnectorRequestService
+	ConnectorRequestBlocks BetaOrganizationConnectorRequestBlockService
+	TelemetryDestinations  BetaOrganizationTelemetryDestinationService
+	Webhooks               BetaOrganizationWebhookService
+	Apps                   BetaOrganizationAppService
+	ClaudeCode             BetaOrganizationClaudeCodeService
+	ClaudeTag              BetaOrganizationClaudeTagService
 }
 
 // NewBetaOrganizationService generates a new service that applies the given
@@ -51,18 +59,27 @@ func NewBetaOrganizationService(opts ...option.RequestOption) (r BetaOrganizatio
 	r.Federation = NewBetaOrganizationFederationService(opts...)
 	r.Invites = NewBetaOrganizationInviteService(opts...)
 	r.ServiceAccounts = NewBetaOrganizationServiceAccountService(opts...)
+	r.ExternalStorage = NewBetaOrganizationExternalStorageService(opts...)
+	r.Providers = NewBetaOrganizationProviderService(opts...)
 	r.Users = NewBetaOrganizationUserService(opts...)
 	r.Workspaces = NewBetaOrganizationWorkspaceService(opts...)
 	r.RateLimits = NewBetaOrganizationRateLimitService(opts...)
 	r.ComplianceSettings = NewBetaOrganizationComplianceSettingService(opts...)
+	r.IPAllowlist = NewBetaOrganizationIPAllowlistService(opts...)
 	r.Analytics = NewBetaOrganizationAnalyticsService(opts...)
 	r.SpendLimits = NewBetaOrganizationSpendLimitService(opts...)
 	r.RBACGroups = NewBetaOrganizationRBACGroupService(opts...)
 	r.RBACRoles = NewBetaOrganizationRBACRoleService(opts...)
 	r.Plugins = NewBetaOrganizationPluginService(opts...)
 	r.PluginMarketplaces = NewBetaOrganizationPluginMarketplaceService(opts...)
+	r.Academy = NewBetaOrganizationAcademyService(opts...)
+	r.Connectors = NewBetaOrganizationConnectorService(opts...)
+	r.ConnectorRequests = NewBetaOrganizationConnectorRequestService(opts...)
+	r.ConnectorRequestBlocks = NewBetaOrganizationConnectorRequestBlockService(opts...)
 	r.TelemetryDestinations = NewBetaOrganizationTelemetryDestinationService(opts...)
 	r.Webhooks = NewBetaOrganizationWebhookService(opts...)
+	r.Apps = NewBetaOrganizationAppService(opts...)
+	r.ClaudeCode = NewBetaOrganizationClaudeCodeService(opts...)
 	r.ClaudeTag = NewBetaOrganizationClaudeTagService(opts...)
 	return
 }
@@ -95,12 +112,6 @@ type BetaOrganization struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganization) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganization) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRole string

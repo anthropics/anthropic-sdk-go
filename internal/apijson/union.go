@@ -102,21 +102,6 @@ func isStructUnion(t reflect.Type) bool {
 	return false
 }
 
-func RegisterDiscriminatedUnion[T any](key string, mappings map[string]reflect.Type) {
-	var t T
-	entry := unionEntry{
-		discriminatorKey: key,
-		variants:         []UnionVariant{},
-	}
-	for k, typ := range mappings {
-		entry.variants = append(entry.variants, UnionVariant{
-			DiscriminatorValue: k,
-			Type:               typ,
-		})
-	}
-	unionRegistry[reflect.TypeOf(t)] = entry
-}
-
 // deriveDiscriminator picks the `default:`-tagged field whose values
 // route the most variants uniquely, and returns that field's JSON
 // name plus a value→variant-index map.
@@ -172,10 +157,18 @@ func (d *decoderBuilder) newStructUnionDecoder(t reflect.Type) decoderFunc {
 	}
 	var decoders []variantDecoder
 	var fields []reflect.StructField
+	var taggedKey string
+	taggedVariants := map[string]int{}
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
 		if field.Anonymous && field.Type == apiUnionType {
+			taggedKey = field.Tag.Get(discriminatorStructTag)
 			continue
+		}
+		for _, value := range parseListStructTag(field, variantStructTag) {
+			if _, taken := taggedVariants[value]; !taken {
+				taggedVariants[value] = len(decoders)
+			}
 		}
 		decoders = append(decoders, variantDecoder{d.typeDecoder(field.Type), field})
 		fields = append(fields, field)
@@ -185,40 +178,18 @@ func (d *decoderBuilder) newStructUnionDecoder(t reflect.Type) decoderFunc {
 	// discriminator from the `default:` tags.
 	discrimKey, discrimIndex := deriveDiscriminator(fields)
 
-	type discriminatedDecoder struct {
-		variantDecoder
-		discriminator any
-	}
-	discriminatedDecoders := []discriminatedDecoder{}
-	unionEntry, discriminated := unionRegistry[t]
-	for _, variant := range unionEntry.variants {
-		// For each union variant, find a matching decoder and save it
-		for _, decoder := range decoders {
-			if decoder.field.Type.Elem() == variant.Type {
-				discriminatedDecoders = append(discriminatedDecoders, discriminatedDecoder{
-					decoder,
-					variant.DiscriminatorValue,
-				})
-				break
-			}
-		}
-	}
-
 	return func(n gjson.Result, v reflect.Value, state *decoderState) error {
-		if discriminated && n.Type == gjson.JSON && len(unionEntry.discriminatorKey) != 0 {
-			discriminator := n.Get(EscapeSJSONKey(unionEntry.discriminatorKey)).Value()
-			for _, decoder := range discriminatedDecoders {
-				if discriminator == decoder.discriminator {
-					inner := v.FieldByIndex(decoder.field.Index)
-					return decoder.decoder(n, inner, state)
-				}
+		if taggedKey != "" && n.Type == gjson.JSON {
+			i, ok := taggedVariants[objectField(n, taggedKey).String()]
+			if !ok {
+				return errors.New("apijson: was not able to find discriminated union variant")
 			}
-			return errors.New("apijson: was not able to find discriminated union variant")
+			return decoders[i].decoder(n, v.FieldByIndex(decoders[i].field.Index), state)
 		}
 
 		scanned := discrimKey != "" && n.Type == gjson.JSON
 		if scanned {
-			if i, ok := discrimIndex[n.Get(EscapeSJSONKey(discrimKey)).String()]; ok {
+			if i, ok := discrimIndex[objectField(n, discrimKey).String()]; ok {
 				sub := decoderState{strict: state.strict}
 				inner := v.FieldByIndex(decoders[i].field.Index)
 				err := decoders[i].decoder(n, inner, &sub)
@@ -271,80 +242,5 @@ func (d *decoderBuilder) newStructUnionDecoder(t reflect.Type) decoderFunc {
 		}
 
 		return bestErr
-	}
-}
-
-// newUnionDecoder returns a decoderFunc that deserializes into a union using an
-// algorithm roughly similar to Pydantic's [smart algorithm].
-//
-// Conceptually this is equivalent to choosing the best schema based on how 'exact'
-// the deserialization is for each of the schemas.
-//
-// If there is a tie in the level of exactness, then the tie is broken
-// left-to-right.
-//
-// [smart algorithm]: https://docs.pydantic.dev/latest/concepts/unions/#smart-mode
-func (d *decoderBuilder) newUnionDecoder(t reflect.Type) decoderFunc {
-	unionEntry, ok := unionRegistry[t]
-	if !ok {
-		panic("apijson: couldn't find union of type " + t.String() + " in union registry")
-	}
-	decoders := []decoderFunc{}
-	for _, variant := range unionEntry.variants {
-		decoder := d.typeDecoder(variant.Type)
-		decoders = append(decoders, decoder)
-	}
-	return func(n gjson.Result, v reflect.Value, state *decoderState) error {
-		// If there is a discriminator match, circumvent the exactness logic entirely
-		for idx, variant := range unionEntry.variants {
-			decoder := decoders[idx]
-			if variant.TypeFilter != n.Type {
-				continue
-			}
-
-			if len(unionEntry.discriminatorKey) != 0 {
-				discriminatorValue := n.Get(EscapeSJSONKey(unionEntry.discriminatorKey)).Value()
-				if discriminatorValue == variant.DiscriminatorValue {
-					inner := reflect.New(variant.Type).Elem()
-					err := decoder(n, inner, state)
-					v.Set(inner)
-					return err
-				}
-			}
-		}
-
-		var bestExactness exactness
-		found := false
-		for idx, variant := range unionEntry.variants {
-			decoder := decoders[idx]
-			if variant.TypeFilter != n.Type {
-				continue
-			}
-			sub := decoderState{strict: state.strict}
-			inner := reflect.New(variant.Type).Elem()
-			err := decoder(n, inner, &sub)
-			if err != nil {
-				continue
-			}
-			if !found || sub.exactness.betterThan(bestExactness) {
-				v.Set(inner)
-				bestExactness = sub.exactness
-				found = true
-				if bestExactness.constHit() && bestExactness.perfect() {
-					return nil
-				}
-			}
-		}
-
-		if !found {
-			return errors.New("apijson: was not able to coerce type as union")
-		}
-
-		if state.strict && !bestExactness.perfect() {
-			return errors.New("apijson: was not able to coerce type as union strictly")
-		}
-		state.exactness.absorb(bestExactness)
-
-		return nil
 	}
 }

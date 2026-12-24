@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -45,6 +42,7 @@ func NewBetaMemoryStoreService(opts ...option.RequestOption) (r BetaMemoryStoreS
 
 // Create a Memory Store
 func (r *BetaMemoryStoreService) New(ctx context.Context, params BetaMemoryStoreNewParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -70,6 +68,7 @@ func (r *BetaMemoryStoreService) New(ctx context.Context, params BetaMemoryStore
 
 // Retrieve a Memory Store
 func (r *BetaMemoryStoreService) Get(ctx context.Context, memoryStoreID string, query BetaMemoryStoreGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -98,6 +97,7 @@ func (r *BetaMemoryStoreService) Get(ctx context.Context, memoryStoreID string, 
 
 // Update a Memory Store
 func (r *BetaMemoryStoreService) Update(ctx context.Context, memoryStoreID string, params BetaMemoryStoreUpdateParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -127,6 +127,7 @@ func (r *BetaMemoryStoreService) Update(ctx context.Context, memoryStoreID strin
 // List Memory Stores
 func (r *BetaMemoryStoreService) List(ctx context.Context, params BetaMemoryStoreListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsMemoryStore], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -164,6 +165,7 @@ func (r *BetaMemoryStoreService) ListAutoPaging(ctx context.Context, params Beta
 
 // Delete a Memory Store
 func (r *BetaMemoryStoreService) Delete(ctx context.Context, memoryStoreID string, body BetaMemoryStoreDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeletedMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -192,6 +194,7 @@ func (r *BetaMemoryStoreService) Delete(ctx context.Context, memoryStoreID strin
 
 // Archive a Memory Store
 func (r *BetaMemoryStoreService) Archive(ctx context.Context, memoryStoreID string, body BetaMemoryStoreArchiveParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryStore, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -231,12 +234,6 @@ type BetaManagedAgentsDeletedMemoryStore struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeletedMemoryStore) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeletedMemoryStore) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A `memory_store`: a named container for agent memories, scoped to a workspace.
@@ -292,12 +289,6 @@ type BetaManagedAgentsMemoryStore struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryStore) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryStore) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMemoryStoreNewParams struct {
 	// The name of the memory store, 1 to 255 characters long, without control
 	// characters. Names don't have to be unique in a workspace.
@@ -332,14 +323,6 @@ type BetaMemoryStoreNewParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaMemoryStoreNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMemoryStoreNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaMemoryStoreGetParams struct {
@@ -386,14 +369,6 @@ type BetaMemoryStoreUpdateParams struct {
 	paramObj
 }
 
-func (r BetaMemoryStoreUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMemoryStoreUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMemoryStoreUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMemoryStoreListParams struct {
 	// Return only memory stores created at or after this time (inclusive).
 	CreatedAtGte param.Opt[time.Time] `query:"created_at[gte],omitzero" format:"date-time" json:"-"`
@@ -419,15 +394,6 @@ type BetaMemoryStoreListParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMemoryStoreListParams]'s query parameters as
-// `url.Values`.
-func (r BetaMemoryStoreListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMemoryStoreDeleteParams struct {

@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -43,6 +40,13 @@ func NewBetaOrganizationRBACRoleService(opts ...option.RequestOption) (r BetaOrg
 // Retrieve an RBAC Role by ID.
 //
 // The RBAC Roles API is available to Claude Enterprise organizations only.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeOrganizationTypeNotSupported] (HTTP 400)
+//   - [ErrorCodeParentOrganizationRequired] (HTTP 400)
+//   - [ErrorCodeRBACRoleNotFound] (HTTP 404)
 func (r *BetaOrganizationRBACRoleService) Get(ctx context.Context, rbacRoleID string, opts ...option.RequestOption) (res *BetaRBACRole, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if rbacRoleID == "" {
@@ -59,6 +63,12 @@ func (r *BetaOrganizationRBACRoleService) Get(ctx context.Context, rbacRoleID st
 // List RBAC Roles in the organization.
 //
 // The RBAC Roles API is available to Claude Enterprise organizations only.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeOrganizationTypeNotSupported] (HTTP 400)
+//   - [ErrorCodeParentOrganizationRequired] (HTTP 400)
 func (r *BetaOrganizationRBACRoleService) List(ctx context.Context, query BetaOrganizationRBACRoleListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaRBACRole], err error) {
 	var raw *http.Response
 	opts = slices.Concat(r.Options, opts)
@@ -81,6 +91,12 @@ func (r *BetaOrganizationRBACRoleService) List(ctx context.Context, query BetaOr
 // List RBAC Roles in the organization.
 //
 // The RBAC Roles API is available to Claude Enterprise organizations only.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeOrganizationTypeNotSupported] (HTTP 400)
+//   - [ErrorCodeParentOrganizationRequired] (HTTP 400)
 func (r *BetaOrganizationRBACRoleService) ListAutoPaging(ctx context.Context, query BetaOrganizationRBACRoleListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaRBACRole] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, query, opts...))
 }
@@ -90,10 +106,13 @@ type BetaRBACRole struct {
 	ID string `json:"id" api:"required"`
 	// RFC 3339 datetime string indicating when the RBAC Role was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
-	// Name of the RBAC Role. For a role created by Anthropic, this name can differ
-	// from the label claude.ai shows, and Anthropic may change the name. To keep a
+	// Name of the RBAC Role. For a built-in role, this is Anthropic's name for the
+	// access that the role grants. Anthropic may change this name, so to keep a
 	// lasting reference to a role, store its `id`.
 	DisplayName string `json:"display_name" api:"required"`
+	// Whether the RBAC Role is built-in or custom. More values of `type` may be added,
+	// so do not treat every role that is not `built_in` as `custom`.
+	Source BetaRBACRoleSourceUnion `json:"source" api:"required"`
 	// Object type.
 	//
 	// For RBAC Roles, this is always `"rbac_role"`.
@@ -105,6 +124,7 @@ type BetaRBACRole struct {
 		ID          respjson.Field
 		CreatedAt   respjson.Field
 		DisplayName respjson.Field
+		Source      respjson.Field
 		Type        respjson.Field
 		UpdatedAt   respjson.Field
 		ExtraFields map[string]respjson.Field
@@ -112,10 +132,42 @@ type BetaRBACRole struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaRBACRole) RawJSON() string { return r.JSON.raw }
-func (r *BetaRBACRole) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// BetaRBACRoleSourceUnion contains all possible properties and values from
+// [BetaRBACRoleSourceBuiltIn], [BetaRBACRoleSourceCustom].
+//
+// Use the [BetaRBACRoleSourceUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaRBACRoleSourceUnion struct {
+	// Any of "built_in", "custom".
+	Type string `json:"type"`
+	JSON struct {
+		Type respjson.Field
+		raw  string
+	} `json:"-"`
+}
+
+type BetaRBACRoleSourceBuiltIn struct {
+	// Anthropic provisions the RBAC Role, and the organization's administrators cannot
+	// change or delete it.
+	Type constant.BuiltIn `json:"type" default:"built_in"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaRBACRoleSourceCustom struct {
+	// The organization's administrators can change and delete the RBAC Role.
+	Type constant.Custom `json:"type" default:"custom"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
 }
 
 type BetaOrganizationRBACRoleListParams struct {
@@ -126,13 +178,4 @@ type BetaOrganizationRBACRoleListParams struct {
 	// Defaults to `20`. Ranges from `1` to `1000`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationRBACRoleListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationRBACRoleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

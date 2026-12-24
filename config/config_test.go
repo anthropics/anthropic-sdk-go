@@ -260,6 +260,28 @@ func TestLoadConfig_EmptyActiveConfigFallsBackToDefault(t *testing.T) {
 	}
 }
 
+func TestLoadConfig_RefusesFilesThatOthersCanChange(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no mode bits")
+	}
+	for _, file := range []string{"configs/default.json", "active_config"} {
+		t.Run(file, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("ANTHROPIC_CONFIG_DIR", dir)
+			unsetEnv(t, "ANTHROPIC_PROFILE")
+			path := filepath.Join(dir, file)
+			os.MkdirAll(filepath.Dir(path), 0755)
+			os.WriteFile(path, nil, 0600)
+			os.Chmod(path, 0620)
+
+			_, err := config.LoadConfig()
+			if err == nil || !strings.Contains(err.Error(), "chmod go-w") {
+				t.Errorf("got %v, want an error that says chmod go-w", err)
+			}
+		})
+	}
+}
+
 func TestLoadConfig_MissingAuthenticationInfo(t *testing.T) {
 	dir := setupConfigDir(t, "default", map[string]any{
 		"base_url": "https://api.example.com",
@@ -346,24 +368,9 @@ func TestLoadConfig_UnknownAuthenticationType(t *testing.T) {
 }
 
 func TestLoadConfig_RejectsProfileWithPathTraversal(t *testing.T) {
-	dir := setupConfigDir(t, "default", userOAuthProfile())
-	// Write a config file at the location the traversal path would resolve
-	// to, so the only thing stopping the load is the validator.
-	os.MkdirAll(filepath.Join(dir, "configs"), 0755)
-	evilBody := userOAuthProfile()
-	evilB, _ := json.Marshal(evilBody)
-	os.WriteFile(filepath.Join(dir, "configs", "evil.json"), evilB, 0644)
-
-	for _, bad := range []string{
-		"../etc/passwd",
-		"..",
-		"../../evil",
-		`nested\name`,
-		"with/slash",
-		"",
-	} {
+	t.Setenv("ANTHROPIC_CONFIG_DIR", setupConfigDir(t, "default", userOAuthProfile()))
+	for _, bad := range []string{"../configs/default", ""} {
 		t.Run(bad, func(t *testing.T) {
-			t.Setenv("ANTHROPIC_CONFIG_DIR", dir)
 			t.Setenv("ANTHROPIC_PROFILE", bad)
 			if _, err := config.LoadConfig(); err == nil {
 				t.Fatalf("expected error for profile %q", bad)

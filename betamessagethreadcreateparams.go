@@ -1,7 +1,6 @@
 package anthropic
 
 import (
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 )
 
@@ -11,8 +10,9 @@ import (
 type BetaMessageThreadCreateParams struct {
 	// The maximum number of tokens to generate before stopping.
 	//
-	// Note that our models may stop *before* reaching this maximum. This parameter
-	// only specifies the absolute maximum number of tokens to generate.
+	// Note that our models may stop *before* reaching this maximum. The limit applies
+	// to each call to the requested model. A request that uses server tools can call
+	// the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 	//
 	// Set to `0` to populate the
 	// [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -100,6 +100,13 @@ type BetaMessageThreadCreateParams struct {
 	// Specifies the geographic region for inference processing. If not specified, the
 	// workspace's `default_inference_geo` is used.
 	InferenceGeo param.Opt[string] `json:"inference_geo,omitzero"`
+	// How many minutes the server works on the request: an integer from 15 to 60. The
+	// default is 60. The value is an upper bound and is not precise. A request that is
+	// still running at the timeout ends in a `timeout_error`. With `resumption`
+	// enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+	// new output or the server cannot stop it cleanly. A client that enables
+	// `resumption` can set its own timeout to the same value.
+	ServerTimeoutMinutes param.Opt[int64] `json:"server_timeout_minutes,omitzero"`
 	// The user profile ID to attribute this request to. Use when acting on behalf of a
 	// party other than your organization.
 	UserProfileID param.Opt[string] `header:"anthropic-user-profile-id,omitzero" json:"-"`
@@ -144,13 +151,27 @@ type BetaMessageThreadCreateParams struct {
 	// The inference speed mode for this request. `"fast"` enables high
 	// output-tokens-per-second inference.
 	//
-	// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-	// value. See
+	// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+	// `"fast"`. See
 	// [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 	// which models.
 	//
 	// Any of "standard", "fast".
 	Speed BetaMessageNewParamsSpeed `json:"speed,omitzero"`
+	// Declares which organization is billed for this request.
+	// `{"type": "billing_policy", "bill_to": "user_profile"}` bills the customer
+	// behind the user profile named in the `anthropic-user-profile-id` header, instead
+	// of your organization. If that customer has not linked an Anthropic organization
+	// to the profile, or has not allowed your organization to bill it, the request is
+	// rejected rather than billed to you. Omit the field, or send `"bill_to": "self"`
+	// (the default), to be billed as usual.
+	//
+	// Message Batches does not currently support billing the customer behind a user
+	// profile. In a batch, omit the field or send `"bill_to": "self"`. A request in a
+	// batch that sets `"bill_to": "user_profile"` gets an `errored` result with an
+	// `invalid_request_error`, nobody is billed for it, and the batch's other requests
+	// run as usual.
+	BillingPolicy BetaBillingPolicyParam `json:"billing_policy,omitzero"`
 	// Top-level cache control automatically applies a cache_control marker to the last
 	// cacheable block in the request.
 	CacheControl BetaCacheControlEphemeralParam `json:"cache_control,omitzero"`
@@ -179,12 +200,16 @@ type BetaMessageThreadCreateParams struct {
 	Metadata BetaMetadataParam `json:"metadata,omitzero"`
 	// Configuration options for the model's output, such as the output format.
 	OutputConfig BetaOutputConfigParam `json:"output_config,omitzero"`
-	// Deprecated: Use `output_config.format` instead. See
+	// A schema to specify Claude's output format in responses. `output_config.format`
+	// replaces this parameter. See
 	// [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
-	//
-	// A schema to specify Claude's output format in responses. This parameter will be
-	// removed in a future release.
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
+	// With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+	// timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+	// and `stop_details.resumption` says whether a token continues the turn. After a
+	// refusal, the token is for another model. `{"type": "disabled"}`, the default,
+	// returns no token.
+	Resumption BetaResumptionParamUnion `json:"resumption,omitzero"`
 	// Determines whether to use priority capacity (if available) or standard capacity
 	// for this request.
 	//
@@ -239,11 +264,11 @@ type BetaMessageThreadCreateParams struct {
 	//
 	// Each tool definition includes:
 	//
-	// - `name`: Name of the tool.
-	// - `description`: Optional, but strongly-recommended description of the tool.
-	// - `input_schema`: [JSON schema](https://json-schema.org/draft/2020-12) for the
-	//   tool `input` shape that the model will produce in `tool_use` output content
-	//   blocks.
+	//   - `name`: Name of the tool.
+	//   - `description`: Optional, but strongly-recommended description of the tool.
+	//   - `input_schema`: [JSON schema](https://json-schema.org/draft/2020-12) for the
+	//     tool `input` shape that the model will produce in `tool_use` output content
+	//     blocks.
 	//
 	// For example, if you defined `tools` as:
 	//
@@ -309,25 +334,19 @@ type BetaMessageThreadCreateParams struct {
 	paramObj
 }
 
-func (r BetaMessageThreadCreateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageThreadCreateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMessageThreadCreateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func (r BetaMessageThreadCreateParams) toBetaMessageNewParams() (params BetaMessageNewParams) {
 	params.MaxTokens = r.MaxTokens
 	params.Messages = r.Messages
 	params.Model = r.Model
 	params.InferenceGeo = r.InferenceGeo
+	params.ServerTimeoutMinutes = r.ServerTimeoutMinutes
 	params.UserProfileID = r.UserProfileID
 	params.WorkspaceID = r.WorkspaceID
 	params.Container = r.Container
 	params.FallbackCreditToken = r.FallbackCreditToken
 	params.Fallbacks = r.Fallbacks
 	params.Speed = r.Speed
+	params.BillingPolicy = r.BillingPolicy
 	params.CacheControl = r.CacheControl
 	params.Compaction = r.Compaction
 	params.ContextManagement = r.ContextManagement
@@ -336,6 +355,7 @@ func (r BetaMessageThreadCreateParams) toBetaMessageNewParams() (params BetaMess
 	params.Metadata = r.Metadata
 	params.OutputConfig = r.OutputConfig
 	params.OutputFormat = r.OutputFormat
+	params.Resumption = r.Resumption
 	params.ServiceTier = r.ServiceTier
 	params.StopSequences = r.StopSequences
 	params.System = r.System
@@ -352,12 +372,14 @@ func (r BetaMessageNewParams) toBetaMessageThreadCreateParams() (params BetaMess
 	params.Messages = r.Messages
 	params.Model = r.Model
 	params.InferenceGeo = r.InferenceGeo
+	params.ServerTimeoutMinutes = r.ServerTimeoutMinutes
 	params.UserProfileID = r.UserProfileID
 	params.WorkspaceID = r.WorkspaceID
 	params.Container = r.Container
 	params.FallbackCreditToken = r.FallbackCreditToken
 	params.Fallbacks = r.Fallbacks
 	params.Speed = r.Speed
+	params.BillingPolicy = r.BillingPolicy
 	params.CacheControl = r.CacheControl
 	params.Compaction = r.Compaction
 	params.ContextManagement = r.ContextManagement
@@ -366,6 +388,7 @@ func (r BetaMessageNewParams) toBetaMessageThreadCreateParams() (params BetaMess
 	params.Metadata = r.Metadata
 	params.OutputConfig = r.OutputConfig
 	params.OutputFormat = r.OutputFormat
+	params.Resumption = r.Resumption
 	params.ServiceTier = r.ServiceTier
 	params.StopSequences = r.StopSequences
 	params.System = r.System

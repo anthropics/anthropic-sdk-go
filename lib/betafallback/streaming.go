@@ -38,6 +38,7 @@ import (
 	"github.com/tidwall/sjson"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/ssestream"
 )
 
@@ -52,7 +53,7 @@ func handleStreaming(
 	state *BetaFallbackState,
 ) (*http.Response, error) {
 	send := func(payload []byte) (*http.Response, error) {
-		r := requestWithBody(req, payload)
+		r := requestconfig.RequestWithBody(req, payload)
 		ensureFallbackCreditBeta(r.Header)
 		return next(r)
 	}
@@ -407,6 +408,15 @@ func (s *streamSplicer) foldDelta(index int, data []byte) {
 		if c := delta.Get("citation"); c.Exists() {
 			b.citations = append(b.citations, json.RawMessage(c.Raw))
 		}
+	case "compaction_delta":
+		// One delta carries the block's final values, so it overwrites rather than appends.
+		for _, key := range []string{"content", "encrypted_content"} {
+			if v := delta.Get(key); v.Exists() {
+				if patched, err := sjson.SetRawBytes(b.start, key, []byte(v.Raw)); err == nil {
+					b.start = patched
+				}
+			}
+		}
 	}
 }
 
@@ -504,8 +514,10 @@ func (s *streamSplicer) readStop() []byte {
 	return data
 }
 
-// rewriteTerminal forwards the terminal delta with the whole-chain ledger,
-// recommendation and suppressed start transformations.
+// rewriteTerminal rebuilds a terminal message_delta: usage.iterations becomes
+// the whole-chain ledger (plus this hop, last entry typed fallback_message),
+// optionally recommended_model is stamped null when absent, and a suppressed
+// message_start's input_transformations is forwarded when the delta has none.
 func (s *streamSplicer) rewriteTerminal(data []byte, includeSelf bool, stampRecommended bool) []byte {
 	iterations := append([]json.RawMessage{}, s.ledger...)
 	if includeSelf {
@@ -528,8 +540,13 @@ func (s *streamSplicer) rewriteTerminal(data []byte, includeSelf bool, stampReco
 	return out
 }
 
-// hopIterations preserves a serving hop's reported ledger, relabeling only
-// its last sampling iteration. A declined envelope contributes ordinary attempts.
+// hopIterations builds the current hop's usage.iterations contribution from
+// its terminal delta. A hop reporting its own iterations (a server-stitched
+// envelope, or a server-tool loop) contributes them verbatim; otherwise one
+// entry is synthesized from its delta usage. Every non-final entry is
+// (re)typed message — those attempts did not serve; the final hop's last
+// message is the fallback_message completer. The serving hop keeps its other records
+// verbatim, including their original model attribution.
 func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMessage {
 	var entries []json.RawMessage
 	if reported := gjson.GetBytes(deltaData, "usage.iterations"); reported.IsArray() && len(reported.Array()) > 0 {
@@ -537,38 +554,34 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 			entries = append(entries, json.RawMessage(item.Raw))
 		}
 	} else {
-		entries = []json.RawMessage{synthesizedEntry(deltaData)}
+		entries = []json.RawMessage{synthesizedEntry(deltaData, s.startRaw)}
 	}
-	messageType := string((anthropic.BetaMessageIterationUsage{}).Type.Default())
-	fallbackMessageType := string((anthropic.BetaFallbackMessageIterationUsage{}).Type.Default())
-	completion := -1
-	if final {
-		for i := len(entries) - 1; i >= 0; i-- {
-			typ := gjson.GetBytes(entries[i], "type").String()
-			if typ == messageType || typ == fallbackMessageType {
-				completion = i
-				break
-			}
+	lastMessage := -1
+	for i, entry := range entries {
+		switch gjson.GetBytes(entry, "type").String() {
+		case "message", "fallback_message", "":
+			lastMessage = i
 		}
-		if completion < 0 {
-			entries = append(entries, synthesizedEntry(deltaData))
-			completion = len(entries) - 1
-		}
+	}
+	if final && lastMessage < 0 {
+		// The hop paused on a compaction, whose usage its message_start has.
+		lastMessage = len(entries)
+		entries = append(entries, synthesizedEntry(deltaData, nil))
 	}
 	for i, entry := range entries {
-		if final && i != completion {
+		if final && i != lastMessage {
 			continue
 		}
 		typ := gjson.GetBytes(entry, "type").String()
 		switch {
-		case final:
-			typ = fallbackMessageType
-		case typ == fallbackMessageType:
+		case final && i == lastMessage:
+			typ = "fallback_message"
+		case typ == "fallback_message":
 			// The envelope's serving hop declined the overall request; it is
 			// an ordinary attempt in the merged ledger.
-			typ = messageType
+			typ = "message"
 		case typ == "":
-			typ = messageType
+			typ = "message"
 		}
 		patched, err := sjson.SetBytes(entry, "type", typ)
 		if err != nil {
@@ -576,7 +589,7 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 		}
 		// Entries the hop supplied unlabeled can only be the hop's own
 		// attempts; a server-stitched envelope labels its merged ledger.
-		if model := gjson.GetBytes(patched, "model"); !model.Exists() || (final && model.String() == "") {
+		if model := gjson.GetBytes(patched, "model"); !model.Exists() || (final && i == lastMessage && model.String() == "") {
 			if p, err := sjson.SetBytes(patched, "model", s.hopModel); err == nil {
 				patched = p
 			}
@@ -587,15 +600,17 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 }
 
 // synthesizedEntry derives one ledger entry from a hop that reported no
-// iterations: the base usage fields from its terminal delta, zero where the
-// delta left them out and null cache_creation — message_start's snapshot is
-// a running total, not this attempt's bill.
-func synthesizedEntry(deltaData []byte) json.RawMessage {
+// message: the base usage fields from its terminal delta, or from its
+// message_start where the delta left them out.
+func synthesizedEntry(deltaData, startData []byte) json.RawMessage {
 	delta := gjson.GetBytes(deltaData, "usage")
+	start := gjson.GetBytes(startData, "message.usage")
 	entry := []byte(`{}`)
 	for _, key := range []string{"input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"} {
 		raw := "0"
-		if value := delta.Get(key); value.Exists() {
+		if value := delta.Get(key); value.Type != gjson.Null {
+			raw = value.Raw
+		} else if value := start.Get(key); value.Type != gjson.Null {
 			raw = value.Raw
 		}
 		if patched, err := sjson.SetRawBytes(entry, key, []byte(raw)); err == nil {
@@ -603,7 +618,9 @@ func synthesizedEntry(deltaData []byte) json.RawMessage {
 		}
 	}
 	raw := "null"
-	if value := delta.Get("cache_creation"); value.Exists() {
+	if value := delta.Get("cache_creation"); value.Type != gjson.Null {
+		raw = value.Raw
+	} else if value := start.Get("cache_creation"); value.Exists() {
 		raw = value.Raw
 	}
 	if patched, err := sjson.SetRawBytes(entry, "cache_creation", []byte(raw)); err == nil {

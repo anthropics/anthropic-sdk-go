@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -42,6 +38,7 @@ func NewBetaMemoryStoreMemoryVersionService(opts ...option.RequestOption) (r Bet
 
 // Retrieve a Memory Version
 func (r *BetaMemoryStoreMemoryVersionService) Get(ctx context.Context, memoryVersionID string, params BetaMemoryStoreMemoryVersionGetParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -75,6 +72,7 @@ func (r *BetaMemoryStoreMemoryVersionService) Get(ctx context.Context, memoryVer
 // List Memory Versions
 func (r *BetaMemoryStoreMemoryVersionService) List(ctx context.Context, memoryStoreID string, params BetaMemoryStoreMemoryVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsMemoryVersion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -116,6 +114,7 @@ func (r *BetaMemoryStoreMemoryVersionService) ListAutoPaging(ctx context.Context
 
 // Redact a Memory Version
 func (r *BetaMemoryStoreMemoryVersionService) Redact(ctx context.Context, memoryVersionID string, params BetaMemoryStoreMemoryVersionRedactParams, opts ...option.RequestOption) (res *BetaManagedAgentsMemoryVersion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -146,6 +145,10 @@ func (r *BetaMemoryStoreMemoryVersionService) Redact(ctx context.Context, memory
 	return res, err
 }
 
+// Identifies who performed an operation. Recorded when the operation happens and
+// not updated afterwards, so the ID may refer to a user, service account, API key,
+// or session that has since been deleted.
+//
 // BetaManagedAgentsActorUnion contains all possible properties and values from
 // [BetaManagedAgentsSessionActor], [BetaManagedAgentsAPIActor],
 // [BetaManagedAgentsUserActor], [BetaManagedAgentsServiceAccountActor].
@@ -174,69 +177,6 @@ type BetaManagedAgentsActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsActor is implemented by each variant of
-// [BetaManagedAgentsActorUnion] to add type safety for the return type of
-// [BetaManagedAgentsActorUnion.AsAny]
-type anyBetaManagedAgentsActor interface {
-	implBetaManagedAgentsActorUnion()
-}
-
-func (BetaManagedAgentsSessionActor) implBetaManagedAgentsActorUnion()        {}
-func (BetaManagedAgentsAPIActor) implBetaManagedAgentsActorUnion()            {}
-func (BetaManagedAgentsUserActor) implBetaManagedAgentsActorUnion()           {}
-func (BetaManagedAgentsServiceAccountActor) implBetaManagedAgentsActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsActorUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsSessionActor:
-//	case anthropic.BetaManagedAgentsAPIActor:
-//	case anthropic.BetaManagedAgentsUserActor:
-//	case anthropic.BetaManagedAgentsServiceAccountActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsActorUnion) AsAny() anyBetaManagedAgentsActor {
-	switch u.Type {
-	case "session_actor":
-		return u.AsSessionActor()
-	case "api_actor":
-		return u.AsAPIActor()
-	case "user_actor":
-		return u.AsUserActor()
-	case "service_account_actor":
-		return u.AsServiceAccountActor()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsActorUnion) AsSessionActor() (v BetaManagedAgentsSessionActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsActorUnion) AsAPIActor() (v BetaManagedAgentsAPIActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsActorUnion) AsUserActor() (v BetaManagedAgentsUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsActorUnion) AsServiceAccountActor() (v BetaManagedAgentsServiceAccountActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A direct caller of the public API, identified by the API key that authenticated
 // the request.
 type BetaManagedAgentsAPIActor struct {
@@ -251,12 +191,6 @@ type BetaManagedAgentsAPIActor struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsAPIActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsAPIActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // One entry in a memory's history, recording a single change and who made it.
@@ -349,12 +283,6 @@ type BetaManagedAgentsMemoryVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryVersion) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The kind of change that a memory version records.
 //
 // Every change to a memory adds one version. If you update a memory and nothing
@@ -388,12 +316,6 @@ type BetaManagedAgentsServiceAccountActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsServiceAccountActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsServiceAccountActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An agent acting during a session, for example through the session's mounted
 // filesystem. It names the session itself, not the user or API key that started
 // the session.
@@ -411,12 +333,6 @@ type BetaManagedAgentsSessionActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsSessionActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsSessionActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A human user, for example acting through the Anthropic Console.
 type BetaManagedAgentsUserActor struct {
 	Type constant.UserActor `json:"type" default:"user_actor"`
@@ -429,12 +345,6 @@ type BetaManagedAgentsUserActor struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaMemoryStoreMemoryVersionGetParams struct {
@@ -459,15 +369,6 @@ type BetaMemoryStoreMemoryVersionGetParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMemoryStoreMemoryVersionGetParams]'s query parameters
-// as `url.Values`.
-func (r BetaMemoryStoreMemoryVersionGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMemoryStoreMemoryVersionListParams struct {
@@ -517,15 +418,6 @@ type BetaMemoryStoreMemoryVersionListParams struct {
 	// `managed-agents-2026-04-01` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMemoryStoreMemoryVersionListParams]'s query parameters
-// as `url.Values`.
-func (r BetaMemoryStoreMemoryVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMemoryStoreMemoryVersionRedactParams struct {

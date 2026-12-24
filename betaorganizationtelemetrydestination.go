@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -50,9 +45,10 @@ func NewBetaOrganizationTelemetryDestinationService(opts ...option.RequestOption
 // destinations, including disabled ones.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#add-a-destination)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination)
 // to learn more about adding a destination.
 func (r *BetaOrganizationTelemetryDestinationService) New(ctx context.Context, params BetaOrganizationTelemetryDestinationNewParams, opts ...option.RequestOption) (res *BetaTelemetryDestination, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -64,7 +60,6 @@ func (r *BetaOrganizationTelemetryDestinationService) New(ctx context.Context, p
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	path := "v1/organizations/telemetry_destinations"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithConservativeRetries())
@@ -76,9 +71,10 @@ func (r *BetaOrganizationTelemetryDestinationService) New(ctx context.Context, p
 // Read a destination's configuration, state, and most recent delivery results.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn how the API delivers spans and when it disables a destination.
 func (r *BetaOrganizationTelemetryDestinationService) Get(ctx context.Context, destinationID string, query BetaOrganizationTelemetryDestinationGetParams, opts ...option.RequestOption) (res *BetaTelemetryDestination, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -90,7 +86,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Get(ctx context.Context, d
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -115,9 +110,10 @@ func (r *BetaOrganizationTelemetryDestinationService) Get(ctx context.Context, d
 // update.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn more about changing a destination.
 func (r *BetaOrganizationTelemetryDestinationService) Update(ctx context.Context, destinationID string, params BetaOrganizationTelemetryDestinationUpdateParams, opts ...option.RequestOption) (res *BetaTelemetryDestination, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -129,7 +125,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Update(ctx context.Context
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -145,10 +140,11 @@ func (r *BetaOrganizationTelemetryDestinationService) Update(ctx context.Context
 // cover given workspaces.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#set-up-api-tracing)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
 // to learn more about destinations.
 func (r *BetaOrganizationTelemetryDestinationService) List(ctx context.Context, params BetaOrganizationTelemetryDestinationListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaTelemetryDestination], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -160,7 +156,7 @@ func (r *BetaOrganizationTelemetryDestinationService) List(ctx context.Context, 
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/telemetry_destinations"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.telemetry_destinations.list", "/v1/organizations/telemetry_destinations", "limit", "page", "workspace_ids"))
@@ -180,7 +176,7 @@ func (r *BetaOrganizationTelemetryDestinationService) List(ctx context.Context, 
 // cover given workspaces.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#set-up-api-tracing)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
 // to learn more about destinations.
 func (r *BetaOrganizationTelemetryDestinationService) ListAutoPaging(ctx context.Context, params BetaOrganizationTelemetryDestinationListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaTelemetryDestination] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, params, opts...))
@@ -193,9 +189,10 @@ func (r *BetaOrganizationTelemetryDestinationService) ListAutoPaging(ctx context
 // destination can't be read, listed, or restored.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn more about managing a destination.
 func (r *BetaOrganizationTelemetryDestinationService) Delete(ctx context.Context, destinationID string, body BetaOrganizationTelemetryDestinationDeleteParams, opts ...option.RequestOption) (res *BetaDeletedTelemetryDestination, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -207,7 +204,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Delete(ctx context.Context
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -228,6 +224,7 @@ func (r *BetaOrganizationTelemetryDestinationService) Delete(ctx context.Context
 // 10 seconds between tests of one destination; a request that comes sooner may be
 // answered with status 429.
 func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, destinationID string, body BetaOrganizationTelemetryDestinationTestParams, opts ...option.RequestOption) (res *BetaTelemetryDestinationTestResponse, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -239,7 +236,6 @@ func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, 
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -254,21 +250,15 @@ func (r *BetaOrganizationTelemetryDestinationService) Test(ctx context.Context, 
 // Confirmation that a destination was deleted.
 type BetaDeletedTelemetryDestination struct {
 	// ID of the deleted destination (`tdst_...`).
-	ID   string                               `json:"id" api:"required"`
-	Type constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
+	TelemetryDestinationID string                               `json:"telemetry_destination_id" api:"required"`
+	Type                   constant.TelemetryDestinationDeleted `json:"type" default:"telemetry_destination_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		TelemetryDestinationID respjson.Field
+		Type                   respjson.Field
+		ExtraFields            map[string]respjson.Field
+		raw                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedTelemetryDestination) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedTelemetryDestination) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // An OpenTelemetry destination: an OTLP/HTTP endpoint, the request headers sent
@@ -324,12 +314,6 @@ type BetaTelemetryDestination struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestination) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestination) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What the spans that the API exports to a telemetry destination contain.
 //
 // See the
@@ -359,49 +343,25 @@ const (
 // latest deliveries.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
 // to learn how the API delivers spans and when it disables a destination.
 type BetaTelemetryDestinationDeliveryHealth struct {
-	// A message that describes the most recent failed delivery to the destination, or
-	// `null` if no delivery has failed yet.
-	//
-	// Examples are `temporary DNS failure`, `TLS failure`, `timeout`,
-	// `connection failure`, `invalid address`, `HTTP error (status 503)`, and
-	// `redirect (status 301)`. The message is `invalid address` both for a hostname
-	// that doesn't exist and for an address that isn't publicly routable. It never
-	// contains the endpoint's response body, a header value, a network address, or TLS
-	// details.
-	//
-	// `last_error` and `last_error_at` always change together. A later successful
-	// delivery doesn't clear them. If `last_success_at` is later than `last_error_at`,
-	// a delivery has succeeded since this failure.
-	//
-	// See the
-	// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors)
-	// to learn the likely cause of each error.
-	LastError string `json:"last_error" api:"required"`
-	// Time of the failure that `last_error` describes. Changes together with
-	// `last_error`. Null until a delivery first fails.
-	LastErrorAt time.Time `json:"last_error_at" api:"required" format:"date-time"`
-	// Time of the most recent successful delivery to the destination, or `null` if no
-	// delivery has succeeded yet.
-	LastSuccessAt time.Time `json:"last_success_at" api:"required" format:"date-time"`
+	// The most recent results of the deliveries of spans to this destination.
+	Traces BetaTelemetryDestinationSignalDeliveryHealth `json:"traces" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		LastError     respjson.Field
-		LastErrorAt   respjson.Field
-		LastSuccessAt respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		Traces      respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationDeliveryHealth) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationDeliveryHealth) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Why the destination is disabled: `caller` when a caller disabled it, or the
+// reason the API disabled it automatically (`sustained_failure`,
+// `invalid_address`, or `redirect`). Every automatic disable is reversible with an
+// update that sets `state` to `enabled`. An update that sets `disabled` on a
+// destination that is already disabled keeps its reason.
+//
 // BetaTelemetryDestinationDisabledReasonUnion contains all possible properties and
 // values from [BetaTelemetryDestinationDisabledReasonCaller],
 // [BetaTelemetryDestinationDisabledReasonSustainedFailure],
@@ -421,73 +381,6 @@ type BetaTelemetryDestinationDisabledReasonUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaTelemetryDestinationDisabledReason is implemented by each variant of
-// [BetaTelemetryDestinationDisabledReasonUnion] to add type safety for the return
-// type of [BetaTelemetryDestinationDisabledReasonUnion.AsAny]
-type anyBetaTelemetryDestinationDisabledReason interface {
-	implBetaTelemetryDestinationDisabledReasonUnion()
-}
-
-func (BetaTelemetryDestinationDisabledReasonCaller) implBetaTelemetryDestinationDisabledReasonUnion() {
-}
-func (BetaTelemetryDestinationDisabledReasonSustainedFailure) implBetaTelemetryDestinationDisabledReasonUnion() {
-}
-func (BetaTelemetryDestinationDisabledReasonInvalidAddress) implBetaTelemetryDestinationDisabledReasonUnion() {
-}
-func (BetaTelemetryDestinationDisabledReasonRedirect) implBetaTelemetryDestinationDisabledReasonUnion() {
-}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaTelemetryDestinationDisabledReasonUnion.AsAny().(type) {
-//	case anthropic.BetaTelemetryDestinationDisabledReasonCaller:
-//	case anthropic.BetaTelemetryDestinationDisabledReasonSustainedFailure:
-//	case anthropic.BetaTelemetryDestinationDisabledReasonInvalidAddress:
-//	case anthropic.BetaTelemetryDestinationDisabledReasonRedirect:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaTelemetryDestinationDisabledReasonUnion) AsAny() anyBetaTelemetryDestinationDisabledReason {
-	switch u.Type {
-	case "caller":
-		return u.AsCaller()
-	case "sustained_failure":
-		return u.AsSustainedFailure()
-	case "invalid_address":
-		return u.AsInvalidAddress()
-	case "redirect":
-		return u.AsRedirect()
-	}
-	return nil
-}
-
-func (u BetaTelemetryDestinationDisabledReasonUnion) AsCaller() (v BetaTelemetryDestinationDisabledReasonCaller) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationDisabledReasonUnion) AsSustainedFailure() (v BetaTelemetryDestinationDisabledReasonSustainedFailure) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationDisabledReasonUnion) AsInvalidAddress() (v BetaTelemetryDestinationDisabledReasonInvalidAddress) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationDisabledReasonUnion) AsRedirect() (v BetaTelemetryDestinationDisabledReasonRedirect) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaTelemetryDestinationDisabledReasonUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaTelemetryDestinationDisabledReasonUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A caller disabled the destination with an update that set `state` to `disabled`.
 type BetaTelemetryDestinationDisabledReasonCaller struct {
 	Type constant.Caller `json:"type" default:"caller"`
@@ -497,12 +390,6 @@ type BetaTelemetryDestinationDisabledReasonCaller struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationDisabledReasonCaller) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationDisabledReasonCaller) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The API disabled the destination because deliveries to it failed for longer than
@@ -524,12 +411,6 @@ type BetaTelemetryDestinationDisabledReasonInvalidAddress struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationDisabledReasonInvalidAddress) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationDisabledReasonInvalidAddress) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The API disabled the destination because the endpoint answered a delivery with a
 // 3xx status. Redirects are never followed, and one such answer disables the
 // destination at once.
@@ -541,12 +422,6 @@ type BetaTelemetryDestinationDisabledReasonRedirect struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationDisabledReasonRedirect) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationDisabledReasonRedirect) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The API disabled the destination because deliveries to it failed, with no
@@ -564,12 +439,61 @@ type BetaTelemetryDestinationDisabledReasonSustainedFailure struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationDisabledReasonSustainedFailure) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationDisabledReasonSustainedFailure) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// The most recent delivery results that the API records for one signal of a
+// telemetry destination.
+//
+// Changes to the destination's configuration or state don't reset these fields.
+// Changes to these fields don't change `updated_at`. The values can lag behind the
+// latest deliveries.
+//
+// See the
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
+// to learn how the API delivers data and when it disables a destination.
+type BetaTelemetryDestinationSignalDeliveryHealth struct {
+	// A message that describes the most recent failed delivery to the destination, or
+	// `null` if no delivery has failed yet.
+	//
+	// Examples are `temporary DNS failure`, `TLS failure`, `timeout`,
+	// `connection failure`, `invalid address`, `HTTP error (status 503)`, and
+	// `redirect (status 301)`. The message is `invalid address` both for a hostname
+	// that doesn't exist and for an address that isn't publicly routable. It never
+	// contains the endpoint's response body, a header value, a network address, or TLS
+	// details.
+	//
+	// `last_error` and `last_error_at` always change together. A later successful
+	// delivery doesn't clear them. If `last_success_at` is later than `last_error_at`,
+	// a delivery has succeeded since this failure.
+	//
+	// See the
+	// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors)
+	// to learn the likely cause of each error.
+	LastError string `json:"last_error" api:"required"`
+	// Time of the failure that `last_error` describes. Changes together with
+	// `last_error`. Null until a delivery first fails.
+	LastErrorAt time.Time `json:"last_error_at" api:"required" format:"date-time"`
+	// Time of the most recent successful delivery to the destination, or `null` if no
+	// delivery has succeeded yet.
+	LastSuccessAt time.Time `json:"last_success_at" api:"required" format:"date-time"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		LastError     respjson.Field
+		LastErrorAt   respjson.Field
+		LastSuccessAt respjson.Field
+		ExtraFields   map[string]respjson.Field
+		raw           string
+	} `json:"-"`
 }
 
+// Whether a telemetry destination receives deliveries.
+//
+// A caller can set either state. The API also disables an enabled destination on
+// its own in some cases. The `reason` of the disabled state says whether a caller
+// or the API disabled the destination and, when the API did, why.
+//
+// See the
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
+// to learn when the API disables a destination.
+//
 // BetaTelemetryDestinationStateUnion contains all possible properties and values
 // from [BetaTelemetryDestinationStateEnabled],
 // [BetaTelemetryDestinationStateDisabled].
@@ -590,51 +514,6 @@ type BetaTelemetryDestinationStateUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaTelemetryDestinationState is implemented by each variant of
-// [BetaTelemetryDestinationStateUnion] to add type safety for the return type of
-// [BetaTelemetryDestinationStateUnion.AsAny]
-type anyBetaTelemetryDestinationState interface {
-	implBetaTelemetryDestinationStateUnion()
-}
-
-func (BetaTelemetryDestinationStateEnabled) implBetaTelemetryDestinationStateUnion()  {}
-func (BetaTelemetryDestinationStateDisabled) implBetaTelemetryDestinationStateUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaTelemetryDestinationStateUnion.AsAny().(type) {
-//	case anthropic.BetaTelemetryDestinationStateEnabled:
-//	case anthropic.BetaTelemetryDestinationStateDisabled:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaTelemetryDestinationStateUnion) AsAny() anyBetaTelemetryDestinationState {
-	switch u.Type {
-	case "enabled":
-		return u.AsEnabled()
-	case "disabled":
-		return u.AsDisabled()
-	}
-	return nil
-}
-
-func (u BetaTelemetryDestinationStateUnion) AsEnabled() (v BetaTelemetryDestinationStateEnabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationStateUnion) AsDisabled() (v BetaTelemetryDestinationStateDisabled) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaTelemetryDestinationStateUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaTelemetryDestinationStateUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The API doesn't deliver anything to the telemetry destination.
 //
 // Spans produced while it is disabled aren't delivered later.
@@ -650,12 +529,6 @@ type BetaTelemetryDestinationStateDisabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationStateDisabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationStateDisabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaTelemetryDestinationStateDisabledParams() BetaTelemetryDestinationStateDisabledParams {
@@ -676,14 +549,6 @@ type BetaTelemetryDestinationStateDisabledParams struct {
 	paramObj
 }
 
-func (r BetaTelemetryDestinationStateDisabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationStateDisabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTelemetryDestinationStateDisabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The telemetry destination receives the spans of the workspaces that it covers.
 type BetaTelemetryDestinationStateEnabled struct {
 	Type constant.Enabled `json:"type" default:"enabled"`
@@ -693,12 +558,6 @@ type BetaTelemetryDestinationStateEnabled struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationStateEnabled) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationStateEnabled) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaTelemetryDestinationStateEnabledParams() BetaTelemetryDestinationStateEnabledParams {
@@ -718,55 +577,17 @@ type BetaTelemetryDestinationStateEnabledParams struct {
 	paramObj
 }
 
-func (r BetaTelemetryDestinationStateEnabledParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationStateEnabledParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTelemetryDestinationStateEnabledParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// The state to set on a telemetry destination, by `type` alone.
+//
+// A caller can't set the `reason` of a disabled state. Only the API sets it.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaTelemetryDestinationStateParamsUnion struct {
-	OfEnabled  *BetaTelemetryDestinationStateEnabledParams  `json:",omitzero,inline"`
-	OfDisabled *BetaTelemetryDestinationStateDisabledParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaTelemetryDestinationStateParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnabled, u.OfDisabled)
-}
-func (u *BetaTelemetryDestinationStateParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaTelemetryDestinationStateParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfEnabled) {
-		return u.OfEnabled
-	} else if !param.IsOmitted(u.OfDisabled) {
-		return u.OfDisabled
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaTelemetryDestinationStateParamsUnion) GetType() *string {
-	if vt := u.OfEnabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfDisabled; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaTelemetryDestinationStateParamsUnion](
-		"type",
-		apijson.Discriminator[BetaTelemetryDestinationStateEnabledParams]("enabled"),
-		apijson.Discriminator[BetaTelemetryDestinationStateDisabledParams]("disabled"),
-	)
+	OfEnabled  *BetaTelemetryDestinationStateEnabledParams  `json:",omitzero,inline" variant:"enabled"`
+	OfDisabled *BetaTelemetryDestinationStateDisabledParams `json:",omitzero,inline" variant:"disabled"`
+	paramUnion `discriminator:"type"`
 }
 
 // The test span was not delivered.
@@ -787,12 +608,6 @@ type BetaTelemetryDestinationTestFailure struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationTestFailure) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationTestFailure) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The result of one test span sent to a destination.
 type BetaTelemetryDestinationTestResponse struct {
 	// How the test went: `success` when the destination answered with a 2xx status,
@@ -808,12 +623,8 @@ type BetaTelemetryDestinationTestResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationTestResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationTestResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// The outcome of a test: `success`, or `failure` with the reason.
+//
 // BetaTelemetryDestinationTestResultUnion contains all possible properties and
 // values from [BetaTelemetryDestinationTestSuccess],
 // [BetaTelemetryDestinationTestFailure].
@@ -834,51 +645,6 @@ type BetaTelemetryDestinationTestResultUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaTelemetryDestinationTestResult is implemented by each variant of
-// [BetaTelemetryDestinationTestResultUnion] to add type safety for the return type
-// of [BetaTelemetryDestinationTestResultUnion.AsAny]
-type anyBetaTelemetryDestinationTestResult interface {
-	implBetaTelemetryDestinationTestResultUnion()
-}
-
-func (BetaTelemetryDestinationTestSuccess) implBetaTelemetryDestinationTestResultUnion() {}
-func (BetaTelemetryDestinationTestFailure) implBetaTelemetryDestinationTestResultUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaTelemetryDestinationTestResultUnion.AsAny().(type) {
-//	case anthropic.BetaTelemetryDestinationTestSuccess:
-//	case anthropic.BetaTelemetryDestinationTestFailure:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaTelemetryDestinationTestResultUnion) AsAny() anyBetaTelemetryDestinationTestResult {
-	switch u.Type {
-	case "success":
-		return u.AsSuccess()
-	case "failure":
-		return u.AsFailure()
-	}
-	return nil
-}
-
-func (u BetaTelemetryDestinationTestResultUnion) AsSuccess() (v BetaTelemetryDestinationTestSuccess) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationTestResultUnion) AsFailure() (v BetaTelemetryDestinationTestFailure) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaTelemetryDestinationTestResultUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaTelemetryDestinationTestResultUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination answered the test span with a 2xx status.
 type BetaTelemetryDestinationTestSuccess struct {
 	Type constant.Success `json:"type" default:"success"`
@@ -888,12 +654,6 @@ type BetaTelemetryDestinationTestSuccess struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationTestSuccess) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationTestSuccess) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A telemetry destination's settings for the traces it receives.
@@ -908,8 +668,8 @@ type BetaTelemetryDestinationTraces struct {
 	// The full URL that the API posts traces to, exactly as registered, or `null` if
 	// the destination doesn't have one.
 	//
-	// When it is `null`, the API posts traces to `endpoint_url` with `/v1/traces`
-	// appended.
+	// When it is `null`, the API posts traces to the destination's `endpoint_url` with
+	// `/v1/traces` appended.
 	EndpointURL string `json:"endpoint_url" api:"required"`
 	// The most bytes of content that one exported span can contain, or `null` if only
 	// the API's maximum applies.
@@ -930,12 +690,6 @@ type BetaTelemetryDestinationTraces struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationTraces) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationTraces) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The settings for the traces that a telemetry destination receives, as a create
 // or update request sets them. An omitted field takes its default on create and
 // keeps its stored value on update.
@@ -944,13 +698,13 @@ type BetaTelemetryDestinationTracesParams struct {
 	// traces on a path other than `/v1/traces`. The API posts traces to it exactly as
 	// given and appends nothing.
 	//
-	// The same rules as for `endpoint_url` apply, except that any path is allowed. It
-	// must have the same scheme, host, and port as `endpoint_url`. At most 2,048
-	// characters.
+	// The same rules as for the destination's `endpoint_url` apply, except that any
+	// path is allowed. It must have the same scheme, host, and port as the
+	// destination's `endpoint_url`. At most 2,048 characters.
 	//
 	// On create, `null` is the same as leaving it out. On update, `null` removes it.
-	// The API then posts traces to `endpoint_url` with `/v1/traces` appended. A change
-	// of this URL alone keeps the registered headers.
+	// The API then posts traces to the destination's `endpoint_url` with `/v1/traces`
+	// appended. A change of this URL alone keeps the registered headers.
 	EndpointURL param.Opt[string] `json:"endpoint_url,omitzero"`
 	// The most bytes of content that one exported span can contain, from 1 up to the
 	// API's maximum. `null` sets no bound, so only the API's maximum applies.
@@ -970,14 +724,16 @@ type BetaTelemetryDestinationTracesParams struct {
 	paramObj
 }
 
-func (r BetaTelemetryDestinationTracesParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationTracesParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTelemetryDestinationTracesParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Which of the organization's workspaces a telemetry destination covers.
+//
+// Several destinations can cover the same workspace. Each of them receives the
+// workspace's spans while it is enabled.
+//
+// The workspace list of an `include` or `exclude` destination isn't part of the
+// destination object. List the destination's workspaces to read it. Add or remove
+// one workspace at a time, or replace the whole list with an update. A list holds
+// at most 1,000 workspaces.
+//
 // BetaTelemetryDestinationWorkspacesUnion contains all possible properties and
 // values from [BetaTelemetryDestinationWorkspacesAll],
 // [BetaTelemetryDestinationWorkspacesInclude],
@@ -996,60 +752,6 @@ type BetaTelemetryDestinationWorkspacesUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaTelemetryDestinationWorkspaces is implemented by each variant of
-// [BetaTelemetryDestinationWorkspacesUnion] to add type safety for the return type
-// of [BetaTelemetryDestinationWorkspacesUnion.AsAny]
-type anyBetaTelemetryDestinationWorkspaces interface {
-	implBetaTelemetryDestinationWorkspacesUnion()
-}
-
-func (BetaTelemetryDestinationWorkspacesAll) implBetaTelemetryDestinationWorkspacesUnion()     {}
-func (BetaTelemetryDestinationWorkspacesInclude) implBetaTelemetryDestinationWorkspacesUnion() {}
-func (BetaTelemetryDestinationWorkspacesExclude) implBetaTelemetryDestinationWorkspacesUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaTelemetryDestinationWorkspacesUnion.AsAny().(type) {
-//	case anthropic.BetaTelemetryDestinationWorkspacesAll:
-//	case anthropic.BetaTelemetryDestinationWorkspacesInclude:
-//	case anthropic.BetaTelemetryDestinationWorkspacesExclude:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaTelemetryDestinationWorkspacesUnion) AsAny() anyBetaTelemetryDestinationWorkspaces {
-	switch u.Type {
-	case "all":
-		return u.AsAll()
-	case "include":
-		return u.AsInclude()
-	case "exclude":
-		return u.AsExclude()
-	}
-	return nil
-}
-
-func (u BetaTelemetryDestinationWorkspacesUnion) AsAll() (v BetaTelemetryDestinationWorkspacesAll) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationWorkspacesUnion) AsInclude() (v BetaTelemetryDestinationWorkspacesInclude) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaTelemetryDestinationWorkspacesUnion) AsExclude() (v BetaTelemetryDestinationWorkspacesExclude) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaTelemetryDestinationWorkspacesUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaTelemetryDestinationWorkspacesUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination covers every workspace of the organization, including the
 // default workspace, archived workspaces, and workspaces created later. It doesn't
 // have a list.
@@ -1061,12 +763,6 @@ type BetaTelemetryDestinationWorkspacesAll struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationWorkspacesAll) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationWorkspacesAll) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewBetaTelemetryDestinationWorkspacesAllParams() BetaTelemetryDestinationWorkspacesAllParams {
@@ -1086,14 +782,6 @@ type BetaTelemetryDestinationWorkspacesAllParams struct {
 	paramObj
 }
 
-func (r BetaTelemetryDestinationWorkspacesAllParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationWorkspacesAllParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTelemetryDestinationWorkspacesAllParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination covers every workspace of the organization except the workspaces
 // on its list. A workspace created later is covered until it is added to the list.
 type BetaTelemetryDestinationWorkspacesExclude struct {
@@ -1104,12 +792,6 @@ type BetaTelemetryDestinationWorkspacesExclude struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationWorkspacesExclude) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationWorkspacesExclude) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cover every workspace of the organization except the workspaces on the list.
@@ -1139,14 +821,6 @@ type BetaTelemetryDestinationWorkspacesExcludeParams struct {
 	paramObj
 }
 
-func (r BetaTelemetryDestinationWorkspacesExcludeParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationWorkspacesExcludeParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTelemetryDestinationWorkspacesExcludeParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The destination covers the workspaces on its list, and no others.
 type BetaTelemetryDestinationWorkspacesInclude struct {
 	Type constant.Include `json:"type" default:"include"`
@@ -1156,12 +830,6 @@ type BetaTelemetryDestinationWorkspacesInclude struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationWorkspacesInclude) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationWorkspacesInclude) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cover only the workspaces on the list.
@@ -1191,71 +859,17 @@ type BetaTelemetryDestinationWorkspacesIncludeParams struct {
 	paramObj
 }
 
-func (r BetaTelemetryDestinationWorkspacesIncludeParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTelemetryDestinationWorkspacesIncludeParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTelemetryDestinationWorkspacesIncludeParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Which of the organization's workspaces a telemetry destination covers, as a
+// create or update request sets it.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaTelemetryDestinationWorkspacesParamsUnion struct {
-	OfAll     *BetaTelemetryDestinationWorkspacesAllParams     `json:",omitzero,inline"`
-	OfInclude *BetaTelemetryDestinationWorkspacesIncludeParams `json:",omitzero,inline"`
-	OfExclude *BetaTelemetryDestinationWorkspacesExcludeParams `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaTelemetryDestinationWorkspacesParamsUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfAll, u.OfInclude, u.OfExclude)
-}
-func (u *BetaTelemetryDestinationWorkspacesParamsUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaTelemetryDestinationWorkspacesParamsUnion) asAny() any {
-	if !param.IsOmitted(u.OfAll) {
-		return u.OfAll
-	} else if !param.IsOmitted(u.OfInclude) {
-		return u.OfInclude
-	} else if !param.IsOmitted(u.OfExclude) {
-		return u.OfExclude
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaTelemetryDestinationWorkspacesParamsUnion) GetType() *string {
-	if vt := u.OfAll; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfInclude; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfExclude; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's WorkspaceIDs property, if present.
-func (u BetaTelemetryDestinationWorkspacesParamsUnion) GetWorkspaceIDs() []string {
-	if vt := u.OfInclude; vt != nil {
-		return vt.WorkspaceIDs
-	} else if vt := u.OfExclude; vt != nil {
-		return vt.WorkspaceIDs
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaTelemetryDestinationWorkspacesParamsUnion](
-		"type",
-		apijson.Discriminator[BetaTelemetryDestinationWorkspacesAllParams]("all"),
-		apijson.Discriminator[BetaTelemetryDestinationWorkspacesIncludeParams]("include"),
-		apijson.Discriminator[BetaTelemetryDestinationWorkspacesExcludeParams]("exclude"),
-	)
+	OfAll      *BetaTelemetryDestinationWorkspacesAllParams     `json:",omitzero,inline" variant:"all"`
+	OfInclude  *BetaTelemetryDestinationWorkspacesIncludeParams `json:",omitzero,inline" variant:"include"`
+	OfExclude  *BetaTelemetryDestinationWorkspacesExcludeParams `json:",omitzero,inline" variant:"exclude"`
+	paramUnion `discriminator:"type"`
 }
 
 type BetaOrganizationTelemetryDestinationNewParams struct {
@@ -1290,23 +904,13 @@ type BetaOrganizationTelemetryDestinationNewParams struct {
 	// The settings for the traces that the destination receives. If you leave it out,
 	// every setting takes its default.
 	Traces BetaTelemetryDestinationTracesParams `json:"traces,omitzero"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
-func (r BetaOrganizationTelemetryDestinationNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationTelemetryDestinationNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationTelemetryDestinationNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationTelemetryDestinationGetParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -1350,21 +954,11 @@ type BetaOrganizationTelemetryDestinationUpdateParams struct {
 	// `null`.
 	//
 	// The API refuses an update that changes the type or sends `workspace_ids` while
-	// the destination's list has more than 750 workspaces. Remove workspaces one at a
-	// time until 750 or fewer remain, then send the update again.
+	// the destination's list has more than 750 workspaces.
 	Workspaces BetaTelemetryDestinationWorkspacesParamsUnion `json:"workspaces,omitzero"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationTelemetryDestinationUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationTelemetryDestinationUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationTelemetryDestinationUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationTelemetryDestinationListParams struct {
@@ -1382,31 +976,19 @@ type BetaOrganizationTelemetryDestinationListParams struct {
 	// match. An ID that isn't the ID of one of the organization's workspaces doesn't
 	// match any destination, not even one whose type is `all`.
 	WorkspaceIDs []string `query:"workspace_ids,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationTelemetryDestinationListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationTelemetryDestinationListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationTelemetryDestinationDeleteParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
 type BetaOrganizationTelemetryDestinationTestParams struct {
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

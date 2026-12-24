@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -55,6 +52,7 @@ func NewBetaOrganizationWebhookService(opts ...option.RequestOption) (r BetaOrga
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) New(ctx context.Context, params BetaOrganizationWebhookNewParams, opts ...option.RequestOption) (res *BetaNewOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -69,6 +67,7 @@ func (r *BetaOrganizationWebhookService) New(ctx context.Context, params BetaOrg
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "webhooks-2026-10-07")}, opts...)
 	path := "v1/organizations/webhooks"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.webhooks.create", "/v1/organizations/webhooks"), requestconfig.WithSpanCreatedID("anthropic.organization.webhook.id", &res, func(created *BetaNewOrganizationWebhookEndpoint) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
@@ -83,6 +82,7 @@ func (r *BetaOrganizationWebhookService) New(ctx context.Context, params BetaOrg
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) Get(ctx context.Context, webhookEndpointID string, query BetaOrganizationWebhookGetParams, opts ...option.RequestOption) (res *BetaOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -115,6 +115,7 @@ func (r *BetaOrganizationWebhookService) Get(ctx context.Context, webhookEndpoin
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) Update(ctx context.Context, webhookEndpointID string, params BetaOrganizationWebhookUpdateParams, opts ...option.RequestOption) (res *BetaOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -152,6 +153,7 @@ func (r *BetaOrganizationWebhookService) Update(ctx context.Context, webhookEndp
 // organizations with HIPAA readiness enabled.
 func (r *BetaOrganizationWebhookService) List(ctx context.Context, params BetaOrganizationWebhookListParams, opts ...option.RequestOption) (res *pagination.Page[BetaOrganizationWebhookEndpoint], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -203,7 +205,13 @@ func (r *BetaOrganizationWebhookService) ListAutoPaging(ctx context.Context, par
 // endpoints on for each organization; until yours is on, requests also return
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationWebhookService) Delete(ctx context.Context, webhookEndpointID string, body BetaOrganizationWebhookDeleteParams, opts ...option.RequestOption) (res *BetaDeletedOrganizationWebhookEndpoint, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -236,7 +244,13 @@ func (r *BetaOrganizationWebhookService) Delete(ctx context.Context, webhookEndp
 // endpoints on for each organization; until yours is on, requests also return
 // `404`. Organization webhook endpoints are in beta and are not available to
 // organizations with HIPAA readiness enabled.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationWebhookService) RegenerateSigningSecret(ctx context.Context, webhookEndpointID string, body BetaOrganizationWebhookRegenerateSigningSecretParams, opts ...option.RequestOption) (res *BetaOrganizationWebhookEndpointSigningSecret, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -263,22 +277,21 @@ func (r *BetaOrganizationWebhookService) RegenerateSigningSecret(ctx context.Con
 // A deleted organization webhook endpoint.
 type BetaDeletedOrganizationWebhookEndpoint struct {
 	// ID of the deleted webhook endpoint.
+	//
+	// Deprecated: Use `webhook_endpoint_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Always `webhook_endpoint_deleted`.
 	Type constant.WebhookEndpointDeleted `json:"type" default:"webhook_endpoint_deleted"`
+	// ID of the deleted webhook endpoint.
+	WebhookEndpointID string `json:"webhook_endpoint_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                respjson.Field
+		Type              respjson.Field
+		WebhookEndpointID respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedOrganizationWebhookEndpoint) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedOrganizationWebhookEndpoint) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A new organization webhook endpoint, with its signing secret.
@@ -294,8 +307,11 @@ type BetaNewOrganizationWebhookEndpoint struct {
 	DisabledReason string `json:"disabled_reason" api:"required"`
 	// The event types delivered to the endpoint.
 	//
-	// Any of "user_profile.enforcement_action_opened",
-	// "user_profile.enforcement_action_resolved".
+	// Any of "external_key.failed", "external_key.recovered",
+	// "external_storage.failed", "external_storage.recovered",
+	// "user_profile.enforcement_action_opened",
+	// "user_profile.enforcement_action_resolved",
+	// "user_profile.program_status_updated".
 	EnabledEvents []string `json:"enabled_events" api:"required"`
 	// A short label for the endpoint. An empty string when none was given.
 	Name string `json:"name" api:"required"`
@@ -313,6 +329,7 @@ type BetaNewOrganizationWebhookEndpoint struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		CreatedAt      respjson.Field
 		Description    respjson.Field
@@ -326,12 +343,6 @@ type BetaNewOrganizationWebhookEndpoint struct {
 		ExtraFields    map[string]respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaNewOrganizationWebhookEndpoint) RawJSON() string { return r.JSON.raw }
-func (r *BetaNewOrganizationWebhookEndpoint) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A webhook endpoint that belongs to the organization rather than to one of its
@@ -348,8 +359,11 @@ type BetaOrganizationWebhookEndpoint struct {
 	DisabledReason string `json:"disabled_reason" api:"required"`
 	// The event types delivered to the endpoint.
 	//
-	// Any of "user_profile.enforcement_action_opened",
-	// "user_profile.enforcement_action_resolved".
+	// Any of "external_key.failed", "external_key.recovered",
+	// "external_storage.failed", "external_storage.recovered",
+	// "user_profile.enforcement_action_opened",
+	// "user_profile.enforcement_action_resolved",
+	// "user_profile.program_status_updated".
 	EnabledEvents []string `json:"enabled_events" api:"required"`
 	// A short label for the endpoint. An empty string when none was given.
 	Name string `json:"name" api:"required"`
@@ -363,6 +377,7 @@ type BetaOrganizationWebhookEndpoint struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID             respjson.Field
 		CreatedAt      respjson.Field
 		Description    respjson.Field
@@ -377,12 +392,6 @@ type BetaOrganizationWebhookEndpoint struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationWebhookEndpoint) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationWebhookEndpoint) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // An organization webhook endpoint's new signing secret.
 type BetaOrganizationWebhookEndpointSigningSecret struct {
 	// The new signing secret. Deliveries are signed with it from now on, and no other
@@ -390,16 +399,11 @@ type BetaOrganizationWebhookEndpointSigningSecret struct {
 	SigningSecret string `json:"signing_secret" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		SigningSecret respjson.Field
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationWebhookEndpointSigningSecret) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationWebhookEndpointSigningSecret) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Whether deliveries are sent to an organization webhook endpoint.
@@ -413,8 +417,11 @@ const (
 type BetaOrganizationWebhookNewParams struct {
 	// The event types to deliver to the endpoint. Must list at least one.
 	//
-	// Any of "user_profile.enforcement_action_opened",
-	// "user_profile.enforcement_action_resolved".
+	// Any of "external_key.failed", "external_key.recovered",
+	// "external_storage.failed", "external_storage.recovered",
+	// "user_profile.enforcement_action_opened",
+	// "user_profile.enforcement_action_resolved",
+	// "user_profile.program_status_updated".
 	EnabledEvents []string `json:"enabled_events,omitzero" api:"required"`
 	// The HTTPS URL that deliveries are sent to.
 	URL string `json:"url" api:"required"`
@@ -426,14 +433,6 @@ type BetaOrganizationWebhookNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationWebhookNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWebhookNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationWebhookNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationWebhookGetParams struct {
@@ -453,8 +452,11 @@ type BetaOrganizationWebhookUpdateParams struct {
 	// The event types to deliver to the endpoint. Replaces the whole set; an empty
 	// list leaves it unchanged.
 	//
-	// Any of "user_profile.enforcement_action_opened",
-	// "user_profile.enforcement_action_resolved".
+	// Any of "external_key.failed", "external_key.recovered",
+	// "external_storage.failed", "external_storage.recovered",
+	// "user_profile.enforcement_action_opened",
+	// "user_profile.enforcement_action_resolved",
+	// "user_profile.program_status_updated".
 	EnabledEvents []string `json:"enabled_events,omitzero"`
 	// `disabled` stops deliveries. `enabled` resumes them and clears
 	// `disabled_reason`. Events that happen while the endpoint is disabled are never
@@ -466,14 +468,6 @@ type BetaOrganizationWebhookUpdateParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationWebhookUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWebhookUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationWebhookUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `disabled` stops deliveries. `enabled` resumes them and clears
@@ -503,15 +497,6 @@ type BetaOrganizationWebhookListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationWebhookListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationWebhookListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Sort order by `created_at`. Defaults to `desc`, newest first.

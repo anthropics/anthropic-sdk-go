@@ -3,11 +3,9 @@ package anthropic
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -84,11 +82,14 @@ func (r *BetaOrganizationAnalyticsUsageReportService) ListAutoPaging(ctx context
 }
 
 type BetaOrganizationAnalyticsUsageReportListParams struct {
-	// Start of range, inclusive. RFC 3339 tz-aware. Must be within the last 365 days
-	// and no earlier than 2026-01-01T00:00:00Z.
+	// Start of range, inclusive. RFC 3339 tz-aware. Must be no earlier than
+	// 2026-01-01T00:00:00Z and, on the first page, on a UTC day no more than 456 days
+	// before the current UTC day.
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. When omitted, defaults to the earlier of now and
-	// `starting_at` + 31 days. The range may span at most 31 days.
+	// `starting_at` + 31 days. The range may span at most 31 days. A `starting_at` or
+	// `ending_at` in the last second of a minute, such as 23:59:59, counts as the
+	// start of the next minute.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Maximum number of time buckets per page. Defaults and caps vary by
 	// `bucket_width` (`1d`: default 7, max 31; `1h`: default 24, max 168; `1m`:
@@ -146,15 +147,6 @@ type BetaOrganizationAnalyticsUsageReportListParams struct {
 	// Any of "1d", "1h", "1m".
 	BucketWidth BetaOrganizationAnalyticsUsageReportListParamsBucketWidth `query:"bucket_width,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationAnalyticsUsageReportListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAnalyticsUsageReportListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Time bucket granularity.

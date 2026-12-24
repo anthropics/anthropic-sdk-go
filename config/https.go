@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -16,6 +17,10 @@ func RequireSecureTokenEndpoint(base string) error {
 		return nil
 	}
 	u, err := url.Parse(base)
+	if err != nil && strings.Contains(base, "@") {
+		// err quotes the URL, and its reason can quote part of a password.
+		return errors.New("invalid token endpoint base URL (the url and the reason are left out because the url may hold a password; percent-encode special characters in the password)")
+	}
 	if err != nil {
 		return fmt.Errorf("invalid token endpoint base URL %q: %w", base, err)
 	}
@@ -24,6 +29,9 @@ func RequireSecureTokenEndpoint(base string) error {
 	}
 	if u.Scheme == "http" && isLoopbackHost(u.Hostname()) {
 		return nil
+	}
+	if strings.Contains(base, "@") {
+		return errors.New("refusing to send credential over non-https token endpoint (the url is left out because the url may hold a password)")
 	}
 	return fmt.Errorf("refusing to send credential over non-https token endpoint %q", base)
 }

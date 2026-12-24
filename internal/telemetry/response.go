@@ -45,22 +45,18 @@ func outputContentAttributes(call *tracing.APICall, request *MessagesCreateReque
 }
 
 // tokenSumAttributes returns the attributes of message, the JSON of a Message,
-// that are sums of its token counts. Those of its compactions are among them only
+// that are sums of the token counts of its compactions. It returns them only
 // when complete is true: it is a response body, or a stream past message_delta.
 func tokenSumAttributes(message gjson.Result, complete bool) []attribute.KeyValue {
-	var attrs []attribute.KeyValue
 	usage := message.Get("usage")
 	// The conventions define the input tokens as the sum of these three.
 	inputTokens := func(usage gjson.Result) int64 {
 		return usage.Get("input_tokens").Int() + usage.Get("cache_read_input_tokens").Int() + usage.Get("cache_creation_input_tokens").Int()
 	}
-	if input := usage.Get("input_tokens"); input.Exists() && input.Type != gjson.Null {
-		attrs = append(attrs, GenAIUsageInputTokensKey.Int64(inputTokens(usage)))
-	}
 	// usage.iterations has the usage of each step that made the Message.
 	compactions := usage.Get(`iterations.#(type=="compaction")#`).Array()
 	if !complete || len(compactions) == 0 {
-		return attrs
+		return nil
 	}
 	// The Message's own usage leaves out the tokens of its compactions.
 	var input, output int64
@@ -68,5 +64,5 @@ func tokenSumAttributes(message gjson.Result, complete bool) []attribute.KeyValu
 		input += inputTokens(usage)
 		output += usage.Get("output_tokens").Int()
 	}
-	return append(attrs, AnthropicUsageCompactionInputTokensKey.Int64(input), AnthropicUsageCompactionOutputTokensKey.Int64(output))
+	return []attribute.KeyValue{AnthropicUsageCompactionInputTokensKey.Int64(input), AnthropicUsageCompactionOutputTokensKey.Int64(output)}
 }

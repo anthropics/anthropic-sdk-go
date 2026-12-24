@@ -2,18 +2,23 @@ package anthropic_test
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/iotest"
+	"testing/synctest"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -79,10 +84,46 @@ func TestUserAgentHeader(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if userAgent != fmt.Sprintf("Anthropic/Go %s", internal.PackageVersion) {
 		t.Errorf("Expected User-Agent to be correct, but got: %#v", userAgent)
+	}
+}
+
+func TestEmptyBaseURLEnvCountsAsUnset(t *testing.T) {
+	t.Setenv("ANTHROPIC_BASE_URL", "")
+	var requestURL string
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(&http.Client{
+			Transport: &closureTransport{
+				fn: func(req *http.Request) (*http.Response, error) {
+					requestURL = req.URL.String()
+					return &http.Response{
+						StatusCode: http.StatusOK,
+					}, nil
+				},
+			},
+		}),
+	)
+
+	_, _ = client.Messages.New(context.Background(), anthropic.MessageNewParams{
+		MaxTokens: 1024,
+		Messages: []anthropic.MessageParam{{
+			OfUser: &anthropic.UserMessageParam{
+				Content: []anthropic.ContentBlockParamUnion{{
+					OfText: &anthropic.TextBlockParam{
+						Text: "x",
+					},
+				}},
+			},
+		}},
+		Model: anthropic.ModelClaudeOpus5_6,
+	})
+
+	if want := "https://api.anthropic.com"; !strings.HasPrefix(requestURL, want) {
+		t.Errorf("Expected the request URL to start with %q, got %q", want, requestURL)
 	}
 }
 
@@ -115,7 +156,7 @@ func TestRetryAfter(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if err == nil {
 		t.Error("Expected there to be a cancel error")
@@ -162,7 +203,7 @@ func TestDeleteRetryCountHeader(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if err == nil {
 		t.Error("Expected there to be a cancel error")
@@ -204,7 +245,7 @@ func TestOverwriteRetryCountHeader(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if err == nil {
 		t.Error("Expected there to be a cancel error")
@@ -245,7 +286,7 @@ func TestRetryAfterMs(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if err == nil {
 		t.Error("Expected there to be a cancel error")
@@ -284,7 +325,7 @@ func TestNonJSONErrorBody(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		})
 		var apiErr *anthropic.Error
 		if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusRequestEntityTooLarge {
@@ -293,7 +334,7 @@ func TestNonJSONErrorBody(t *testing.T) {
 		if raw := apiErr.RawJSON(); raw != body {
 			t.Errorf("Expected raw body %q, got %q", body, raw)
 		}
-		if want := strings.TrimSpace("413 Request Entity Too Large " + body); !strings.HasSuffix(err.Error(), want) {
+		if want := "413 " + body + " (path: " + apiErr.Request.URL.EscapedPath() + ")"; body != "" && !strings.HasSuffix(err.Error(), want) {
 			t.Errorf("Expected error %q to end with %q", err.Error(), want)
 		}
 	}
@@ -329,7 +370,7 @@ func TestErrorDumpRedactsSensitiveHeaders(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	var apiErr *anthropic.Error
 	if !errors.As(err, &apiErr) {
@@ -353,8 +394,9 @@ func TestErrorPrintsRequestOnlyIfPresent(t *testing.T) {
 		request *http.Request
 		want    string
 	}{
-		"no request": {nil, "429 Too Many Requests"},
-		"request":    {httptest.NewRequest(http.MethodPost, "https://example.com/cards", nil), `POST "https://example.com/cards": 429 Too Many Requests`},
+		"no request":          {nil, "anthropic: 429 status code (no body)"},
+		"request":             {httptest.NewRequest(http.MethodPost, "https://example.com/cards", nil), "anthropic: 429 status code (no body) (path: /cards)"},
+		"request with no URL": {&http.Request{}, "anthropic: 429 status code (no body)"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			apiErr := &anthropic.Error{StatusCode: http.StatusTooManyRequests, Request: test.request}
@@ -375,6 +417,66 @@ func TestErrorWithoutRequestOrResponseDumpsNothing(t *testing.T) {
 
 	if len(request) != 0 || len(response) != 0 {
 		t.Errorf("Expected empty dumps, got request %q and response %q", request, response)
+	}
+}
+
+func TestErrorNamesTheRequestThatWasSent(t *testing.T) {
+	for name, responseHasRequest := range map[string]bool{
+		"response with its request":    true,
+		"response without its request": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							res := &http.Response{StatusCode: http.StatusBadRequest}
+							if responseHasRequest {
+								res.Request = req
+							}
+							return res, nil
+						},
+					},
+				}),
+				option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+					req.Method = http.MethodPatch
+					req.URL.Scheme, req.URL.Host, req.URL.Path = "http", "sent.example.com", "/sent"
+					req.URL.RawQuery = "token=sent-secret"
+					req.Header.Set("X-Sent-Token", "sent-secret")
+					return next(req)
+				}),
+			)
+			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
+				MaxTokens: 1024,
+				Messages: []anthropic.MessageParam{{
+					OfUser: &anthropic.UserMessageParam{
+						Content: []anthropic.ContentBlockParamUnion{{
+							OfText: &anthropic.TextBlockParam{
+								Text: "x",
+							},
+						}},
+					},
+				}},
+				Model: anthropic.ModelClaudeOpus5_6,
+			})
+			var apiErr *anthropic.Error
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("Expected an API error, got %v", err)
+			}
+			sent, u := "PATCH http://sent.example.com/sent", apiErr.Request.URL
+			if got := apiErr.Request.Method + " " + u.Scheme + "://" + u.Host + u.Path; (got == sent) != responseHasRequest {
+				t.Errorf("Expected %q only if the response has its request, got %q", sent, got)
+			}
+			for _, text := range []string{err.Error(), string(apiErr.DumpRequest(true))} {
+				if strings.Contains(text, "/sent") != responseHasRequest {
+					t.Errorf("Expected the path that was sent only if the response has its request, got:\n%s", text)
+				}
+				if strings.Contains(text, "sent-secret") {
+					t.Errorf("Expected no query or header that a middleware added, got:\n%s", text)
+				}
+			}
+		})
 	}
 }
 
@@ -403,7 +505,7 @@ func TestContextCancel(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if err == nil {
 		t.Error("Expected there to be a cancel error")
@@ -435,7 +537,7 @@ func TestContextCancelDelay(t *testing.T) {
 				}},
 			},
 		}},
-		Model: anthropic.ModelClaudeOpus5_5,
+		Model: anthropic.ModelClaudeOpus5_6,
 	})
 	if err == nil {
 		t.Error("expected there to be a cancel error")
@@ -469,13 +571,13 @@ func TestRequestTimeoutRetried(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		},
 		option.WithRequestTimeout((10 * time.Millisecond)),
 		option.WithMaxRetries(1),
 	)
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("expected context.DeadlineExceeded after exhausting retries, got: %v", err)
+	if err != context.DeadlineExceeded {
+		t.Errorf("expected context.DeadlineExceeded itself after exhausting retries, got: %v", err)
 	}
 	if want := 2; attempts != want {
 		t.Errorf("Expected %d attempts, got %d", want, attempts)
@@ -512,7 +614,7 @@ func TestRequestTimeoutNotRetriedAfterContextDone(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		},
 		option.WithRequestTimeout(time.Second),
 	)
@@ -525,6 +627,7 @@ func TestRequestTimeoutNotRetriedAfterContextDone(t *testing.T) {
 }
 
 func TestResponseBodyReadErrorRetried(t *testing.T) {
+	var body []byte
 	attempts := 0
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),
@@ -533,7 +636,7 @@ func TestResponseBodyReadErrorRetried(t *testing.T) {
 				fn: func(req *http.Request) (*http.Response, error) {
 					attempts++
 					return &http.Response{
-						StatusCode: http.StatusBadRequest,
+						StatusCode: http.StatusOK,
 						Body:       io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)),
 					}, nil
 				},
@@ -553,8 +656,9 @@ func TestResponseBodyReadErrorRetried(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		},
+		option.WithResponseBodyInto(&body),
 		option.WithMaxRetries(1),
 	)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
@@ -603,7 +707,7 @@ func TestRetriedResponseBodyNotRead(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		},
 		option.WithMaxRetries(1),
 	)
@@ -615,14 +719,53 @@ func TestRetriedResponseBodyNotRead(t *testing.T) {
 	}
 }
 
+func TestCutOffErrorBodyKeepsStatus(t *testing.T) {
+	attempts := 0
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(&http.Client{
+			Transport: &closureTransport{
+				fn: func(req *http.Request) (*http.Response, error) {
+					attempts++
+					return &http.Response{
+						StatusCode: http.StatusBadRequest,
+						Body:       io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)),
+					}, nil
+				},
+			},
+		}),
+	)
+	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
+		MaxTokens: 1024,
+		Messages: []anthropic.MessageParam{{
+			OfUser: &anthropic.UserMessageParam{
+				Content: []anthropic.ContentBlockParamUnion{{
+					OfText: &anthropic.TextBlockParam{
+						Text: "x",
+					},
+				}},
+			},
+		}},
+		Model: anthropic.ModelClaudeOpus5_6,
+	})
+	var apiErr *anthropic.Error
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		t.Errorf("expected an Error with status 400, got: %#v", err)
+	}
+	if want := 1; attempts != want {
+		t.Errorf("Expected %d attempts, got %d", want, attempts)
+	}
+}
+
 func TestResponseBodyReadErrorKeepsResponse(t *testing.T) {
+	var body []byte
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),
 		option.WithHTTPClient(&http.Client{
 			Transport: &closureTransport{
 				fn: func(req *http.Request) (*http.Response, error) {
 					return &http.Response{
-						StatusCode: http.StatusBadRequest,
+						StatusCode: http.StatusOK,
 						Body:       io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF)),
 					}, nil
 				},
@@ -643,20 +786,22 @@ func TestResponseBodyReadErrorKeepsResponse(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		},
+		option.WithResponseBodyInto(&body),
 		option.WithMaxRetries(1),
 		option.WithResponseInto(&res),
 	)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Errorf("expected io.ErrUnexpectedEOF, got: %v", err)
 	}
-	if res == nil || res.StatusCode != http.StatusBadRequest {
+	if res == nil || res.StatusCode != http.StatusOK {
 		t.Errorf("expected the response that was received, got: %v", res)
 	}
 }
 
 func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
+	var body []byte
 	attempts := 0
 	client := anthropic.NewClient(
 		option.WithAPIKey("my-anthropic-api-key"),
@@ -665,7 +810,7 @@ func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
 				fn: func(req *http.Request) (*http.Response, error) {
 					attempts++
 					return &http.Response{
-						StatusCode: http.StatusBadRequest,
+						StatusCode: http.StatusOK,
 						Header: http.Header{
 							http.CanonicalHeaderKey("X-Should-Retry"): []string{"false"},
 						},
@@ -688,8 +833,9 @@ func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
 					}},
 				},
 			}},
-			Model: anthropic.ModelClaudeOpus5_5,
+			Model: anthropic.ModelClaudeOpus5_6,
 		},
+		option.WithResponseBodyInto(&body),
 		option.WithMaxRetries(2),
 	)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
@@ -697,6 +843,171 @@ func TestResponseBodyReadErrorNotRetriedWhenToldNotTo(t *testing.T) {
 	}
 	if want := 1; attempts != want {
 		t.Errorf("Expected %d attempts, got %d", want, attempts)
+	}
+}
+
+func TestConnectionFailureNamesHostAndKeepsCause(t *testing.T) {
+	for name, test := range map[string]struct {
+		cause   error
+		timeout bool
+	}{
+		"network":                  {cause: &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}},
+		"timeout":                  {cause: &net.OpError{Op: "dial", Net: "tcp", Err: os.ErrDeadlineExceeded}, timeout: true},
+		"certificate":              {cause: &tls.CertificateVerificationError{Err: errors.New("unknown authority")}},
+		"closed connection":        {cause: io.EOF},
+		"closed HTTP/2 connection": {cause: io.ErrUnexpectedEOF},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL("https://user:password@example.com:8443"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							return nil, test.cause
+						},
+					},
+				}),
+			)
+
+			_, err := client.Messages.New(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_6,
+				},
+				option.WithMaxRetries(0),
+			)
+
+			if want := "anthropic: connection to example.com:8443 failed: " + test.cause.Error(); err == nil || err.Error() != want {
+				t.Errorf("Expected error %q, got %q", want, err)
+			}
+			var urlErr *url.Error
+			if !errors.As(err, &urlErr) || !errors.Is(err, test.cause) {
+				t.Errorf("Expected a *url.Error and %T in the chain of %#v", test.cause, err)
+			}
+			if netErr, ok := err.(net.Error); !ok || netErr.Timeout() != test.timeout {
+				t.Errorf("Expected a net.Error with Timeout() == %t, got %#v", test.timeout, err)
+			}
+		})
+	}
+}
+
+func TestConnectionFailureNamesHostThatFailed(t *testing.T) {
+	for name, test := range map[string]struct {
+		middleware []option.Middleware
+		host       string
+	}{
+		"redirect to another host": {host: "other.example.com:9443"},
+		"middleware that changes the host": {
+			middleware: []option.Middleware{func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+				req.URL.Host = "other.example.com:9443"
+				return next(req)
+			}},
+			host: "other.example.com:9443",
+		},
+		"error without a URL": {
+			middleware: []option.Middleware{func(*http.Request, option.MiddlewareNext) (*http.Response, error) {
+				return nil, &url.Error{Op: "Get", Err: io.EOF}
+			}},
+			host: "example.com:8443",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL("https://user:password@example.com:8443"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							if req.URL.Host == "example.com:8443" {
+								return &http.Response{
+									StatusCode: http.StatusFound,
+									Header:     http.Header{"Location": []string{"https://user:password@other.example.com:9443/path?query"}},
+									Body:       http.NoBody,
+								}, nil
+							}
+							return nil, io.EOF
+						},
+					},
+				}),
+				option.WithMiddleware(test.middleware...),
+			)
+
+			_, err := client.Messages.New(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_6,
+				},
+				option.WithMaxRetries(0),
+			)
+
+			if want := "anthropic: connection to " + test.host + " failed: EOF"; err == nil || err.Error() != want {
+				t.Errorf("Expected error %q, got %q", want, err)
+			}
+		})
+	}
+}
+
+func TestOtherHTTPClientErrorsAreNotWrapped(t *testing.T) {
+	for name, cause := range map[string]error{
+		"error of a custom transport":        errors.New("transport failed"),
+		"network error inside another error": fmt.Errorf("transport failed: %w", &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL("https://user:password@example.com:8443"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							return nil, cause
+						},
+					},
+				}),
+			)
+
+			_, err := client.Messages.New(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_6,
+				},
+				option.WithMaxRetries(0),
+			)
+
+			if _, ok := err.(*url.Error); !ok {
+				t.Errorf("Expected the *url.Error of the HTTP client, got %#v", err)
+			}
+		})
 	}
 }
 
@@ -777,6 +1088,49 @@ func TestEveryAttemptHasTheQualifiers(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Expected %v qualifiers, got %v", want, got)
 	}
+}
+
+func TestEachRequestOfAnOuterMiddlewareHasItsOwnRetriesAndTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg, err := requestconfig.NewRequestConfig(
+			context.Background(),
+			http.MethodGet,
+			"cards",
+			nil,
+			nil,
+			option.WithAPIKey("my-anthropic-api-key"),
+			option.WithBaseURL("http://localhost"),
+			option.WithMaxRetries(1),
+			option.WithRequestTimeout(time.Minute),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		attempts := 0
+		cfg.Middlewares = append(cfg.Middlewares, func(req *http.Request, _ option.MiddlewareNext) (*http.Response, error) {
+			attempts++
+			if attempts%2 == 1 {
+				<-req.Context().Done()
+				return nil, req.Context().Err()
+			}
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+		})
+		cfg.OuterMiddleware = func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+			if _, err := next(req); err != nil {
+				return nil, err
+			}
+			return next(req)
+		}
+		cfg = cfg.Clone(context.Background())
+		var got string
+		cfg.ResponseBodyInto = &got
+
+		err = cfg.Execute()
+
+		if err != nil || got != "ok" || attempts != 4 {
+			t.Errorf("got %q and the error %v after %d attempts, want ok after 4", got, err, attempts)
+		}
+	})
 }
 
 func newConservativeRetriesRequest(baseURL string, httpClient *http.Client, opts ...option.RequestOption) (*requestconfig.RequestConfig, error) {
@@ -1327,83 +1681,257 @@ func TestTelemetryPanicsStayOutOfTheCall(t *testing.T) {
 }
 
 func TestContextDeadline(t *testing.T) {
-	testTimeout := time.After(3 * time.Second)
-	testDone := make(chan struct{})
+	synctest.Test(t, func(t *testing.T) {
+		testTimeout := time.After(3 * time.Second)
+		testDone := make(chan struct{})
 
-	deadline := time.Now().Add(100 * time.Millisecond)
-	deadlineCtx, cancel := context.WithDeadline(context.Background(), deadline)
-	defer cancel()
+		deadline := time.Now().Add(100 * time.Millisecond)
+		deadlineCtx, cancel := context.WithDeadline(context.Background(), deadline)
+		defer cancel()
 
-	go func() {
-		client := anthropic.NewClient(
-			option.WithAPIKey("my-anthropic-api-key"),
-			option.WithHTTPClient(&http.Client{
-				Transport: &closureTransport{
-					fn: func(req *http.Request) (*http.Response, error) {
-						<-req.Context().Done()
-						return nil, req.Context().Err()
-					},
-				},
-			}),
-		)
-		_, err := client.Messages.New(deadlineCtx, anthropic.MessageNewParams{
-			MaxTokens: 1024,
-			Messages: []anthropic.MessageParam{{
-				OfUser: &anthropic.UserMessageParam{
-					Content: []anthropic.ContentBlockParamUnion{{
-						OfText: &anthropic.TextBlockParam{
-							Text: "x",
+		go func() {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							<-req.Context().Done()
+							return nil, req.Context().Err()
 						},
-					}},
-				},
-			}},
-			Model: anthropic.ModelClaudeOpus5_5,
-		})
-		if err == nil {
-			t.Error("expected there to be a deadline error")
-		}
-		close(testDone)
-	}()
+					},
+				}),
+			)
+			_, err := client.Messages.New(deadlineCtx, anthropic.MessageNewParams{
+				MaxTokens: 1024,
+				Messages: []anthropic.MessageParam{{
+					OfUser: &anthropic.UserMessageParam{
+						Content: []anthropic.ContentBlockParamUnion{{
+							OfText: &anthropic.TextBlockParam{
+								Text: "x",
+							},
+						}},
+					},
+				}},
+				Model: anthropic.ModelClaudeOpus5_6,
+			})
+			if err == nil {
+				t.Error("expected there to be a deadline error")
+			}
+			close(testDone)
+		}()
 
-	select {
-	case <-testTimeout:
-		t.Fatal("client didn't finish in time")
-	case <-testDone:
-		if diff := time.Since(deadline); diff < -30*time.Millisecond || 30*time.Millisecond < diff {
-			t.Fatalf("client did not return within 30ms of context deadline, got %s", diff)
+		select {
+		case <-testTimeout:
+			t.Fatal("client didn't finish in time")
+		case <-testDone:
+			if diff := time.Since(deadline); diff != 0 {
+				t.Fatalf("client returned %s after the context deadline, want 0s", diff)
+			}
 		}
-	}
+	})
 }
 
 func TestContextDeadlineStreaming(t *testing.T) {
-	testTimeout := time.After(3 * time.Second)
-	testDone := make(chan struct{})
+	synctest.Test(t, func(t *testing.T) {
+		testTimeout := time.After(3 * time.Second)
+		testDone := make(chan struct{})
 
-	deadline := time.Now().Add(100 * time.Millisecond)
-	deadlineCtx, cancel := context.WithDeadline(context.Background(), deadline)
-	defer cancel()
+		deadline := time.Now().Add(100 * time.Millisecond)
+		deadlineCtx, cancel := context.WithDeadline(context.Background(), deadline)
+		defer cancel()
 
-	go func() {
+		go func() {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							return &http.Response{
+								StatusCode: 200,
+								Status:     "200 OK",
+								Body: io.NopCloser(
+									io.Reader(readerFunc(func([]byte) (int, error) {
+										<-req.Context().Done()
+										return 0, req.Context().Err()
+									})),
+								),
+							}, nil
+						},
+					},
+				}),
+			)
+			stream := client.Messages.NewStreaming(deadlineCtx, anthropic.MessageNewParams{
+				MaxTokens: 1024,
+				Messages: []anthropic.MessageParam{{
+					OfUser: &anthropic.UserMessageParam{
+						Content: []anthropic.ContentBlockParamUnion{{
+							OfText: &anthropic.TextBlockParam{
+								Text: "x",
+							},
+						}},
+					},
+				}},
+				Model: anthropic.ModelClaudeOpus5_5,
+			})
+			for stream.Next() {
+				_ = stream.Current()
+			}
+			if stream.Err() == nil {
+				t.Error("expected there to be a deadline error")
+			}
+			close(testDone)
+		}()
+
+		select {
+		case <-testTimeout:
+			t.Fatal("client didn't finish in time")
+		case <-testDone:
+			if diff := time.Since(deadline); diff != 0 {
+				t.Fatalf("client returned %s after the context deadline, want 0s", diff)
+			}
+		}
+	})
+}
+
+func TestContextDeadlineStreamingWithRequestTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		testTimeout := time.After(3 * time.Second)
+		testDone := make(chan struct{})
+		deadline := time.Now().Add(100 * time.Millisecond)
+
+		go func() {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(&http.Client{
+					Transport: &closureTransport{
+						fn: func(req *http.Request) (*http.Response, error) {
+							return &http.Response{
+								StatusCode: 200,
+								Status:     "200 OK",
+								Body: io.NopCloser(
+									io.Reader(readerFunc(func([]byte) (int, error) {
+										<-req.Context().Done()
+										return 0, req.Context().Err()
+									})),
+								),
+							}, nil
+						},
+					},
+				}),
+			)
+			stream := client.Messages.NewStreaming(
+				context.Background(),
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_5,
+				},
+				option.WithRequestTimeout((100 * time.Millisecond)),
+			)
+			for stream.Next() {
+				_ = stream.Current()
+			}
+			if stream.Err() == nil {
+				t.Error("expected there to be a deadline error")
+			}
+			close(testDone)
+		}()
+
+		select {
+		case <-testTimeout:
+			t.Fatal("client didn't finish in time")
+		case <-testDone:
+			if diff := time.Since(deadline); diff != 0 {
+				t.Fatalf("client returned %s after the context deadline, want 0s", diff)
+			}
+		}
+	})
+}
+
+func TestStreamIdleTimeout(t *testing.T) {
+	for _, test := range []struct {
+		timeout     time.Duration
+		cancelAfter time.Duration
+		wantErr     error
+		wantAfter   time.Duration
+	}{
+		{time.Minute, time.Hour, context.DeadlineExceeded, time.Minute},
+		{time.Minute, time.Second, context.Canceled, time.Second},
+		{0, time.Hour, context.Canceled, time.Hour},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			time.AfterFunc(test.cancelAfter, cancel)
+
+			start := time.Now()
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Request:    req,
+						Body: readerFunc(func(p []byte) (int, error) {
+							<-req.Context().Done()
+							return 0, req.Context().Err()
+						}),
+					}, nil
+				})),
+			)
+
+			stream := client.Messages.NewStreaming(
+				ctx,
+				anthropic.MessageNewParams{
+					MaxTokens: 1024,
+					Messages: []anthropic.MessageParam{{
+						OfUser: &anthropic.UserMessageParam{
+							Content: []anthropic.ContentBlockParamUnion{{
+								OfText: &anthropic.TextBlockParam{
+									Text: "x",
+								},
+							}},
+						},
+					}},
+					Model: anthropic.ModelClaudeOpus5_5,
+				},
+				option.WithStreamIdleTimeout(test.timeout),
+			)
+			for stream.Next() {
+			}
+			if err, after := stream.Err(), time.Since(start); !errors.Is(err, test.wantErr) || after != test.wantAfter {
+				t.Errorf("stream ended with %v after %s, want %v after %s", err, after, test.wantErr, test.wantAfter)
+			}
+		})
+	}
+}
+
+func TestDefaultStreamIdleTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		start := time.Now()
 		client := anthropic.NewClient(
 			option.WithAPIKey("my-anthropic-api-key"),
-			option.WithHTTPClient(&http.Client{
-				Transport: &closureTransport{
-					fn: func(req *http.Request) (*http.Response, error) {
-						return &http.Response{
-							StatusCode: 200,
-							Status:     "200 OK",
-							Body: io.NopCloser(
-								io.Reader(readerFunc(func([]byte) (int, error) {
-									<-req.Context().Done()
-									return 0, req.Context().Err()
-								})),
-							),
-						}, nil
-					},
-				},
-			}),
+			option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Request:    req,
+					Body: readerFunc(func(p []byte) (int, error) {
+						<-req.Context().Done()
+						return 0, req.Context().Err()
+					}),
+				}, nil
+			})),
 		)
-		stream := client.Messages.NewStreaming(deadlineCtx, anthropic.MessageNewParams{
+
+		stream := client.Messages.NewStreaming(ctx, anthropic.MessageNewParams{
 			MaxTokens: 1024,
 			Messages: []anthropic.MessageParam{{
 				OfUser: &anthropic.UserMessageParam{
@@ -1417,51 +1945,40 @@ func TestContextDeadlineStreaming(t *testing.T) {
 			Model: anthropic.ModelClaudeOpus5_5,
 		})
 		for stream.Next() {
-			_ = stream.Current()
 		}
-		if stream.Err() == nil {
-			t.Error("expected there to be a deadline error")
+		if err, after := stream.Err(), time.Since(start); !errors.Is(err, context.DeadlineExceeded) || after != 5*time.Minute {
+			t.Errorf("stream ended with %v after %s", err, after)
 		}
-		close(testDone)
-	}()
-
-	select {
-	case <-testTimeout:
-		t.Fatal("client didn't finish in time")
-	case <-testDone:
-		if diff := time.Since(deadline); diff < -30*time.Millisecond || 30*time.Millisecond < diff {
-			t.Fatalf("client did not return within 30ms of context deadline, got %s", diff)
-		}
-	}
+	})
 }
 
-func TestContextDeadlineStreamingWithRequestTimeout(t *testing.T) {
-	testTimeout := time.After(3 * time.Second)
-	testDone := make(chan struct{})
-	deadline := time.Now().Add(100 * time.Millisecond)
-
-	go func() {
+func TestStreamIdleTimeoutLimitsOnlyWaitsForData(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		reads := 0
 		client := anthropic.NewClient(
 			option.WithAPIKey("my-anthropic-api-key"),
-			option.WithHTTPClient(&http.Client{
-				Transport: &closureTransport{
-					fn: func(req *http.Request) (*http.Response, error) {
-						return &http.Response{
-							StatusCode: 200,
-							Status:     "200 OK",
-							Body: io.NopCloser(
-								io.Reader(readerFunc(func([]byte) (int, error) {
-									<-req.Context().Done()
-									return 0, req.Context().Err()
-								})),
-							),
-						}, nil
-					},
-				},
-			}),
+			option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Request:    req,
+					Body: readerFunc(func(p []byte) (int, error) {
+						if reads++; reads > 3 {
+							return 0, io.EOF
+						}
+						select {
+						case <-req.Context().Done():
+							return 0, req.Context().Err()
+						case <-time.After(59 * time.Second):
+							return copy(p, ": ping\n\n"), nil
+						}
+					}),
+				}, nil
+			})),
 		)
+
 		stream := client.Messages.NewStreaming(
-			context.Background(),
+			ctx,
 			anthropic.MessageNewParams{
 				MaxTokens: 1024,
 				Messages: []anthropic.MessageParam{{
@@ -1475,24 +1992,99 @@ func TestContextDeadlineStreamingWithRequestTimeout(t *testing.T) {
 				}},
 				Model: anthropic.ModelClaudeOpus5_5,
 			},
-			option.WithRequestTimeout((100 * time.Millisecond)),
+			option.WithStreamIdleTimeout(time.Minute),
 		)
+		time.Sleep(time.Hour)
 		for stream.Next() {
-			_ = stream.Current()
 		}
-		if stream.Err() == nil {
-			t.Error("expected there to be a deadline error")
+		if err := stream.Err(); err != nil {
+			t.Errorf("Expected no error, got %v", err)
 		}
-		close(testDone)
-	}()
+	})
+}
 
-	select {
-	case <-testTimeout:
-		t.Fatal("client didn't finish in time")
-	case <-testDone:
-		if diff := time.Since(deadline); diff < -30*time.Millisecond || 30*time.Millisecond < diff {
-			t.Fatalf("client did not return within 30ms of context deadline, got %s", diff)
-		}
+func TestStreamIdleTimeoutKeepsRequestOfError(t *testing.T) {
+	ctx := context.Background()
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(doerFunc(func(req *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Request:    req,
+				Body: readerFunc(func(p []byte) (int, error) {
+					return copy(p, "event: error\ndata: {}\n\n"), io.EOF
+				}),
+			}, nil
+		})),
+	)
+
+	stream := client.Messages.NewStreaming(
+		ctx,
+		anthropic.MessageNewParams{
+			MaxTokens: 1024,
+			Messages: []anthropic.MessageParam{{
+				OfUser: &anthropic.UserMessageParam{
+					Content: []anthropic.ContentBlockParamUnion{{
+						OfText: &anthropic.TextBlockParam{
+							Text: "x",
+						},
+					}},
+				},
+			}},
+			Model: anthropic.ModelClaudeOpus5_5,
+		},
+		option.WithStreamIdleTimeout(time.Minute),
+	)
+	for stream.Next() {
+	}
+	var apiErr *anthropic.Error
+	if !errors.As(stream.Err(), &apiErr) {
+		t.Fatalf("Expected an API error, got %v", stream.Err())
+	}
+	if len(apiErr.DumpRequest(true)) == 0 {
+		t.Error("Expected a dump of the request")
+	}
+}
+
+func TestStreamErrorHasNoTrailingNewline(t *testing.T) {
+	data := `{"message":"overloaded"}`
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(&http.Client{
+			Transport: &closureTransport{
+				fn: func(req *http.Request) (*http.Response, error) {
+					return &http.Response{
+						StatusCode: http.StatusOK,
+						Request:    req,
+						Body:       io.NopCloser(strings.NewReader("event: error\ndata: " + data + "\n\n")),
+					}, nil
+				},
+			},
+		}),
+	)
+
+	stream := client.Messages.NewStreaming(context.Background(), anthropic.MessageNewParams{
+		MaxTokens: 1024,
+		Messages: []anthropic.MessageParam{{
+			OfUser: &anthropic.UserMessageParam{
+				Content: []anthropic.ContentBlockParamUnion{{
+					OfText: &anthropic.TextBlockParam{
+						Text: "x",
+					},
+				}},
+			},
+		}},
+		Model: anthropic.ModelClaudeOpus5_5,
+	})
+	for stream.Next() {
+	}
+
+	err := stream.Err()
+	if err == nil {
+		t.Fatal("Expected the error event to end the stream with an error")
+	}
+	if got := err.Error(); !strings.Contains(got, data) || strings.Contains(got, "\n") {
+		t.Errorf("Expected the error to have %q and no newline, got %q", data, got)
 	}
 }
 
@@ -1582,5 +2174,115 @@ func TestResponseBodyStaysOpenForWhatTakesTheResponse(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+func TestJSONLStreamEndsWithAnErrorIfTheConnectionDrops(t *testing.T) {
+	for name, test := range map[string]struct {
+		lastLine     string
+		missingBytes int
+		lines        int
+		err          error
+	}{
+		"dropped between lines":           {"", 1, 2, io.ErrUnexpectedEOF},
+		"dropped within a line":           {"{\"", 1, 2, io.ErrUnexpectedEOF},
+		"dropped before a line's newline": {"{}", 1, 2, io.ErrUnexpectedEOF},
+		"whole without a last newline":    {"{}", 0, 3, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := "{}\n{}\n" + test.lastLine
+			var requests atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				// The server drops the connection of a response that is shorter than its Content-Length.
+				w.Header().Set("Content-Length", strconv.Itoa(len(body)+test.missingBytes))
+				_, _ = io.WriteString(w, body)
+			}))
+			defer server.Close()
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL(server.URL),
+			)
+
+			stream := client.Messages.Batches.ResultsStreaming(
+				context.Background(),
+				"message_batch_id",
+				anthropic.MessageBatchResultsParams{},
+			)
+			lines := 0
+			for stream.Next() {
+				lines++
+			}
+
+			if lines != test.lines {
+				t.Errorf("Expected %d lines, got %d", test.lines, lines)
+			}
+			if err := stream.Err(); !errors.Is(err, test.err) {
+				t.Errorf("Expected the error %v, got %v", test.err, err)
+			}
+			if got := requests.Load(); got != 1 {
+				t.Errorf("Expected 1 request, got %d", got)
+			}
+		})
+	}
+}
+
+func TestBaseURLParseErrorLeavesOutPasswords(t *testing.T) {
+	for name, test := range map[string]struct {
+		baseURL string
+		quoted  bool
+	}{
+		"password with a slash": {"http://user:fake/pass@localhost/", false},
+		"no password":           {"http://localhost:fake/", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithBaseURL(test.baseURL),
+			)
+
+			err := client.Get(context.Background(), "path", nil, nil)
+
+			if err == nil || strings.Contains(err.Error(), "fake") != test.quoted {
+				t.Errorf("Expected an error that quotes \"fake\": %t, got %v", test.quoted, err)
+			}
+		})
+	}
+}
+
+func TestHeaderParamsStayOutOfTheCallersOptions(t *testing.T) {
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithHTTPClient(&http.Client{
+			Transport: &closureTransport{
+				fn: func(req *http.Request) (*http.Response, error) {
+					return &http.Response{StatusCode: http.StatusOK}, nil
+				},
+			},
+		}),
+	)
+	opts := make([]option.RequestOption, 0, 1)
+
+	_, _ = client.Messages.New(
+		context.Background(),
+		anthropic.MessageNewParams{
+			MaxTokens: 1024,
+			Messages: []anthropic.MessageParam{{
+				OfUser: &anthropic.UserMessageParam{
+					Content: []anthropic.ContentBlockParamUnion{{
+						OfText: &anthropic.TextBlockParam{
+							Text: "x",
+						},
+					}},
+				},
+			}},
+			Model:         anthropic.ModelClaudeOpus5_5,
+			UserProfileID: anthropic.String("anthropic-user-profile-id"),
+		},
+		opts...,
+	)
+
+	if opts[:1][0] != nil {
+		t.Error("the call wrote to the spare capacity of the caller's options")
 	}
 }

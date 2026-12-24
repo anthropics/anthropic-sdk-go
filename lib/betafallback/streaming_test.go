@@ -207,6 +207,21 @@ func TestStreamingRefusalSplicesIntoOneMessage(t *testing.T) {
 	}
 }
 
+func TestStreamingCompactionDeltaIsFoldedIntoReplayedBlock(t *testing.T) {
+	refusal := strings.NewReplacer(
+		`{"type":"text","text":""}`, `{"type":"compaction","content":null,"encrypted_content":null}`,
+		`{"type":"text_delta","text":"partial "}`, `{"type":"compaction_delta","content":"SUMMARY","encrypted_content":"ENC"}`,
+	).Replace(refusalStream("primary-model", tokenWithClaim))
+	transport := &sseTransport{responses: []string{refusal, servedStream("fallback-model")}}
+	client := streamingFallbackClient(t, transport, []anthropic.BetaFallbackParam{{Model: "fallback-model"}})
+
+	collectStream(t, client, context.Background(), fallbackTestParams)
+
+	require.Len(t, transport.bodies, 2)
+	claim := transport.bodies[1]["messages"].([]any)[1].(map[string]any)
+	assert.Equal(t, []any{map[string]any{"type": "compaction", "content": "SUMMARY", "encrypted_content": "ENC"}}, claim["content"])
+}
+
 func TestStreamingClaimFalseRetriesTheExactBody(t *testing.T) {
 	transport := &sseTransport{responses: []string{
 		refusalStream("primary-model", tokenNoClaim), servedStream("fallback-model"),
@@ -470,6 +485,34 @@ func TestStreamingIterationTypesTrackGeneratedUnion(t *testing.T) {
 	}
 	require.ElementsMatch(t, []string{"message", "fallback_message", "compaction", "advisor_message"}, generated,
 		"update hopIterations sampling classification when the generated iteration union changes")
+}
+
+func TestStreamingServingHopIterations(t *testing.T) {
+	cases := map[string]struct {
+		reported string
+		want     []string
+	}{
+		"none":                 {`null`, []string{"fallback_message 7"}},
+		"ends with an advisor": {`[{"type":"message"},{"type":"advisor_message"}]`, []string{"fallback_message 0", "advisor_message 0"}},
+		"only a compaction":    {`[{"type":"compaction"}]`, []string{"compaction 0", "fallback_message 0"}},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			served := strings.NewReplacer(
+				`"output_tokens":1,`, `"output_tokens":1,"cache_creation":{"ephemeral_5m_input_tokens":7},`,
+				`"output_tokens":3,`, `"output_tokens":3,"iterations":`+test.reported+`,`,
+			).Replace(servedStream("fallback-model"))
+			transport := &sseTransport{responses: []string{refusalStream("primary-model", tokenNoClaim), served}}
+			client := streamingFallbackClient(t, transport, []anthropic.BetaFallbackParam{{Model: "fallback-model"}})
+
+			msg, _, _ := collectStream(t, client, context.Background(), fallbackTestParams)
+			var got []string
+			for _, entry := range msg.Usage.Iterations[1:] {
+				got = append(got, fmt.Sprintf("%s %d", entry.Type, entry.CacheCreation.Ephemeral5mInputTokens))
+			}
+			assert.Equal(t, test.want, got)
+		})
+	}
 }
 
 func TestStreaming400OnATokenedAttemptRetriesTheLastEntryTokenless(t *testing.T) {

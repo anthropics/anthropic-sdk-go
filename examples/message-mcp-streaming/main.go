@@ -30,7 +30,7 @@ func main() {
 			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("what is 1+1?")),
 		},
 		MCPServers:    mcpServers,
-		Model:         anthropic.ModelClaudeSonnet5_5,
+		Model:         anthropic.ModelClaudeSonnet5_6,
 		StopSequences: []string{"```\n"},
 	})
 

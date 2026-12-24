@@ -12,7 +12,7 @@ import (
 )
 
 func main() {
-	region := getenv("CLOUD_ML_REGION", "us-east5")
+	region := getenv("CLOUD_ML_REGION", "global")
 	projectID := getenv("ANTHROPIC_VERTEX_PROJECT_ID", "id-xxx")
 
 	client := anthropic.NewClient(
@@ -34,14 +34,18 @@ func main() {
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
 		},
-		Model:         "claude-sonnet-5-5",
+		Model:         "claude-sonnet-5-6",
 		StopSequences: []string{"```\n"},
 	})
 	if err != nil {
 		panic(err)
 	}
 
-	println("[assistant]: " + message.Content[0].Text + message.StopSequence)
+	for _, block := range message.Content {
+		if block.Type == "text" {
+			println("[assistant]: " + block.Text + message.StopSequence)
+		}
+	}
 }
 
 func getenv(key, fallback string) string {

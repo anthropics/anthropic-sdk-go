@@ -81,7 +81,7 @@ func main() {
 	agentV1, err := client.Beta.Agents.New(ctx, anthropic.BetaAgentNewParams{
 		Name: "comprehensive-example-agent",
 		Model: anthropic.BetaManagedAgentsModelConfigParams{
-			ID: anthropic.BetaManagedAgentsModelClaudeSonnet5_5,
+			ID: anthropic.BetaManagedAgentsModelClaudeSonnet5_6,
 		},
 		System: param.NewOpt("You are a helpful assistant."),
 		MCPServers: []anthropic.BetaManagedAgentsURLMCPServerParams{
@@ -151,7 +151,7 @@ func main() {
 	session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
 		EnvironmentID: environment.ID,
 		Agent: anthropic.BetaSessionNewParamsAgentUnion{
-			OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
 				ID:      agent.ID,
 				Version: param.NewOpt(agent.Version),
 			},

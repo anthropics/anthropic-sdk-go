@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -55,7 +51,9 @@ func NewOrganizationWorkspaceService(opts ...option.RequestOption) (r Organizati
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
 //   - [ErrorCodeUserProfileNotFound] (HTTP 400)
 //   - [ErrorCodeWorkspacePolicyViolation] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeExternalKeyChanged] (HTTP 409)
+//   - [ErrorCodeWorkspaceCreatedIncomplete] (HTTP 503)
 func (r *OrganizationWorkspaceService) New(ctx context.Context, body OrganizationWorkspaceNewParams, opts ...option.RequestOption) (res *Workspace, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/organizations/workspaces"
@@ -83,12 +81,17 @@ func (r *OrganizationWorkspaceService) Get(ctx context.Context, workspaceID stri
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
+//   - [ErrorCodeStorageProfileMismatch] (HTTP 400)
+//   - [ErrorCodeUserProfileCleared] (HTTP 400)
 //   - [ErrorCodeUserProfileNotFound] (HTTP 400)
 //   - [ErrorCodeWorkspacePolicyViolation] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeExternalKeyChanged] (HTTP 409)
+//   - [ErrorCodeChangeOutcomeUnknown] (HTTP 503)
 func (r *OrganizationWorkspaceService) Update(ctx context.Context, workspaceID string, body OrganizationWorkspaceUpdateParams, opts ...option.RequestOption) (res *Workspace, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
@@ -107,7 +110,7 @@ func (r *OrganizationWorkspaceService) List(ctx context.Context, query Organizat
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/workspaces"
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit"))
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit", "user_profile_ids"))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -126,6 +129,12 @@ func (r *OrganizationWorkspaceService) ListAutoPaging(ctx context.Context, query
 }
 
 // Archive Workspace
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+//   - [ErrorCodeStorageAttachedDuringArchive] (HTTP 409)
 func (r *OrganizationWorkspaceService) Archive(ctx context.Context, workspaceID string, opts ...option.RequestOption) (res *Workspace, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
@@ -166,12 +175,8 @@ type DataResidency struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r DataResidency) RawJSON() string { return r.JSON.raw }
-func (r *DataResidency) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Permitted inference geo values. 'unrestricted' means all geos are allowed.
+//
 // DataResidencyAllowedInferenceGeosUnion contains all possible properties and
 // values from [[]AllowedInferenceGeo], [constant.Unrestricted].
 //
@@ -191,23 +196,6 @@ type DataResidencyAllowedInferenceGeosUnion struct {
 		OfUnrestricted respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-func (u DataResidencyAllowedInferenceGeosUnion) AsGeos() (v []AllowedInferenceGeo) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u DataResidencyAllowedInferenceGeosUnion) AsUnrestricted() (v constant.Unrestricted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u DataResidencyAllowedInferenceGeosUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *DataResidencyAllowedInferenceGeosUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Default inference geo applied when requests omit the parameter.
@@ -244,14 +232,10 @@ type DataResidencyCreateConfigParam struct {
 	paramObj
 }
 
-func (r DataResidencyCreateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow DataResidencyCreateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *DataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
+// allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
+// specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -260,22 +244,6 @@ type DataResidencyCreateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u DataResidencyCreateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *DataResidencyCreateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *DataResidencyCreateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Defaults to
@@ -308,14 +276,9 @@ type DataResidencyUpdateConfigParam struct {
 	paramObj
 }
 
-func (r DataResidencyUpdateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow DataResidencyUpdateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *DataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
+// of specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -324,22 +287,6 @@ type DataResidencyUpdateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *DataResidencyUpdateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Must be a member
@@ -389,12 +336,13 @@ type Workspace struct {
 	// When set, data stored for this Workspace is encrypted with the referenced key.
 	// Create key configurations with the External Keys API. On Claude Platform on AWS
 	// the value for an AWS KMS key is the key's ARN, and your organization's own key
-	// must be a single-Region key in the same AWS account and Region as the Workspace.
-	// On that platform the key is validated against this Workspace when it is
-	// attached, so a key-policy problem is reported as an error on this request. This
-	// field is write-once: once a key is attached to a Workspace it cannot be detached
-	// or replaced. To rotate key material, rotate the underlying key on your cloud
-	// KMS; the `external_key_id` stays the same.
+	// must be a single-Region key in the same Region as the Workspace. If that key is
+	// outside the Workspace's AWS account, it can be attached only by updating an
+	// active Workspace. On that platform the key is validated against this Workspace
+	// when it is attached, so a key-policy problem is reported as an error on this
+	// request. This field is write-once: once a key is attached to a Workspace it
+	// cannot be detached or replaced. To rotate key material, rotate the underlying
+	// key on your cloud KMS; the `external_key_id` stays the same.
 	ExternalKeyID string `json:"external_key_id" api:"required"`
 	// Name of the Workspace.
 	Name string `json:"name" api:"required"`
@@ -427,12 +375,6 @@ type Workspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r Workspace) RawJSON() string { return r.JSON.raw }
-func (r *Workspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type WorkspaceMember struct {
 	// Object type.
 	//
@@ -458,12 +400,6 @@ type WorkspaceMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r WorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *WorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type WorkspaceRole string
 
 const (
@@ -484,17 +420,18 @@ type OrganizationWorkspaceNewParams struct {
 	// When set, data stored for this Workspace is encrypted with the referenced key.
 	// Create key configurations with the External Keys API. On Claude Platform on AWS
 	// the value for an AWS KMS key is the key's ARN, and your organization's own key
-	// must be a single-Region key in the same AWS account and Region as the Workspace.
-	// On that platform the key is validated against this Workspace when it is
-	// attached, so a key-policy problem is reported as an error on this request. This
-	// field is write-once: once a key is attached to a Workspace it cannot be detached
-	// or replaced. To rotate key material, rotate the underlying key on your cloud
-	// KMS; the `external_key_id` stays the same.
+	// must be a single-Region key in the same Region as the Workspace. If that key is
+	// outside the Workspace's AWS account, it can be attached only by updating an
+	// active Workspace. On that platform the key is validated against this Workspace
+	// when it is attached, so a key-policy problem is reported as an error on this
+	// request. This field is write-once: once a key is attached to a Workspace it
+	// cannot be detached or replaced. To rotate key material, rotate the underlying
+	// key on your cloud KMS; the `external_key_id` stays the same.
 	ExternalKeyID param.Opt[string] `json:"external_key_id,omitzero"`
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. The user profile can't be replaced or removed
-	// later; only deleting the user profile clears it.
+	// later, and it can't be deleted until every Workspace that has it is archived.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -506,14 +443,6 @@ type OrganizationWorkspaceNewParams struct {
 	paramObj
 }
 
-func (r OrganizationWorkspaceNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceUpdateParams struct {
 	// Hex color code representing the Workspace in the Anthropic Console.
 	DisplayColor param.Opt[string] `json:"display_color,omitzero"`
@@ -522,20 +451,23 @@ type OrganizationWorkspaceUpdateParams struct {
 	// When set, data stored for this Workspace is encrypted with the referenced key.
 	// Create key configurations with the External Keys API. On Claude Platform on AWS
 	// the value for an AWS KMS key is the key's ARN, and your organization's own key
-	// must be a single-Region key in the same AWS account and Region as the Workspace.
-	// On that platform the key is validated against this Workspace when it is
-	// attached, so a key-policy problem is reported as an error on this request. This
-	// field is write-once: once a key is attached to a Workspace it cannot be detached
-	// or replaced. To rotate key material, rotate the underlying key on your cloud
-	// KMS; the `external_key_id` stays the same.
+	// must be a single-Region key in the same Region as the Workspace. If that key is
+	// outside the Workspace's AWS account, it can be attached only by updating an
+	// active Workspace. On that platform the key is validated against this Workspace
+	// when it is attached, so a key-policy problem is reported as an error on this
+	// request. This field is write-once: once a key is attached to a Workspace it
+	// cannot be detached or replaced. To rotate key material, rotate the underlying
+	// key on your cloud KMS; the `external_key_id` stays the same.
 	ExternalKeyID param.Opt[string] `json:"external_key_id,omitzero"`
 	// Name of the Workspace.
 	Name param.Opt[string] `json:"name,omitzero"`
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. Once set, it can't be replaced or removed
-	// (sending the same ID again changes nothing); only deleting the user profile
-	// clears it. The default Workspace can't have a user profile.
+	// (sending the same ID again changes nothing), and the user profile can't be
+	// deleted until every Workspace that has it is archived. It can't be set on a
+	// Workspace whose External Key isn't bound to this user profile. The default
+	// Workspace can't have a user profile.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -543,14 +475,6 @@ type OrganizationWorkspaceUpdateParams struct {
 	// Data residency configuration for the workspace.
 	DataResidency DataResidencyUpdateConfigParam `json:"data_residency,omitzero"`
 	paramObj
-}
-
-func (r OrganizationWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationWorkspaceListParams struct {
@@ -572,14 +496,9 @@ type OrganizationWorkspaceListParams struct {
 	// `include_default` still apply, and IDs of Workspaces the caller can't list are
 	// left out.
 	IDs []string `query:"ids,omitzero" json:"-"`
+	// Only the Workspaces with one of these user profiles (`uprof_...`) attached. At
+	// most 10 IDs. `before_id` isn't accepted with this filter; page forward with
+	// `after_id`.
+	UserProfileIDs []string `query:"user_profile_ids,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationWorkspaceListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

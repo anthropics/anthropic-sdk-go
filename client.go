@@ -21,11 +21,14 @@ import (
 // interacting with the anthropic API. You should not instantiate this client
 // directly, and instead use the [NewClient] method instead.
 type Client struct {
-	Options      []option.RequestOption
-	Messages     MessageService
-	Models       ModelService
-	Files        FileService
-	Skills       SkillService
+	Options  []option.RequestOption
+	Messages MessageService
+	Models   ModelService
+	Files    FileService
+	Skills   SkillService
+	// Register the end customers that your platform serves, so each request can name
+	// who it's for. To get started, see the
+	// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles).
 	UserProfiles UserProfileService
 	Organization OrganizationService
 	Beta         BetaService
@@ -66,7 +69,7 @@ func defaultClientOptions(credentials bool) []option.RequestOption {
 		option.WithHTTPClient(requestconfig.DefaultHTTPClient()),
 		option.WithEnvironmentProduction(),
 	}
-	if o, ok := os.LookupEnv("ANTHROPIC_BASE_URL"); ok {
+	if o, ok := os.LookupEnv("ANTHROPIC_BASE_URL"); ok && o != "" {
 		defaults = append(defaults, option.WithBaseURL(o))
 	}
 
@@ -231,6 +234,12 @@ func noCredentialsSentinel(statuses []auth.CredentialSourceStatus) option.Reques
 // the Options of a client to build another client. Two different ones passed to
 // one method call fail the request. An option caches the tokens it fetches, so
 // build it once and pass the same value to every call.
+//
+// An integration for another platform, such as bedrock.WithConfig or the Options
+// of an aws.Client, authorizes its own requests. A credential option before its
+// options is not applied, and neither is the client's credential when they are
+// passed to a method. A credential option after them follows the rules above, where
+// the API key of an aws.Client or a bedrock.MantleClient counts as [option.WithAPIKey].
 //
 // Pass [option.WithoutEnvironmentDefaults] to skip the environment-based
 // credential autoload entirely (only the hardcoded production base-URL

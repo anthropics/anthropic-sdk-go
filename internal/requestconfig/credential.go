@@ -19,6 +19,9 @@ import "fmt"
 //
 // To tell them apart, NewClient puts a [CallBoundary] at each | above.
 //
+// An integration for another platform authorizes its own requests, so it starts its
+// options with [DropCredentials]. No credential option before that is applied.
+//
 // [resolveCredential] settles both cases on the list, before any option is
 // applied. A replaced credential is never applied, so nothing has to be undone:
 // the request is what it would be had that option not been passed. The option
@@ -34,7 +37,8 @@ import "fmt"
 // supplies it. Each has to be in the list itself or in a [JoinedOption]: one that
 // another option's function applies is not seen.
 type CredentialOption struct {
-	// Name is the option's name in the option package, for error messages.
+	// Name is the option's name in the option package, for error messages. An
+	// option without one does not conflict with the others.
 	Name string
 	// Settings applies what a profile holds besides its credential: a base URL and
 	// a workspace. They stay in effect when an option without Settings replaces
@@ -57,6 +61,13 @@ func (o CredentialOption) Apply(r *RequestConfig) error {
 type CallBoundary struct{}
 
 func (CallBoundary) Apply(*RequestConfig) error { return nil }
+
+// DropCredentials returns a [CredentialOption] that replaces those before it, a
+// profile's Settings included, and supplies no credential.
+func DropCredentials() RequestOption {
+	none := RequestOptionFunc(func(*RequestConfig) error { return nil })
+	return CredentialOption{Settings: none, Credential: none}
+}
 
 // resolveCredential returns opts without the [CredentialOption]s that a later one
 // replaces. It fails when one call passed two different ones.
@@ -81,7 +92,7 @@ func resolveCredential(opts []RequestOption) ([]RequestOption, error) {
 		case CallBoundary:
 			fromClient, inCall, boundary = true, "", i
 		case CredentialOption:
-			if fromClient && inCall != "" && inCall != o.Name {
+			if fromClient && inCall != "" && o.Name != "" && inCall != o.Name {
 				return nil, fmt.Errorf(
 					"option: pass at most one of WithAPIKey, WithAuthToken, WithConfig, WithConfigQuiet, WithProfile and WithFederationTokenProvider; got %s and %s",
 					inCall, o.Name,

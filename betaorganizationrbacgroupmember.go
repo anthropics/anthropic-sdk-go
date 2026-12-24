@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -72,8 +69,7 @@ func (r *BetaOrganizationRBACGroupMemberService) ListAutoPaging(ctx context.Cont
 }
 
 // Add a User to an RBAC Group. Membership of groups provisioned by an identity
-// provider (source type `"scim"`) cannot be modified via the API while an
-// organization in the tenant uses SCIM provisioning.
+// provider (source type `"scim"`) cannot be modified via the API.
 //
 // The RBAC Groups API is available to Claude Enterprise organizations only.
 //
@@ -82,6 +78,7 @@ func (r *BetaOrganizationRBACGroupMemberService) ListAutoPaging(ctx context.Cont
 //
 //   - [ErrorCodeRBACGroupGrantsOwnerAccess] (HTTP 400)
 //   - [ErrorCodeRBACGroupOwnerAccessUnconfirmed] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationRBACGroupMemberService) Add(ctx context.Context, rbacGroupID string, body BetaOrganizationRBACGroupMemberAddParams, opts ...option.RequestOption) (res *BetaRBACGroupMember, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if rbacGroupID == "" {
@@ -96,8 +93,7 @@ func (r *BetaOrganizationRBACGroupMemberService) Add(ctx context.Context, rbacGr
 }
 
 // Remove a User from an RBAC Group. Membership of groups provisioned by an
-// identity provider (source type `"scim"`) cannot be modified via the API while an
-// organization in the tenant uses SCIM provisioning.
+// identity provider (source type `"scim"`) cannot be modified via the API.
 //
 // The RBAC Groups API is available to Claude Enterprise organizations only.
 //
@@ -106,6 +102,7 @@ func (r *BetaOrganizationRBACGroupMemberService) Add(ctx context.Context, rbacGr
 //
 //   - [ErrorCodeRBACGroupGrantsOwnerAccess] (HTTP 400)
 //   - [ErrorCodeRBACGroupOwnerAccessUnconfirmed] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationRBACGroupMemberService) Remove(ctx context.Context, userID string, body BetaOrganizationRBACGroupMemberRemoveParams, opts ...option.RequestOption) (res *BetaDeletedRBACGroupMember, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if body.RBACGroupID == "" {
@@ -141,12 +138,6 @@ type BetaDeletedRBACGroupMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedRBACGroupMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedRBACGroupMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaRBACGroupMember struct {
 	// RFC 3339 timestamp of when the User was added to the RBAC Group.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
@@ -172,12 +163,6 @@ type BetaRBACGroupMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaRBACGroupMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaRBACGroupMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationRBACGroupMemberListParams struct {
 	// Optionally set to the `next_page` token from the previous response.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -188,27 +173,10 @@ type BetaOrganizationRBACGroupMemberListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationRBACGroupMemberListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationRBACGroupMemberListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationRBACGroupMemberAddParams struct {
 	// ID of the User.
 	UserID string `json:"user_id" api:"required"`
 	paramObj
-}
-
-func (r BetaOrganizationRBACGroupMemberAddParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationRBACGroupMemberAddParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationRBACGroupMemberAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRBACGroupMemberRemoveParams struct {

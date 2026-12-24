@@ -45,11 +45,15 @@ func main() {
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
 		},
-		Model: "claude-sonnet-5-5",
+		Model: "claude-sonnet-5-6",
 	})
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Println("[assistant]: " + message.Content[0].Text)
+	for _, block := range message.Content {
+		if block.Type == "text" {
+			fmt.Println("[assistant]: " + block.Text)
+		}
+	}
 }

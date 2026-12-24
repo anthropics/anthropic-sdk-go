@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -61,7 +57,13 @@ func NewBetaOrganizationFederationRuleService(opts ...option.RequestOption) (r B
 // of those identity claims (e.g. `claims.repository_owner`). OAuth callers may
 // only manage rules whose `oauth_scope` is `workspace:developer` or
 // `workspace:inference`; other scopes require a Console session.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationRuleService) New(ctx context.Context, params BetaOrganizationFederationRuleNewParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -88,6 +90,7 @@ func (r *BetaOrganizationFederationRuleService) New(ctx context.Context, params 
 //
 // Retrieve a federation rule by its ID (`fdrl_...`).
 func (r *BetaOrganizationFederationRuleService) Get(ctx context.Context, federationRuleID string, query BetaOrganizationFederationRuleGetParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -131,7 +134,13 @@ func (r *BetaOrganizationFederationRuleService) Get(ctx context.Context, federat
 // request. OAuth callers may only manage rules whose `oauth_scope` is
 // `workspace:developer` or `workspace:inference`; other scopes require a Console
 // session.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationRuleService) Update(ctx context.Context, federationRuleID string, params BetaOrganizationFederationRuleUpdateParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -165,6 +174,7 @@ func (r *BetaOrganizationFederationRuleService) Update(ctx context.Context, fede
 // `include_archived=true`.
 func (r *BetaOrganizationFederationRuleService) List(ctx context.Context, params BetaOrganizationFederationRuleListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaFederationRule], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -218,7 +228,13 @@ func (r *BetaOrganizationFederationRuleService) ListAutoPaging(ctx context.Conte
 // already minted before archive remain valid until they expire. OAuth callers may
 // only manage rules whose `oauth_scope` is `workspace:developer` or
 // `workspace:inference`; other scopes require a Console session.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationFederationRuleService) Archive(ctx context.Context, federationRuleID string, body BetaOrganizationFederationRuleArchiveParams, opts ...option.RequestOption) (res *BetaFederationRule, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -327,17 +343,13 @@ type BetaFederationRule struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationRule) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationRule) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Does the incoming JWT qualify?
 //
 // All populated fields must pass; omitted fields are skipped. At least one of
 // `subject_prefix` (other than a wildcard-only value like `*`), `claims`, or
-// `condition` is required; `audience` alone is not sufficient.
+// `condition` is required; `audience` alone is not sufficient, and neither is an
+// `iss` entry in `claims` that equals the issuer's own `issuer_url`, which narrows
+// nothing.
 type BetaFederationRuleMatch struct {
 	// Exact match against the `aud` claim (any element if array). When omitted, the
 	// JWT's `aud` must still equal Anthropic's expected audience for the issuer;
@@ -365,26 +377,13 @@ type BetaFederationRuleMatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationRuleMatch) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationRuleMatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaFederationRuleMatch to a BetaFederationRuleMatchParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaFederationRuleMatchParam.Overrides()
-func (r BetaFederationRuleMatch) ToParam() BetaFederationRuleMatchParam {
-	return param.Override[BetaFederationRuleMatchParam](json.RawMessage(r.RawJSON()))
-}
-
 // Does the incoming JWT qualify?
 //
 // All populated fields must pass; omitted fields are skipped. At least one of
 // `subject_prefix` (other than a wildcard-only value like `*`), `claims`, or
-// `condition` is required; `audience` alone is not sufficient.
+// `condition` is required; `audience` alone is not sufficient, and neither is an
+// `iss` entry in `claims` that equals the issuer's own `issuer_url`, which narrows
+// nothing.
 type BetaFederationRuleMatchParam struct {
 	// Exact match against the `aud` claim (any element if array). When omitted, the
 	// JWT's `aud` must still equal Anthropic's expected audience for the issuer;
@@ -402,14 +401,6 @@ type BetaFederationRuleMatchParam struct {
 	// claims can be matched; use `condition` for non-string claims.
 	Claims map[string]string `json:"claims,omitzero"`
 	paramObj
-}
-
-func (r BetaFederationRuleMatchParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaFederationRuleMatchParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaFederationRuleMatchParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaFederationRuleWorkspace struct {
@@ -438,12 +429,6 @@ type BetaFederationRuleWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaFederationRuleWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaFederationRuleWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Bind to a fixed service account by ID.
 type BetaServiceAccountTarget struct {
 	// Tagged ID of the service account to mint tokens for.
@@ -461,22 +446,6 @@ type BetaServiceAccountTarget struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServiceAccountTarget) RawJSON() string { return r.JSON.raw }
-func (r *BetaServiceAccountTarget) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaServiceAccountTarget to a
-// BetaServiceAccountTargetParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaServiceAccountTargetParam.Overrides()
-func (r BetaServiceAccountTarget) ToParam() BetaServiceAccountTargetParam {
-	return param.Override[BetaServiceAccountTargetParam](json.RawMessage(r.RawJSON()))
-}
-
 // Bind to a fixed service account by ID.
 //
 // The properties ServiceAccountID, Type are required.
@@ -490,20 +459,13 @@ type BetaServiceAccountTargetParam struct {
 	paramObj
 }
 
-func (r BetaServiceAccountTargetParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaServiceAccountTargetParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaServiceAccountTargetParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationFederationRuleNewParams struct {
 	// Tagged ID of the federation issuer.
 	IssuerID string `json:"issuer_id" api:"required"`
 	// Conditions the verified JWT must satisfy for this rule to apply. At least one of
 	// `subject_prefix` (other than a wildcard-only value like `*`), `claims`, or
-	// `condition` is required; `audience` alone is not sufficient.
+	// `condition` is required; `audience` alone is not sufficient, and neither is an
+	// `iss` entry in `claims` that equals the issuer's own `issuer_url`.
 	Match BetaFederationRuleMatchParam `json:"match,omitzero" api:"required"`
 	// Slug identifier (lowercase, digits, hyphens). Unique within the organization; a
 	// duplicate name returns 409.
@@ -534,14 +496,6 @@ type BetaOrganizationFederationRuleNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationFederationRuleNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationFederationRuleNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationFederationRuleNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationFederationRuleGetParams struct {
@@ -587,14 +541,6 @@ type BetaOrganizationFederationRuleUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationFederationRuleUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationFederationRuleUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationFederationRuleUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationFederationRuleListParams struct {
 	// Filter to rules referencing this federation issuer.
 	IssuerID param.Opt[string] `query:"issuer_id,omitzero" json:"-"`
@@ -607,15 +553,6 @@ type BetaOrganizationFederationRuleListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationFederationRuleListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationFederationRuleListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationFederationRuleArchiveParams struct {

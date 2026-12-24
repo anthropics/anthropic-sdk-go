@@ -3,11 +3,9 @@ package anthropic
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -41,9 +39,10 @@ func NewBetaOrganizationAnalyticsUserCostReportService(opts ...option.RequestOpt
 // Only cost attributed to a user account is included, so cost with no user
 // account, such as Code Review usage and Claude Tag usage in Slack channels, is
 // left out. Claude Tag one-to-one direct messages are included, with product
-// `claude-tag`, only for members who have connected a Claude account. Available to
-// organizations on a Claude Enterprise plan. Requires an API key with the
-// `read:analytics` scope.
+// `claude-tag`, only for members who have connected a Claude account. To see all
+// cost by product, call `GET /v1/organizations/analytics/cost_report` with
+// `group_by[]=product`. Available to organizations on a Claude Enterprise plan.
+// Requires an API key with the `read:analytics` scope.
 //
 // This endpoint is one of the legacy Claude Enterprise usage and cost reports. For
 // new integrations, use
@@ -77,9 +76,10 @@ func (r *BetaOrganizationAnalyticsUserCostReportService) List(ctx context.Contex
 // Only cost attributed to a user account is included, so cost with no user
 // account, such as Code Review usage and Claude Tag usage in Slack channels, is
 // left out. Claude Tag one-to-one direct messages are included, with product
-// `claude-tag`, only for members who have connected a Claude account. Available to
-// organizations on a Claude Enterprise plan. Requires an API key with the
-// `read:analytics` scope.
+// `claude-tag`, only for members who have connected a Claude account. To see all
+// cost by product, call `GET /v1/organizations/analytics/cost_report` with
+// `group_by[]=product`. Available to organizations on a Claude Enterprise plan.
+// Requires an API key with the `read:analytics` scope.
 //
 // This endpoint is one of the legacy Claude Enterprise usage and cost reports. For
 // new integrations, use
@@ -92,11 +92,14 @@ func (r *BetaOrganizationAnalyticsUserCostReportService) ListAutoPaging(ctx cont
 }
 
 type BetaOrganizationAnalyticsUserCostReportListParams struct {
-	// Start of range, inclusive. RFC 3339 tz-aware. Must be within the last 365 days
-	// and no earlier than 2026-01-01T00:00:00Z.
+	// Start of range, inclusive. RFC 3339 tz-aware. Must be no earlier than
+	// 2026-01-01T00:00:00Z and, on the first page, on a UTC day no more than 456 days
+	// before the current UTC day.
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. When omitted, defaults to the earlier of now and
-	// `starting_at` + 31 days. The range may span at most 31 days.
+	// `starting_at` + 31 days. The range may span at most 31 days. A `starting_at` or
+	// `ending_at` in the last second of a minute, such as 23:59:59, counts as the
+	// start of the next minute.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Opaque cursor from a previous response's `next_page` field.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -114,7 +117,8 @@ type BetaOrganizationAnalyticsUserCostReportListParams struct {
 	// The time bucket counts toward `limit`, so one page can return multiple rows for
 	// the same actor. `ending_at` is required when `bucket_width` is set, and with
 	// `bucket_width="1m"` the range may span at most 24 hours. When omitted, each row
-	// aggregates the full `[starting_at, ending_at)` range.
+	// aggregates the requested range with `starting_at` and `ending_at` each rounded
+	// down to the hour.
 	//
 	// Any of "1d", "1h", "1m".
 	BucketWidth BetaOrganizationAnalyticsUserCostReportListParamsBucketWidth `query:"bucket_width,omitzero" json:"-"`
@@ -178,21 +182,13 @@ type BetaOrganizationAnalyticsUserCostReportListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationAnalyticsUserCostReportListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationAnalyticsUserCostReportListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 // Time-bucket granularity. When set, each row's `starting_at` and `ending_at` are
 // populated and one actor may span several rows (one per time bucket with usage).
 // The time bucket counts toward `limit`, so one page can return multiple rows for
 // the same actor. `ending_at` is required when `bucket_width` is set, and with
 // `bucket_width="1m"` the range may span at most 24 hours. When omitted, each row
-// aggregates the full `[starting_at, ending_at)` range.
+// aggregates the requested range with `starting_at` and `ending_at` each rounded
+// down to the hour.
 type BetaOrganizationAnalyticsUserCostReportListParamsBucketWidth string
 
 const (

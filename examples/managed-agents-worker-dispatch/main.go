@@ -1,6 +1,6 @@
 // Self-hosted runner, "worker-dispatch" flavor: this process was handed ONE
 // already-claimed work item by an upstream poller/orchestrator — e.g. an
-// `ant worker poll --on-work <this binary>` loop, or your own dispatcher that
+// `ant beta:worker poll --on-work <this binary>` loop, or your own dispatcher that
 // spawns a fresh sandbox per work item. It does NOT create an agent or session,
 // and it does NOT poll for work: something else did that and claimed the item.
 //
@@ -10,7 +10,7 @@
 //	ANTHROPIC_WORK_ID         - the claimed work item to serve
 //	ANTHROPIC_ENVIRONMENT_ID  - the self-hosted environment it belongs to
 //	ANTHROPIC_SESSION_ID      - the session to run tools for
-//	ANTHROPIC_ENVIRONMENT_KEY - the environment key (the runner's single credential)
+//	ANTHROPIC_ENVIRONMENT_KEY - the environment key (used if the item has no sessions token)
 //
 // It then sets up the workdir + downloads the session agent's skills, runs the
 // session's tools while heartbeating the work-item lease, force-stops the item

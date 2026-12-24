@@ -27,7 +27,7 @@ func main() {
 	agent, err := client.Beta.Agents.New(ctx, anthropic.BetaAgentNewParams{
 		Name: "files-example-agent",
 		Model: anthropic.BetaManagedAgentsModelConfigParams{
-			ID: anthropic.BetaManagedAgentsModelClaudeSonnet5_5,
+			ID: anthropic.BetaManagedAgentsModelClaudeSonnet5_6,
 		},
 		Tools: []anthropic.BetaAgentNewParamsToolUnion{
 			{
@@ -66,7 +66,7 @@ func main() {
 	session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
 		EnvironmentID: environment.ID,
 		Agent: anthropic.BetaSessionNewParamsAgentUnion{
-			OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
 				ID:      agent.ID,
 				Version: param.NewOpt(agent.Version),
 			},

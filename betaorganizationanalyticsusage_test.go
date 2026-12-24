@@ -30,7 +30,8 @@ func TestBetaOrganizationAnalyticsUsageListWithOptionalParams(t *testing.T) {
 		ActorIDs:            []string{"user_01WxYzAbCdEfGhJkMnPqRsTu"},
 		ActorTypes:          []anthropic.BetaAnalyticsActorType{anthropic.BetaAnalyticsActorTypeServiceAccountActor},
 		AgentIDs:            []string{"agent_01VHd3EAGJ6PLkP9LM7DDu3f"},
-		APIKeyIDs:           []string{"apikey_01Rj2N8SVvo6BePZj99NhmiT"},
+		APIKeyIDs:           []string{"apikey_01BcDeFgHjKmNpQrStUvWxYz"},
+		ClaudeProjectIDs:    []string{"claude_proj_01Nm7PqRsTuVwXyZaBcDeFgH"},
 		ClaudeTagCategories: []anthropic.BetaAnalyticsClaudeTagCategory{anthropic.BetaAnalyticsClaudeTagCategoryEngaged},
 		ClaudeTagUserIDs:    []string{"U0123ABCDEF"},
 		ContextWindows:      []anthropic.BetaAnalyticsContextWindow{anthropic.BetaAnalyticsContextWindowFrom0To200k},
@@ -44,6 +45,7 @@ func TestBetaOrganizationAnalyticsUsageListWithOptionalParams(t *testing.T) {
 		Models:              []string{"string"},
 		Order:               anthropic.BetaAnalyticsUsageCostSortOrderAsc,
 		OrderBy:             anthropic.BetaAnalyticsUsageOrderByOutputTokens,
+		OrganizationIDs:     []string{"12345678-1234-5678-1234-567812345678"},
 		Page:                anthropic.String("page"),
 		Products:            []anthropic.BetaAnalyticsUsageCostProductFilter{anthropic.BetaAnalyticsUsageCostProductFilterChat},
 		RBACGroupIDs:        []string{"rbac_group_012rppKaSVsmTo6NqRDXQXNF"},
@@ -51,10 +53,18 @@ func TestBetaOrganizationAnalyticsUsageListWithOptionalParams(t *testing.T) {
 		SessionIDs:          []string{"sesn_0187kPDyNCwibNNvfaPEApCJ"},
 		SlackChannelIDs:     []string{"C0123ABCDEF"},
 		Speeds:              []anthropic.BetaAnalyticsSpeed{anthropic.BetaAnalyticsSpeedFast},
-		TimeBucketWidth:     anthropic.BetaAnalyticsTimeBucketWidthDay,
-		UserProfileIDs:      []string{"uprof_01M33NeYUQK2WV9PpYcsPHLi"},
-		WorkspaceIDs:        []string{"wrkspc_01JwQvzr7rXLA5AGx3HKfFUJ"},
-		Betas:               []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Tags: anthropic.BetaOrganizationAnalyticsUsageListParamsTags{
+			ClaudeApps: map[string][]string{
+				"foo": {"string"},
+			},
+			ClaudeProject: map[string][]string{
+				"foo": {"string"},
+			},
+		},
+		TimeBucketWidth: anthropic.BetaAnalyticsTimeBucketWidthDay,
+		UserProfileIDs:  []string{"uprof_01M33NeYUQK2WV9PpYcsPHLi"},
+		WorkspaceIDs:    []string{"wrkspc_01AbCdEfGhJkLmNpQrStUvWx"},
+		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error

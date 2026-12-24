@@ -3,22 +3,36 @@ package apijson
 import (
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"reflect"
+	"slices"
+	"sync"
 )
+
+var subFieldIdxCache sync.Map // map[reflect.Type]map[string][]int
+
+func subFieldIndexes(t reflect.Type) map[string][]int {
+	if cached, ok := subFieldIdxCache.Load(t); ok {
+		return cached.(map[string][]int)
+	}
+	indexes := map[string][]int{}
+	if meta, ok := t.FieldByName("JSON"); ok {
+		for _, field := range reflect.VisibleFields(meta.Type) {
+			indexes[field.Name] = slices.Concat(meta.Index, field.Index)
+		}
+	}
+	subFieldIdxCache.Store(t, indexes)
+	return indexes
+}
 
 func getSubField(root reflect.Value, index []int, name string) reflect.Value {
 	strct := root.FieldByIndex(index[:len(index)-1])
 	if !strct.IsValid() {
 		panic("couldn't find encapsulating struct for field " + name)
 	}
-	meta := strct.FieldByName("JSON")
-	if !meta.IsValid() {
+	idx, ok := subFieldIndexes(strct.Type())[name]
+	if !ok {
 		return reflect.Value{}
 	}
-	field := meta.FieldByName(name)
-	if !field.IsValid() {
-		return reflect.Value{}
-	}
-	return field
+	return strct.FieldByIndex(idx)
 }
 
 func setMetadataSubField(root reflect.Value, index []int, name string, meta Field) {
@@ -27,10 +41,11 @@ func setMetadataSubField(root reflect.Value, index []int, name string, meta Fiel
 		return
 	}
 
-	if target.Type() == reflect.TypeOf(meta) {
-		target.Set(reflect.ValueOf(meta))
-	} else if respMeta := meta.toRespField(); target.Type() == reflect.TypeOf(respMeta) {
-		target.Set(reflect.ValueOf(respMeta))
+	switch target := target.Addr().Interface().(type) {
+	case *Field:
+		*target = meta
+	case *respjson.Field:
+		*target = meta.toRespField()
 	}
 }
 

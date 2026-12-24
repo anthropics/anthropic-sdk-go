@@ -10,14 +10,17 @@ import (
 	"os"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/autoresume"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/stainlessheader"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/telemetry"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/tracing"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
+	"github.com/tidwall/gjson"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	"golang.org/x/sync/errgroup"
@@ -69,6 +72,10 @@ type betaToolRunnerBase struct {
 	completed      bool
 	opts           []option.RequestOption
 	err            error
+
+	autoResume          *autoresume.Call[BetaMessage, BetaRawMessageStreamEventUnion]
+	contentBeforeResume []BetaContentBlockUnion
+	containerJSON       string
 
 	pendingCompaction *BetaCompactionConfigUnionParam
 	// compacting is set from sending a compaction request until the next request
@@ -138,11 +145,15 @@ func (s *toolRunnerLoopSpan) stopDropped() {
 
 func newBetaToolRunnerBase(messageService *BetaMessageService, tools []BetaTool, params BetaToolRunnerParams, opts []option.RequestOption) betaToolRunnerBase {
 	toolMap := make(map[string]BetaTool)
-	apiTools := make([]BetaToolUnionParam, len(tools))
+	apiTools := append(make([]BetaToolUnionParam, 0, len(params.Tools)+len(tools)), params.Tools...)
 
-	for i, tool := range tools {
+	for _, tool := range tools {
 		toolMap[tool.Name()] = tool
-		apiTools[i] = betaToolDefinition(tool)
+		if !slices.ContainsFunc(params.Tools, func(definition BetaToolUnionParam) bool {
+			return definitionName(definition) == tool.Name()
+		}) {
+			apiTools = append(apiTools, betaToolDefinition(tool))
+		}
 	}
 
 	// Add tools to the API params
@@ -376,7 +387,9 @@ func determineNextStepFromStopReason(reason BetaStopReason) toolRunnerStep {
 		// conversation — executing them fires side effects the caller never
 		// confirmed and produces tool_results that cannot be coherently replayed.
 		return stepStop
-	case BetaStopReasonMaxTokens, BetaStopReasonModelContextWindowExceeded:
+	case BetaStopReasonSchemaEnforcementFailed:
+		return stepStop
+	case BetaStopReasonMaxTokens, BetaStopReasonServerTimeout, BetaStopReasonModelContextWindowExceeded:
 		// A cut-off turn left its last call's arguments incomplete.
 		return stepStop
 	case BetaStopReasonEndTurn, BetaStopReasonStopSequence:
@@ -643,7 +656,8 @@ func toolSpanName(tool BetaTool, agentTool bool) string {
 
 // toolRunnerRequest is the next request the runner sends.
 type toolRunnerRequest struct {
-	params BetaMessageNewParams
+	params        BetaMessageNewParams
+	containerJSON string
 }
 
 // nextRequest answers the last turn's tool calls and works out what to send
@@ -684,18 +698,35 @@ func (b *betaToolRunnerBase) nextRequest(ctx context.Context) (*toolRunnerReques
 
 	paused := false
 	if turn != nil {
+		whole := *turn
+		whole.Content = slices.Concat(b.contentBeforeResume, turn.Content)
+		turn = &whole
 		paused = determineNextStepFromStopReason(turn.StopReason) == stepResume
 		if !paused && len(clientToolCalls(turn)) == 0 {
 			return b.finalTurnRequest(turn), nil
+		}
+		atResumeLimit := paused && b.autoResume.Turn != nil && turn.StopDetails.Resumption.Type == "available"
+		if atResumeLimit && endWithBetaReply(b.Params.Messages, b.lastMessage) {
+			b.completed = true
+			return nil, nil
 		}
 	}
 	if b.Params.MaxIterations > 0 && b.iterationCount >= b.Params.MaxIterations {
 		b.completed = true
 		return nil, nil
 	}
+	if b.thread != nil && turn == nil && b.thread.endsWithPartialWithResumption() {
+		b.thread.dropPartialReply()
+		b.Params.Messages = b.thread.Messages()
+	}
+	resuming := sendsBetaResumptionToken(b.Params.BetaMessageNewParams)
 	// A turn that the thread would refuse runs no tool and is not counted.
 	if b.thread != nil {
-		request, err := b.thread.planRequest(BetaMessageThreadSendParams{}, b.opts)
+		next := *b.thread
+		if turn == nil {
+			next.dropPartialReply()
+		}
+		request, err := next.planRequest(BetaMessageThreadSendParams{}, b.opts)
 		// System and Tools stay for the run, also when a changed history starts a new thread.
 		if link, ok := link.(betaThreadContinue); ok && err == nil && turn != nil {
 			err = request.createOnly.errChangedSince(link.createdWith)
@@ -703,6 +734,7 @@ func (b *betaToolRunnerBase) nextRequest(ctx context.Context) (*toolRunnerReques
 		if err != nil {
 			return nil, err
 		}
+		resuming = sendsBetaResumptionToken(request.params) || endWithBetaReply(next.Params.Messages, next.lastReply) && next.lastReply.StopReason == BetaStopReasonPauseTurn
 	}
 	if turn != nil && !paused {
 		toolMessage, err := b.executeTools(ctx, turn)
@@ -722,15 +754,30 @@ func (b *betaToolRunnerBase) nextRequest(ctx context.Context) (*toolRunnerReques
 	}
 
 	// Ahead of the params copy: a message appended after it would miss the request.
-	b.flushToolChanges()
+	if !resuming {
+		b.flushToolChanges()
+	}
 
 	// The API cannot compact a conversation that stops mid-turn, so a paused
 	// turn is resumed first.
-	if b.pendingCompaction != nil && !paused {
+	if b.pendingCompaction != nil && !paused && !resuming {
 		return b.compactionRequest(), nil
 	}
 	b.iterationCount++
-	return &toolRunnerRequest{params: b.Params.BetaMessageNewParams}, nil
+	params := b.Params.BetaMessageNewParams
+	containerJSON := betaThreadJSON(params.Container)
+	if b.thread == nil {
+		continued := continueBetaReply(&params, b.lastMessage)
+		if continued && containerJSON != b.containerJSON {
+			adoptBetaContainer(&params.Container, b.lastMessage)
+		} else if continued && sendsBetaResumptionToken(params) {
+			setBetaContainer(&params.Container, b.lastMessage)
+		}
+		if sendsBetaResumptionToken(params) {
+			params.Messages = joinLastBetaTurn(params.Messages)
+		}
+	}
+	return &toolRunnerRequest{params: params, containerJSON: containerJSON}, nil
 }
 
 // afterLastReply returns the index in Params.Messages that follows the last reply.
@@ -750,15 +797,30 @@ func (b *betaToolRunnerBase) finalTurnRequest(turn *BetaMessage) *toolRunnerRequ
 	if b.pendingCompaction == nil {
 		return nil
 	}
+	var reason string
+	switch {
 	// A turn that was cut short can end with tool calls that are never run, and
 	// the API cannot compact a conversation whose last turn has an unanswered
 	// tool call.
-	if len(unansweredToolCalls(turn)) > 0 {
-		fmt.Fprintf(os.Stderr, "Warning: The tool runner skipped the pending compaction because the last turn (stop_reason %q) ended with tool calls that were not run. Call CompactBeforeNextTurn again if you continue the conversation.\n", turn.StopReason)
-		b.pendingCompaction = nil
-		return nil
+	case len(unansweredToolCalls(turn)) > 0:
+		reason = "ended with tool calls that were not run"
+	case turn.JSON.IncompleteContent.Valid() && endWithThinkingOrServerTool(b.Params.Messages):
+		reason = "was cut short"
+	default:
+		return b.compactionRequest()
 	}
-	return b.compactionRequest()
+	fmt.Fprintf(os.Stderr, "Warning: The tool runner skipped the pending compaction because the last turn (stop_reason %q) %s. Call CompactBeforeNextTurn again if you continue the conversation.\n", turn.StopReason, reason)
+	b.pendingCompaction = nil
+	return nil
+}
+
+func endWithThinkingOrServerTool(messages []BetaMessageParam) bool {
+	_, content := lastBetaTurn(messages)
+	if len(content) == 0 {
+		return false
+	}
+	blockType := gjson.GetBytes(content[len(content)-1], "type").Str
+	return strings.HasSuffix(blockType, "thinking") || strings.HasSuffix(blockType, "_tool_use") || strings.HasSuffix(blockType, "_tool_result")
 }
 
 func (b *betaToolRunnerBase) checkCanCompact() error {
@@ -829,11 +891,13 @@ func (b *betaToolRunnerBase) leaveCompaction(request *toolRunnerRequest) {
 
 // send sends request, on the thread when there is one.
 func (b *betaToolRunnerBase) send(ctx context.Context, request *toolRunnerRequest) (*BetaMessage, error) {
+	opts, call := autoresume.WithCall[BetaMessage, BetaRawMessageStreamEventUnion](b.opts)
+	b.autoResume = call
 	if b.thread == nil {
-		return b.messageService.New(ctx, request.params, b.opts...)
+		return b.messageService.New(ctx, request.params, opts...)
 	}
 	b.syncThread(request.params)
-	return b.thread.Send(ctx, BetaMessageThreadSendParams{}, b.opts...)
+	return b.thread.Send(ctx, BetaMessageThreadSendParams{}, opts...)
 }
 
 // betaToolRunnerStream is what the runner reads a streamed response from.
@@ -846,11 +910,13 @@ type betaToolRunnerStream interface {
 
 // stream is send for a streamed response.
 func (b *betaToolRunnerBase) stream(ctx context.Context, request *toolRunnerRequest) betaToolRunnerStream {
+	opts, call := autoresume.WithCall[BetaMessage, BetaRawMessageStreamEventUnion](b.opts)
+	b.autoResume = call
 	if b.thread == nil {
-		return b.messageService.NewStreaming(ctx, request.params, b.opts...)
+		return b.messageService.NewStreaming(ctx, request.params, opts...)
 	}
 	b.syncThread(request.params)
-	return b.thread.SendStreaming(ctx, BetaMessageThreadSendParams{}, b.opts...)
+	return b.thread.SendStreaming(ctx, BetaMessageThreadSendParams{}, opts...)
 }
 
 // withoutCompactionIncompatibleParams returns params without the ones that only
@@ -875,10 +941,22 @@ func withoutCompactionIncompatibleParams(params BetaMessageNewParams) BetaMessag
 // handleResponse records the response to request and carries it into the
 // conversation history.
 func (b *betaToolRunnerBase) handleResponse(request *toolRunnerRequest, message *BetaMessage) error {
+	dropBetaResumptionToken(&b.Params.Resumption)
 	if b.compacting {
 		return b.finishCompaction(request, message)
 	}
 	b.lastMessage = message
+	b.containerJSON = request.containerJSON
+	sent := request.params
+	if b.thread != nil && endWithBetaReply([]BetaMessageParam{message.ToParam()}, b.thread.lastReply) {
+		sent = b.thread.lastRequest.params
+	}
+	b.contentBeforeResume = nil
+	if !param.IsOmitted(sent.Resumption) {
+		_, content := lastBetaTurn(sent.Messages)
+		data, _ := json.Marshal(content)
+		_ = json.Unmarshal(data, &b.contentBeforeResume)
+	}
 	// The thread does not record a refused turn, so the history goes without its reply.
 	if b.thread != nil && message.StopReason == BetaStopReasonRefusal {
 		return nil

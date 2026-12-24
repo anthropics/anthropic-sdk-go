@@ -28,3 +28,13 @@ func TestDecodeWithNullExtraField(t *testing.T) {
 		t.Fatalf("error: %s", err.Error())
 	}
 }
+
+func TestFieldOfTheWrongTypeIsNotValid(t *testing.T) {
+	var dst StructWithNullExtraField
+	if err := json.Unmarshal([]byte(`{"results":12}`), &dst); err != nil {
+		t.Fatalf("error: %s", err.Error())
+	}
+	if field := dst.JSON.Results; field.Valid() || field.Raw() != "12" {
+		t.Fatalf("expected an invalid field with raw 12, got valid=%v raw=%q", field.Valid(), field.Raw())
+	}
+}

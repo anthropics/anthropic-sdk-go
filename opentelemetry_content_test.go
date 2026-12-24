@@ -281,7 +281,7 @@ func TestOpenTelemetryServerAndMCPToolContent(t *testing.T) {
 			}}},
 			{OfMCPToolUse: &anthropic.BetaMCPToolUseBlockParam{ID: "mcptoolu_1", Name: "get_weather", ServerName: "weather", Input: map[string]any{"city": "Paris"}}},
 			{OfMCPToolResult: &anthropic.BetaRequestMCPToolResultBlockParam{ToolUseID: "mcptoolu_1", Content: anthropic.BetaRequestMCPToolResultBlockParamContentUnion{
-				OfBetaMCPToolResultBlockContent: []anthropic.BetaTextBlockParam{{Text: "sunny"}},
+				OfBetaMCPToolResultBlockContent: []anthropic.BetaMCPToolResultContentParamUnion{anthropic.BetaMCPToolResultContentParamOfText("sunny")},
 			}}},
 			{OfMCPToolResult: &anthropic.BetaRequestMCPToolResultBlockParam{ToolUseID: "mcptoolu_2"}},
 			{OfToolUse: &anthropic.BetaToolUseBlockParam{ID: "toolu_1", Name: "screenshot", ToolsetName: anthropic.String("computer"), Input: map[string]any{}}},
@@ -741,6 +741,17 @@ func TestOpenTelemetryStreamFallbackModel(t *testing.T) {
 			}()})
 		})
 	}
+}
+
+func TestOpenTelemetryStreamFallbackModelAfterAnIncompleteBlock(t *testing.T) {
+	const start = "event: content_block_start\n"
+	cut := start + `data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"hm","signature":""}}` + "\n\n" +
+		"event: content_block_stop\n" + `data: {"type":"content_block_stop","index":0,"incomplete":true}` + "\n\n"
+	body := strings.Replace(fallbackStreamBody, start, cut+start, 1)
+
+	streamed, _ := streamedAndNot(t, "beta", body, fallbackMessageJSON)
+
+	wantAttrs(t, streamed, map[string]any{"gen_ai.response.model": "claude-fallback"})
 }
 
 func TestOpenTelemetryContentToolUseWithoutInput(t *testing.T) {

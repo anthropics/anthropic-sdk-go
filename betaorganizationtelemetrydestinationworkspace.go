@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -46,10 +43,11 @@ func NewBetaOrganizationTelemetryDestinationWorkspaceService(opts ...option.Requ
 // is empty. The list includes archived workspaces.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) List(ctx context.Context, destinationID string, params BetaOrganizationTelemetryDestinationWorkspaceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaTelemetryDestinationWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -61,7 +59,7 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) List(ctx context.
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if destinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -87,7 +85,7 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) List(ctx context.
 // is empty. The list includes archived workspaces.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) ListAutoPaging(ctx context.Context, destinationID string, params BetaOrganizationTelemetryDestinationWorkspaceListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaTelemetryDestinationWorkspace] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, destinationID, params, opts...))
@@ -105,9 +103,10 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) ListAutoPaging(ct
 // `workspaces`.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.Context, workspaceID string, params BetaOrganizationTelemetryDestinationWorkspaceAddParams, opts ...option.RequestOption) (res *BetaTelemetryDestinationWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -119,7 +118,6 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.C
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if params.DestinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -144,9 +142,10 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Add(ctx context.C
 // `workspaces.type` is `all` doesn't have a list, so the API returns 400.
 //
 // See the
-// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+// [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
 // to learn more about choosing the workspaces of a destination.
 func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Remove(ctx context.Context, workspaceID string, params BetaOrganizationTelemetryDestinationWorkspaceRemoveParams, opts ...option.RequestOption) (res *BetaDeletedTelemetryDestinationWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -158,7 +157,6 @@ func (r *BetaOrganizationTelemetryDestinationWorkspaceService) Remove(ctx contex
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "telemetry-destinations-2026-08-11")}, opts...)
 	if params.DestinationID == "" {
 		err = errors.New("missing required destination_id parameter")
 		return nil, err
@@ -191,12 +189,6 @@ type BetaDeletedTelemetryDestinationWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedTelemetryDestinationWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedTelemetryDestinationWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A workspace on a telemetry destination's workspace list.
 //
 // Under `include`, the destination covers the workspace. Under `exclude`, the
@@ -221,38 +213,21 @@ type BetaTelemetryDestinationWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTelemetryDestinationWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaTelemetryDestinationWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationTelemetryDestinationWorkspaceListParams struct {
 	// Number of entries to return per page, between 1 and 1,000. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	// Opaque cursor from a previous response's `next_page`. Leave it out to get the
 	// first page.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationTelemetryDestinationWorkspaceListParams]'s
-// query parameters as `url.Values`.
-func (r BetaOrganizationTelemetryDestinationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationTelemetryDestinationWorkspaceAddParams struct {
 	// ID of the destination (`tdst_...`).
 	DestinationID string `path:"destination_id" api:"required" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
@@ -260,8 +235,7 @@ type BetaOrganizationTelemetryDestinationWorkspaceAddParams struct {
 type BetaOrganizationTelemetryDestinationWorkspaceRemoveParams struct {
 	// ID of the destination (`tdst_...`).
 	DestinationID string `path:"destination_id" api:"required" json:"-"`
-	// This endpoint is in beta: requests must send `telemetry-destinations-2026-08-11`
-	// in this header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }

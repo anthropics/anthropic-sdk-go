@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	shimjson "github.com/anthropics/anthropic-sdk-go/v2/internal/encoding/json"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -43,6 +38,7 @@ func NewBetaSessionResourceService(opts ...option.RequestOption) (r BetaSessionR
 
 // Get Session Resource
 func (r *BetaSessionResourceService) Get(ctx context.Context, resourceID string, params BetaSessionResourceGetParams, opts ...option.RequestOption) (res *BetaSessionResourceGetResponseUnion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -75,6 +71,7 @@ func (r *BetaSessionResourceService) Get(ctx context.Context, resourceID string,
 
 // Update Session Resource
 func (r *BetaSessionResourceService) Update(ctx context.Context, resourceID string, params BetaSessionResourceUpdateParams, opts ...option.RequestOption) (res *BetaSessionResourceUpdateResponseUnion, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -108,6 +105,7 @@ func (r *BetaSessionResourceService) Update(ctx context.Context, resourceID stri
 // List Session Resources
 func (r *BetaSessionResourceService) List(ctx context.Context, sessionID string, params BetaSessionResourceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaManagedAgentsSessionResourceUnion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -149,6 +147,7 @@ func (r *BetaSessionResourceService) ListAutoPaging(ctx context.Context, session
 
 // Delete Session Resource
 func (r *BetaSessionResourceService) Delete(ctx context.Context, resourceID string, params BetaSessionResourceDeleteParams, opts ...option.RequestOption) (res *BetaManagedAgentsDeleteSessionResource, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -181,6 +180,7 @@ func (r *BetaSessionResourceService) Delete(ctx context.Context, resourceID stri
 
 // Add Session Resource
 func (r *BetaSessionResourceService) Add(ctx context.Context, sessionID string, params BetaSessionResourceAddParams, opts ...option.RequestOption) (res *BetaManagedAgentsFileResource, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -209,21 +209,19 @@ func (r *BetaSessionResourceService) Add(ctx context.Context, sessionID string, 
 
 // Confirmation of resource deletion.
 type BetaManagedAgentsDeleteSessionResource struct {
-	ID   string                          `json:"id" api:"required"`
-	Type constant.SessionResourceDeleted `json:"type" default:"session_resource_deleted"`
+	// Deprecated: Use `session_resource_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted session resource.
+	SessionResourceID string                          `json:"session_resource_id" api:"required"`
+	Type              constant.SessionResourceDeleted `json:"type" default:"session_resource_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                respjson.Field
+		SessionResourceID respjson.Field
+		Type              respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsDeleteSessionResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsDeleteSessionResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaManagedAgentsFileResource struct {
@@ -246,12 +244,6 @@ type BetaManagedAgentsFileResource struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsFileResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsFileResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaManagedAgentsGitHubRepositoryResource struct {
@@ -278,12 +270,6 @@ type BetaManagedAgentsGitHubRepositoryResource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsGitHubRepositoryResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsGitHubRepositoryResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion contains all possible
 // properties and values from [BetaManagedAgentsBranchCheckout],
 // [BetaManagedAgentsCommitCheckout].
@@ -298,59 +284,13 @@ type BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion struct {
 	// Any of "branch", "commit".
 	Type string `json:"type"`
 	// This field is from variant [BetaManagedAgentsCommitCheckout].
-	Sha  string `json:"sha"`
+	SHA  string `json:"sha"`
 	JSON struct {
 		Name respjson.Field
 		Type respjson.Field
-		Sha  respjson.Field
+		SHA  respjson.Field
 		raw  string
 	} `json:"-"`
-}
-
-// anyBetaManagedAgentsGitHubRepositoryResourceCheckout is implemented by each
-// variant of [BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion] to add type
-// safety for the return type of
-// [BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion.AsAny]
-type anyBetaManagedAgentsGitHubRepositoryResourceCheckout interface {
-	implBetaManagedAgentsGitHubRepositoryResourceCheckoutUnion()
-}
-
-func (BetaManagedAgentsBranchCheckout) implBetaManagedAgentsGitHubRepositoryResourceCheckoutUnion() {}
-func (BetaManagedAgentsCommitCheckout) implBetaManagedAgentsGitHubRepositoryResourceCheckoutUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsBranchCheckout:
-//	case anthropic.BetaManagedAgentsCommitCheckout:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion) AsAny() anyBetaManagedAgentsGitHubRepositoryResourceCheckout {
-	switch u.Type {
-	case "branch":
-		return u.AsBranch()
-	case "commit":
-		return u.AsCommit()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion) AsBranch() (v BetaManagedAgentsBranchCheckout) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion) AsCommit() (v BetaManagedAgentsCommitCheckout) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsGitHubRepositoryResourceCheckoutUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A memory store attached to an agent session.
@@ -388,12 +328,6 @@ type BetaManagedAgentsMemoryStoreResource struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaManagedAgentsMemoryStoreResource) RawJSON() string { return r.JSON.raw }
-func (r *BetaManagedAgentsMemoryStoreResource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Access mode for the mounted store. Defaults to `read_write`. `read_only` mounts
@@ -454,60 +388,8 @@ type BetaManagedAgentsSessionResourceUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaManagedAgentsSessionResource is implemented by each variant of
-// [BetaManagedAgentsSessionResourceUnion] to add type safety for the return type
-// of [BetaManagedAgentsSessionResourceUnion.AsAny]
-type anyBetaManagedAgentsSessionResource interface {
-	implBetaManagedAgentsSessionResourceUnion()
-}
-
-func (BetaManagedAgentsGitHubRepositoryResource) implBetaManagedAgentsSessionResourceUnion() {}
-func (BetaManagedAgentsFileResource) implBetaManagedAgentsSessionResourceUnion()             {}
-func (BetaManagedAgentsMemoryStoreResource) implBetaManagedAgentsSessionResourceUnion()      {}
-
-// Use the following switch statement to find the correct variant
+// The requested session resource.
 //
-//	switch variant := BetaManagedAgentsSessionResourceUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsGitHubRepositoryResource:
-//	case anthropic.BetaManagedAgentsFileResource:
-//	case anthropic.BetaManagedAgentsMemoryStoreResource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaManagedAgentsSessionResourceUnion) AsAny() anyBetaManagedAgentsSessionResource {
-	switch u.Type {
-	case "github_repository":
-		return u.AsGitHubRepository()
-	case "file":
-		return u.AsFile()
-	case "memory_store":
-		return u.AsMemoryStore()
-	}
-	return nil
-}
-
-func (u BetaManagedAgentsSessionResourceUnion) AsGitHubRepository() (v BetaManagedAgentsGitHubRepositoryResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionResourceUnion) AsFile() (v BetaManagedAgentsFileResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaManagedAgentsSessionResourceUnion) AsMemoryStore() (v BetaManagedAgentsMemoryStoreResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaManagedAgentsSessionResourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaManagedAgentsSessionResourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaSessionResourceGetResponseUnion contains all possible properties and values
 // from [BetaManagedAgentsGitHubRepositoryResource],
 // [BetaManagedAgentsFileResource], [BetaManagedAgentsMemoryStoreResource].
@@ -557,60 +439,8 @@ type BetaSessionResourceGetResponseUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSessionResourceGetResponse is implemented by each variant of
-// [BetaSessionResourceGetResponseUnion] to add type safety for the return type of
-// [BetaSessionResourceGetResponseUnion.AsAny]
-type anyBetaSessionResourceGetResponse interface {
-	implBetaSessionResourceGetResponseUnion()
-}
-
-func (BetaManagedAgentsGitHubRepositoryResource) implBetaSessionResourceGetResponseUnion() {}
-func (BetaManagedAgentsFileResource) implBetaSessionResourceGetResponseUnion()             {}
-func (BetaManagedAgentsMemoryStoreResource) implBetaSessionResourceGetResponseUnion()      {}
-
-// Use the following switch statement to find the correct variant
+// The updated session resource.
 //
-//	switch variant := BetaSessionResourceGetResponseUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsGitHubRepositoryResource:
-//	case anthropic.BetaManagedAgentsFileResource:
-//	case anthropic.BetaManagedAgentsMemoryStoreResource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSessionResourceGetResponseUnion) AsAny() anyBetaSessionResourceGetResponse {
-	switch u.Type {
-	case "github_repository":
-		return u.AsGitHubRepository()
-	case "file":
-		return u.AsFile()
-	case "memory_store":
-		return u.AsMemoryStore()
-	}
-	return nil
-}
-
-func (u BetaSessionResourceGetResponseUnion) AsGitHubRepository() (v BetaManagedAgentsGitHubRepositoryResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSessionResourceGetResponseUnion) AsFile() (v BetaManagedAgentsFileResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSessionResourceGetResponseUnion) AsMemoryStore() (v BetaManagedAgentsMemoryStoreResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSessionResourceGetResponseUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSessionResourceGetResponseUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaSessionResourceUpdateResponseUnion contains all possible properties and
 // values from [BetaManagedAgentsGitHubRepositoryResource],
 // [BetaManagedAgentsFileResource], [BetaManagedAgentsMemoryStoreResource].
@@ -660,60 +490,6 @@ type BetaSessionResourceUpdateResponseUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSessionResourceUpdateResponse is implemented by each variant of
-// [BetaSessionResourceUpdateResponseUnion] to add type safety for the return type
-// of [BetaSessionResourceUpdateResponseUnion.AsAny]
-type anyBetaSessionResourceUpdateResponse interface {
-	implBetaSessionResourceUpdateResponseUnion()
-}
-
-func (BetaManagedAgentsGitHubRepositoryResource) implBetaSessionResourceUpdateResponseUnion() {}
-func (BetaManagedAgentsFileResource) implBetaSessionResourceUpdateResponseUnion()             {}
-func (BetaManagedAgentsMemoryStoreResource) implBetaSessionResourceUpdateResponseUnion()      {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSessionResourceUpdateResponseUnion.AsAny().(type) {
-//	case anthropic.BetaManagedAgentsGitHubRepositoryResource:
-//	case anthropic.BetaManagedAgentsFileResource:
-//	case anthropic.BetaManagedAgentsMemoryStoreResource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSessionResourceUpdateResponseUnion) AsAny() anyBetaSessionResourceUpdateResponse {
-	switch u.Type {
-	case "github_repository":
-		return u.AsGitHubRepository()
-	case "file":
-		return u.AsFile()
-	case "memory_store":
-		return u.AsMemoryStore()
-	}
-	return nil
-}
-
-func (u BetaSessionResourceUpdateResponseUnion) AsGitHubRepository() (v BetaManagedAgentsGitHubRepositoryResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSessionResourceUpdateResponseUnion) AsFile() (v BetaManagedAgentsFileResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSessionResourceUpdateResponseUnion) AsMemoryStore() (v BetaManagedAgentsMemoryStoreResource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSessionResourceUpdateResponseUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSessionResourceUpdateResponseUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSessionResourceGetParams struct {
 	SessionID string `path:"session_id" api:"required" json:"-"`
 	// Optional header to select the Workspace for this request. The value is a
@@ -747,14 +523,6 @@ type BetaSessionResourceUpdateParams struct {
 	paramObj
 }
 
-func (r BetaSessionResourceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSessionResourceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSessionResourceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSessionResourceListParams struct {
 	// Maximum number of resources to return per page (max 1000). If omitted, returns
 	// all resources.
@@ -772,15 +540,6 @@ type BetaSessionResourceListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaSessionResourceListParams]'s query parameters as
-// `url.Values`.
-func (r BetaSessionResourceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaSessionResourceDeleteParams struct {
@@ -812,11 +571,4 @@ type BetaSessionResourceAddParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaSessionResourceAddParams) MarshalJSON() (data []byte, err error) {
-	return shimjson.Marshal(r.BetaManagedAgentsFileResourceParams)
-}
-func (r *BetaSessionResourceAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

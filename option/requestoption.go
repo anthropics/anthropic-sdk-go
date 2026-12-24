@@ -151,6 +151,10 @@ type RequestOption = requestconfig.RequestOption
 // For security reasons, ensure that the base URL is trusted.
 func WithBaseURL(base string) RequestOption {
 	u, err := url.Parse(base)
+	if err != nil && strings.Contains(base, "@") {
+		// err quotes the URL, and its reason can quote part of a password.
+		err = fmt.Errorf("(the url and the reason are left out because the url may hold a password; percent-encode special characters in the password)")
+	}
 	if err == nil && u.Path != "" && !strings.HasSuffix(u.Path, "/") {
 		u.Path += "/"
 	}
@@ -373,6 +377,18 @@ func WithRequestBody(contentType string, body any) RequestOption {
 		}
 
 		return fmt.Errorf("body must be a byte slice or implement io.Reader")
+	})
+}
+
+// WithStreamIdleTimeout returns a RequestOption that limits how long a stream waits to receive
+// more data from the server. Defaults to 5 minutes. Use 0 for no limit.
+//
+// A stream that exceeds the limit fails with an error that wraps context.DeadlineExceeded, and
+// is not retried.
+func WithStreamIdleTimeout(dur time.Duration) RequestOption {
+	return requestconfig.RequestOptionFunc(func(r *requestconfig.RequestConfig) error {
+		r.StreamIdleTimeout = dur
+		return nil
 	})
 }
 

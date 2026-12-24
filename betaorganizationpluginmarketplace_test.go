@@ -31,7 +31,7 @@ func TestBetaOrganizationPluginMarketplaceGetWithOptionalParams(t *testing.T) {
 		"marketplace_id",
 		anthropic.BetaOrganizationPluginMarketplaceGetParams{
 			OrganizationID: anthropic.String("organization_id"),
-			Betas:          []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:          []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
 	if err != nil {
@@ -60,8 +60,8 @@ func TestBetaOrganizationPluginMarketplaceUpdateWithOptionalParams(t *testing.T)
 		context.TODO(),
 		"marketplace_id",
 		anthropic.BetaOrganizationPluginMarketplaceUpdateParams{
-			DefaultInstallationPreference: anthropic.BetaOrganizationPluginMarketplaceUpdateParamsDefaultInstallationPreferenceAvailable,
-			Betas:                         []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			DefaultInstallationPreference: anthropic.BetaPluginInstallationPreferenceAvailable,
+			Betas:                         []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
 	if err != nil {
@@ -89,10 +89,10 @@ func TestBetaOrganizationPluginMarketplaceListWithOptionalParams(t *testing.T) {
 	_, err := client.Beta.Organization.PluginMarketplaces.List(context.TODO(), anthropic.BetaOrganizationPluginMarketplaceListParams{
 		Limit:          anthropic.Int(1),
 		OrganizationID: anthropic.String("organization_id"),
-		OwnerType:      anthropic.BetaOrganizationPluginMarketplaceListParamsOwnerTypeOrganization,
+		OwnerType:      anthropic.BetaPluginOwnerTypeOrganization,
 		Page:           anthropic.String("page"),
-		Source:         anthropic.BetaOrganizationPluginMarketplaceListParamsSourceDirectory,
-		Betas:          []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Source:         anthropic.BetaPluginMarketplaceSourceDirectory,
+		Betas:          []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error
@@ -118,7 +118,7 @@ func TestBetaOrganizationPluginMarketplaceValidateArchiveWithOptionalParams(t *t
 	)
 	_, err := client.Beta.Organization.PluginMarketplaces.ValidateArchive(context.TODO(), anthropic.BetaOrganizationPluginMarketplaceValidateArchiveParams{
 		Archive: io.Reader(bytes.NewBuffer([]byte("Example data"))),
-		Betas:   []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:   []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error
@@ -145,7 +145,7 @@ func TestBetaOrganizationPluginMarketplaceValidateRepositoryWithOptionalParams(t
 	_, err := client.Beta.Organization.PluginMarketplaces.ValidateRepository(context.TODO(), anthropic.BetaOrganizationPluginMarketplaceValidateRepositoryParams{
 		RepositoryURL: "https://github.com/example-org/example-marketplace",
 		Ref:           anthropic.String("main"),
-		Betas:         []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:         []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error

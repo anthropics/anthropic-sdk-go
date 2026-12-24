@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -44,6 +41,11 @@ func NewBetaOrganizationRBACGroupService(opts ...option.RequestOption) (r BetaOr
 // have source type `"direct"`.
 //
 // The RBAC Groups API is available to Claude Enterprise organizations only.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationRBACGroupService) New(ctx context.Context, body BetaOrganizationRBACGroupNewParams, opts ...option.RequestOption) (res *BetaRBACGroup, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/organizations/rbac_groups"
@@ -71,10 +73,14 @@ func (r *BetaOrganizationRBACGroupService) Get(ctx context.Context, rbacGroupID 
 }
 
 // Update an RBAC Group's name. Groups provisioned by an identity provider (source
-// type `"scim"`) cannot be modified via the API while an organization in the
-// tenant uses SCIM provisioning.
+// type `"scim"`) cannot be modified via the API.
 //
 // The RBAC Groups API is available to Claude Enterprise organizations only.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationRBACGroupService) Update(ctx context.Context, rbacGroupID string, body BetaOrganizationRBACGroupUpdateParams, opts ...option.RequestOption) (res *BetaRBACGroup, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if rbacGroupID == "" {
@@ -118,8 +124,7 @@ func (r *BetaOrganizationRBACGroupService) ListAutoPaging(ctx context.Context, q
 }
 
 // Delete an RBAC Group. Groups provisioned by an identity provider (source type
-// `"scim"`) cannot be deleted via the API while an organization in the tenant uses
-// SCIM provisioning.
+// `"scim"`) cannot be deleted via the API while a directory is connected.
 //
 // The RBAC Groups API is available to Claude Enterprise organizations only.
 //
@@ -128,6 +133,7 @@ func (r *BetaOrganizationRBACGroupService) ListAutoPaging(ctx context.Context, q
 //
 //   - [ErrorCodeRBACGroupGrantsOwnerAccess] (HTTP 400)
 //   - [ErrorCodeRBACGroupOwnerAccessUnconfirmed] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationRBACGroupService) Delete(ctx context.Context, rbacGroupID string, opts ...option.RequestOption) (res *BetaDeletedRBACGroup, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if rbacGroupID == "" {
@@ -143,7 +149,11 @@ func (r *BetaOrganizationRBACGroupService) Delete(ctx context.Context, rbacGroup
 
 type BetaDeletedRBACGroup struct {
 	// ID of the RBAC Group.
+	//
+	// Deprecated: Use `rbac_group_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the RBAC Group.
+	RBACGroupID string `json:"rbac_group_id" api:"required"`
 	// Deleted object type.
 	//
 	// For RBAC Groups, this is always `"rbac_group_deleted"`.
@@ -151,16 +161,11 @@ type BetaDeletedRBACGroup struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		RBACGroupID respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedRBACGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedRBACGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaRBACGroup struct {
@@ -200,12 +205,6 @@ type BetaRBACGroup struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaRBACGroup) RawJSON() string { return r.JSON.raw }
-func (r *BetaRBACGroup) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How the RBAC Group was created: `"direct"` for groups created directly (for
 // example, in the organization's admin settings), `"scim"` for groups provisioned
 // by the identity provider.
@@ -222,26 +221,10 @@ type BetaOrganizationRBACGroupNewParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationRBACGroupNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationRBACGroupNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationRBACGroupNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationRBACGroupUpdateParams struct {
 	// Name of the RBAC Group. Not uniqueness-enforced.
 	Name param.Opt[string] `json:"name,omitzero"`
 	paramObj
-}
-
-func (r BetaOrganizationRBACGroupUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationRBACGroupUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationRBACGroupUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationRBACGroupListParams struct {
@@ -252,13 +235,4 @@ type BetaOrganizationRBACGroupListParams struct {
 	// Defaults to `20`. Ranges from `1` to `1000`.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationRBACGroupListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationRBACGroupListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

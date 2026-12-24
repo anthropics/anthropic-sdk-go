@@ -8,21 +8,25 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
-	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/secureprocess"
 )
 
 const (
 	globResultLimit  = 200
 	grepOutputLimit  = 100 * 1024
 	grepMaxFileBytes = 8 * 1024 * 1024
+	grepTimeout      = 60 * time.Second
 	walkMaxEntries   = 50_000
+	walkMaxDepth     = 128 // Walk refuses to go deeper
 )
 
 const truncationNotice = "[output truncated]"
@@ -38,12 +42,15 @@ func BetaGlobTool(env *AgentToolContext) anthropic.BetaTool {
 			"path":    prop("string", "Directory to search in. Defaults to the workdir."),
 		}, "pattern"),
 		env: env,
-		run: execGlob,
+		run: textTool(execGlob),
 	}
 }
 
 // BetaGrepTool returns an anthropic.BetaTool that searches file contents under
-// env.Workdir or an allowed root.
+// env.Workdir or an allowed root. It searches with the first rg on PATH whose
+// real path is outside env.Workdir and the allowed roots, or with a built-in
+// search when there is none. rg runs for at most 60 seconds, and of the
+// variables of the process it gets only the locale, TZ and TMPDIR.
 func BetaGrepTool(env *AgentToolContext) anthropic.BetaTool {
 	return &funcTool{
 		name:        "grep",
@@ -53,7 +60,7 @@ func BetaGrepTool(env *AgentToolContext) anthropic.BetaTool {
 			"path":    prop("string", "Directory to search in. Defaults to the workdir."),
 		}, "pattern"),
 		env: env,
-		run: execGrep,
+		run: textTool(execGrep),
 	}
 }
 
@@ -69,16 +76,14 @@ func execGlob(_ context.Context, raw json.RawMessage, env *AgentToolContext) (st
 	if filepath.IsAbs(in.Pattern) {
 		return errorf("glob: absolute pattern not permitted; pass a relative pattern (and optionally path)")
 	}
-	// Reject a ".." segment in the pattern itself. The WalkDir below is rooted
-	// at the (confined) root and matches against paths relative to it, so a
-	// "../.." pattern matches nothing today — but rejecting it outright keeps
-	// the confinement explicit and consistent with the other SDKs' glob tools,
-	// which feed the pattern to a filesystem globber where ".." would escape
-	// the workdir.
 	if hasParentDirSegment(in.Pattern) {
 		return errorf("glob: pattern %q must not contain a %q segment", in.Pattern, "..")
 	}
-	root, err := resolvePath(env, cmp.Or(in.Path, "."))
+	root, rel, err := locate(env, cmp.Or(in.Path, "."))
+	if err != nil {
+		return errorf("glob: %v", err)
+	}
+	host, err := root.PathForSubprocess(rel)
 	if err != nil {
 		return errorf("glob: %v", err)
 	}
@@ -87,40 +92,19 @@ func execGlob(_ context.Context, raw json.RawMessage, env *AgentToolContext) (st
 		path  string
 		mtime int64
 	}
-	// Walk the tree ourselves (stdlib only — no third-party glob dependency)
-	// and match each entry against the pattern. filepath.WalkDir never
-	// follows symlinks, so the walk cannot escape root. We stop after
-	// walkMaxEntries visited so a pattern over an enormous tree can't stall
-	// the runner.
 	var entries []entry
 	visited := 0
-	errStop := errors.New("stop")
-	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return nil
+	err = root.Walk(rel, securefs.SkipUnlistable, securefs.NoLimit(), securefs.AtMost(walkMaxDepth), func(e securefs.Entry) error {
+		if visited++; visited > walkMaxEntries {
+			return fs.SkipAll
 		}
-		if p == root {
-			return nil
+		name := strings.TrimPrefix(e.Path[len(rel):], "/")
+		if globMatch(in.Pattern, name) {
+			entries = append(entries, entry{path: filepath.Join(host.Value(), name), mtime: e.MtimeNs})
 		}
-		visited++
-		if visited > walkMaxEntries {
-			return errStop
-		}
-		rel, relErr := filepath.Rel(root, p)
-		if relErr != nil {
-			return nil
-		}
-		if !globMatch(in.Pattern, filepath.ToSlash(rel)) {
-			return nil
-		}
-		var mt int64
-		if info, statErr := d.Info(); statErr == nil {
-			mt = info.ModTime().UnixNano()
-		}
-		entries = append(entries, entry{path: p, mtime: mt})
 		return nil
 	})
-	if err != nil && !errors.Is(err, errStop) {
+	if err != nil {
 		return errorf("glob: %v", err)
 	}
 	if len(entries) == 0 {
@@ -212,68 +196,57 @@ func execGrep(ctx context.Context, raw json.RawMessage, env *AgentToolContext) (
 	if in.Pattern == "" {
 		return errorf("grep: pattern is required")
 	}
-	searchPath, err := resolvePath(env, cmp.Or(in.Path, "."))
+	root, rel, err := locateReadable(env, cmp.Or(in.Path, "."))
+	if err != nil {
+		return errorf("grep: %v", err)
+	}
+	host, err := root.PathForSubprocess(rel)
 	if err != nil {
 		return errorf("grep: %v", err)
 	}
 
-	if rg, err := exec.LookPath("rg"); err == nil {
-		return runRipgrep(ctx, rg, in.Pattern, searchPath)
-	}
-	return runWalkGrep(in.Pattern, searchPath)
-}
-
-func runRipgrep(ctx context.Context, rg, pattern, path string) (string, bool) {
-	// --max-filesize bounds per-file size; cappedBuffer bounds total stdout.
-	cmd := exec.CommandContext(ctx, rg, "-n", "--no-heading",
-		"--max-filesize", fmt.Sprintf("%d", grepMaxFileBytes),
-		"-e", pattern, "--", path)
-	stdout := newCappedBuffer(grepOutputLimit)
-	var stderr bytes.Buffer
-	cmd.Stdout = stdout
-	cmd.Stderr = &stderr
-	err := cmd.Run()
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
-		return "no matches", false
-	}
+	writable, err := permittedDirs(env)
 	if err != nil {
-		return errorf("grep: rg failed: %v: %s", err, stderr.String())
+		return errorf("grep: %v", err)
 	}
-	out := stdout.String()
-	if stdout.truncated {
-		out += "\n" + truncationNotice
+	rg, found, err := secureprocess.ProgramsNotInside(writable).Find("rg")
+	if err == nil && found {
+		if content, isErr, ran := runRipgrep(ctx, rg, in.Pattern, host); ran {
+			return content, isErr
+		}
 	}
-	return out, false
+	return runWalkGrep(in.Pattern, root, rel, host.Value())
 }
 
-// cappedBuffer is an io.Writer that accumulates at most cap bytes and
-// discards the rest.
-type cappedBuffer struct {
-	buf       bytes.Buffer
-	cap       int
-	truncated bool
+// ran is false if rg is a script that cannot find its program, such as a version manager's.
+func runRipgrep(ctx context.Context, rg secureprocess.Program, pattern string, path securefs.SubprocessPath) (content string, isErr, ran bool) {
+	// rg 13 and older drop every "=" at the start of the pattern.
+	if rest, ok := strings.CutPrefix(pattern, "="); ok {
+		pattern = "[=]" + rest
+	}
+	args := secureprocess.Args{}.Literal("--no-config -n --no-heading --max-filesize 8M").
+		Option("--regexp=", pattern).Literal("--").SubprocessPath(path)
+	cwd, err := securefs.Trust("/")
+	if err != nil {
+		return "", false, false
+	}
+	const matches, noMatches, notFound = "matches", "no matches", "not found"
+	exits := map[int]string{0: matches, 1: noMatches, 126: notFound, 127: notFound}
+	result, err := secureprocess.Run(ctx, rg, args, cwd, grepTimeout, grepOutputLimit, exits)
+	var failure *secureprocess.Error
+	if errors.As(err, &failure) {
+		return strings.TrimRight(fmt.Sprintf("grep: %v\n%s%s", err, failure.Stderr, failure.Output), "\n"), true, true
+	}
+	switch result.Exit {
+	case secureprocess.Truncated:
+		return result.Head + "\n" + truncationNotice, false, true
+	case matches:
+		return result.Stdout, false, true
+	}
+	return result.Exit, false, result.Exit == noMatches
 }
 
-func newCappedBuffer(capacity int) *cappedBuffer { return &cappedBuffer{cap: capacity} }
-
-func (w *cappedBuffer) Write(p []byte) (int, error) {
-	remaining := w.cap - w.buf.Len()
-	if remaining <= 0 {
-		w.truncated = true
-		return len(p), nil // pretend we consumed it so the producer keeps going
-	}
-	if len(p) > remaining {
-		w.buf.Write(p[:remaining])
-		w.truncated = true
-		return len(p), nil
-	}
-	return w.buf.Write(p)
-}
-
-func (w *cappedBuffer) String() string { return w.buf.String() }
-
-func runWalkGrep(pattern, root string) (string, bool) {
+func runWalkGrep(pattern string, root *securefs.Root, rel, host string) (string, bool) {
 	re, err := regexp.Compile(pattern)
 	if err != nil {
 		return errorf("grep: invalid regex: %v", err)
@@ -290,52 +263,46 @@ func runWalkGrep(pattern, root string) (string, bool) {
 		return true
 	}
 	seen := 0
-	errStop := errors.New("stop")
-	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
-		if walkErr != nil {
+	search := func(e securefs.Entry) error {
+		if name := path.Base(e.Path); e.Kind == securefs.KindDir && (name == ".git" || name == "node_modules") {
+			return fs.SkipDir
+		}
+		if e.Kind != securefs.KindFile {
 			return nil
 		}
-		// Skip symlinks entirely: a symlink inside the workdir pointing at,
-		// say, /etc/shadow must not be read (or descended into) by grep.
-		// WalkDir never follows symlinks for traversal, but it still hands
-		// the link entry to the callback as a non-dir, so os.ReadFile below
-		// would follow it. Only descend real dirs, only read real files.
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
+		if seen++; seen > walkMaxEntries {
+			return fs.SkipAll
 		}
-		if d.IsDir() {
-			if d.Name() == ".git" || d.Name() == "node_modules" {
-				return filepath.SkipDir
+		_, err := root.ReadStream(e.Path, func(file securefs.File) error {
+			// Sniffed before the rest is read: a file under /proc reports a size of 0.
+			if head, _ := readHead(file); bytes.IndexByte(head, 0) >= 0 {
+				return nil
+			}
+			data, size, err := readAtMost(file, grepMaxFileBytes)
+			if err != nil || size > grepMaxFileBytes {
+				return err
+			}
+			for i, line := range strings.Split(string(data), "\n") {
+				if re.MatchString(line) && !push(fmt.Sprintf("%s:%d:%s", filepath.Join(host, e.Path[len(rel):]), i+1, line)) {
+					return fs.SkipAll
+				}
 			}
 			return nil
+		})
+		if err == fs.SkipAll {
+			return err
 		}
-		if !d.Type().IsRegular() {
-			return nil // skip FIFOs, devices, sockets
-		}
-		seen++
-		if seen > walkMaxEntries {
-			return errStop
-		}
-		// Stat before reading so a multi-GB file can't OOM the runner. Go's
-		// regexp is RE2 (linear-time) so there is no ReDoS line-length concern.
-		if info, err := d.Info(); err != nil || info.Size() > grepMaxFileBytes {
-			return nil
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil
-		}
-		sniff := min(len(data), 512)
-		if bytes.IndexByte(data[:sniff], 0) >= 0 {
-			return nil
-		}
-		for i, line := range strings.Split(string(data), "\n") {
-			if re.MatchString(line) && !push(fmt.Sprintf("%s:%d:%s", path, i+1, line)) {
-				return errStop
-			}
-		}
-		return nil
-	})
+		return nil // a file that cannot be read is passed over
+	}
+	stat, _, err := root.Stat(rel)
+	if err == nil && stat.Kind == securefs.KindFile {
+		_ = search(securefs.Entry{Path: rel, Stat: stat})
+	} else if err == nil {
+		err = root.Walk(rel, securefs.SkipUnlistable, securefs.NoLimit(), securefs.AtMost(walkMaxDepth), search)
+	}
+	if err != nil {
+		return errorf("grep: %v", err)
+	}
 	if len(hits) == 0 {
 		return "no matches", false
 	}

@@ -8,8 +8,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
@@ -36,8 +34,13 @@ func NewUserProfileActionURLService(opts ...option.RequestOption) (r UserProfile
 	return
 }
 
-// Create Action URL
+// Create a link that sends the profile's end customer to the Verification Portal.
+//
+// See
+// [Send an end customer a link to the Verification Portal](https://platform.claude.com/docs/en/manage-claude/user-profiles-verification-portal)
+// for when to create the link and what the end customer sees.
 func (r *UserProfileActionURLService) New(ctx context.Context, userProfileID string, params UserProfileActionURLNewParams, opts ...option.RequestOption) (res *UserProfileActionURL, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -52,41 +55,14 @@ func (r *UserProfileActionURLService) New(ctx context.Context, userProfileID str
 	return res, err
 }
 
+// The action that the person who opens the URL takes, discriminated by `type`.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type UserProfileActionUnionParam struct {
-	OfEnrollEndUser *UserProfileEnrollEndUserActionParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u UserProfileActionUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfEnrollEndUser)
-}
-func (u *UserProfileActionUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *UserProfileActionUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfEnrollEndUser) {
-		return u.OfEnrollEndUser
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u UserProfileActionUnionParam) GetType() *string {
-	if vt := u.OfEnrollEndUser; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[UserProfileActionUnionParam](
-		"type",
-		apijson.Discriminator[UserProfileEnrollEndUserActionParam]("enroll_end_user"),
-	)
+	OfEnrollEndUser *UserProfileEnrollEndUserActionParam `json:",omitzero,inline" variant:"enroll_end_user"`
+	paramUnion      `discriminator:"type"`
 }
 
 // A URL to give to the person who takes the requested action.
@@ -100,18 +76,13 @@ type UserProfileActionURL struct {
 	URL string `json:"url" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ExpiresAt   respjson.Field
 		Type        respjson.Field
 		URL         respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r UserProfileActionURL) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileActionURL) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 func NewUserProfileEnrollEndUserActionParam() UserProfileEnrollEndUserActionParam {
@@ -129,14 +100,6 @@ type UserProfileEnrollEndUserActionParam struct {
 	paramObj
 }
 
-func (r UserProfileEnrollEndUserActionParam) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileEnrollEndUserActionParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *UserProfileEnrollEndUserActionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type UserProfileActionURLNewParams struct {
 	// The action that the person who opens the URL takes.
 	Action UserProfileActionUnionParam `json:"action,omitzero" api:"required"`
@@ -148,12 +111,4 @@ type UserProfileActionURLNewParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-func (r UserProfileActionURLNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileActionURLNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *UserProfileActionURLNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

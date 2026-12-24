@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
-	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -74,9 +73,6 @@ func sendTestRequest(t *testing.T, client *Client) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-6-20250514",
 		MaxTokens: 1,
-		Messages: []anthropic.MessageParam{
-			anthropic.NewUserMessage(anthropic.NewTextBlock("hi")),
-		},
 	})
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
@@ -85,10 +81,6 @@ func sendTestRequest(t *testing.T, client *Client) {
 
 // --- Service sync test ---
 
-// excludedServices are anthropic.Client fields intentionally not mirrored here.
-// Organization is the Admin API, which takes a first-party admin key.
-var excludedServices = map[string]bool{"Organization": true}
-
 func TestClientServicesMatchAnthropicClient(t *testing.T) {
 	awsType := reflect.TypeOf(Client{})
 	anthropicType := reflect.TypeOf(anthropic.Client{})
@@ -96,12 +88,6 @@ func TestClientServicesMatchAnthropicClient(t *testing.T) {
 	for i := 0; i < anthropicType.NumField(); i++ {
 		field := anthropicType.Field(i)
 		awsField, ok := awsType.FieldByName(field.Name)
-		if excludedServices[field.Name] {
-			if ok {
-				t.Errorf("aws.Client exposes %q, which is intentionally excluded", field.Name)
-			}
-			continue
-		}
 		if !ok {
 			t.Errorf("aws.Client is missing field %q (type %s) from anthropic.Client", field.Name, field.Type)
 			continue
@@ -288,7 +274,6 @@ func TestPerRequestWorkspaceIDOverridesClientConfig(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:       "claude-sonnet-4-6-20250514",
 		MaxTokens:   1,
-		Messages:    []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		WorkspaceID: anthropic.String("ws-request"),
 	})
 	if err != nil {
@@ -438,8 +423,7 @@ func TestDoesNotLeakAnthropicAPIKey(t *testing.T) {
 
 func TestAWSMiddlewareSigV4Signing(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	body := []byte(`{"messages":[{"role":"user","content":"hello"}]}`)
 	req, err := http.NewRequest("POST", "https://aws-external-anthropic.us-east-1.api.aws/v1/messages", bytes.NewReader(body))
@@ -471,8 +455,7 @@ func TestAWSMiddlewareSigV4Signing(t *testing.T) {
 
 func TestAWSMiddlewareEmptyBody(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	req, err := http.NewRequest("GET", "https://aws-external-anthropic.us-east-1.api.aws/v1/models", nil)
 	if err != nil {
@@ -492,8 +475,7 @@ func TestAWSMiddlewareEmptyBody(t *testing.T) {
 
 func TestAWSMiddlewareServiceName(t *testing.T) {
 	cfg := makeStaticConfig("eu-west-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	req, err := http.NewRequest("POST", "https://aws-external-anthropic.eu-west-1.api.aws/v1/messages", bytes.NewReader([]byte(`{}`)))
 	if err != nil {
@@ -520,8 +502,7 @@ func TestAWSMiddlewareServiceName(t *testing.T) {
 
 func TestAWSMiddlewareQueryParamsIncludedInSignature(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	body := []byte(`{}`)
 	urlWithQuery := "https://aws-external-anthropic.us-east-1.api.aws/v1/messages?beta=true&stream=false"
@@ -545,7 +526,7 @@ func TestAWSMiddlewareQueryParamsIncludedInSignature(t *testing.T) {
 		t.Fatalf("middleware failed: %v", err)
 	}
 
-	middlewareNoQuery := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middlewareNoQuery := awsauth.SigV4Middleware(cfg, defaultServiceName)
 	reqNoQuery, err := http.NewRequest("POST", "https://aws-external-anthropic.us-east-1.api.aws/v1/messages", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("failed to create request: %v", err)
@@ -567,8 +548,7 @@ func TestAWSMiddlewareQueryParamsIncludedInSignature(t *testing.T) {
 
 func TestAWSMiddlewareBodyReplayed(t *testing.T) {
 	cfg := makeStaticConfig("us-east-1")
-	signer := v4.NewSigner()
-	middleware := awsauth.SigV4Middleware(signer, cfg, defaultServiceName)
+	middleware := awsauth.SigV4Middleware(cfg, defaultServiceName)
 
 	originalBody := []byte(`{"test":"body content"}`)
 	req, err := http.NewRequest("POST", "https://aws-external-anthropic.us-east-1.api.aws/v1/messages", bytes.NewReader(originalBody))
@@ -599,6 +579,25 @@ func TestAWSMiddlewareBodyReplayed(t *testing.T) {
 }
 
 // --- User profiles ---
+
+func TestRawActionURLsRequestIsSent(t *testing.T) {
+	var sent string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { sent = r.URL.Path }))
+	t.Cleanup(server.Close)
+	client, err := NewClient(context.Background(), ClientConfig{APIKey: "test-key", WorkspaceID: "ws-123", BaseURL: server.URL})
+	if err != nil {
+		t.Fatalf("NewClient failed: %v", err)
+	}
+
+	raw := anthropic.NewClient(client.Options...)
+	path := "/v1/user_profiles/uprof_1/action_urls"
+	if err := raw.Post(context.Background(), path, map[string]any{}, nil); err != nil {
+		t.Errorf("POST %s failed: %v", path, err)
+	}
+	if sent != path {
+		t.Errorf("sent to %q, want %q", sent, path)
+	}
+}
 
 func TestUserProfilesCRUD(t *testing.T) {
 	ctx := context.Background()
@@ -685,7 +684,6 @@ func TestUserProfileIDHeader(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-6-20250514",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {

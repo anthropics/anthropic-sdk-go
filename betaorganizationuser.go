@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -54,6 +51,11 @@ func (r *BetaOrganizationUserService) Get(ctx context.Context, userID string, op
 }
 
 // Update a member's organization role.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationUserService) Update(ctx context.Context, userID string, body BetaOrganizationUserUpdateParams, opts ...option.RequestOption) (res *BetaOrganizationUser, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if userID == "" {
@@ -98,6 +100,8 @@ func (r *BetaOrganizationUserService) ListAutoPaging(ctx context.Context, query 
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeCannotRemoveLastMember] (HTTP 400)
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeConcurrentMembershipChange] (HTTP 409)
 func (r *BetaOrganizationUserService) Remove(ctx context.Context, userID string, opts ...option.RequestOption) (res *BetaOrganizationUserRemoveResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -133,10 +137,10 @@ func (r *BetaOrganizationUserService) Remove(ctx context.Context, userID string,
 //
 // Every request must include the beta header
 // `anthropic-beta: admin-user-sign-out-2026-10-08`. A request without it returns
-// `400`. Sign-out is in beta. Anthropic turns it on for each organization and has
-// turned it on for every Claude Enterprise organization; until yours is on,
-// requests also return `400`. In a Claude Enterprise organization, an API key
-// needs the `write:members` scope; a key without it gets `403`.
+// `400`. Sign-out is in beta for Claude Enterprise organizations. In an
+// organization where it is not enabled, a request returns `400` with `error_code`
+// `organization_not_enrolled_in_beta`. In a Claude Enterprise organization, an API
+// key needs the `write:members` scope; a key without it gets `403`.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -148,7 +152,9 @@ func (r *BetaOrganizationUserService) Remove(ctx context.Context, userID string,
 //   - [ErrorCodeBetaCannotSignOutMembershipAdmin] (HTTP 403)
 //   - [ErrorCodeBetaCannotSignOutOwner] (HTTP 403)
 //   - [ErrorCodeBetaCannotSignOutPrivilegedMember] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationUserService) SignOut(ctx context.Context, userID string, body BetaOrganizationUserSignOutParams, opts ...option.RequestOption) (res *BetaOrganizationUser, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -203,32 +209,25 @@ type BetaOrganizationUser struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationUser) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationUserRemoveResponse struct {
 	// ID of the User.
+	//
+	// Deprecated: Use `user_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Deleted object type.
 	//
 	// For Users, this is always `"user_deleted"`.
 	Type constant.UserDeleted `json:"type" default:"user_deleted"`
+	// ID of the User.
+	UserID string `json:"user_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
 		Type        respjson.Field
+		UserID      respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationUserRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationUserRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationUserUpdateParams struct {
@@ -243,14 +242,6 @@ type BetaOrganizationUserUpdateParams struct {
 	// Any of "billing", "claude_code_user", "developer", "managed", "user".
 	Role BetaOrganizationUserUpdateParamsRole `json:"role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r BetaOrganizationUserUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationUserUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationUserUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // New role for the User.
@@ -292,15 +283,6 @@ type BetaOrganizationUserListParams struct {
 	// `membership_admin`, and `managed`.
 	Roles []string `query:"roles,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationUserListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationUserListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationUserSignOutParams struct {

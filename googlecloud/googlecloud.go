@@ -45,8 +45,9 @@ type ClientConfig struct {
 	//  2. The ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID environment variable
 	//
 	// Required when the base URL is derived, except by organization-level
-	// routes (paths under /v1/organizations, and /v1/user_profiles and the
-	// paths under it), which are sent to the project's organization endpoint.
+	// routes (paths under /v1/organizations and /v1/compliance, and
+	// /v1/user_profiles and the paths under it), which are sent to the
+	// project's organization endpoint.
 	// A request that needs a workspace ID and has none fails before it is sent.
 	WorkspaceID string
 
@@ -85,6 +86,10 @@ type Client struct {
 // Authentication uses Google credentials by precedence:
 //  1. TokenSource arg
 //  2. Application Default Credentials (cloud-platform scope)
+//
+// The client's Options can be passed to anthropic.NewClient or to a method of a
+// first-party client. A credential option before them is then not applied, and
+// neither is that client's. See anthropic.NewClient.
 //
 // The ctx is used for credential discovery during construction (e.g. probing
 // the metadata server) and is not retained afterward; it does not need to

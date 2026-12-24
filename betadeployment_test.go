@@ -27,19 +27,25 @@ func TestBetaDeploymentNewWithOptionalParams(t *testing.T) {
 	)
 	_, err := client.Beta.Deployments.New(context.TODO(), anthropic.BetaDeploymentNewParams{
 		Agent: anthropic.BetaDeploymentNewParamsAgentUnion{
-			OfString: anthropic.String("string"),
+			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
+				ID:      "agent_011CZkYpogX7uDKUyvBTophP",
+				Version: anthropic.Int(0),
+			},
 		},
-		EnvironmentID: "x",
+		EnvironmentID: "env_011CZkZ9X2dpNyB7HsEFoRfW",
 		InitialEvents: []anthropic.BetaManagedAgentsDeploymentInitialEventParamsUnion{{
 			OfUserMessage: &anthropic.BetaManagedAgentsUserMessageEventParams{
 				Content: []anthropic.BetaManagedAgentsUserMessageEventParamsContentUnion{{
 					OfText: &anthropic.BetaManagedAgentsTextBlockParam{
-						Text: "Where is my order #1234?",
+						Text: "Compile yesterday's orders into report.md.",
 					},
 				}},
 			},
 		}},
-		Name: "x",
+		Name: "Daily order report",
+		AsyncTools: anthropic.BetaManagedAgentsSessionAsyncToolsParamsUnion{
+			OfEnabled: &anthropic.BetaManagedAgentsSessionAsyncToolsEnabledParams{},
+		},
 		Budget: anthropic.BetaManagedAgentsBudgetLimitParam{
 			MaxListCost: anthropic.BetaMonetaryAmountParam{
 				Amount:   "2500",
@@ -61,7 +67,7 @@ func TestBetaDeploymentNewWithOptionalParams(t *testing.T) {
 			Timezone:   "America/Los_Angeles",
 		},
 		VaultIDs:    []string{"string"},
-		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})
 	if err != nil {
@@ -90,7 +96,7 @@ func TestBetaDeploymentGetWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"depl_011CZkZcDH3vPqd7xnEfwTai",
 		anthropic.BetaDeploymentGetParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -122,6 +128,9 @@ func TestBetaDeploymentUpdateWithOptionalParams(t *testing.T) {
 		anthropic.BetaDeploymentUpdateParams{
 			Agent: anthropic.BetaDeploymentUpdateParamsAgentUnion{
 				OfString: anthropic.String("string"),
+			},
+			AsyncTools: anthropic.BetaManagedAgentsSessionAsyncToolsParamsUnion{
+				OfEnabled: &anthropic.BetaManagedAgentsSessionAsyncToolsEnabledParams{},
 			},
 			Budget: anthropic.BetaManagedAgentsBudgetLimitParam{
 				MaxListCost: anthropic.BetaMonetaryAmountParam{
@@ -155,7 +164,7 @@ func TestBetaDeploymentUpdateWithOptionalParams(t *testing.T) {
 				Timezone:   "America/Los_Angeles",
 			},
 			VaultIDs:    []string{"string"},
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -189,7 +198,7 @@ func TestBetaDeploymentListWithOptionalParams(t *testing.T) {
 		Limit:           anthropic.Int(0),
 		Page:            anthropic.String("page"),
 		Status:          anthropic.BetaManagedAgentsDeploymentStatusActive,
-		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		WorkspaceID:     anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})
 	if err != nil {
@@ -218,7 +227,7 @@ func TestBetaDeploymentArchiveWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"depl_011CZkZcDH3vPqd7xnEfwTai",
 		anthropic.BetaDeploymentArchiveParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -248,7 +257,7 @@ func TestBetaDeploymentPauseWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"depl_011CZkZcDH3vPqd7xnEfwTai",
 		anthropic.BetaDeploymentPauseParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -278,7 +287,7 @@ func TestBetaDeploymentRunWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"depl_011CZkZcDH3vPqd7xnEfwTai",
 		anthropic.BetaDeploymentRunParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -308,7 +317,7 @@ func TestBetaDeploymentUnpauseWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"depl_011CZkZcDH3vPqd7xnEfwTai",
 		anthropic.BetaDeploymentUnpauseParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)

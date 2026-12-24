@@ -1,20 +1,14 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -51,8 +45,10 @@ func NewSkillVersionService(opts ...option.RequestOption) (r SkillVersionService
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *SkillVersionService) New(ctx context.Context, skillID string, params SkillVersionNewParams, opts ...option.RequestOption) (res *SkillVersion, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -76,6 +72,7 @@ func (r *SkillVersionService) New(ctx context.Context, skillID string, params Sk
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *SkillVersionService) Get(ctx context.Context, version string, params SkillVersionGetParams, opts ...option.RequestOption) (res *SkillVersion, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -103,6 +100,7 @@ func (r *SkillVersionService) Get(ctx context.Context, version string, params Sk
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *SkillVersionService) List(ctx context.Context, skillID string, params SkillVersionListParams, opts ...option.RequestOption) (res *pagination.PageCursor[SkillVersion], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -145,6 +143,7 @@ func (r *SkillVersionService) ListAutoPaging(ctx context.Context, skillID string
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *SkillVersionService) Delete(ctx context.Context, version string, params SkillVersionDeleteParams, opts ...option.RequestOption) (res *DeletedSkillVersion, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -166,24 +165,23 @@ func (r *SkillVersionService) Delete(ctx context.Context, version string, params
 type DeletedSkillVersion struct {
 	// Unique identifier for this Skill Version. The id addresses the version in paths
 	// and pins it in references.
+	//
+	// Deprecated: Use `skill_version_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill Version.
+	SkillVersionID string `json:"skill_version_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skill Versions, this is always `"skill_version_deleted"`.
 	Type constant.SkillVersionDeleted `json:"type" default:"skill_version_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		SkillVersionID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r DeletedSkillVersion) RawJSON() string { return r.JSON.raw }
-func (r *DeletedSkillVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type SkillVersion struct {
@@ -222,12 +220,6 @@ type SkillVersion struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r SkillVersion) RawJSON() string { return r.JSON.raw }
-func (r *SkillVersion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type SkillVersionNewParams struct {
 	// Files to upload for the skill.
 	//
@@ -242,24 +234,6 @@ type SkillVersionNewParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-func (r SkillVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
 }
 
 type SkillVersionGetParams struct {
@@ -292,14 +266,6 @@ type SkillVersionListParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [SkillVersionListParams]'s query parameters as `url.Values`.
-func (r SkillVersionListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type SkillVersionDeleteParams struct {

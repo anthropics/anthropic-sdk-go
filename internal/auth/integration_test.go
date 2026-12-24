@@ -1936,6 +1936,62 @@ func TestIntegration_PerRequestBaseURL_UserOAuthPlainHTTP(t *testing.T) {
 	}
 }
 
+func TestIntegration_TokenEndpointErrorLeavesOutPassword(t *testing.T) {
+	configs := map[string]func(t *testing.T) *config.Config{
+		"federation": func(t *testing.T) *config.Config {
+			return federationConfig(t, filepath.Join(t.TempDir(), "creds.json"))
+		},
+		"user_oauth": func(t *testing.T) *config.Config {
+			return userOAuthConfig(saveCredentials(t, "saved-tok", -time.Hour))
+		},
+	}
+	tests := []struct {
+		name          string
+		configBaseURL string
+		clientOpts    []option.RequestOption
+		want          string
+	}{
+		{
+			name:          "plain http",
+			configBaseURL: "http://user:pw-dummy@gw.invalid",
+			want:          "non-https token endpoint (the url is left out",
+		},
+		{
+			// An earlier WithBaseURL keeps WithConfig from parsing the config's own.
+			name:          "unparseable",
+			configBaseURL: "https://user:pw/dummy@gw.invalid",
+			clientOpts:    []option.RequestOption{option.WithBaseURL("https://api.invalid")},
+			want:          "invalid token endpoint base URL (the url and the reason are left out",
+		},
+	}
+	for configName, newConfig := range configs {
+		for _, tt := range tests {
+			t.Run(configName+"/"+tt.name, func(t *testing.T) {
+				isolateProfileEnv(t)
+				transport := &recordingTransport{}
+				cfg := newConfig(t)
+				cfg.BaseURL = tt.configBaseURL
+				client := anthropic.NewClient(append(tt.clientOpts,
+					option.WithMaxRetries(0),
+					option.WithHTTPClient(&http.Client{Transport: transport}),
+					option.WithConfig(cfg),
+				)...)
+
+				err := client.Get(context.Background(), "/v1/models", nil, nil)
+
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Errorf("got error %v, want one containing %q", err, tt.want)
+				} else if strings.Contains(err.Error(), "dummy") {
+					t.Errorf("got error %v, want one without the password", err)
+				}
+				if got := transport.requests(); len(got) != 0 {
+					t.Errorf("sent %+v, want nothing", got)
+				}
+			})
+		}
+	}
+}
+
 // A profile passed to the method is the method's own, even when the client has the
 // same one, so it refreshes where it would without a client.
 func TestIntegration_PerRequestBaseURL_MethodProfileIsNotAnOverride(t *testing.T) {

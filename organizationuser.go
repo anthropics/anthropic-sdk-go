@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -52,6 +49,11 @@ func (r *OrganizationUserService) Get(ctx context.Context, userID string, opts .
 }
 
 // Update a member's organization role.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationUserService) Update(ctx context.Context, userID string, body OrganizationUserUpdateParams, opts ...option.RequestOption) (res *OrganizationUser, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if userID == "" {
@@ -94,6 +96,8 @@ func (r *OrganizationUserService) ListAutoPaging(ctx context.Context, query Orga
 // [apierror.Error.ErrorCode] against these values.
 //
 //   - [ErrorCodeCannotRemoveLastMember] (HTTP 400)
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeConcurrentMembershipChange] (HTTP 409)
 func (r *OrganizationUserService) Remove(ctx context.Context, userID string, opts ...option.RequestOption) (res *OrganizationUserRemoveResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -138,32 +142,25 @@ type OrganizationUser struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationUser) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationUserRemoveResponse struct {
 	// ID of the User.
+	//
+	// Deprecated: Use `user_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Deleted object type.
 	//
 	// For Users, this is always `"user_deleted"`.
 	Type constant.UserDeleted `json:"type" default:"user_deleted"`
+	// ID of the User.
+	UserID string `json:"user_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
 		Type        respjson.Field
+		UserID      respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r OrganizationUserRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationUserRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationUserUpdateParams struct {
@@ -178,14 +175,6 @@ type OrganizationUserUpdateParams struct {
 	// Any of "billing", "claude_code_user", "developer", "managed", "user".
 	Role OrganizationUserUpdateParamsRole `json:"role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationUserUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationUserUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationUserUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // New role for the User.
@@ -227,13 +216,4 @@ type OrganizationUserListParams struct {
 	// `membership_admin`, and `managed`.
 	Roles []string `query:"roles,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationUserListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationUserListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

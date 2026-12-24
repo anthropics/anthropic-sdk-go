@@ -73,7 +73,6 @@ func sendMessage(t *testing.T, client *Client) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-5",
 		MaxTokens: 1,
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	})
 	if err != nil {
 		t.Fatalf("Messages.New: %v", err)
@@ -163,7 +162,6 @@ func TestTokenProviderIsCalledPerAttemptWithRequestContext(t *testing.T) {
 	_, err := client.Messages.New(ctx, anthropic.MessageNewParams{
 		Model:     "m",
 		MaxTokens: 1,
-		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	}, option.WithMaxRetries(1))
 	if err != nil {
 		t.Fatalf("Messages.New: %v", err)
@@ -219,7 +217,6 @@ func TestTokenProviderErrors(t *testing.T) {
 			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 				Model:     "m",
 				MaxTokens: 1,
-				Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 			})
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("error = %v, want one containing %q", err, tt.want)
@@ -340,7 +337,6 @@ func TestDerivedBaseURLMountsV1UnderAnthropicPrefix(t *testing.T) {
 	}
 	_, _ = client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model: "m", MaxTokens: 1,
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	})
 	if want := "https://my-resource.services.ai.azure.com/anthropic/v1/messages"; got != want {
 		t.Errorf("request URL = %q, want %q", got, want)
@@ -374,9 +370,8 @@ func TestFirstPartyEnvironmentDoesNotLeak(t *testing.T) {
 
 // --- Service surface ---
 
-// Services Foundry does not serve. A service added to anthropic.Client fails
-// the test below until someone decides whether Foundry serves it.
-var excludedServices = map[string]bool{"Models": true, "Organization": true}
+// Services Foundry does not serve, and the Admin API, which the client does not have.
+var excludedServices = map[string]bool{"Models": true, "UserProfiles": true, "Organization": true}
 
 func TestClientServicesMatchAnthropicClient(t *testing.T) {
 	foundryType := reflect.TypeFor[Client]()
@@ -418,7 +413,6 @@ func TestOptionsBuildAFirstPartyClient(t *testing.T) {
 	client := anthropic.NewClient(fc.Options...)
 	if _, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model: "m", MaxTokens: 1,
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -446,78 +440,6 @@ func TestCallerOptionsCanOverrideHeaders(t *testing.T) {
 
 // --- User profiles ---
 
-func TestUserProfilesCRUD(t *testing.T) {
-	ctx := context.Background()
-	tests := []struct {
-		name       string
-		send       func(client *Client) error
-		wantMethod string
-		wantPath   string
-	}{
-		{
-			name: "create",
-			send: func(client *Client) error {
-				_, err := client.UserProfiles.New(ctx, anthropic.UserProfileNewParams{Name: anthropic.String("Example")})
-				return err
-			},
-			wantMethod: http.MethodPost,
-			wantPath:   "/anthropic/v1/user_profiles",
-		},
-		{
-			name: "get",
-			send: func(client *Client) error {
-				_, err := client.UserProfiles.Get(ctx, "uprof_1", anthropic.UserProfileGetParams{})
-				return err
-			},
-			wantMethod: http.MethodGet,
-			wantPath:   "/anthropic/v1/user_profiles/uprof_1",
-		},
-		{
-			name: "update",
-			send: func(client *Client) error {
-				_, err := client.UserProfiles.Update(ctx, "uprof_1", anthropic.UserProfileUpdateParams{Name: anthropic.String("Example")})
-				return err
-			},
-			wantMethod: http.MethodPost,
-			wantPath:   "/anthropic/v1/user_profiles/uprof_1",
-		},
-		{
-			name: "list",
-			send: func(client *Client) error {
-				_, err := client.UserProfiles.List(ctx, anthropic.UserProfileListParams{})
-				return err
-			},
-			wantMethod: http.MethodGet,
-			wantPath:   "/anthropic/v1/user_profiles",
-		},
-		{
-			name: "delete",
-			send: func(client *Client) error {
-				_, err := client.UserProfiles.Delete(ctx, "uprof_1", anthropic.UserProfileDeleteParams{})
-				return err
-			},
-			wantMethod: http.MethodDelete,
-			wantPath:   "/anthropic/v1/user_profiles/uprof_1",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			clearEnv(t)
-			server, requests := newServer(t)
-
-			if err := tt.send(newTestClient(t, server, ClientConfig{APIKey: "test-key"})); err != nil {
-				t.Fatalf("request failed: %v", err)
-			}
-
-			request := onlyRequest(t, requests)
-			if request.Method != tt.wantMethod || request.Path != tt.wantPath {
-				t.Errorf("got %s %s, want %s %s", request.Method, request.Path, tt.wantMethod, tt.wantPath)
-			}
-		})
-	}
-}
-
 func TestUserProfileIDHeader(t *testing.T) {
 	clearEnv(t)
 	server, requests := newServer(t)
@@ -526,7 +448,6 @@ func TestUserProfileIDHeader(t *testing.T) {
 	_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
 		Model:         "claude-sonnet-4-5",
 		MaxTokens:     1,
-		Messages:      []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock("hi"))},
 		UserProfileID: anthropic.String("uprof_1"),
 	})
 	if err != nil {

@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -53,6 +48,7 @@ func NewBetaDreamService(opts ...option.RequestOption) (r BetaDreamService) {
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#create-a-dream)
 // to learn more about creating dreams.
 func (r *BetaDreamService) New(ctx context.Context, params BetaDreamNewParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -83,6 +79,7 @@ func (r *BetaDreamService) New(ctx context.Context, params BetaDreamNewParams, o
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#track-progress)
 // for how to poll a dream and what each status means.
 func (r *BetaDreamService) Get(ctx context.Context, dreamID string, query BetaDreamGetParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -118,6 +115,7 @@ func (r *BetaDreamService) Get(ctx context.Context, dreamID string, query BetaDr
 // for how to page through dreams.
 func (r *BetaDreamService) List(ctx context.Context, params BetaDreamListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaDream], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -170,6 +168,7 @@ func (r *BetaDreamService) ListAutoPaging(ctx context.Context, params BetaDreamL
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#archive-a-dream)
 // to learn more about archiving dreams.
 func (r *BetaDreamService) Archive(ctx context.Context, dreamID string, body BetaDreamArchiveParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -207,6 +206,7 @@ func (r *BetaDreamService) Archive(ctx context.Context, dreamID string, body Bet
 // [Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#cancel-a-dream)
 // to learn more about canceling dreams.
 func (r *BetaDreamService) Cancel(ctx context.Context, dreamID string, body BetaDreamCancelParams, opts ...option.RequestOption) (res *BetaDream, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -260,7 +260,7 @@ type BetaDream struct {
 	// `null` if it is still `pending` or `running`.
 	EndedAt time.Time `json:"ended_at" api:"required" format:"date-time"`
 	// Why the dream failed, or `null` if `status` isn't `failed`.
-	Error BetaDreamError `json:"error" api:"required"`
+	Error BetaDreamErrorObject `json:"error" api:"required"`
 	// The sources that the dream reads, from the request that created it.
 	Inputs []BetaDreamInputUnion `json:"inputs" api:"required"`
 	// The guidance given when the dream was created, or `null` if none was given.
@@ -331,14 +331,8 @@ type BetaDream struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDream) RawJSON() string { return r.JSON.raw }
-func (r *BetaDream) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Failure detail for a Dream whose `status` is `failed`.
-type BetaDreamError struct {
+type BetaDreamErrorObject struct {
 	// A human-readable explanation of why the dream failed.
 	Message string `json:"message" api:"required"`
 	// A code for why the dream failed, such as `timeout` or `internal_error`.
@@ -356,12 +350,8 @@ type BetaDreamError struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDreamError) RawJSON() string { return r.JSON.raw }
-func (r *BetaDreamError) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// A source that a dream reads, such as a memory store or a set of sessions.
+//
 // BetaDreamInputUnion contains all possible properties and values from
 // [BetaDreamMemoryStoreInput], [BetaDreamSessionsInput].
 //
@@ -383,59 +373,6 @@ type BetaDreamInputUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaDreamInput is implemented by each variant of [BetaDreamInputUnion] to add
-// type safety for the return type of [BetaDreamInputUnion.AsAny]
-type anyBetaDreamInput interface {
-	implBetaDreamInputUnion()
-}
-
-func (BetaDreamMemoryStoreInput) implBetaDreamInputUnion() {}
-func (BetaDreamSessionsInput) implBetaDreamInputUnion()    {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaDreamInputUnion.AsAny().(type) {
-//	case anthropic.BetaDreamMemoryStoreInput:
-//	case anthropic.BetaDreamSessionsInput:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaDreamInputUnion) AsAny() anyBetaDreamInput {
-	switch u.Type {
-	case "memory_store":
-		return u.AsMemoryStore()
-	case "sessions":
-		return u.AsSessions()
-	}
-	return nil
-}
-
-func (u BetaDreamInputUnion) AsMemoryStore() (v BetaDreamMemoryStoreInput) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaDreamInputUnion) AsSessions() (v BetaDreamSessionsInput) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaDreamInputUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaDreamInputUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaDreamInputUnion to a BetaDreamInputUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaDreamInputUnionParam.Overrides()
-func (r BetaDreamInputUnion) ToParam() BetaDreamInputUnionParam {
-	return param.Override[BetaDreamInputUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 func BetaDreamInputParamOfMemoryStore(memoryStoreID string) BetaDreamInputUnionParam {
 	var memoryStore BetaDreamMemoryStoreInputParam
 	memoryStore.MemoryStoreID = memoryStoreID
@@ -448,63 +385,15 @@ func BetaDreamInputParamOfSessions(sessionIDs []string) BetaDreamInputUnionParam
 	return BetaDreamInputUnionParam{OfSessions: &sessions}
 }
 
+// A source that a dream reads, such as a memory store or a set of sessions.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaDreamInputUnionParam struct {
-	OfMemoryStore *BetaDreamMemoryStoreInputParam `json:",omitzero,inline"`
-	OfSessions    *BetaDreamSessionsInputParam    `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaDreamInputUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfMemoryStore, u.OfSessions)
-}
-func (u *BetaDreamInputUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDreamInputUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfMemoryStore) {
-		return u.OfMemoryStore
-	} else if !param.IsOmitted(u.OfSessions) {
-		return u.OfSessions
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDreamInputUnionParam) GetMemoryStoreID() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return &vt.MemoryStoreID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDreamInputUnionParam) GetSessionIDs() []string {
-	if vt := u.OfSessions; vt != nil {
-		return vt.SessionIDs
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaDreamInputUnionParam) GetType() *string {
-	if vt := u.OfMemoryStore; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfSessions; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaDreamInputUnionParam](
-		"type",
-		apijson.Discriminator[BetaDreamMemoryStoreInputParam]("memory_store"),
-		apijson.Discriminator[BetaDreamSessionsInputParam]("sessions"),
-	)
+	OfMemoryStore *BetaDreamMemoryStoreInputParam `json:",omitzero,inline" variant:"memory_store"`
+	OfSessions    *BetaDreamSessionsInputParam    `json:",omitzero,inline" variant:"sessions"`
+	paramUnion    `discriminator:"type"`
 }
 
 // The memory store that a dream reads, given as an entry in `inputs`.
@@ -527,22 +416,6 @@ type BetaDreamMemoryStoreInput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDreamMemoryStoreInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaDreamMemoryStoreInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaDreamMemoryStoreInput to a
-// BetaDreamMemoryStoreInputParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaDreamMemoryStoreInputParam.Overrides()
-func (r BetaDreamMemoryStoreInput) ToParam() BetaDreamMemoryStoreInputParam {
-	return param.Override[BetaDreamMemoryStoreInputParam](json.RawMessage(r.RawJSON()))
-}
-
 // The memory store that a dream reads, given as an entry in `inputs`.
 //
 // With `output_behavior` set to `update_existing`, the dream writes its result
@@ -558,14 +431,6 @@ type BetaDreamMemoryStoreInputParam struct {
 	// This field can be elided, and will marshal its zero value as "memory_store".
 	Type constant.MemoryStore `json:"type" default:"memory_store"`
 	paramObj
-}
-
-func (r BetaDreamMemoryStoreInputParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamMemoryStoreInputParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDreamMemoryStoreInputParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The model that runs a dream, from the request that created it.
@@ -587,12 +452,6 @@ type BetaDreamModelConfig struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDreamModelConfig) RawJSON() string { return r.JSON.raw }
-func (r *BetaDreamModelConfig) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // How fast the model generates output for the dream. Always `standard`.
@@ -624,14 +483,6 @@ type BetaDreamModelConfigParam struct {
 	paramObj
 }
 
-func (r BetaDreamModelConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamModelConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDreamModelConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How fast the model generates output for the dream. Defaults to `standard`.
 //
 // Dreams accept only `standard`.
@@ -660,12 +511,6 @@ type BetaDreamOutput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDreamOutput) RawJSON() string { return r.JSON.raw }
-func (r *BetaDreamOutput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The sessions that a dream reads, given as an entry in `inputs`.
 type BetaDreamSessionsInput struct {
 	// The IDs of the sessions whose transcripts the dream reads (`sesn_...`).
@@ -683,21 +528,6 @@ type BetaDreamSessionsInput struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDreamSessionsInput) RawJSON() string { return r.JSON.raw }
-func (r *BetaDreamSessionsInput) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaDreamSessionsInput to a BetaDreamSessionsInputParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaDreamSessionsInputParam.Overrides()
-func (r BetaDreamSessionsInput) ToParam() BetaDreamSessionsInputParam {
-	return param.Override[BetaDreamSessionsInputParam](json.RawMessage(r.RawJSON()))
-}
-
 // The sessions that a dream reads, given as an entry in `inputs`.
 //
 // The properties SessionIDs, Type are required.
@@ -710,14 +540,6 @@ type BetaDreamSessionsInputParam struct {
 	// This field can be elided, and will marshal its zero value as "sessions".
 	Type constant.Sessions `json:"type" default:"sessions"`
 	paramObj
-}
-
-func (r BetaDreamSessionsInputParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamSessionsInputParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDreamSessionsInputParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Where a dream is in its lifecycle.
@@ -784,12 +606,9 @@ type BetaDreamUsage struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDreamUsage) RawJSON() string { return r.JSON.raw }
-func (r *BetaDreamUsage) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Which memory store a dream writes its result to. Defaults to `create_new` when
+// left out of a create request.
+//
 // BetaOutputBehaviorUnion contains all possible properties and values from
 // [BetaOutputBehaviorCreateNew], [BetaOutputBehaviorUpdateExisting].
 //
@@ -808,115 +627,22 @@ type BetaOutputBehaviorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaOutputBehavior is implemented by each variant of
-// [BetaOutputBehaviorUnion] to add type safety for the return type of
-// [BetaOutputBehaviorUnion.AsAny]
-type anyBetaOutputBehavior interface {
-	implBetaOutputBehaviorUnion()
-}
-
-func (BetaOutputBehaviorCreateNew) implBetaOutputBehaviorUnion()      {}
-func (BetaOutputBehaviorUpdateExisting) implBetaOutputBehaviorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaOutputBehaviorUnion.AsAny().(type) {
-//	case anthropic.BetaOutputBehaviorCreateNew:
-//	case anthropic.BetaOutputBehaviorUpdateExisting:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaOutputBehaviorUnion) AsAny() anyBetaOutputBehavior {
-	switch u.Type {
-	case "create_new":
-		return u.AsCreateNew()
-	case "update_existing":
-		return u.AsUpdateExisting()
-	}
-	return nil
-}
-
-func (u BetaOutputBehaviorUnion) AsCreateNew() (v BetaOutputBehaviorCreateNew) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaOutputBehaviorUnion) AsUpdateExisting() (v BetaOutputBehaviorUpdateExisting) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaOutputBehaviorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaOutputBehaviorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaOutputBehaviorUnion to a BetaOutputBehaviorUnionParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaOutputBehaviorUnionParam.Overrides()
-func (r BetaOutputBehaviorUnion) ToParam() BetaOutputBehaviorUnionParam {
-	return param.Override[BetaOutputBehaviorUnionParam](json.RawMessage(r.RawJSON()))
-}
-
 func BetaOutputBehaviorParamOfUpdateExisting(memoryStoreID string) BetaOutputBehaviorUnionParam {
 	var updateExisting BetaOutputBehaviorUpdateExistingParam
 	updateExisting.MemoryStoreID = memoryStoreID
 	return BetaOutputBehaviorUnionParam{OfUpdateExisting: &updateExisting}
 }
 
+// Which memory store a dream writes its result to. Defaults to `create_new` when
+// left out of a create request.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOutputBehaviorUnionParam struct {
-	OfCreateNew      *BetaOutputBehaviorCreateNewParam      `json:",omitzero,inline"`
-	OfUpdateExisting *BetaOutputBehaviorUpdateExistingParam `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaOutputBehaviorUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfCreateNew, u.OfUpdateExisting)
-}
-func (u *BetaOutputBehaviorUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOutputBehaviorUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfCreateNew) {
-		return u.OfCreateNew
-	} else if !param.IsOmitted(u.OfUpdateExisting) {
-		return u.OfUpdateExisting
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOutputBehaviorUnionParam) GetMemoryStoreID() *string {
-	if vt := u.OfUpdateExisting; vt != nil {
-		return &vt.MemoryStoreID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOutputBehaviorUnionParam) GetType() *string {
-	if vt := u.OfCreateNew; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfUpdateExisting; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOutputBehaviorUnionParam](
-		"type",
-		apijson.Discriminator[BetaOutputBehaviorCreateNewParam]("create_new"),
-		apijson.Discriminator[BetaOutputBehaviorUpdateExistingParam]("update_existing"),
-	)
+	OfCreateNew      *BetaOutputBehaviorCreateNewParam      `json:",omitzero,inline" variant:"create_new"`
+	OfUpdateExisting *BetaOutputBehaviorUpdateExistingParam `json:",omitzero,inline" variant:"update_existing"`
+	paramUnion       `discriminator:"type"`
 }
 
 // Write the result to a new memory store that starts as a copy of the input memory
@@ -932,22 +658,6 @@ type BetaOutputBehaviorCreateNew struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOutputBehaviorCreateNew) RawJSON() string { return r.JSON.raw }
-func (r *BetaOutputBehaviorCreateNew) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaOutputBehaviorCreateNew to a
-// BetaOutputBehaviorCreateNewParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaOutputBehaviorCreateNewParam.Overrides()
-func (r BetaOutputBehaviorCreateNew) ToParam() BetaOutputBehaviorCreateNewParam {
-	return param.Override[BetaOutputBehaviorCreateNewParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaOutputBehaviorCreateNewParam() BetaOutputBehaviorCreateNewParam {
@@ -967,14 +677,6 @@ func NewBetaOutputBehaviorCreateNewParam() BetaOutputBehaviorCreateNewParam {
 type BetaOutputBehaviorCreateNewParam struct {
 	Type constant.CreateNew `json:"type" default:"create_new"`
 	paramObj
-}
-
-func (r BetaOutputBehaviorCreateNewParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOutputBehaviorCreateNewParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOutputBehaviorCreateNewParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Write the result into the input memory store instead of a new memory store.
@@ -997,22 +699,6 @@ type BetaOutputBehaviorUpdateExisting struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaOutputBehaviorUpdateExisting) RawJSON() string { return r.JSON.raw }
-func (r *BetaOutputBehaviorUpdateExisting) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaOutputBehaviorUpdateExisting to a
-// BetaOutputBehaviorUpdateExistingParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaOutputBehaviorUpdateExistingParam.Overrides()
-func (r BetaOutputBehaviorUpdateExisting) ToParam() BetaOutputBehaviorUpdateExistingParam {
-	return param.Override[BetaOutputBehaviorUpdateExistingParam](json.RawMessage(r.RawJSON()))
-}
-
 // Write the result into the input memory store instead of a new memory store.
 //
 // The credential must be allowed to write memory stores, or the request returns a
@@ -1030,13 +716,8 @@ type BetaOutputBehaviorUpdateExistingParam struct {
 	paramObj
 }
 
-func (r BetaOutputBehaviorUpdateExistingParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOutputBehaviorUpdateExistingParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOutputBehaviorUpdateExistingParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
+// Deprecated: BetaDreamError has been renamed to BetaDreamErrorObject
+type BetaDreamError = BetaDreamErrorObject
 
 type BetaDreamNewParams struct {
 	// The memory store and sessions for the dream to read, as exactly one
@@ -1074,14 +755,15 @@ type BetaDreamNewParams struct {
 	paramObj
 }
 
-func (r BetaDreamNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDreamNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDreamNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// The model that runs a dream, given as a model ID or as an object with `id` and
+// `speed`.
+//
+// In the object form, `speed` can only be `standard`.
+//
+// The
+// [Availability section of the Dreams guide](https://platform.claude.com/docs/en/managed-agents/dreams#feature-availability)
+// lists the supported models.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1089,22 +771,6 @@ type BetaDreamNewParamsModelUnion struct {
 	OfString               param.Opt[string]          `json:",omitzero,inline"`
 	OfBetaDreamModelConfig *BetaDreamModelConfigParam `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaDreamNewParamsModelUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfBetaDreamModelConfig)
-}
-func (u *BetaDreamNewParamsModelUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDreamNewParamsModelUnion) asAny() any {
-	if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfBetaDreamModelConfig) {
-		return u.OfBetaDreamModelConfig
-	}
-	return nil
 }
 
 type BetaDreamGetParams struct {
@@ -1151,14 +817,6 @@ type BetaDreamListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaDreamListParams]'s query parameters as `url.Values`.
-func (r BetaDreamListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaDreamArchiveParams struct {

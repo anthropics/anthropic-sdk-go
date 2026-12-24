@@ -25,17 +25,20 @@ func TestBetaOrganizationFederationRuleNewWithOptionalParams(t *testing.T) {
 		option.WithQuery("beta", "true"),
 	)
 	_, err := client.Beta.Organization.Federation.Rules.New(context.TODO(), anthropic.BetaOrganizationFederationRuleNewParams{
-		IssuerID: "issuer_id",
+		IssuerID: "fdis_01SDCCSbTxrXDpWc1phhtcfK",
 		Match: anthropic.BetaFederationRuleMatchParam{
 			Audience: anthropic.String("audience"),
 			Claims: map[string]string{
-				"foo": "string",
+				"event_name":          "push",
+				"ref":                 "refs/heads/main",
+				"repository_id":       "123456789",
+				"repository_owner_id": "987654321",
 			},
 			Condition:     anthropic.String("condition"),
 			SubjectPrefix: anthropic.String("subject_prefix"),
 		},
-		Name:       "x",
-		OAuthScope: "x",
+		Name:       "prod-deploy-pipeline",
+		OAuthScope: "workspace:developer",
 		Target: anthropic.BetaServiceAccountTargetParam{
 			ServiceAccountID:   "svac_01SDCCSbTxrXDpWc1phhtcfK",
 			ServiceAccountName: anthropic.String("service_account_name"),
@@ -46,8 +49,8 @@ func TestBetaOrganizationFederationRuleNewWithOptionalParams(t *testing.T) {
 		},
 		Description:          anthropic.String("description"),
 		TokenLifetimeSeconds: anthropic.Int(60),
-		WorkspaceID:          anthropic.String("workspace_id"),
-		Betas:                []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		WorkspaceID:          anthropic.String("wrkspc_01AbCdEfGhJkLmNpQrStUvWx"),
+		Betas:                []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error
@@ -75,7 +78,7 @@ func TestBetaOrganizationFederationRuleGetWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"federation_rule_id",
 		anthropic.BetaOrganizationFederationRuleGetParams{
-			Betas: []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas: []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
 	if err != nil {
@@ -125,7 +128,7 @@ func TestBetaOrganizationFederationRuleUpdateWithOptionalParams(t *testing.T) {
 			},
 			TokenLifetimeSeconds: anthropic.Int(60),
 			WorkspaceID:          anthropic.String("workspace_id"),
-			Betas:                []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:                []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
 	if err != nil {
@@ -155,7 +158,7 @@ func TestBetaOrganizationFederationRuleListWithOptionalParams(t *testing.T) {
 		IssuerID:        anthropic.String("issuer_id"),
 		Limit:           anthropic.Int(1),
 		Page:            anthropic.String("page"),
-		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:           []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 	})
 	if err != nil {
 		var apierr *anthropic.Error
@@ -183,7 +186,7 @@ func TestBetaOrganizationFederationRuleArchiveWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"federation_rule_id",
 		anthropic.BetaOrganizationFederationRuleArchiveParams{
-			Betas: []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas: []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		},
 	)
 	if err != nil {

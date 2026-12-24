@@ -3,12 +3,14 @@ package requestconfig
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math"
 	"math/rand"
 	"mime"
+	"net"
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
@@ -180,6 +182,7 @@ func NewRequestConfig(ctx context.Context, method string, u string, body any, ds
 		HTTPClient: http.DefaultClient,
 		Body:       reader,
 	}
+	cfg.StreamIdleTimeout = 5 * time.Minute
 	cfg.ResponseBodyInto = dst
 	cfg.OpenTelemetry.responseBodyInto = dst
 	opts, err = resolveCredential(opts)
@@ -230,10 +233,15 @@ type RequestConfig struct {
 	CustomHTTPDoer HTTPDoer
 	HTTPClient     *http.Client
 	Middlewares    []middleware
+	// OuterMiddleware runs once, around the retries. Each request that it sends has
+	// its own retries and timeout, goes through Middlewares, and returns an error for
+	// an error status.
+	OuterMiddleware middleware
 	// Qualifiers is what the SDK method that makes the API call sets with
 	// WithQualifiers.
 	Qualifiers          map[string]string
 	ConservativeRetries bool
+	StreamIdleTimeout   time.Duration
 	APIKey              string
 	AuthToken           string
 	WebhookKey          string
@@ -299,8 +307,7 @@ func retryHeader(res *http.Response) (retry bool, ok bool) {
 }
 
 // shouldRetryDroppedBody reports whether to retry after the body of res could not be read.
-// A dropped body is a connection error, so the status of res does not count, but its
-// x-should-retry header still applies.
+// That is a connection error, but the x-should-retry header of res still applies.
 func shouldRetryDroppedBody(req *http.Request, res *http.Response) bool {
 	if retry, ok := retryHeader(res); ok && !retry {
 		return false
@@ -450,7 +457,8 @@ func (b *bufferedBody) Close() error {
 // bufferBody reads the whole body of res into memory and leaves it on res.
 func bufferBody(res *http.Response) error {
 	contents, err := readBody(res)
-	if err != nil {
+	// The status of an error response says what failed, even if its body was cut off.
+	if err != nil && res.StatusCode < 400 {
 		return err
 	}
 	res.Body = &bufferedBody{contents: contents}
@@ -552,7 +560,8 @@ func (cfg *RequestConfig) readsBody(res *http.Response) bool {
 //   - a response that is not retried, for any other destination: the body is decoded into it.
 //
 // A response that is retried is closed unread. The body of a response that ends the call is
-// read as part of the attempt, so that a connection that drops part-way through it is retried.
+// read as part of the attempt, so that a connection that drops part-way through it is retried,
+// unless the status is an error.
 func (cfg *RequestConfig) Execute() (err error) {
 	if err := cfg.prepare(); err != nil {
 		return err
@@ -564,6 +573,9 @@ func (cfg *RequestConfig) Execute() (err error) {
 // send sends the request in ctx, with retries, and decodes the response into
 // cfg.ResponseBodyInto. It records each attempt on call, unless call is nil.
 func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err error) {
+	if cfg.OuterMiddleware != nil {
+		return cfg.sendThroughOuterMiddleware(ctx, call)
+	}
 	handler := cfg.handler(call)
 	if call != nil {
 		handler = tracedHandler(call, handler)
@@ -666,8 +678,7 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 
 	switch {
 	case err != nil:
-		// A connection error is returned as it is, without trying to coerce it into an APIError.
-		return err
+		return cfg.connectionError(err)
 	case res.StatusCode >= 400:
 		return cfg.apiError(res)
 	case cfg.ResponseBodyInto == nil && cfg.ResponseInto == nil:
@@ -687,6 +698,51 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 	}
 }
 
+func (cfg *RequestConfig) sendThroughOuterMiddleware(ctx context.Context, call *tracing.APICall) error {
+	next := func(req *http.Request) (res *http.Response, err error) {
+		inner := *cfg
+		inner.OuterMiddleware, inner.Request, inner.ResponseInto, inner.ResponseBodyInto = nil, req, &res, nil
+		var body []byte
+		if cfg.readsBody(&http.Response{StatusCode: http.StatusOK}) {
+			inner.ResponseBodyInto = &body
+		}
+		if err = inner.send(req.Context(), call); err == nil && inner.ResponseBodyInto != nil {
+			res.Body = &bufferedBody{contents: body}
+		}
+		return res, err
+	}
+	outer := *cfg
+	outer.OuterMiddleware, outer.MaxRetries, outer.RequestTimeout = nil, 0, 0
+	outer.Middlewares = []middleware{func(req *http.Request, _ middlewareNext) (*http.Response, error) {
+		res, err := cfg.OuterMiddleware(req, next)
+		if call != nil && res != nil {
+			call.Response = res
+		}
+		return res, err
+	}}
+	return outer.send(ctx, nil)
+}
+
+// connectionError wraps err in a ConnectionError if the network or TLS failed.
+func (cfg *RequestConfig) connectionError(err error) error {
+	urlErr, ok := err.(*url.Error)
+	if !ok {
+		return err
+	}
+	// The type of the cause itself decides, not of an error it wraps, because its text is printed.
+	_, isNetErr := urlErr.Err.(net.Error)
+	_, isCertErr := urlErr.Err.(*tls.CertificateVerificationError)
+	if isNetErr || isCertErr || urlErr.Err == io.EOF || urlErr.Err == io.ErrUnexpectedEOF {
+		// A middleware or a redirect can send the request to another host than cfg.Request names.
+		host := cfg.Request.URL.Host
+		if sent, err := url.Parse(urlErr.URL); err == nil && sent.Host != "" {
+			host = sent.Host
+		}
+		return &apierror.ConnectionError{Host: host, Err: urlErr}
+	}
+	return err
+}
+
 // apiError reads the body of an error response and returns the APIError for it.
 func (cfg *RequestConfig) apiError(res *http.Response) error {
 	contents, err := readBody(res)
@@ -698,7 +754,16 @@ func (cfg *RequestConfig) apiError(res *http.Response) error {
 	// response without issue.
 	res.Body = io.NopCloser(bytes.NewReader(contents))
 
-	aerr := apierror.Error{Request: cfg.Request, Response: res, StatusCode: res.StatusCode, RequestID: res.Header.Get("request-id"), WorkspaceID: res.Header.Get("anthropic-workspace-id")}
+	// The error names the method, the host and the path that were sent, which a middleware may have
+	// changed. The rest stays as it was built, because a middleware may have added credentials to it.
+	req := *cfg.Request
+	if sent := res.Request; sent != nil {
+		u := *req.URL
+		u.Scheme, u.Host, u.Path, u.RawPath = sent.URL.Scheme, sent.URL.Host, sent.URL.Path, sent.URL.RawPath
+		req.Method, req.URL = sent.Method, &u
+	}
+
+	aerr := apierror.Error{Request: &req, Response: res, StatusCode: res.StatusCode, RequestID: res.Header.Get("request-id"), WorkspaceID: res.Header.Get("anthropic-workspace-id")}
 	if err := aerr.UnmarshalJSON(contents); err != nil {
 		return err
 	}
@@ -780,6 +845,56 @@ func WithConservativeRetries() RequestOption {
 	})
 }
 
+// WithStreamingMiddleware applies the StreamIdleTimeout to the response. The SDK method that returns a
+// stream passes it after the caller's options, so that no middleware of theirs is inside it.
+func WithStreamingMiddleware() RequestOption {
+	return RequestOptionFunc(func(r *RequestConfig) error {
+		if r.StreamIdleTimeout > 0 {
+			r.Middlewares = append(r.Middlewares, streamIdleTimeout(r.StreamIdleTimeout))
+		}
+		return nil
+	})
+}
+
+func streamIdleTimeout(timeout time.Duration) middleware {
+	return func(req *http.Request, next middlewareNext) (*http.Response, error) {
+		ctx, cancel := context.WithCancel(req.Context())
+		res, err := next(req.WithContext(ctx))
+		if err != nil || res == nil || res.Body == nil {
+			cancel()
+			return res, err
+		}
+		if res.Request != nil {
+			// An error in the stream dumps this request, which fails once its context is done.
+			res.Request = res.Request.WithContext(req.Context())
+		}
+		res.Body = &idleTimeoutBody{bodyWithTimeout: bodyWithTimeout{rc: res.Body, stop: cancel}, timeout: timeout}
+		return res, nil
+	}
+}
+
+// idleTimeoutBody is a response body that cancels its request when a read takes longer than timeout.
+type idleTimeoutBody struct {
+	bodyWithTimeout
+	timeout  time.Duration
+	timedOut bool
+}
+
+func (b *idleTimeoutBody) Read(p []byte) (int, error) {
+	timer := time.AfterFunc(b.timeout, b.stop)
+	n, err := b.rc.Read(p)
+	if !timer.Stop() {
+		b.timedOut = true
+	}
+	if err != nil {
+		b.stop()
+		if b.timedOut && err != io.EOF {
+			err = fmt.Errorf("received no data for %s (see option.WithStreamIdleTimeout): %w", b.timeout, context.DeadlineExceeded)
+		}
+	}
+	return n, err
+}
+
 func ExecuteNewRequest(ctx context.Context, method string, u string, body any, dst any, opts ...RequestOption) error {
 	cfg, err := NewRequestConfig(ctx, method, u, body, dst, opts...)
 	if err != nil {
@@ -810,6 +925,7 @@ func (cfg *RequestConfig) Clone(ctx context.Context) *RequestConfig {
 		CustomHTTPDoer:      cfg.CustomHTTPDoer,
 		HTTPClient:          cfg.HTTPClient,
 		Middlewares:         cfg.Middlewares,
+		OuterMiddleware:     cfg.OuterMiddleware,
 		Qualifiers:          cfg.Qualifiers,
 		APIKey:              cfg.APIKey,
 		AuthToken:           cfg.AuthToken,
@@ -881,4 +997,13 @@ func WithDefaultBaseURL(baseURL string) RequestOption {
 		r.DefaultBaseURL = u
 		return nil
 	})
+}
+
+// RequestWithBody clones req around a replayable body.
+func RequestWithBody(req *http.Request, body []byte) *http.Request {
+	r := req.Clone(req.Context())
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	r.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(body)), nil }
+	r.ContentLength = int64(len(body))
+	return r
 }

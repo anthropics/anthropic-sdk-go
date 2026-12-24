@@ -22,7 +22,7 @@ func main() {
 	agent, err := client.Beta.Agents.New(ctx, anthropic.BetaAgentNewParams{
 		Name: "streaming-deltas-example",
 		Model: anthropic.BetaManagedAgentsModelConfigParams{
-			ID: anthropic.BetaManagedAgentsModelClaudeSonnet5_5,
+			ID: anthropic.BetaManagedAgentsModelClaudeSonnet5_6,
 		},
 	})
 	if err != nil {
@@ -33,7 +33,7 @@ func main() {
 	session, err := client.Beta.Sessions.New(ctx, anthropic.BetaSessionNewParams{
 		EnvironmentID: environment.ID,
 		Agent: anthropic.BetaSessionNewParamsAgentUnion{
-			OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{
+			OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{
 				ID: agent.ID,
 			},
 		},

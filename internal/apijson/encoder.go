@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,12 +24,12 @@ var encoders sync.Map // map[encoderEntry]encoderFunc
 var EscapeSJSONKey = strings.NewReplacer("\\", "\\\\", "|", "\\|", "#", "\\#", "@", "\\@", "*", "\\*", ".", "\\.", ":", "\\:", "?", "\\?").Replace
 
 func Marshal(value any) ([]byte, error) {
-	e := &encoder{dateFormat: time.RFC3339}
+	e := &encoder{dateFormat: shimjson.TimeLayout("date-time")}
 	return e.marshal(value)
 }
 
 func MarshalRoot(value any) ([]byte, error) {
-	e := &encoder{root: true, dateFormat: time.RFC3339}
+	e := &encoder{root: true, dateFormat: shimjson.TimeLayout("date-time")}
 	return e.marshal(value)
 }
 
@@ -217,7 +218,7 @@ func (e *encoder) newStructTypeEncoder(t reflect.Type) encoderFunc {
 	var collectEncoderFields func(r reflect.Type, index []int)
 	collectEncoderFields = func(r reflect.Type, index []int) {
 		for i := 0; i < r.NumField(); i++ {
-			idx := append(index, i)
+			idx := append(slices.Clip(index), i)
 			field := t.FieldByIndex(idx)
 			if !field.IsExported() {
 				continue
@@ -250,7 +251,7 @@ func (e *encoder) newStructTypeEncoder(t reflect.Type) encoderFunc {
 			if ok {
 				switch dateFormat {
 				case "date-time":
-					e.dateFormat = time.RFC3339
+					e.dateFormat = shimjson.TimeLayout("date-time")
 				case "date":
 					e.dateFormat = "2006-01-02"
 				}

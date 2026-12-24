@@ -262,7 +262,7 @@ func TestOpenTelemetryResourceIDs(t *testing.T) {
 			return err
 		}},
 		{"anthropic.organization.workspaces.retrieve GET /v1/organizations/workspaces/{workspace_id}?beta=true", []string{"wrkspc_1"}, func(c anthropic.Client) error {
-			_, err := c.Beta.Organization.Workspaces.Get(ctx, "wrkspc_1")
+			_, err := c.Beta.Organization.Workspaces.Get(ctx, "wrkspc_1", anthropic.BetaOrganizationWorkspaceGetParams{})
 			return err
 		}},
 		{"anthropic.organization.workspaces.members.add POST /v1/organizations/workspaces/{workspace_id}/members?beta=true", []string{"wrkspc_1"}, func(c anthropic.Client) error {
@@ -500,8 +500,8 @@ func TestOpenTelemetrySessionsCreateHasTheAgentModelAndEnvironment(t *testing.T)
 	// is not the one that the span has: the Session's is.
 	agents := map[string]anthropic.BetaSessionNewParamsAgentUnion{
 		"string": {OfString: anthropic.String("agent_1")},
-		"agent":  {OfBetaManagedAgentsAgents: &anthropic.BetaManagedAgentsAgentParams{ID: "agent_1", Version: anthropic.Int(2)}},
-		"agent with overrides": {OfBetaManagedAgentsAgentWithOverridess: &anthropic.BetaManagedAgentsAgentWithOverridesParams{
+		"agent":  {OfBetaManagedAgentsAgent: &anthropic.BetaManagedAgentsAgentParams{ID: "agent_1", Version: anthropic.Int(2)}},
+		"agent with overrides": {OfBetaManagedAgentsAgentWithOverrides: &anthropic.BetaManagedAgentsAgentWithOverridesParams{
 			ID:    "agent_1",
 			Model: anthropic.BetaManagedAgentsModelConfigParams{ID: "claude-overridden"},
 		}},

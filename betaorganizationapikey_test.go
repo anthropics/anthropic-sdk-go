@@ -81,7 +81,9 @@ func TestBetaOrganizationAPIKeyListWithOptionalParams(t *testing.T) {
 		AfterID:         anthropic.String("after_id"),
 		BeforeID:        anthropic.String("before_id"),
 		CreatedByUserID: anthropic.String("created_by_user_id"),
+		KeyTypes:        []anthropic.BetaAPIKeyType{anthropic.BetaAPIKeyTypeUser},
 		Limit:           anthropic.Int(1),
+		PrincipalIDs:    []string{"string"},
 		Status:          anthropic.BetaOrganizationAPIKeyListParamsStatusActive,
 		WorkspaceID:     anthropic.String("workspace_id"),
 	})

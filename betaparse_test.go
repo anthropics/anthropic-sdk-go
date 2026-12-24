@@ -389,7 +389,7 @@ func TestNewAutoParseWithMockServer(t *testing.T) {
 
 	var order testOrder
 	msg, err := client.Beta.Messages.New(context.Background(), BetaMessageNewParams{
-		Model:     ModelClaudeSonnet4_5,
+		Model:     ModelClaudeSonnet5_5,
 		MaxTokens: 1024,
 		Messages: []BetaMessageParam{
 			NewBetaUserMessage(NewBetaTextBlock("Order a laptop")),
@@ -464,7 +464,7 @@ func TestStreamingWithParseOutput(t *testing.T) {
 
 	var order testOrder
 	stream := client.Beta.Messages.NewStreaming(context.Background(), BetaMessageNewParams{
-		Model:     ModelClaudeSonnet4_5,
+		Model:     ModelClaudeSonnet5_5,
 		MaxTokens: 1024,
 		Messages: []BetaMessageParam{
 			NewBetaUserMessage(NewBetaTextBlock("Order a phone")),

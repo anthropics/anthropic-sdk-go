@@ -3,7 +3,6 @@ package anthropic
 import (
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/respjson"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
@@ -107,12 +106,6 @@ type AnalyticsArtifactActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsArtifactActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsArtifactActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A dimension to group artifact activity by.
 type AnalyticsArtifactGroupBy string
 
@@ -134,19 +127,21 @@ type AnalyticsChatCoworkUnifiedChatMetrics struct {
 	// creations in it.
 	DistinctArtifactsCreatedCount int64 `json:"distinct_artifacts_created_count" api:"required"`
 	// Same measure as `chat_metrics.distinct_connectors_used_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctConnectorsUsedCount int64 `json:"distinct_connectors_used_count" api:"required"`
-	// Same measure as `chat_metrics.distinct_conversation_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
-	// count cannot be computed.
+	// Number of distinct chat conversations the user participated in while they had
+	// Chat and Cowork unified turned on. A chat can be left out on a day when all its
+	// messages count in `sessions.message_count`. Approximate (typical error <2%) in
+	// date-range mode. Null on aggregated rows where a distinct count cannot be
+	// computed.
 	DistinctConversationCount int64 `json:"distinct_conversation_count" api:"required"`
-	// Same measure as `chat_metrics.distinct_files_uploaded_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. It counts uploaded
-	// files as well as files Claude created and images returned by Claude's tools,
-	// such as screenshots. Approximate (HLL, typical error <2%) in date-range mode.
+	// Number of distinct files linked to the user while they had Chat and Cowork
+	// unified turned on, such as files they upload and images Claude's tools return
+	// while it works. Unlike `chat_metrics.distinct_files_uploaded_count`, it often
+	// includes files Claude delivers to them in Chat. Long text pasted into Chat
+	// usually counts as one file. Approximate (typical error <2%) in date-range mode.
 	// Null on aggregated rows where a distinct count cannot be computed.
 	DistinctFilesUploadedCount int64 `json:"distinct_files_uploaded_count" api:"required"`
 	// Same measure as `chat_metrics.distinct_projects_created_count`, for activity
@@ -156,25 +151,29 @@ type AnalyticsChatCoworkUnifiedChatMetrics struct {
 	// creations in it.
 	DistinctProjectsCreatedCount int64 `json:"distinct_projects_created_count" api:"required"`
 	// Same measure as `chat_metrics.distinct_projects_used_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctProjectsUsedCount int64 `json:"distinct_projects_used_count" api:"required"`
 	// Always null: shared-artifact views are not currently measured.
 	DistinctSharedArtifactsViewedCount int64 `json:"distinct_shared_artifacts_viewed_count" api:"required"`
 	// Same measure as `chat_metrics.distinct_skills_used_count`, for activity recorded
-	// while members had Chat and Cowork unified turned on. Approximate (HLL, typical
-	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
-	// cannot be computed.
+	// while members had Chat and Cowork unified turned on. Approximate (typical error
+	// <2%) in date-range mode. Null on aggregated rows where a distinct count cannot
+	// be computed.
 	DistinctSkillsUsedCount int64 `json:"distinct_skills_used_count" api:"required"`
-	// Same measure as `chat_metrics.message_count`, for activity recorded while
-	// members had Chat and Cowork unified turned on.
+	// Number of chat messages sent while members had Chat and Cowork unified turned
+	// on. A chat can start counting as a Cowork session, for example when Claude runs
+	// code or edits a file in it. Later messages in that chat can then count in
+	// `sessions.message_count` instead of here. So don't compare this count directly
+	// with `chat_metrics.message_count`.
 	MessageCount int64 `json:"message_count" api:"required"`
 	// Same measure as `chat_metrics.shared_conversations_viewed_count`, for activity
 	// recorded while members had Chat and Cowork unified turned on.
 	SharedConversationsViewedCount int64 `json:"shared_conversations_viewed_count" api:"required"`
-	// Same measure as `chat_metrics.thinking_message_count`, for activity recorded
-	// while members had Chat and Cowork unified turned on.
+	// Number of chat messages that used extended thinking while members had Chat and
+	// Cowork unified turned on. It leaves out messages that count in
+	// `sessions.message_count`, and `sessions` has no thinking count.
 	ThinkingMessageCount int64 `json:"thinking_message_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -195,12 +194,6 @@ type AnalyticsChatCoworkUnifiedChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Activity in Chat and Cowork unified for one user on one day: `chat` holds chat
 // activity and `sessions` holds Cowork session activity.
 type AnalyticsChatCoworkUnifiedMetrics struct {
@@ -216,12 +209,6 @@ type AnalyticsChatCoworkUnifiedMetrics struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Cowork session activity recorded while members had Chat and Cowork unified
@@ -242,23 +229,23 @@ type AnalyticsChatCoworkUnifiedSessionsMetrics struct {
 	// while members had Chat and Cowork unified turned on.
 	DispatchTurnCount int64 `json:"dispatch_turn_count" api:"required"`
 	// Same measure as `cowork_metrics.distinct_connectors_used_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctConnectorsUsedCount int64 `json:"distinct_connectors_used_count" api:"required"`
 	// Same measure as `cowork_metrics.distinct_plugins_used_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctPluginsUsedCount int64 `json:"distinct_plugins_used_count" api:"required"`
 	// Same measure as `cowork_metrics.distinct_session_count`, for activity recorded
-	// while members had Chat and Cowork unified turned on. Approximate (HLL, typical
-	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
-	// cannot be computed.
+	// while members had Chat and Cowork unified turned on. Approximate (typical error
+	// <2%) in date-range mode. Null on aggregated rows where a distinct count cannot
+	// be computed.
 	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
 	// Same measure as `cowork_metrics.distinct_skills_used_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctSkillsUsedCount int64 `json:"distinct_skills_used_count" api:"required"`
 	// Same measure as `cowork_metrics.edit_tool_count`, for activity recorded while
@@ -282,8 +269,8 @@ type AnalyticsChatCoworkUnifiedSessionsMetrics struct {
 	// members had Chat and Cowork unified turned on.
 	PluginsUsedCount int64 `json:"plugins_used_count" api:"required"`
 	// Same measure as `cowork_metrics.sessions_with_file_edits_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	SessionsWithFileEditsCount int64 `json:"sessions_with_file_edits_count" api:"required"`
 	// Same measure as `cowork_metrics.skills_used_count`, for activity recorded while
@@ -316,12 +303,6 @@ type AnalyticsChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single user on a given day.
 type AnalyticsChatMetrics struct {
 	// Number of MCP connector invocations.
@@ -332,14 +313,18 @@ type AnalyticsChatMetrics struct {
 	DistinctArtifactsCreatedCount int64 `json:"distinct_artifacts_created_count" api:"required"`
 	// Distinct claude.ai connectors this user used. Excludes calls whose connector
 	// could not be identified and all calls from organizations with zero data
-	// retention. Approximate (HLL, typical error <2%) in date-range mode. Null on
+	// retention. Approximate (typical error <2%) in date-range mode. Null on
 	// aggregated rows where a distinct count cannot be computed.
 	DistinctConnectorsUsedCount int64 `json:"distinct_connectors_used_count" api:"required"`
-	// Number of distinct conversations the user participated in. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
-	// count cannot be computed.
+	// Number of distinct conversations the user participated in. Approximate (typical
+	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
+	// cannot be computed.
 	DistinctConversationCount int64 `json:"distinct_conversation_count" api:"required"`
-	// Number of distinct files uploaded. Approximate (HLL, typical error <2%) in
+	// Number of distinct files linked to the user. This includes files they upload and
+	// images Claude's tools return while it works, but usually not files Claude
+	// delivers to them in Chat. An image or PDF uploaded to a chat while code
+	// execution and file creation is on often counts as two files. Long text pasted
+	// into Chat usually counts as one file. Approximate (typical error <2%) in
 	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
 	DistinctFilesUploadedCount int64 `json:"distinct_files_uploaded_count" api:"required"`
@@ -347,17 +332,15 @@ type AnalyticsChatMetrics struct {
 	// belongs to exactly one day, so the per-day counts never overlap and their sum
 	// over the window is the exact count of distinct creations in it.
 	DistinctProjectsCreatedCount int64 `json:"distinct_projects_created_count" api:"required"`
-	// Number of distinct projects used. Approximate (HLL, typical error <2%) in
-	// date-range mode. Null on aggregated rows where a distinct count cannot be
-	// computed.
+	// Number of distinct projects used. Approximate (typical error <2%) in date-range
+	// mode. Null on aggregated rows where a distinct count cannot be computed.
 	DistinctProjectsUsedCount int64 `json:"distinct_projects_used_count" api:"required"`
-	// Number of distinct shared artifacts the user viewed. Approximate (HLL, typical
-	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
-	// cannot be computed.
+	// Number of distinct shared artifacts the user viewed. Approximate (typical error
+	// <2%) in date-range mode. Null on aggregated rows where a distinct count cannot
+	// be computed.
 	DistinctSharedArtifactsViewedCount int64 `json:"distinct_shared_artifacts_viewed_count" api:"required"`
-	// Number of distinct skills used. Approximate (HLL, typical error <2%) in
-	// date-range mode. Null on aggregated rows where a distinct count cannot be
-	// computed.
+	// Number of distinct skills used. Approximate (typical error <2%) in date-range
+	// mode. Null on aggregated rows where a distinct count cannot be computed.
 	DistinctSkillsUsedCount int64 `json:"distinct_skills_used_count" api:"required"`
 	// Number of messages sent
 	MessageCount int64 `json:"message_count" api:"required"`
@@ -384,12 +367,6 @@ type AnalyticsChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single user on a given day.
 type AnalyticsClaudeCodeMetrics struct {
 	// Core Claude Code activity metrics for a single user on a given day.
@@ -405,10 +382,27 @@ type AnalyticsClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// Claude Tag activity metrics for a single linked user on a given day.
+type AnalyticsClaudeTagMetrics struct {
+	// 1 on a day the user was active in Claude Tag in Slack, otherwise 0. Summed over
+	// the window in date-range mode, so it is the number of active days; on grouped
+	// rows, the total of each member's active days. Null when Claude Tag data cannot
+	// be read for the request. Otherwise, 0 on a row filtered by project, and null on
+	// any other row when no covered day was measured.
+	ActiveDayCount int64 `json:"active_day_count" api:"required"`
+	// Number of the user's Slack messages that made them active: @-mentions, direct
+	// messages, group direct message asks, and thread posts Claude answered. Other
+	// messages are not counted. Null when Claude Tag data cannot be read for the
+	// request. Otherwise, 0 on a row filtered by project, and null on any other row
+	// when no covered day was measured.
+	ActiveMessageCount int64 `json:"active_message_count" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ActiveDayCount     respjson.Field
+		ActiveMessageCount respjson.Field
+		ExtraFields        map[string]respjson.Field
+		raw                string
+	} `json:"-"`
 }
 
 // Per-connector activity data for a given day.
@@ -435,7 +429,7 @@ type AnalyticsConnectorActivity struct {
 	CoworkMetrics AnalyticsConnectorCoworkMetrics `json:"cowork_metrics" api:"required"`
 	// Number of distinct users who used the connector on the requested day, or, in
 	// date-range mode, over the requested window — recomputed as an exact distinct
-	// count over the window's per-member daily rows, never a sum of per-day values.
+	// count over the window, never a sum of per-day values.
 	DistinctUserCount int64 `json:"distinct_user_count" api:"required"`
 	// Number of distinct users whose use of this connector on the requested day ran on
 	// their own individual credential, connected through their own consent flow.
@@ -545,18 +539,12 @@ type AnalyticsConnectorActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A connector's use in chat conversations recorded while members had Chat and
 // Cowork unified turned on.
 type AnalyticsConnectorChatCoworkUnifiedChatMetrics struct {
 	// Same measure as `chat_metrics.distinct_conversation_connector_used_count`, for
 	// activity recorded while members had Chat and Cowork unified turned on.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctConversationConnectorUsedCount int64 `json:"distinct_conversation_connector_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -565,12 +553,6 @@ type AnalyticsConnectorChatCoworkUnifiedChatMetrics struct {
 		ExtraFields                            map[string]respjson.Field
 		raw                                    string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A connector's use in Chat and Cowork unified on one day: `chat` holds its use in
@@ -591,18 +573,12 @@ type AnalyticsConnectorChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A connector's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type AnalyticsConnectorChatCoworkUnifiedSessionsMetrics struct {
 	// Same measure as `cowork_metrics.distinct_session_connector_used_count`, for
 	// activity recorded while members had Chat and Cowork unified turned on.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctSessionConnectorUsedCount int64 `json:"distinct_session_connector_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -613,17 +589,11 @@ type AnalyticsConnectorChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single connector on a given day.
 type AnalyticsConnectorChatMetrics struct {
 	// Number of distinct conversations in which the connector was used. Approximate
-	// (HLL, typical error <2%) in date-range mode. Null on aggregated rows where a
-	// distinct count cannot be computed.
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// count cannot be computed.
 	DistinctConversationConnectorUsedCount int64 `json:"distinct_conversation_connector_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -633,16 +603,10 @@ type AnalyticsConnectorChatMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single connector on a given day.
 type AnalyticsConnectorClaudeCodeMetrics struct {
 	// Number of distinct Claude Code sessions in which the connector was used.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctSessionConnectorUsedCount int64 `json:"distinct_session_connector_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -653,17 +617,11 @@ type AnalyticsConnectorClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single connector on a given day.
 type AnalyticsConnectorCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the connector was used. Approximate
-	// (HLL, typical error <2%) in date-range mode. Null on aggregated rows where a
-	// distinct count cannot be computed.
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// count cannot be computed.
 	DistinctSessionConnectorUsedCount int64 `json:"distinct_session_connector_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -671,12 +629,6 @@ type AnalyticsConnectorCoworkMetrics struct {
 		ExtraFields                       map[string]respjson.Field
 		raw                               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group connector activity by.
@@ -714,17 +666,11 @@ type AnalyticsConnectorOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single connector on a given day within one
 // Office product.
 type AnalyticsConnectorOfficeProductMetrics struct {
 	// Number of distinct Office Agent sessions in which the connector was used.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctSessionConnectorUsedCount int64 `json:"distinct_session_connector_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -733,12 +679,6 @@ type AnalyticsConnectorOfficeProductMetrics struct {
 		ExtraFields                       map[string]respjson.Field
 		raw                               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsConnectorOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsConnectorOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Core Claude Code activity metrics for a single user on a given day.
@@ -771,12 +711,6 @@ type AnalyticsCoreCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsCoreCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsCoreCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single user on a given day.
 type AnalyticsCoworkMetrics struct {
 	// Number of tool actions completed in Cowork sessions
@@ -791,22 +725,22 @@ type AnalyticsCoworkMetrics struct {
 	ConnectorsUsedCount int64 `json:"connectors_used_count" api:"required"`
 	// Number of Dispatch (background agent) turns completed
 	DispatchTurnCount int64 `json:"dispatch_turn_count" api:"required"`
-	// Number of distinct connectors used in Cowork sessions. Approximate (HLL, typical
+	// Number of distinct connectors used in Cowork sessions. Approximate (typical
 	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
 	// cannot be computed.
 	DistinctConnectorsUsedCount int64 `json:"distinct_connectors_used_count" api:"required"`
 	// Number of distinct plugins used in Cowork sessions. Null while Cowork plugin-use
-	// metrics are not enabled for this organization. Approximate (HLL, typical error
-	// <2%) in date-range mode. Null on aggregated rows where a distinct count cannot
-	// be computed.
+	// metrics are not enabled for this organization. Approximate (typical error <2%)
+	// in date-range mode. Null on aggregated rows where a distinct count cannot be
+	// computed.
 	DistinctPluginsUsedCount int64 `json:"distinct_plugins_used_count" api:"required"`
-	// Number of distinct Cowork sessions. Approximate (HLL, typical error <2%) in
+	// Number of distinct Cowork sessions. Approximate (typical error <2%) in
 	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
 	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
-	// Number of distinct skills used in Cowork sessions. Approximate (HLL, typical
-	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
-	// cannot be computed.
+	// Number of distinct skills used in Cowork sessions. Approximate (typical error
+	// <2%) in date-range mode. Null on aggregated rows where a distinct count cannot
+	// be computed.
 	DistinctSkillsUsedCount int64 `json:"distinct_skills_used_count" api:"required"`
 	// Number of successful Edit tool calls in Cowork sessions. Null while the
 	// file-edit metrics are not enabled for this organization.
@@ -828,7 +762,7 @@ type AnalyticsCoworkMetrics struct {
 	PluginsUsedCount int64 `json:"plugins_used_count" api:"required"`
 	// Number of distinct Cowork sessions with at least one successful file-edit tool
 	// call. Null while the file-edit metrics are not enabled for this organization.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	SessionsWithFileEditsCount int64 `json:"sessions_with_file_edits_count" api:"required"`
 	// Total number of skill invocations in Cowork sessions
@@ -860,24 +794,18 @@ type AnalyticsCoworkMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Design activity metrics for a single user on a given day.
 type AnalyticsDesignMetrics struct {
 	// Number of distinct Claude Design projects created. Exact in date-range mode: a
 	// creation belongs to exactly one day, so the per-day counts never overlap and
 	// their sum over the window is the exact count of distinct creations in it.
 	DistinctProjectsCreatedCount int64 `json:"distinct_projects_created_count" api:"required"`
-	// Number of distinct Claude Design projects the user worked in. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// Number of distinct Claude Design projects the user worked in. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctProjectsUsedCount int64 `json:"distinct_projects_used_count" api:"required"`
-	// Number of distinct Claude Design sessions. Approximate (HLL, typical error <2%)
-	// in date-range mode. Null on aggregated rows where a distinct count cannot be
+	// Number of distinct Claude Design sessions. Approximate (typical error <2%) in
+	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
 	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
 	// Number of messages sent in Claude Design sessions
@@ -893,12 +821,6 @@ type AnalyticsDesignMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsDesignMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsDesignMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Lines of code added and removed via Claude Code.
 type AnalyticsLinesOfCode struct {
 	// Lines of code added
@@ -912,12 +834,6 @@ type AnalyticsLinesOfCode struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsLinesOfCode) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsLinesOfCode) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Office Agent activity metrics for a single user on a given day, broken out by
@@ -946,28 +862,21 @@ type AnalyticsOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single user on a given day within one Office
 // product.
 type AnalyticsOfficeProductMetrics struct {
 	// Number of MCP connector invocations
 	ConnectorsUsedCount int64 `json:"connectors_used_count" api:"required"`
-	// Number of distinct MCP connectors used. Approximate (HLL, typical error <2%) in
+	// Number of distinct MCP connectors used. Approximate (typical error <2%) in
 	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
 	DistinctConnectorsUsedCount int64 `json:"distinct_connectors_used_count" api:"required"`
-	// Number of distinct Office Agent sessions. Approximate (HLL, typical error <2%)
-	// in date-range mode. Null on aggregated rows where a distinct count cannot be
-	// computed.
-	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
-	// Number of distinct skills used. Approximate (HLL, typical error <2%) in
+	// Number of distinct Office Agent sessions. Approximate (typical error <2%) in
 	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
+	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
+	// Number of distinct skills used. Approximate (typical error <2%) in date-range
+	// mode. Null on aggregated rows where a distinct count cannot be computed.
 	DistinctSkillsUsedCount int64 `json:"distinct_skills_used_count" api:"required"`
 	// Number of messages sent
 	MessageCount int64 `json:"message_count" api:"required"`
@@ -984,12 +893,6 @@ type AnalyticsOfficeProductMetrics struct {
 		ExtraFields                 map[string]respjson.Field
 		raw                         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Sort direction: `asc` or `desc`. Defaults to `asc` for the endpoint's sort
@@ -1017,20 +920,26 @@ type AnalyticsPluginActivity struct {
 	// Number of distinct users with recorded install or invocation activity for the
 	// plugin on the requested day (install-only users count), or, in date-range mode,
 	// over the requested window — recomputed as an exact distinct count over the
-	// window's per-member daily rows, never a sum of per-day values.
+	// window, never a sum of per-day values.
 	DistinctUserCount int64 `json:"distinct_user_count" api:"required"`
 	// Number of distinct users who installed the plugin on the requested day, or, in
 	// date-range mode, over the requested window — recomputed as an exact distinct
-	// count over the window's per-member daily rows, never a sum of per-day values.
+	// count over the window, never a sum of per-day values.
 	InstallCount int64 `json:"install_count" api:"required"`
 	// Number of plugin invocations on the requested day
 	InvocationCount int64 `json:"invocation_count" api:"required"`
-	// Stable plugin identifier when available (e.g. `serena@claude-plugins-official`).
-	// Null for third-party Claude Code plugins (redacted at the source) and Cowork
-	// slash commands that carry only a hashed id.
+	// ID of the organization's own plugin, as the Plugins API returns it. Null for
+	// other plugins, and if the ID isn't known. A future API version will return it as
+	// `plugin_id` instead.
+	OrganizationPluginID string `json:"organization_plugin_id" api:"required"`
+	// Same as `qualified_plugin_name`. A future API version will return the plugin's
+	// ID here instead.
 	PluginID string `json:"plugin_id" api:"required"`
 	// Name of the plugin
 	PluginName string `json:"plugin_name" api:"required"`
+	// Plugin and marketplace name (e.g. `serena@claude-plugins-official`). Null if it
+	// isn't known.
+	QualifiedPluginName string `json:"qualified_plugin_name" api:"required"`
 	// Plugin use recorded while members had Chat and Cowork unified (Cowork's features
 	// inside claude.ai chat) turned on. A count is null in date-range mode where it
 	// cannot be computed. Omitted from the response where Chat and Cowork unified is
@@ -1064,8 +973,10 @@ type AnalyticsPluginActivity struct {
 		DistinctUserCount        respjson.Field
 		InstallCount             respjson.Field
 		InvocationCount          respjson.Field
+		OrganizationPluginID     respjson.Field
 		PluginID                 respjson.Field
 		PluginName               respjson.Field
+		QualifiedPluginName      respjson.Field
 		ChatCoworkUnifiedMetrics respjson.Field
 		Product                  respjson.Field
 		RBACGroupID              respjson.Field
@@ -1074,12 +985,6 @@ type AnalyticsPluginActivity struct {
 		ExtraFields              map[string]respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A plugin's use in Cowork sessions recorded while members had Chat and Cowork
@@ -1097,12 +1002,6 @@ type AnalyticsPluginChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude Code activity metrics for a single plugin on a given day.
 type AnalyticsPluginClaudeCodeMetrics struct {
 	// Number of distinct Claude Code sessions in which the plugin was invoked. Null on
@@ -1116,12 +1015,6 @@ type AnalyticsPluginClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single plugin on a given day.
 type AnalyticsPluginCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the plugin was invoked. Null on
@@ -1133,12 +1026,6 @@ type AnalyticsPluginCoworkMetrics struct {
 		ExtraFields                    map[string]respjson.Field
 		raw                            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsPluginCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsPluginCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group plugin activity by.
@@ -1163,7 +1050,7 @@ type AnalyticsProjectActivity struct {
 	DistinctConversationCount int64 `json:"distinct_conversation_count" api:"required"`
 	// Number of distinct users who used the project on the requested day, or, in
 	// date-range mode, over the requested window — recomputed as an exact distinct
-	// count over the window's per-member daily rows, never a sum of per-day values.
+	// count over the window, never a sum of per-day values.
 	DistinctUserCount int64 `json:"distinct_user_count" api:"required"`
 	// Number of messages sent in the project on the requested day
 	MessageCount int64 `json:"message_count" api:"required"`
@@ -1198,12 +1085,6 @@ type AnalyticsProjectActivity struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsProjectActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsProjectActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A dimension to group chat project activity by.
 type AnalyticsProjectGroupBy string
 
@@ -1217,8 +1098,8 @@ type AnalyticsScienceMetrics struct {
 	// Number of delegations (handoffs to a specialized agent) in Claude Science
 	// sessions
 	DelegationCount int64 `json:"delegation_count" api:"required"`
-	// Number of distinct Claude Science sessions. Approximate (HLL, typical error <2%)
-	// in date-range mode. Null on aggregated rows where a distinct count cannot be
+	// Number of distinct Claude Science sessions. Approximate (typical error <2%) in
+	// date-range mode. Null on aggregated rows where a distinct count cannot be
 	// computed.
 	DistinctSessionCount int64 `json:"distinct_session_count" api:"required"`
 	// Number of messages sent in Claude Science sessions
@@ -1237,12 +1118,6 @@ type AnalyticsScienceMetrics struct {
 		ExtraFields           map[string]respjson.Field
 		raw                   string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsScienceMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsScienceMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-day entry in the /summaries response.
@@ -1329,6 +1204,30 @@ type AnalyticsSingleDayActivitySummary struct {
 	// from the response while the per-product breakdown is not enabled for this
 	// organization.
 	ClaudeDesignWeeklyActiveUserCount int64 `json:"claude_design_weekly_active_user_count" api:"nullable"`
+	// Number of Slack users active in Claude Tag on the requested day. Counts distinct
+	// Slack users, including users who have not linked a Claude account, so it can
+	// exceed `daily_active_user_count` and `assigned_seat_count`. Null on a day with
+	// no measured value, when Claude Tag data cannot be read for the request, and when
+	// the response is scoped to an RBAC group, because an unlinked user belongs to no
+	// group. Omitted from the response on deployments that do not offer Claude Tag
+	// reporting.
+	ClaudeTagDailyActiveUserCount int64 `json:"claude_tag_daily_active_user_count" api:"nullable"`
+	// Number of Slack users active in Claude Tag in the 28-day rolling window. Counts
+	// distinct Slack users, including users who have not linked a Claude account, so
+	// it can exceed `daily_active_user_count` and `assigned_seat_count`. Null on a day
+	// with no measured value, when Claude Tag data cannot be read for the request, and
+	// when the response is scoped to an RBAC group, because an unlinked user belongs
+	// to no group. Omitted from the response on deployments that do not offer Claude
+	// Tag reporting.
+	ClaudeTagMonthlyActiveUserCount int64 `json:"claude_tag_monthly_active_user_count" api:"nullable"`
+	// Number of Slack users active in Claude Tag in the 7-day rolling window. Counts
+	// distinct Slack users, including users who have not linked a Claude account, so
+	// it can exceed `daily_active_user_count` and `assigned_seat_count`. Null on a day
+	// with no measured value, when Claude Tag data cannot be read for the request, and
+	// when the response is scoped to an RBAC group, because an unlinked user belongs
+	// to no group. Omitted from the response on deployments that do not offer Claude
+	// Tag reporting.
+	ClaudeTagWeeklyActiveUserCount int64 `json:"claude_tag_weekly_active_user_count" api:"nullable"`
 	// Number of users with Claude in Office activity on the requested day. Omitted
 	// from the response while the per-product breakdown is not enabled for this
 	// organization.
@@ -1386,6 +1285,9 @@ type AnalyticsSingleDayActivitySummary struct {
 		ClaudeDesignDailyActiveUserCount        respjson.Field
 		ClaudeDesignMonthlyActiveUserCount      respjson.Field
 		ClaudeDesignWeeklyActiveUserCount       respjson.Field
+		ClaudeTagDailyActiveUserCount           respjson.Field
+		ClaudeTagMonthlyActiveUserCount         respjson.Field
+		ClaudeTagWeeklyActiveUserCount          respjson.Field
 		OfficeAgentDailyActiveUserCount         respjson.Field
 		OfficeAgentMonthlyActiveUserCount       respjson.Field
 		OfficeAgentWeeklyActiveUserCount        respjson.Field
@@ -1396,12 +1298,6 @@ type AnalyticsSingleDayActivitySummary struct {
 		ExtraFields                             map[string]respjson.Field
 		raw                                     string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSingleDayActivitySummary) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSingleDayActivitySummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-skill activity data for a given day.
@@ -1438,12 +1334,12 @@ type AnalyticsSkillActivity struct {
 	Currency string `json:"currency" api:"required"`
 	// Number of distinct users who used the skill on the requested day, or, in
 	// date-range mode, over the requested window — recomputed as an exact distinct
-	// count over the window's per-member daily rows, never a sum of per-day values. A
-	// skill counts as used only when it is explicitly activated — the model (or the
-	// user, via the skill's slash command) invokes it, reading its instructions into
-	// context as part of that activation. Skills that are merely installed or listed
-	// as available, or whose content reaches the context without an activation
-	// (preloaded, hook-injected, or read as a plain file), are not counted.
+	// count over the window, never a sum of per-day values. A skill counts as used
+	// only when it is explicitly activated — the model (or the user, via the skill's
+	// slash command) invokes it, reading its instructions into context as part of that
+	// activation. Skills that are merely installed or listed as available, or whose
+	// content reaches the context without an activation (preloaded, hook-injected, or
+	// read as a plain file), are not counted.
 	DistinctUserCount int64 `json:"distinct_user_count" api:"required"`
 	// Distinct accounts that enabled this skill on the requested day (claude.ai only —
 	// the skill analog of plugin `install_count`). The count is org-wide: null when
@@ -1493,6 +1389,9 @@ type AnalyticsSkillActivity struct {
 	// Office Agent activity metrics for a single skill on a given day, broken out by
 	// Office product.
 	OfficeMetrics AnalyticsSkillOfficeMetrics `json:"office_metrics" api:"required"`
+	// ID of the plugin that the skill came from, as the Plugins API returns it. Null
+	// if that isn't known, and for Anthropic's plugins.
+	PluginID string `json:"plugin_id" api:"required"`
 	// Skill share status (claude.ai only): one of `private`, `organization`, or
 	// `public`. Null for skills used only in Claude Code or Office (no per-skill
 	// share-status concept) and when share-status reporting is not yet available for
@@ -1555,6 +1454,7 @@ type AnalyticsSkillActivity struct {
 		EstimatedOverageSpend    respjson.Field
 		InvocationCount          respjson.Field
 		OfficeMetrics            respjson.Field
+		PluginID                 respjson.Field
 		ShareStatus              respjson.Field
 		SkillDisplayName         respjson.Field
 		SkillName                respjson.Field
@@ -1566,12 +1466,6 @@ type AnalyticsSkillActivity struct {
 		ExtraFields              map[string]respjson.Field
 		raw                      string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Skill share status (claude.ai only): one of `private`, `organization`, or
@@ -1591,7 +1485,7 @@ const (
 type AnalyticsSkillChatCoworkUnifiedChatMetrics struct {
 	// Same measure as `chat_metrics.distinct_conversation_skill_used_count`, for
 	// activity recorded while members had Chat and Cowork unified turned on.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctConversationSkillUsedCount int64 `json:"distinct_conversation_skill_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1600,12 +1494,6 @@ type AnalyticsSkillChatCoworkUnifiedChatMetrics struct {
 		ExtraFields                        map[string]respjson.Field
 		raw                                string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatCoworkUnifiedChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatCoworkUnifiedChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A skill's use in Chat and Cowork unified on one day: `chat` holds its use in
@@ -1626,18 +1514,12 @@ type AnalyticsSkillChatCoworkUnifiedMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatCoworkUnifiedMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatCoworkUnifiedMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A skill's use in Cowork sessions recorded while members had Chat and Cowork
 // unified turned on.
 type AnalyticsSkillChatCoworkUnifiedSessionsMetrics struct {
 	// Same measure as `cowork_metrics.distinct_session_skill_used_count`, for activity
-	// recorded while members had Chat and Cowork unified turned on. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
+	// recorded while members had Chat and Cowork unified turned on. Approximate
+	// (typical error <2%) in date-range mode. Null on aggregated rows where a distinct
 	// count cannot be computed.
 	DistinctSessionSkillUsedCount int64 `json:"distinct_session_skill_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1648,12 +1530,6 @@ type AnalyticsSkillChatCoworkUnifiedSessionsMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatCoworkUnifiedSessionsMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatCoworkUnifiedSessionsMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Claude.ai activity metrics for a single skill on a given day.
 type AnalyticsSkillChatMetrics struct {
 	// Number of distinct conversations in which the skill was used. A skill counts as
@@ -1661,9 +1537,9 @@ type AnalyticsSkillChatMetrics struct {
 	// skill's slash command) invokes it, reading its instructions into context as part
 	// of that activation. Skills that are merely installed or listed as available, or
 	// whose content reaches the context without an activation (preloaded,
-	// hook-injected, or read as a plain file), are not counted. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
-	// count cannot be computed.
+	// hook-injected, or read as a plain file), are not counted. Approximate (typical
+	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
+	// cannot be computed.
 	DistinctConversationSkillUsedCount int64 `json:"distinct_conversation_skill_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1671,12 +1547,6 @@ type AnalyticsSkillChatMetrics struct {
 		ExtraFields                        map[string]respjson.Field
 		raw                                string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillChatMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillChatMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Claude Code activity metrics for a single skill on a given day.
@@ -1687,7 +1557,7 @@ type AnalyticsSkillClaudeCodeMetrics struct {
 	// as part of that activation. Skills that are merely installed or listed as
 	// available, or whose content reaches the context without an activation
 	// (preloaded, hook-injected, or read as a plain file), are not counted.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctSessionSkillUsedCount int64 `json:"distinct_session_skill_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1698,12 +1568,6 @@ type AnalyticsSkillClaudeCodeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillClaudeCodeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillClaudeCodeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Cowork activity metrics for a single skill on a given day.
 type AnalyticsSkillCoworkMetrics struct {
 	// Number of distinct Cowork sessions in which the skill was used. A skill counts
@@ -1711,9 +1575,9 @@ type AnalyticsSkillCoworkMetrics struct {
 	// skill's slash command) invokes it, reading its instructions into context as part
 	// of that activation. Skills that are merely installed or listed as available, or
 	// whose content reaches the context without an activation (preloaded,
-	// hook-injected, or read as a plain file), are not counted. Approximate (HLL,
-	// typical error <2%) in date-range mode. Null on aggregated rows where a distinct
-	// count cannot be computed.
+	// hook-injected, or read as a plain file), are not counted. Approximate (typical
+	// error <2%) in date-range mode. Null on aggregated rows where a distinct count
+	// cannot be computed.
 	DistinctSessionSkillUsedCount int64 `json:"distinct_session_skill_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -1721,12 +1585,6 @@ type AnalyticsSkillCoworkMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillCoworkMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillCoworkMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group skill activity by.
@@ -1764,12 +1622,6 @@ type AnalyticsSkillOfficeMetrics struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillOfficeMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillOfficeMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Office Agent activity metrics for a single skill on a given day within one
 // Office product.
 type AnalyticsSkillOfficeProductMetrics struct {
@@ -1779,7 +1631,7 @@ type AnalyticsSkillOfficeProductMetrics struct {
 	// as part of that activation. Skills that are merely installed or listed as
 	// available, or whose content reaches the context without an activation
 	// (preloaded, hook-injected, or read as a plain file), are not counted.
-	// Approximate (HLL, typical error <2%) in date-range mode. Null on aggregated rows
+	// Approximate (typical error <2%) in date-range mode. Null on aggregated rows
 	// where a distinct count cannot be computed.
 	DistinctSessionSkillUsedCount int64 `json:"distinct_session_skill_used_count" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -1788,12 +1640,6 @@ type AnalyticsSkillOfficeProductMetrics struct {
 		ExtraFields                   map[string]respjson.Field
 		raw                           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsSkillOfficeProductMetrics) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsSkillOfficeProductMetrics) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Accepted/rejected counts for a single Claude Code tool type.
@@ -1809,12 +1655,6 @@ type AnalyticsToolActionCounts struct {
 		ExtraFields   map[string]respjson.Field
 		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsToolActionCounts) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsToolActionCounts) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Per-tool accepted/rejected counts for Claude Code file modification tools.
@@ -1838,12 +1678,6 @@ type AnalyticsToolActions struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsToolActions) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsToolActions) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A user in the organization, identified by tagged id and email address.
 type AnalyticsUser struct {
 	// Tagged user identifier (e.g. `user_...`)
@@ -1862,18 +1696,37 @@ type AnalyticsUser struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r AnalyticsUser) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsUser) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Per-user activity data for a given day.
 type AnalyticsUserActivity struct {
 	// Claude.ai activity metrics for a single user on a given day.
 	ChatMetrics AnalyticsChatMetrics `json:"chat_metrics" api:"required"`
+	// Number of the user's requests to Claude models that ran under a tag, across all
+	// products. A request in a project counts if the project has a tag. Any other
+	// request counts if its chat or session has one. A recent day's count can still
+	// grow. Null if tags aren't available to the organization, the date range is over
+	// 31 days, rows are grouped, the request filters by `rbac_group_id` or
+	// `project_id`, or the counts can't be read.
+	ClaudeAppsTaggedRequestCount int64 `json:"claude_apps_tagged_request_count" api:"required"`
 	// Claude Code activity metrics for a single user on a given day.
 	ClaudeCodeMetrics AnalyticsClaudeCodeMetrics `json:"claude_code_metrics" api:"required"`
+	// Number of completed connector file downloads by the user, into any product. File
+	// content that a connector takes or returns inside a tool call does not count,
+	// which leaves out the Google Drive, Gmail and Microsoft 365 connectors. A
+	// transfer on a day when the user had no other activity is not reported. Null if
+	// the organization has a customer-managed encryption key, on a row filtered by
+	// project, when no covered day was measured, and when the value cannot be read for
+	// the request. Counted from 2026-12-14; a date range that starts earlier covers
+	// only the days since.
+	ConnectorFileDownloadCount int64 `json:"connector_file_download_count" api:"required"`
+	// Number of completed connector file uploads by the user, from any product. File
+	// content that a connector takes or returns inside a tool call does not count,
+	// which leaves out the Google Drive, Gmail and Microsoft 365 connectors. A
+	// transfer on a day when the user had no other activity is not reported. Null if
+	// the organization has a customer-managed encryption key, on a row filtered by
+	// project, when no covered day was measured, and when the value cannot be read for
+	// the request. Counted from 2026-12-14; a date range that starts earlier covers
+	// only the days since.
+	ConnectorFileUploadCount int64 `json:"connector_file_upload_count" api:"required"`
 	// Cowork activity metrics for a single user on a given day.
 	CoworkMetrics AnalyticsCoworkMetrics `json:"cowork_metrics" api:"required"`
 	// Claude Design activity metrics for a single user on a given day.
@@ -1897,6 +1750,11 @@ type AnalyticsUserActivity struct {
 	// `sessions` (Cowork activity). Omitted from the response where Chat and Cowork
 	// unified is not available.
 	ChatCoworkUnifiedMetrics AnalyticsChatCoworkUnifiedMetrics `json:"chat_cowork_unified_metrics" api:"nullable"`
+	// Claude Tag activity in Slack by a user who has linked a Claude account. Activity
+	// by Slack users who have not linked an account appears only in the `/summaries`
+	// Claude Tag counts, so these rows do not add up to those counts. Omitted from the
+	// response on deployments that do not offer Claude Tag reporting.
+	ClaudeTagMetrics AnalyticsClaudeTagMetrics `json:"claude_tag_metrics" api:"nullable"`
 	// Most recent UTC day (YYYY-MM-DD) on which the user had any counted activity,
 	// within the requested window: equal to the requested `date` in single-day mode,
 	// and to the latest active day from `starting_date` (inclusive) to `ending_date`
@@ -1917,28 +1775,26 @@ type AnalyticsUserActivity struct {
 	RBACGroupName string `json:"rbac_group_name" api:"nullable"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ChatMetrics              respjson.Field
-		ClaudeCodeMetrics        respjson.Field
-		CoworkMetrics            respjson.Field
-		DesignMetrics            respjson.Field
-		DistinctUserCount        respjson.Field
-		OfficeMetrics            respjson.Field
-		ScienceMetrics           respjson.Field
-		User                     respjson.Field
-		WebSearchCount           respjson.Field
-		ChatCoworkUnifiedMetrics respjson.Field
-		LastActivityDate         respjson.Field
-		RBACGroupID              respjson.Field
-		RBACGroupName            respjson.Field
-		ExtraFields              map[string]respjson.Field
-		raw                      string
+		ChatMetrics                  respjson.Field
+		ClaudeAppsTaggedRequestCount respjson.Field
+		ClaudeCodeMetrics            respjson.Field
+		ConnectorFileDownloadCount   respjson.Field
+		ConnectorFileUploadCount     respjson.Field
+		CoworkMetrics                respjson.Field
+		DesignMetrics                respjson.Field
+		DistinctUserCount            respjson.Field
+		OfficeMetrics                respjson.Field
+		ScienceMetrics               respjson.Field
+		User                         respjson.Field
+		WebSearchCount               respjson.Field
+		ChatCoworkUnifiedMetrics     respjson.Field
+		ClaudeTagMetrics             respjson.Field
+		LastActivityDate             respjson.Field
+		RBACGroupID                  respjson.Field
+		RBACGroupName                respjson.Field
+		ExtraFields                  map[string]respjson.Field
+		raw                          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r AnalyticsUserActivity) RawJSON() string { return r.JSON.raw }
-func (r *AnalyticsUserActivity) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A dimension to group user activity by.

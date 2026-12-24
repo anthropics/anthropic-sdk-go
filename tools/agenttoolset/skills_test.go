@@ -1,18 +1,49 @@
 package agenttoolset
 
 import (
+	"archive/tar"
+	"archive/zip"
+	"bytes"
 	"context"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
+	"github.com/stretchr/testify/require"
 )
+
+func zipBytes(t *testing.T, entries map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, body := range entries {
+		header := &zip.FileHeader{Name: name}
+		header.SetMode(0o644)
+		switch filepath.Ext(name) {
+		case ".sh":
+			header.SetMode(0o755)
+		case ".link":
+			header.SetMode(fs.ModeSymlink | 0o777)
+		}
+		w, err := zw.CreateHeader(header)
+		require.NoError(t, err)
+		_, err = w.Write([]byte(body))
+		require.NoError(t, err)
+	}
+	require.NoError(t, zw.Close())
+	return buf.Bytes()
+}
 
 // SetupSkills must apply the request options it is given (the environment key,
 // for self-hosted callers) to its API calls. The skill endpoints are
@@ -257,5 +288,170 @@ func TestSetupSkills_FetchesTheSessionWithTheSameOptions(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(workdir, "skills", "demo", "SKILL.md")); err != nil {
 		t.Errorf("skill was not extracted: %v", err)
+	}
+}
+
+func TestSetupSkills_DirectoryIsReplacedByTheFirstSkillThatCanBeExtracted(t *testing.T) {
+	var session anthropic.BetaManagedAgentsSession
+	require.NoError(t, session.UnmarshalJSON([]byte(`{"agent":{"skills":[{"skill_id":"first","version":"1"},{"skill_id":"second","version":"1"}]}}`)))
+	for name, c := range map[string]struct {
+		earlier                          string
+		broken, afterSetup, afterCleanup []string
+	}{
+		"first is kept":     {"demo/earlier", nil, []string{"demo", "demo/first"}, nil},
+		"second is kept":    {"demo/earlier", []string{"first"}, []string{"demo", "demo/second"}, nil},
+		"earlier is kept":   {"demo/earlier", []string{"first", "second"}, []string{"demo", "demo/earlier"}, []string{"demo"}},
+		"no folder is made": {"", []string{"first", "second"}, nil, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch id := strings.Split(r.URL.Path, "/")[3]; {
+				case !strings.HasSuffix(r.URL.Path, "/content"):
+					w.Header().Set("Content-Type", "application/json")
+					_, _ = w.Write([]byte(`{"id":"1","name":"demo"}`))
+				case slices.Contains(c.broken, id):
+					_, _ = w.Write([]byte("broken"))
+				default:
+					_, _ = w.Write(zipBytes(t, map[string]string{id: ""}))
+				}
+			}))
+			defer srv.Close()
+			client := anthropic.NewClient(option.WithBaseURL(srv.URL), option.WithAPIKey("k"), option.WithMaxRetries(0))
+			env := &AgentToolContext{Workdir: t.TempDir()}
+			require.NoError(t, os.MkdirAll(filepath.Join(env.Workdir, "skills", c.earlier), 0o700))
+			skills := os.DirFS(filepath.Join(env.Workdir, "skills"))
+
+			require.NoError(t, env.SetupSkillsFromSession(t.Context(), client, &session))
+			folders, _ := fs.Glob(skills, "*")
+			files, _ := fs.Glob(skills, "*/*")
+			require.NoError(t, env.Cleanup())
+			afterCleanup, _ := fs.Glob(skills, "*")
+
+			require.Equal(t, c.afterSetup, slices.Concat(folders, files))
+			require.Equal(t, c.afterCleanup, afterCleanup)
+		})
+	}
+}
+
+func TestInstallSkill(t *testing.T) {
+	for name, c := range map[string]struct {
+		archive map[string]string
+		want    []string
+	}{
+		"flat":             {map[string]string{"SKILL.md": "", "d/x": ""}, []string{"SKILL.md", "d", "d/x"}},
+		"wrapped":          {map[string]string{"pdf/SKILL.md": "", "pdf/d/x": ""}, []string{"SKILL.md", "d", "d/x"}},
+		"dot wrapped":      {map[string]string{"./pdf/SKILL.md": "", "./pdf/d/x": ""}, []string{"SKILL.md", "d", "d/x"}},
+		"two roots":        {map[string]string{"a/x": "", "b/y": ""}, []string{"a", "b", "a/x", "b/y"}},
+		"links":            {map[string]string{"SKILL.md": "", "passwd.link": "/etc/passwd"}, []string{"SKILL.md"}},
+		"parent directory": {map[string]string{"SKILL.md": "", "d/../x": ""}, []string{"old"}},
+		"backslashes":      {map[string]string{"SKILL.md": "", `..\..\x`: ""}, []string{"old"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "demo", "old"), 0o700))
+			trusted, err := securefs.Trust(dir)
+			require.NoError(t, err)
+
+			err = installSkill(securefs.RootAt(trusted, securefs.OwnerOnly), "demo", zipBytes(t, c.archive))
+
+			require.Equal(t, slices.Equal(c.want, []string{"old"}), err != nil, err)
+			top, _ := fs.Glob(os.DirFS(dir), "demo/*")
+			below, _ := fs.Glob(os.DirFS(dir), "demo/*/*")
+			var got []string
+			for _, path := range slices.Concat(top, below) {
+				got = append(got, strings.TrimPrefix(path, "demo/"))
+			}
+			require.Equal(t, c.want, got)
+			entries, err := os.ReadDir(dir)
+			require.NoError(t, err)
+			require.Len(t, entries, 1)
+		})
+	}
+}
+
+func TestInstallSkillRefusesAnArchiveThatIsNoZipOrHasAFileTwice(t *testing.T) {
+	var tarred, twice bytes.Buffer
+	tw := tar.NewWriter(&tarred)
+	require.NoError(t, tw.WriteHeader(&tar.Header{Name: "SKILL.md", Mode: 0o644}))
+	require.NoError(t, tw.Close())
+	zw := zip.NewWriter(&twice)
+	for range 2 {
+		_, err := zw.Create("SKILL.md")
+		require.NoError(t, err)
+	}
+	require.NoError(t, zw.Close())
+	for name, archive := range map[string][]byte{"tar": tarred.Bytes(), "twice": twice.Bytes()} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "demo", "old"), 0o700))
+			trusted, err := securefs.Trust(dir)
+			require.NoError(t, err)
+
+			require.Error(t, installSkill(securefs.RootAt(trusted, securefs.OwnerOnly), "demo", archive))
+
+			require.DirExists(t, filepath.Join(dir, "demo", "old"))
+			entries, err := os.ReadDir(dir)
+			require.NoError(t, err)
+			require.Len(t, entries, 1)
+		})
+	}
+}
+
+func TestInstallSkillKeepsTheExecutableBit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix permission bits")
+	}
+	dir := t.TempDir()
+	trusted, err := securefs.Trust(dir)
+	require.NoError(t, err)
+
+	require.NoError(t, installSkill(securefs.RootAt(trusted, securefs.OwnerOnly), "demo", zipBytes(t, map[string]string{"run.sh": "", "x": ""})))
+
+	for name, mode := range map[string]fs.FileMode{"run.sh": 0o700, "x": 0o600} {
+		info, err := os.Stat(filepath.Join(dir, "demo", name))
+		require.NoError(t, err)
+		require.Equal(t, mode, info.Mode())
+	}
+}
+
+func TestSkillsWithSubagentsTracksTheGeneratedTypes(t *testing.T) {
+	read := []string{
+		".Multiagent<Coordinator|Multiagent20261001>.Agents<Advisor|Agent>.Skills",
+		".Multiagent<Coordinator|Multiagent20261001>.Subagents<Disabled|Enabled>.PredefinedAgents.Skills",
+		".Multiagent<Coordinator|Multiagent20261001>.Workflows<Disabled|Enabled>.PredefinedAgents.Skills",
+		".Skills",
+	}
+
+	var generated []string
+	var walk func(typ reflect.Type, path string, parents []reflect.Type)
+	walk = func(typ reflect.Type, path string, parents []reflect.Type) {
+		for slices.Contains([]reflect.Kind{reflect.Slice, reflect.Map, reflect.Pointer}, typ.Kind()) {
+			typ = typ.Elem()
+		}
+		if typ.Kind() != reflect.Struct || slices.Contains(parents, typ) {
+			return
+		}
+		var variants []string
+		for i := range typ.NumMethod() {
+			if variant, ok := strings.CutPrefix(typ.Method(i).Name, "As"); ok && variant != "Any" {
+				variants = append(variants, variant)
+			}
+		}
+		if len(variants) > 0 {
+			path += "<" + strings.Join(variants, "|") + ">"
+		}
+		for _, field := range reflect.VisibleFields(typ) {
+			if strings.Contains(field.Name, "Skill") {
+				generated = append(generated, path+"."+field.Name)
+			} else if field.Tag.Get("json") != "-" {
+				walk(field.Type, path+"."+field.Name, append(slices.Clip(parents), typ))
+			}
+		}
+	}
+	walk(reflect.TypeFor[anthropic.BetaManagedAgentsSessionAgent](), "", nil)
+
+	slices.Sort(generated)
+	if !slices.Equal(generated, read) {
+		t.Errorf("update skillsWithSubagents and this test: a session's agent has skills in %v, and it reads %v", generated, read)
 	}
 }

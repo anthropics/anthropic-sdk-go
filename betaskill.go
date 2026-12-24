@@ -1,21 +1,15 @@
 package anthropic
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiform"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -54,8 +48,10 @@ func NewBetaSkillService(opts ...option.RequestOption) (r BetaSkillService) {
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeCMEKKeyNetworkBlocked] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeStorageQuotaExceeded] (HTTP 400)
 //   - [ErrorCodeCMEKContextUnavailable] (HTTP 503)
 func (r *BetaSkillService) New(ctx context.Context, params BetaSkillNewParams, opts ...option.RequestOption) (res *BetaSkill, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -86,6 +82,7 @@ func (r *BetaSkillService) New(ctx context.Context, params BetaSkillNewParams, o
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaSkillService) Get(ctx context.Context, skillID string, query BetaSkillGetParams, opts ...option.RequestOption) (res *BetaSkill, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -120,6 +117,7 @@ func (r *BetaSkillService) Get(ctx context.Context, skillID string, query BetaSk
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaSkillService) List(ctx context.Context, params BetaSkillListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaSkill], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -169,6 +167,7 @@ func (r *BetaSkillService) ListAutoPaging(ctx context.Context, params BetaSkillL
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaSkillService) Delete(ctx context.Context, skillID string, body BetaSkillDeleteParams, opts ...option.RequestOption) (res *BetaDeletedSkill, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -198,7 +197,11 @@ type BetaDeletedSkill struct {
 	// Unique identifier for the skill.
 	//
 	// The format and length of IDs may change over time.
+	//
+	// Deprecated: Use `skill_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the deleted Skill.
+	SkillID string `json:"skill_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Skills, this is always `"skill_deleted"`.
@@ -206,16 +209,11 @@ type BetaDeletedSkill struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		SkillID     respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedSkill) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedSkill) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaSkill struct {
@@ -236,10 +234,10 @@ type BetaSkill struct {
 	//
 	// Possible values:
 	//
-	// - `"custom"`: authored by the platform user; private to their workspace
-	// - `"anthropic"`: published by Anthropic; shared and read-only
-	// - `"anthropic_example"`: Anthropic-published sample Skill
-	// - `"plugin"`: resolved from an installed plugin
+	//   - `"custom"`: authored by the platform user; private to their workspace
+	//   - `"anthropic"`: published by Anthropic; shared and read-only
+	//   - `"anthropic_example"`: Anthropic-published sample Skill
+	//   - `"plugin"`: resolved from an installed plugin
 	Source BetaSkillSource `json:"source" api:"required"`
 	// Object type.
 	//
@@ -261,21 +259,15 @@ type BetaSkill struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSkill) RawJSON() string { return r.JSON.raw }
-func (r *BetaSkill) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSkillSource struct {
 	// Where the Skill comes from.
 	//
 	// Possible values:
 	//
-	// - `"custom"`: authored by the platform user; private to their workspace
-	// - `"anthropic"`: published by Anthropic; shared and read-only
-	// - `"anthropic_example"`: Anthropic-published sample Skill
-	// - `"plugin"`: resolved from an installed plugin
+	//   - `"custom"`: authored by the platform user; private to their workspace
+	//   - `"anthropic"`: published by Anthropic; shared and read-only
+	//   - `"anthropic_example"`: Anthropic-published sample Skill
+	//   - `"plugin"`: resolved from an installed plugin
 	//
 	// Any of "custom", "anthropic", "anthropic_example", "plugin".
 	Type BetaSkillSourceType `json:"type" api:"required"`
@@ -287,20 +279,14 @@ type BetaSkillSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSkillSource) RawJSON() string { return r.JSON.raw }
-func (r *BetaSkillSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Where the Skill comes from.
 //
 // Possible values:
 //
-// - `"custom"`: authored by the platform user; private to their workspace
-// - `"anthropic"`: published by Anthropic; shared and read-only
-// - `"anthropic_example"`: Anthropic-published sample Skill
-// - `"plugin"`: resolved from an installed plugin
+//   - `"custom"`: authored by the platform user; private to their workspace
+//   - `"anthropic"`: published by Anthropic; shared and read-only
+//   - `"anthropic_example"`: Anthropic-published sample Skill
+//   - `"plugin"`: resolved from an installed plugin
 type BetaSkillSourceType string
 
 const (
@@ -332,24 +318,6 @@ type BetaSkillNewParams struct {
 	paramObj
 }
 
-func (r BetaSkillNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
-	buf := bytes.NewBuffer(nil)
-	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
-	if err != nil {
-		writer.Close()
-		return nil, "", err
-	}
-	err = writer.Close()
-	if err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), writer.FormDataContentType(), nil
-}
-
 type BetaSkillGetParams struct {
 	// Optional header to select the Workspace for this request. The value is a
 	// Workspace ID (for example, `wrkspc_011CZkZaBF1tNoB5wlCeusgy`).
@@ -373,8 +341,8 @@ type BetaSkillListParams struct {
 	//
 	// If provided, only skills from the specified source will be returned:
 	//
-	// - `"custom"`: only return user-created skills
-	// - `"anthropic"`: only return Anthropic-created skills
+	//   - `"custom"`: only return user-created skills
+	//   - `"anthropic"`: only return Anthropic-created skills
 	Source param.Opt[string] `query:"source,omitzero" json:"-"`
 	// Number of results to return per page.
 	//
@@ -390,14 +358,6 @@ type BetaSkillListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaSkillListParams]'s query parameters as `url.Values`.
-func (r BetaSkillListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaSkillDeleteParams struct {

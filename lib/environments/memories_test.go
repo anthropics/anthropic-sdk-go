@@ -13,6 +13,7 @@ package environments
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -34,10 +35,12 @@ import (
 	"time"
 
 	anthropic "github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/filestore"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/stretchr/testify/require"
 )
+
+var silentLogger = slog.New(slog.DiscardHandler)
 
 func shaHex(content string) string {
 	sum := sha256.Sum256([]byte(content))
@@ -475,19 +478,19 @@ type faults struct {
 	// onPut runs as each Put arrives, before it reaches the disk — a race
 	// hook to land a change on disk between two of a pass's writes.
 	onPut func(rel string)
+	// onHash runs as each file is read to hash it.
+	onHash func(rel string)
+	// ignoresCase lets files, whose names are lowercase, be found in any letter case.
+	ignoresCase bool
 }
 
 // always breaks a verb for every path.
 func always(string) bool { return true }
 
-// open is the [SessionMemoryStores.openStore] seam: every store opens through
+// open is the [SessionMemoryStores.openFiles] seam: every store opens through
 // a faultyStore reading these faults live.
-func (f *faults) open(root string, opts ...filestore.Option) (storeFiles, error) {
-	files, err := filestore.Open(root, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return &faultyStore{storeFiles: files, faults: f}, nil
+func (f *faults) open(files *securefs.Root) storeFiles {
+	return &faultyStore{storeFiles: files, faults: f}
 }
 
 type faultyStore struct {
@@ -495,14 +498,14 @@ type faultyStore struct {
 	faults *faults
 }
 
-func (f *faultyStore) Put(rel string, data []byte, opts ...filestore.PutOption) error {
+func (f *faultyStore) Write(rel string, data securefs.Data, ifExists securefs.IfExists) error {
 	if f.faults.onPut != nil {
 		f.faults.onPut(rel)
 	}
 	if f.faults.put != nil && f.faults.put(rel) {
 		return fmt.Errorf("injected write failure: %s", rel)
 	}
-	return f.storeFiles.Put(rel, data, opts...)
+	return f.storeFiles.Write(rel, data, ifExists)
 }
 
 func (f *faultyStore) Remove(rel string) error {
@@ -512,11 +515,22 @@ func (f *faultyStore) Remove(rel string) error {
 	return f.storeFiles.Remove(rel)
 }
 
-func (f *faultyStore) HashFile(rel string) (string, error) {
-	if f.faults.hashFile != nil && f.faults.hashFile(rel) {
-		return "", fmt.Errorf("injected hash failure: %s", rel)
+func (f *faultyStore) ReadStream(rel string, use func(securefs.File) error) (bool, error) {
+	if f.faults.onHash != nil {
+		f.faults.onHash(rel)
 	}
-	return f.storeFiles.HashFile(rel)
+	found, err := f.storeFiles.ReadStream(rel, use)
+	if f.faults.hashFile != nil && f.faults.hashFile(rel) {
+		return false, fmt.Errorf("injected hash failure: %s", rel)
+	}
+	return found, err
+}
+
+func (f *faultyStore) Stat(rel string) (securefs.Stat, bool, error) {
+	if f.faults.ignoresCase {
+		rel = strings.ToLower(rel)
+	}
+	return f.storeFiles.Stat(rel)
 }
 
 // captureLog is a debug-level text logger writing into buf, for tests that
@@ -542,7 +556,7 @@ func downloadedStores(t *testing.T, initial map[string]string, access string, lo
 	workdir := t.TempDir()
 	stores := mustStores(t, client, SessionMemoryStoresOptions{Workdir: workdir, Logger: logger})
 	if disk != nil {
-		stores.openStore = disk.open
+		stores.openFiles = disk.open
 	}
 	require.NoError(t, stores.Download(context.Background(), fetchSession(t, client)))
 	return filepath.Join(workdir, "memory", "notes"), server, stores
@@ -692,7 +706,7 @@ func TestMemorySync_PathsThatEscapeTheStoreAreRefused(t *testing.T) {
 		return err
 	}))
 	require.Empty(t, server.ReceivedSnapshot())
-	require.Contains(t, logBuf.String(), "escapes")
+	require.Contains(t, logBuf.String(), "path leads outside the root")
 }
 
 func TestMemorySync_LifecycleCadenceAndDispose(t *testing.T) {
@@ -1159,6 +1173,129 @@ func TestMemorySync_AFailedUploadKeepsTheLocalEditAndRetries(t *testing.T) {
 	require.Equal(t, []string{push, push}, server.ReceivedSnapshot())
 }
 
+func TestMemorySync_AWriteThatFailsOnDiskSaysThatTheStoreSavedIt(t *testing.T) {
+	for name, savedUnheard := range map[string]bool{"answered": false, "found in a listing": true} {
+		for _, file := range []string{"note.md", "new.md"} {
+			for _, later := range []string{"", "later"} {
+				t.Run(fmt.Sprint(name, " ", file, " ", later), func(t *testing.T) {
+					disk := &faults{}
+					local, server, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, disk)
+					disk.put = always
+					if savedUnheard {
+						server.Write(file, "v2")
+					}
+
+					_, err := stores.writeFile(context.Background(), filepath.Join(stores.stores[0].realRoot, file), "v2", nil)
+					require.EqualError(t, err, "the memory store saved this, but the file could not be written.")
+
+					disk.put = nil
+					if later != "" {
+						writeLocal(t, local, file, later)
+					}
+					stores.Finish(context.Background())
+					require.Equal(t, cmp.Or(later, "v2"), server.Files[file])
+					require.Equal(t, cmp.Or(later, "v2"), readLocal(t, local, file))
+				})
+			}
+		}
+	}
+}
+
+func TestMemorySync_AWriteUsesTheNameThatTheFolderLists(t *testing.T) {
+	for name, want := range map[string]map[string]string{
+		"NOTE.md":                   {"note.md": "v2", "dir/a.md": "v1"},
+		"DIR/A.md":                  {"note.md": "v1", "dir/a.md": "v2"},
+		"DIR/b.md":                  {"note.md": "v1", "dir/a.md": "v1", "dir/b.md": "v2"},
+		strings.ToUpper(MarkerPath): {"note.md": "v1", "dir/a.md": "v1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			disk := &faults{ignoresCase: true}
+			_, server, stores := downloadedStores(t, map[string]string{"note.md": "v1", "dir/a.md": "v1"}, "", nil, disk)
+
+			_, err := stores.writeFile(context.Background(), filepath.Join(stores.stores[0].realRoot, name), "v2", nil)
+
+			if isMarker(name) {
+				require.EqualError(t, err, "not saved to memory, so the change was not made: this file marks the folder as a memory store.")
+			} else {
+				require.NoError(t, err)
+			}
+			require.Equal(t, want, server.Files)
+		})
+	}
+}
+
+func TestMemorySync_AWriteToAnotherSpellingOfAMemoryFolderFails(t *testing.T) {
+	for _, access := range []string{"read_write", "read_only"} {
+		for _, name := range []string{"NOTES", "NOTES/dir", "notes\u200c"} {
+			t.Run(name+" "+access, func(t *testing.T) {
+				_, server, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, access, nil, nil)
+				parent := filepath.Dir(stores.stores[0].realRoot)
+
+				handled, err := stores.writeFile(context.Background(), filepath.Join(parent, name, "note.md"), "v2", nil)
+
+				require.True(t, handled)
+				require.EqualError(t, err, "not saved to memory, so the change was not made: the path of this memory folder is "+stores.Roots()[0]+".")
+				require.Empty(t, server.ReceivedSnapshot())
+			})
+		}
+	}
+}
+
+func TestMemorySync_AWriteOutsideTheMemoryFoldersIsLeftToTheTool(t *testing.T) {
+	local, _, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, nil)
+	workdir := filepath.Dir(filepath.Dir(stores.stores[0].realRoot))
+	require.NoError(t, os.RemoveAll(local))
+	require.NoError(t, os.Symlink(workdir, local))
+
+	handled, err := stores.writeFile(context.Background(), filepath.Join(workdir, "other.md"), "v2", nil)
+
+	require.NoError(t, err)
+	require.False(t, handled)
+}
+
+func TestMemorySync_AWriteKeepsTheModeOfTheFile(t *testing.T) {
+	_, _, stores := downloadedStores(t, map[string]string{"run.sh": "v1"}, "", nil, nil)
+	script := filepath.Join(stores.stores[0].realRoot, "run.sh")
+	require.NoError(t, os.Chmod(script, 0o755))
+
+	_, err := stores.writeFile(context.Background(), script, "v2", nil)
+
+	require.NoError(t, err)
+	info, err := os.Stat(script)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o755), info.Mode())
+}
+
+func TestMemorySync_AFileThatCannotBeReadHasNoHash(t *testing.T) {
+	disk := &faults{}
+	_, _, stores := downloadedStores(t, map[string]string{"note.md": "v1"}, "", nil, disk)
+	disk.hashFile = always
+
+	sha, err := hashFile(stores.stores[0].files, "note.md")
+
+	require.Error(t, err)
+	require.Empty(t, sha)
+}
+
+func TestMemorySync_OnlyAChangedFileIsHashedAgain(t *testing.T) {
+	disk := &faults{}
+	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1", "b.md": "v1"}, "", nil, disk)
+	stores.setClock(func() time.Time { return time.Now().Add(time.Hour) })
+	runSync(context.Background(), stores)
+	info, err := os.Stat(filepath.Join(local, "a.md"))
+	require.NoError(t, err)
+	time.Sleep(50 * time.Millisecond) // so that the change time differs
+	writeLocal(t, local, "a.md", "v2")
+	require.NoError(t, os.Chtimes(filepath.Join(local, "a.md"), info.ModTime(), info.ModTime()))
+
+	var hashed []string
+	disk.onHash = func(rel string) { hashed = append(hashed, rel) }
+	runSync(context.Background(), stores)
+
+	require.Equal(t, []string{"a.md"}, hashed)
+	require.Equal(t, "v2", server.Files["a.md"])
+}
+
 func TestMemorySync_AFailedPullLeavesTheOldFileAndRetries(t *testing.T) {
 	disk := &faults{}
 	local, server, stores := downloadedStores(t, map[string]string{"f.md": "v1"}, "", nil, disk)
@@ -1458,30 +1595,59 @@ func TestFolderTrust_ASingleLocalDeletionWithTheMarkerIntactStillPropagates(t *t
 }
 
 func TestFolderTrust_TheMarkerNeverSyncsInEitherDirection(t *testing.T) {
-	var logBuf bytes.Buffer
-	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", &logBuf, nil)
-	ctx := context.Background()
+	for _, name := range []string{MarkerPath, strings.ToUpper(MarkerPath), MarkerPath + "\u200c"} {
+		t.Run(name, func(t *testing.T) {
+			var logBuf bytes.Buffer
+			local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", &logBuf, nil)
+			ctx := context.Background()
+			writeLocal(t, local, name, folderTrustMarker)
 
-	// The marker sits in the folder yet is never uploaded or remote-deleted.
-	runSync(ctx, stores)
-	require.Empty(t, server.ReceivedSnapshot())
+			// The marker sits in the folder yet is never uploaded or remote-deleted.
+			runSync(ctx, stores)
+			require.Empty(t, server.ReceivedSnapshot())
 
-	// A marker path the server lists is refused: skipped with a warning,
-	// never written over the real marker on disk.
-	server.Write(MarkerPath, "not a store id")
-	runSync(ctx, stores)
-	require.Empty(t, server.ReceivedSnapshot())
-	require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
-	require.Contains(t, logBuf.String(), "reserved marker path")
+			// A marker path the server lists is refused: skipped with a warning,
+			// never written over the real marker on disk.
+			server.Write(name, "not a store id")
+			runSync(ctx, stores)
+			require.Empty(t, server.ReceivedSnapshot())
+			require.Equal(t, folderTrustMarker, readLocal(t, local, name))
+			require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
+			require.Contains(t, logBuf.String(), "reserved marker path")
+		})
+	}
 }
 
-func TestFolderTrust_DisposeToleratesAnAlreadyDeletedFolder(t *testing.T) {
+func TestFolderTrust_AMemoryIsNotWrittenAtAnotherPath(t *testing.T) {
+	for _, name := range []string{"link.md", "dangling.md", "sub/../b.md", "dir/new.md", "dangling.md/new.md"} {
+		t.Run(name, func(t *testing.T) {
+			local, server, stores := downloadedStores(t, map[string]string{"b.md": "v1"}, "", nil, nil)
+			require.NoError(t, os.Symlink("b.md", filepath.Join(local, "link.md")))
+			require.NoError(t, os.Symlink("new.md", filepath.Join(local, "dangling.md")))
+			require.NoError(t, os.Symlink(".", filepath.Join(local, "dir")))
+
+			server.Write(name, "v2")
+			runSync(context.Background(), stores)
+
+			require.Equal(t, "v1", readLocal(t, local, "b.md"))
+			require.NoFileExists(t, filepath.Join(local, "new.md"))
+			require.NoDirExists(t, filepath.Join(local, "new.md"))
+			require.Empty(t, server.ReceivedSnapshot())
+		})
+	}
+}
+
+func TestFolderTrust_ASyncDoesNotFollowALinkThatLeadsOutOfTheWorkdir(t *testing.T) {
 	local, _, stores := downloadedStores(t, map[string]string{"a.md": "v1"}, "", nil, nil)
-	require.NoError(t, os.RemoveAll(local))
+	outside := t.TempDir()
+	require.NoError(t, os.RemoveAll(filepath.Dir(local)))
+	require.NoError(t, os.Symlink(outside, filepath.Dir(local)))
 
-	stores.Dispose()
+	runSync(context.Background(), stores)
 
-	require.NoDirExists(t, local)
+	entries, err := os.ReadDir(outside)
+	require.NoError(t, err)
+	require.Empty(t, entries)
 }
 
 func TestFolderTrust_DisposeKeepsAFolderThatFailsTheMarkerCheck(t *testing.T) {
@@ -1536,42 +1702,37 @@ func TestFolderTrust_AFolderWipedWhileAPullIsInFlightIsRebuiltNotDistrusted(t *t
 	// rm -rf lands between a sync's scan and its content write: the write
 	// must not bring the folder back without its marker, or every later sync
 	// reads the folder as foreign and the session's memory writes are lost.
-	// A flat path fails at the temp-file open, a nested one at the mkdir.
-	for _, tc := range []struct{ name, rel string }{{"flat", "z.md"}, {"nested", "sub/z.md"}} {
-		t.Run(tc.name, func(t *testing.T) {
-			var logBuf bytes.Buffer
-			local, server, stores := downloadedStores(t,
-				map[string]string{"x.md": "v1", "y.md": "v1", tc.rel: "v1"}, "", &logBuf, nil)
-			ctx := context.Background()
-			server.Write(tc.rel, "v2")
-			server.SetOnFetch(func(string) int {
-				_ = os.RemoveAll(local)
-				return 0
-			})
+	var logBuf bytes.Buffer
+	local, server, stores := downloadedStores(t,
+		map[string]string{"x.md": "v1", "y.md": "v1", "z.md": "v1"}, "", &logBuf, nil)
+	ctx := context.Background()
+	server.Write("z.md", "v2")
+	server.SetOnFetch(func(string) int {
+		_ = os.RemoveAll(local)
+		return 0
+	})
 
-			runSync(ctx, stores)
+	runSync(ctx, stores)
 
-			require.NoDirExists(t, local)
-			require.Empty(t, server.ReceivedSnapshot())
-			require.Contains(t, logBuf.String(), "failed to write memory")
+	require.NoDirExists(t, local)
+	require.Empty(t, server.ReceivedSnapshot())
+	require.Contains(t, logBuf.String(), "failed to write memory")
 
-			server.SetOnFetch(nil)
-			runSync(ctx, stores)
+	server.SetOnFetch(nil)
+	runSync(ctx, stores)
 
-			require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
-			require.Equal(t, "v1", readLocal(t, local, "x.md"))
-			require.Equal(t, "v2", readLocal(t, local, tc.rel))
-			require.Contains(t, logBuf.String(), "re-downloading the memory store folder")
-			require.NotContains(t, logBuf.String(), "leaving the memory store folder as found")
+	require.Equal(t, folderTrustMarker, readLocal(t, local, MarkerPath))
+	require.Equal(t, "v1", readLocal(t, local, "x.md"))
+	require.Equal(t, "v2", readLocal(t, local, "z.md"))
+	require.Contains(t, logBuf.String(), "re-downloading the memory store folder")
+	require.NotContains(t, logBuf.String(), "leaving the memory store folder as found")
 
-			stores.Finish(ctx)
-			stores.FlushWrites(ctx)
-			stores.Dispose()
-			require.NoDirExists(t, local)
-			require.Empty(t, server.ReceivedSnapshot())
-			require.Equal(t, map[string]string{"x.md": "v1", "y.md": "v1", tc.rel: "v2"}, server.Files)
-		})
-	}
+	stores.Finish(ctx)
+	stores.FlushWrites(ctx)
+	stores.Dispose()
+	require.NoDirExists(t, local)
+	require.Empty(t, server.ReceivedSnapshot())
+	require.Equal(t, map[string]string{"x.md": "v1", "y.md": "v1", "z.md": "v2"}, server.Files)
 }
 
 func TestFolderTrust_AFolderWipedWhileALocallyDeletedMemoryIsBeingRestoredIsRebuilt(t *testing.T) {
@@ -1717,6 +1878,36 @@ func TestDeleteDiscipline_AFileThatReappearsIsNotDeletedAndLeavesPending(t *test
 	clock.now = time.Unix(0, 0).Add(2 * deleteElapsed)
 	runSync(ctx, stores)
 	require.Equal(t, []string{deletedReq("a.md", "v1")}, server.ReceivedSnapshot())
+}
+
+func TestDeleteDiscipline_AFileMovedAwayByAToolStoppedDuringTheListingIsRestored(t *testing.T) {
+	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1", "keep.md": "v1"}, "", nil, nil)
+	ctx := context.Background()
+	server.SetOnList(func() {
+		require.NoError(t, os.Remove(filepath.Join(local, "a.md")))
+		stores.keepMissing()
+	})
+	runSync(ctx, stores)
+	server.SetOnList(nil)
+
+	stores.Finish(ctx)
+
+	require.Empty(t, server.ReceivedSnapshot())
+	require.Equal(t, "v1", readLocal(t, local, "a.md"))
+}
+
+func TestDeleteDiscipline_AFileWrittenBackAfterAToolWasStoppedAndFlushedCanBeDeleted(t *testing.T) {
+	local, server, stores := downloadedStores(t, map[string]string{"a.md": "v1", "keep.md": "v1"}, "", nil, nil)
+	ctx := context.Background()
+	require.NoError(t, os.Remove(filepath.Join(local, "a.md")))
+	stores.keepMissing()
+	writeLocal(t, local, "a.md", "v2")
+	stores.FlushWrites(ctx)
+	require.NoError(t, os.Remove(filepath.Join(local, "a.md")))
+
+	stores.Finish(ctx)
+
+	require.Equal(t, []string{updated("a.md", "v2", "v1"), deletedReq("a.md", "v2")}, server.ReceivedSnapshot())
 }
 
 func TestDeleteDiscipline_DisabledModeNeverDeletesButStillSyncs(t *testing.T) {
@@ -2050,8 +2241,9 @@ func TestKeepOnlyCopy_AFailedReReadDoesNotResurrectAServerDeletedMemory(t *testi
 	ctx := context.Background()
 	server.Delete("z.md")
 
-	disk.hashFile = func(rel string) bool { return rel == "z.md" }
+	server.SetOnList(func() { disk.hashFile = func(rel string) bool { return rel == "z.md" } })
 	runSync(ctx, stores)
+	server.SetOnList(nil)
 	disk.hashFile = nil
 
 	// The error held everything: file still on disk, nothing pushed.

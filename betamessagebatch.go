@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/jsonl"
@@ -56,8 +52,11 @@ func NewBetaMessageBatchService(opts ...option.RequestOption) (r BetaMessageBatc
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeWorkspaceHumanReviewDisabled] (HTTP 400)
+//   - [ErrorCodeLinkedBillingRequired] (HTTP 403)
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBatchNewParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -75,9 +74,9 @@ func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBat
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "message-batches-2024-09-24")}, opts...)
 	path := "v1/messages/batches"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.messages.batches.create", "/v1/messages/batches"), messageBatchesCreateSpan(len(params.Requests)), requestconfig.WithSpanCreatedID("anthropic.message.batch.id", &res, func(created *BetaMessageBatch) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
@@ -96,6 +95,7 @@ func (r *BetaMessageBatchService) New(ctx context.Context, params BetaMessageBat
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string, query BetaMessageBatchGetParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -110,7 +110,6 @@ func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "message-batches-2024-09-24")}, opts...)
 	if messageBatchID == "" {
 		err = errors.New("missing required message_batch_id parameter")
 		return nil, err
@@ -135,6 +134,7 @@ func (r *BetaMessageBatchService) Get(ctx context.Context, messageBatchID string
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) List(ctx context.Context, params BetaMessageBatchListParams, opts ...option.RequestOption) (res *pagination.Page[BetaMessageBatch], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -149,7 +149,7 @@ func (r *BetaMessageBatchService) List(ctx context.Context, params BetaMessageBa
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "message-batches-2024-09-24"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/messages/batches"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.messages.batches.list", "/v1/messages/batches", "after_id", "before_id", "limit"))
@@ -194,6 +194,7 @@ func (r *BetaMessageBatchService) ListAutoPaging(ctx context.Context, params Bet
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID string, body BetaMessageBatchDeleteParams, opts ...option.RequestOption) (res *BetaDeletedMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -208,7 +209,6 @@ func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID str
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "message-batches-2024-09-24")}, opts...)
 	if messageBatchID == "" {
 		err = errors.New("missing required message_batch_id parameter")
 		return nil, err
@@ -239,6 +239,7 @@ func (r *BetaMessageBatchService) Delete(ctx context.Context, messageBatchID str
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaMessageBatchService) Cancel(ctx context.Context, messageBatchID string, body BetaMessageBatchCancelParams, opts ...option.RequestOption) (res *BetaMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -253,7 +254,6 @@ func (r *BetaMessageBatchService) Cancel(ctx context.Context, messageBatchID str
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "message-batches-2024-09-24")}, opts...)
 	if messageBatchID == "" {
 		err = errors.New("missing required message_batch_id parameter")
 		return nil, err
@@ -285,6 +285,7 @@ func (r *BetaMessageBatchService) ResultsStreaming(ctx context.Context, messageB
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -299,7 +300,8 @@ func (r *BetaMessageBatchService) ResultsStreaming(ctx context.Context, messageB
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "message-batches-2024-09-24"), option.WithHeader("Accept", "application/x-jsonl")}, opts...)
+	opts = append([]option.RequestOption{option.WithHeader("Accept", "application/x-jsonl")}, opts...)
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	if messageBatchID == "" {
 		err = errors.New("missing required message_batch_id parameter")
 		return jsonl.NewStream[BetaMessageBatchIndividualResponse](nil, err)
@@ -313,24 +315,23 @@ func (r *BetaMessageBatchService) ResultsStreaming(ctx context.Context, messageB
 
 type BetaDeletedMessageBatch struct {
 	// ID of the Message Batch.
+	//
+	// Deprecated: Use `message_batch_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the Message Batch.
+	MessageBatchID string `json:"message_batch_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Message Batches, this is always `"message_batch_deleted"`.
 	Type constant.MessageBatchDeleted `json:"type" default:"message_batch_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		MessageBatchID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaDeletedMessageBatch) RawJSON() string { return r.JSON.raw }
-func (r *BetaDeletedMessageBatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaMessageBatch struct {
@@ -393,12 +394,6 @@ type BetaMessageBatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatch) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Processing status of the Message Batch.
 type BetaMessageBatchProcessingStatus string
 
@@ -418,12 +413,6 @@ type BetaMessageBatchCanceledResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatchCanceledResult) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatchCanceledResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMessageBatchErroredResult struct {
 	Error BetaErrorResponse `json:"error" api:"required"`
 	Type  constant.Errored  `json:"type" default:"errored"`
@@ -436,12 +425,6 @@ type BetaMessageBatchErroredResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatchErroredResult) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatchErroredResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMessageBatchExpiredResult struct {
 	Type constant.Expired `json:"type" default:"expired"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -450,12 +433,6 @@ type BetaMessageBatchExpiredResult struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatchExpiredResult) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatchExpiredResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // This is a single line in the response `.jsonl` file and does not represent the
@@ -479,12 +456,6 @@ type BetaMessageBatchIndividualResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatchIndividualResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatchIndividualResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaMessageBatchRequestCounts struct {
@@ -518,12 +489,12 @@ type BetaMessageBatchRequestCounts struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatchRequestCounts) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatchRequestCounts) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Processing result for this request.
+//
+// Contains a Message output if processing was successful, an error response if
+// processing failed, or the reason why processing was not attempted, such as
+// cancellation or expiration.
+//
 // BetaMessageBatchResultUnion contains all possible properties and values from
 // [BetaMessageBatchSucceededResult], [BetaMessageBatchErroredResult],
 // [BetaMessageBatchCanceledResult], [BetaMessageBatchExpiredResult].
@@ -546,69 +517,6 @@ type BetaMessageBatchResultUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaMessageBatchResult is implemented by each variant of
-// [BetaMessageBatchResultUnion] to add type safety for the return type of
-// [BetaMessageBatchResultUnion.AsAny]
-type anyBetaMessageBatchResult interface {
-	implBetaMessageBatchResultUnion()
-}
-
-func (BetaMessageBatchSucceededResult) implBetaMessageBatchResultUnion() {}
-func (BetaMessageBatchErroredResult) implBetaMessageBatchResultUnion()   {}
-func (BetaMessageBatchCanceledResult) implBetaMessageBatchResultUnion()  {}
-func (BetaMessageBatchExpiredResult) implBetaMessageBatchResultUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaMessageBatchResultUnion.AsAny().(type) {
-//	case anthropic.BetaMessageBatchSucceededResult:
-//	case anthropic.BetaMessageBatchErroredResult:
-//	case anthropic.BetaMessageBatchCanceledResult:
-//	case anthropic.BetaMessageBatchExpiredResult:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaMessageBatchResultUnion) AsAny() anyBetaMessageBatchResult {
-	switch u.Type {
-	case "succeeded":
-		return u.AsSucceeded()
-	case "errored":
-		return u.AsErrored()
-	case "canceled":
-		return u.AsCanceled()
-	case "expired":
-		return u.AsExpired()
-	}
-	return nil
-}
-
-func (u BetaMessageBatchResultUnion) AsSucceeded() (v BetaMessageBatchSucceededResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaMessageBatchResultUnion) AsErrored() (v BetaMessageBatchErroredResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaMessageBatchResultUnion) AsCanceled() (v BetaMessageBatchCanceledResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaMessageBatchResultUnion) AsExpired() (v BetaMessageBatchExpiredResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaMessageBatchResultUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaMessageBatchResultUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaMessageBatchSucceededResult struct {
 	Message BetaMessage        `json:"message" api:"required"`
 	Type    constant.Succeeded `json:"type" default:"succeeded"`
@@ -619,12 +527,6 @@ type BetaMessageBatchSucceededResult struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaMessageBatchSucceededResult) RawJSON() string { return r.JSON.raw }
-func (r *BetaMessageBatchSucceededResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaMessageBatchNewParams struct {
@@ -648,14 +550,6 @@ type BetaMessageBatchNewParams struct {
 	paramObj
 }
 
-func (r BetaMessageBatchNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageBatchNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMessageBatchNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The properties CustomID, Params are required.
 type BetaMessageBatchNewParamsRequest struct {
 	// Developer-provided ID created for each request in a Message Batch. Useful for
@@ -672,14 +566,6 @@ type BetaMessageBatchNewParamsRequest struct {
 	paramObj
 }
 
-func (r BetaMessageBatchNewParamsRequest) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageBatchNewParamsRequest
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Messages API creation parameters for the individual request.
 //
 // See the
@@ -690,8 +576,9 @@ func (r *BetaMessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
 type BetaMessageBatchNewParamsRequestParams struct {
 	// The maximum number of tokens to generate before stopping.
 	//
-	// Note that our models may stop *before* reaching this maximum. This parameter
-	// only specifies the absolute maximum number of tokens to generate.
+	// Note that our models may stop *before* reaching this maximum. The limit applies
+	// to each call to the requested model. A request that uses server tools can call
+	// the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 	//
 	// Set to `0` to populate the
 	// [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -779,6 +666,13 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// Specifies the geographic region for inference processing. If not specified, the
 	// workspace's `default_inference_geo` is used.
 	InferenceGeo param.Opt[string] `json:"inference_geo,omitzero"`
+	// How many minutes the server works on the request: an integer from 15 to 60. The
+	// default is 60. The value is an upper bound and is not precise. A request that is
+	// still running at the timeout ends in a `timeout_error`. With `resumption`
+	// enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+	// new output or the server cannot stop it cleanly. A client that enables
+	// `resumption` can set its own timeout to the same value.
+	ServerTimeoutMinutes param.Opt[int64] `json:"server_timeout_minutes,omitzero"`
 	// Whether to incrementally stream the response using server-sent events. When
 	// `true`, SDKs return a raw event stream.
 	//
@@ -822,19 +716,33 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// The inference speed mode for this request. `"fast"` enables high
 	// output-tokens-per-second inference.
 	//
-	// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-	// value. See
+	// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+	// `"fast"`. See
 	// [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 	// which models.
 	//
 	// Any of "standard", "fast".
-	Speed string `json:"speed,omitzero"`
+	Speed string `json:"speed,omitzero" values:"standard,fast"`
 	// Server-held conversation state (a Thread). `{"type": "create"}` asks the server
 	// to hold this conversation's state under the response's `id`;
 	// `{"type": "continue", "previous_message_id": ...}` resumes from a previous
 	// response so only the new turn's messages are sent. The response shape is
 	// unchanged.
 	Thread BetaMessageThreadParamUnion `json:"thread,omitzero"`
+	// Declares which organization is billed for this request.
+	// `{"type": "billing_policy", "bill_to": "user_profile"}` bills the customer
+	// behind the user profile named in the `anthropic-user-profile-id` header, instead
+	// of your organization. If that customer has not linked an Anthropic organization
+	// to the profile, or has not allowed your organization to bill it, the request is
+	// rejected rather than billed to you. Omit the field, or send `"bill_to": "self"`
+	// (the default), to be billed as usual.
+	//
+	// Message Batches does not currently support billing the customer behind a user
+	// profile. In a batch, omit the field or send `"bill_to": "self"`. A request in a
+	// batch that sets `"bill_to": "user_profile"` gets an `errored` result with an
+	// `invalid_request_error`, nobody is billed for it, and the batch's other requests
+	// run as usual.
+	BillingPolicy BetaBillingPolicyParam `json:"billing_policy,omitzero"`
 	// Top-level cache control automatically applies a cache_control marker to the last
 	// cacheable block in the request.
 	CacheControl BetaCacheControlEphemeralParam `json:"cache_control,omitzero"`
@@ -863,14 +771,19 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	Metadata BetaMetadataParam `json:"metadata,omitzero"`
 	// Configuration options for the model's output, such as the output format.
 	OutputConfig BetaOutputConfigParam `json:"output_config,omitzero"`
-	// Deprecated: Use `output_config.format` instead. See
+	// A schema to specify Claude's output format in responses. `output_config.format`
+	// replaces this parameter. See
 	// [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 	//
-	// A schema to specify Claude's output format in responses. This parameter will be
-	// removed in a future release.
-	//
-	// Deprecated: deprecated
+	// Deprecated: Use `output_config.format` instead. This parameter will be removed
+	// in a future release.
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
+	// With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+	// timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+	// and `stop_details.resumption` says whether a token continues the turn. After a
+	// refusal, the token is for another model. `{"type": "disabled"}`, the default,
+	// returns no token.
+	Resumption BetaResumptionParamUnion `json:"resumption,omitzero"`
 	// Determines whether to use priority capacity (if available) or standard capacity
 	// for this request.
 	//
@@ -879,7 +792,7 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// details.
 	//
 	// Any of "auto", "standard_only".
-	ServiceTier string `json:"service_tier,omitzero"`
+	ServiceTier string `json:"service_tier,omitzero" values:"auto,standard_only"`
 	// Custom text sequences that will cause the model to stop generating.
 	//
 	// Our models will normally stop when they have naturally completed their turn,
@@ -925,11 +838,11 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	//
 	// Each tool definition includes:
 	//
-	// - `name`: Name of the tool.
-	// - `description`: Optional, but strongly-recommended description of the tool.
-	// - `input_schema`: [JSON schema](https://json-schema.org/draft/2020-12) for the
-	//   tool `input` shape that the model will produce in `tool_use` output content
-	//   blocks.
+	//   - `name`: Name of the tool.
+	//   - `description`: Optional, but strongly-recommended description of the tool.
+	//   - `input_schema`: [JSON schema](https://json-schema.org/draft/2020-12) for the
+	//     tool `input` shape that the model will produce in `tool_use` output content
+	//     blocks.
 	//
 	// For example, if you defined `tools` as:
 	//
@@ -991,48 +904,37 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	paramObj
 }
 
-func (r BetaMessageBatchNewParamsRequestParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaMessageBatchNewParamsRequestParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaMessageBatchNewParamsRequestParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[BetaMessageBatchNewParamsRequestParams](
-		"service_tier", "auto", "standard_only",
-	)
-	apijson.RegisterFieldValidator[BetaMessageBatchNewParamsRequestParams](
-		"speed", "standard", "fast",
-	)
-}
-
+// Container identifier for reuse across requests.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaMessageBatchNewParamsRequestParamsContainerUnion struct {
-	OfContainers *BetaContainerParams `json:",omitzero,inline"`
-	OfString     param.Opt[string]    `json:",omitzero,inline"`
+	OfContainer *BetaContainerParams `json:",omitzero,inline"`
+	OfString    param.Opt[string]    `json:",omitzero,inline"`
 	paramUnion
 }
 
-func (u BetaMessageBatchNewParamsRequestParamsContainerUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfContainers, u.OfString)
-}
-func (u *BetaMessageBatchNewParamsRequestParamsContainerUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaMessageBatchNewParamsRequestParamsContainerUnion) asAny() any {
-	if !param.IsOmitted(u.OfContainers) {
-		return u.OfContainers
-	} else if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	}
-	return nil
-}
-
+// The `fallback_credit_token` from a prior refusal's `stop_details`.
+//
+// When a preceding request was refused and returned a `fallback_credit_token`,
+// pass that code here on the retry to have the retry's cache-creation tokens for
+// the prefix that was warm on the refused model billed at the cache-read rate.
+// Must be redeemed by the same organization and workspace, with the same request
+// body (optionally extended by one appended `assistant` message whose content is
+// the partial text — with any trailing whitespace stripped from the final text
+// block — and paired server-tool blocks streamed before the refusal; the
+// appended-assistant form is not available for requests with `output_format` set
+// or forced `tool_choice`), on an eligible fallback model, on the same platform,
+// and within 5 minutes of the refusal; a mismatch is a 400. A token minted
+// mid-server-tool-loop whose partial content was continuable may only be redeemed
+// with the appended-assistant form — if an exact-body retry is rejected with a 400
+// saying the token must be redeemed by continuing the partial response, retry with
+// the appended-assistant form instead.
+//
+// When the appended-assistant form is used on a model that otherwise disallows
+// assistant-turn prefill, this token also authorizes that one prefill.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -1040,22 +942,6 @@ type BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion struct {
 	OfString              param.Opt[string]             `json:",omitzero,inline"`
 	OfFallbackCreditToken *BetaFallbackCreditTokenParam `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfString, u.OfFallbackCreditToken)
-}
-func (u *BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaMessageBatchNewParamsRequestParamsFallbackCreditTokenUnion) asAny() any {
-	if !param.IsOmitted(u.OfString) {
-		return &u.OfString.Value
-	} else if !param.IsOmitted(u.OfFallbackCreditToken) {
-		return u.OfFallbackCreditToken
-	}
-	return nil
 }
 
 type BetaMessageBatchGetParams struct {
@@ -1092,15 +978,6 @@ type BetaMessageBatchListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaMessageBatchListParams]'s query parameters as
-// `url.Values`.
-func (r BetaMessageBatchListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaMessageBatchDeleteParams struct {

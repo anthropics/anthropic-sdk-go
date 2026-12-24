@@ -13,7 +13,7 @@ func P[T any](v T) *T { return &v }
 
 type Primitives struct {
 	A bool    `query:"a"`
-	B int     `query:"b"`
+	B int64   `query:"b"`
 	C uint    `query:"c"`
 	D float64 `query:"d"`
 	E float32 `query:"e"`
@@ -22,7 +22,7 @@ type Primitives struct {
 
 type PrimitivePointers struct {
 	A *bool    `query:"a"`
-	B *int     `query:"b"`
+	B *int64   `query:"b"`
 	C *uint    `query:"c"`
 	D *float64 `query:"d"`
 	E *float32 `query:"e"`
@@ -42,6 +42,14 @@ type DateTime struct {
 type AdditionalProperties struct {
 	A      bool           `query:"a"`
 	Extras map[string]any `query:"-,inline"`
+}
+
+type Embed1 struct{ Embed2 }
+type Embed2 struct{ Embed3 }
+type Embed3 struct{ Embed4 }
+type Embed4 struct {
+	A string `query:"a"`
+	B string `query:"b"`
 }
 
 type Recursive struct {
@@ -177,12 +185,29 @@ var tests = map[string]struct {
 		"a=false&b=237628372683&c=654&d=9999.43&e=43.7599983215332&f=1,2,3,4,5",
 		PrimitivePointers{
 			A: P(false),
-			B: P(237628372683),
+			B: P(int64(237628372683)),
 			C: P(uint(654)),
 			D: P(9999.43),
 			E: P(float32(43.76)),
 			F: &[]int{1, 2, 3, 4, 5},
 		},
+		QuerySettings{},
+	},
+
+	"datetime_with_fraction": {
+		`date=2006-01-02&date-time=2006-01-02T15:04:05.117Z`,
+		DateTime{
+			Date:     time.Date(2006, time.January, 2, 0, 0, 0, 0, time.UTC),
+			DateTime: time.Date(2006, time.January, 2, 15, 4, 5, 117_000_999, time.UTC),
+		},
+		QuerySettings{},
+	},
+
+	"datetime_without_format_tag": {
+		`at=2006-01-02T15:04:05.117Z`,
+		struct {
+			At time.Time `query:"at"`
+		}{time.Date(2006, time.January, 2, 15, 4, 5, 117_000_999, time.UTC)},
 		QuerySettings{},
 	},
 
@@ -204,6 +229,12 @@ var tests = map[string]struct {
 				"foo": true,
 			},
 		},
+		QuerySettings{},
+	},
+
+	"deeply_embedded_struct": {
+		"a=x&b=y",
+		Embed1{Embed2{Embed3{Embed4{A: "x", B: "y"}}}},
 		QuerySettings{},
 	},
 

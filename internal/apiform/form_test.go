@@ -14,7 +14,7 @@ func P[T any](v T) *T { return &v }
 
 type Primitives struct {
 	A bool    `form:"a"`
-	B int     `form:"b"`
+	B int64   `form:"b"`
 	C uint    `form:"c"`
 	D float64 `form:"d"`
 	E float32 `form:"e"`
@@ -30,7 +30,7 @@ type PrimitivesBrackets struct {
 
 type PrimitivePointers struct {
 	A *bool    `form:"a"`
-	B *int     `form:"b"`
+	B *int64   `form:"b"`
 	C *uint    `form:"c"`
 	D *float64 `form:"d"`
 	E *float32 `form:"e"`
@@ -64,6 +64,14 @@ type EmbeddedStructs struct {
 	AdditionalProperties
 	A      *int           `form:"number2"`
 	Extras map[string]any `form:"-" api:"extrafields"`
+}
+
+type Embed1 struct{ Embed2 }
+type Embed2 struct{ Embed3 }
+type Embed3 struct{ Embed4 }
+type Embed4 struct {
+	A string `form:"a"`
+	B string `form:"b"`
 }
 
 type Recursive struct {
@@ -339,7 +347,7 @@ Content-Disposition: form-data; name="f.4"
 `,
 		PrimitivePointers{
 			A: P(false),
-			B: P(237628372683),
+			B: P(int64(237628372683)),
 			C: P(uint(654)),
 			D: P(9999.43),
 			E: P(float32(43.76)),
@@ -362,6 +370,35 @@ Content-Disposition: form-data; name="date-time"
 			Date:     time.Date(2006, time.January, 2, 0, 0, 0, 0, time.UTC),
 			DateTime: time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
 		},
+	},
+
+	"datetime_with_fraction": {
+		`--xxx
+Content-Disposition: form-data; name="date"
+
+2006-01-02
+--xxx
+Content-Disposition: form-data; name="date-time"
+
+2006-01-02T15:04:05.117Z
+--xxx--
+`,
+		DateTime{
+			Date:     time.Date(2006, time.January, 2, 0, 0, 0, 0, time.UTC),
+			DateTime: time.Date(2006, time.January, 2, 15, 4, 5, 117_000_999, time.UTC),
+		},
+	},
+
+	"datetime_without_format_tag": {
+		`--xxx
+Content-Disposition: form-data; name="at"
+
+2006-01-02T15:04:05.117Z
+--xxx--
+`,
+		struct {
+			At time.Time `form:"at"`
+		}{time.Date(2006, time.January, 2, 15, 4, 5, 117_000_999, time.UTC)},
 	},
 
 	"date_map_struct": {
@@ -409,6 +446,20 @@ Robert
 --xxx--
 `,
 		Recursive{Name: "Robert", Child: &Recursive{Name: "Alex"}},
+	},
+
+	"deeply_embedded_struct": {
+		`--xxx
+Content-Disposition: form-data; name="a"
+
+x
+--xxx
+Content-Disposition: form-data; name="b"
+
+y
+--xxx--
+`,
+		Embed1{Embed2{Embed3{Embed4{A: "x", B: "y"}}}},
 	},
 
 	"recursive_struct": {

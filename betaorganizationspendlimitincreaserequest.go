@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -93,6 +89,11 @@ func (r *BetaOrganizationSpendLimitIncreaseRequestService) ListAutoPaging(ctx co
 // Writes a per-user spend limit at `amount` for the requester and transitions the
 // request to `approved`. `period` defaults to the period the member was blocked
 // on. Anthropic emails the requester unless `suppress_notification` is set.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationSpendLimitIncreaseRequestService) Approve(ctx context.Context, spendLimitIncreaseRequestID string, body BetaOrganizationSpendLimitIncreaseRequestApproveParams, opts ...option.RequestOption) (res *BetaOrganizationSpendLimitIncreaseRequestApproveResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if spendLimitIncreaseRequestID == "" {
@@ -110,6 +111,11 @@ func (r *BetaOrganizationSpendLimitIncreaseRequestService) Approve(ctx context.C
 //
 // Idempotent on `denied`; denying an already-`approved` request returns 400.
 // Anthropic emails the requester unless `suppress_notification` is set.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationSpendLimitIncreaseRequestService) Deny(ctx context.Context, spendLimitIncreaseRequestID string, body BetaOrganizationSpendLimitIncreaseRequestDenyParams, opts ...option.RequestOption) (res *BetaSpendLimitIncreaseRequest, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if spendLimitIncreaseRequestID == "" {
@@ -129,8 +135,10 @@ type BetaSpendLimitIncreaseRequest struct {
 	Actor     BetaSpendLimitIncreaseRequestActorUnion `json:"actor" api:"required"`
 	CreatedAt time.Time                               `json:"created_at" api:"required" format:"date-time"`
 	// Any of "daily", "monthly", "weekly".
-	Period     BetaSpendLimitPeriod `json:"period" api:"required"`
-	ResolvedAt time.Time            `json:"resolved_at" api:"required" format:"date-time"`
+	Period BetaSpendLimitPeriod `json:"period" api:"required"`
+	// How the request was resolved, or `null` while it is pending.
+	Resolution BetaSpendLimitIncreaseRequestResolutionUnion `json:"resolution" api:"required"`
+	ResolvedAt time.Time                                    `json:"resolved_at" api:"required" format:"date-time"`
 	// Who approved or denied the increase request.
 	ResolvedBy BetaSpendLimitIncreaseRequestResolvedByUnion `json:"resolved_by" api:"required"`
 	// Per-member effective-limit report row (`GET /spend_limits/effective`).
@@ -144,6 +152,7 @@ type BetaSpendLimitIncreaseRequest struct {
 		Actor        respjson.Field
 		CreatedAt    respjson.Field
 		Period       respjson.Field
+		Resolution   respjson.Field
 		ResolvedAt   respjson.Field
 		ResolvedBy   respjson.Field
 		SpendSummary respjson.Field
@@ -154,12 +163,8 @@ type BetaSpendLimitIncreaseRequest struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitIncreaseRequest) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitIncreaseRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Who submitted the increase request.
+//
 // BetaSpendLimitIncreaseRequestActorUnion contains all possible properties and
 // values from [BetaSpendLimitUserActor], [BetaSpendLimitScopedAPIKeyActor].
 //
@@ -191,51 +196,82 @@ type BetaSpendLimitIncreaseRequestActorUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendLimitIncreaseRequestActor is implemented by each variant of
-// [BetaSpendLimitIncreaseRequestActorUnion] to add type safety for the return type
-// of [BetaSpendLimitIncreaseRequestActorUnion.AsAny]
-type anyBetaSpendLimitIncreaseRequestActor interface {
-	implBetaSpendLimitIncreaseRequestActorUnion()
+// The request was approved automatically under the organization's auto-approval
+// setting. The member's per-user limit for the request's `period` was raised by a
+// fixed amount for the rest of that period. While the raise is in place, that
+// limit's `auto_raise` field says when it expires.
+type BetaSpendLimitIncreaseRequestAutoApprovalResolution struct {
+	// The per-user limit the approval set, as a non-negative integer decimal string in
+	// the minor unit of `currency`.
+	Amount string `json:"amount" api:"required"`
+	// ISO 4217 code of the currency of `amount` and `increase_amount`.
+	Currency string `json:"currency" api:"required"`
+	// What the approval added to the limit that stopped the member, as a non-negative
+	// integer decimal string in the minor unit of `currency`.
+	IncreaseAmount string `json:"increase_amount" api:"required"`
+	// Always `auto_approval` for this variant.
+	Type constant.AutoApproval `json:"type" default:"auto_approval"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Amount         respjson.Field
+		Currency       respjson.Field
+		IncreaseAmount respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
+	} `json:"-"`
 }
 
-func (BetaSpendLimitUserActor) implBetaSpendLimitIncreaseRequestActorUnion()         {}
-func (BetaSpendLimitScopedAPIKeyActor) implBetaSpendLimitIncreaseRequestActorUnion() {}
+// The request was resolved in some way other than automatic approval: an approve
+// or deny call to this API, an admin's action in claude.ai, or an action by
+// Anthropic.
+type BetaSpendLimitIncreaseRequestDecisionResolution struct {
+	// Always `decision` for this variant.
+	Type constant.Decision `json:"type" default:"decision"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
 
-// Use the following switch statement to find the correct variant
+// How the request was resolved: `auto_approval` when it was approved automatically
+// under the organization's auto-approval setting, and `decision` for every other
+// resolution (an approve or deny call to this API, an admin's action in claude.ai,
+// or an action by Anthropic).
 //
-//	switch variant := BetaSpendLimitIncreaseRequestActorUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserActor:
-//	case anthropic.BetaSpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendLimitIncreaseRequestActorUnion) AsAny() anyBetaSpendLimitIncreaseRequestActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
+// BetaSpendLimitIncreaseRequestResolutionUnion contains all possible properties
+// and values from [BetaSpendLimitIncreaseRequestDecisionResolution],
+// [BetaSpendLimitIncreaseRequestAutoApprovalResolution].
+//
+// Use the [BetaSpendLimitIncreaseRequestResolutionUnion.AsAny] method to switch on
+// the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaSpendLimitIncreaseRequestResolutionUnion struct {
+	// Any of "decision", "auto_approval".
+	Type string `json:"type"`
+	// This field is from variant
+	// [BetaSpendLimitIncreaseRequestAutoApprovalResolution].
+	Amount string `json:"amount"`
+	// This field is from variant
+	// [BetaSpendLimitIncreaseRequestAutoApprovalResolution].
+	Currency string `json:"currency"`
+	// This field is from variant
+	// [BetaSpendLimitIncreaseRequestAutoApprovalResolution].
+	IncreaseAmount string `json:"increase_amount"`
+	JSON           struct {
+		Type           respjson.Field
+		Amount         respjson.Field
+		Currency       respjson.Field
+		IncreaseAmount respjson.Field
+		raw            string
+	} `json:"-"`
 }
 
-func (u BetaSpendLimitIncreaseRequestActorUnion) AsUserActor() (v BetaSpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitIncreaseRequestActorUnion) AsScopedAPIKeyActor() (v BetaSpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendLimitIncreaseRequestActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendLimitIncreaseRequestActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Who approved or denied the increase request.
+//
 // BetaSpendLimitIncreaseRequestResolvedByUnion contains all possible properties
 // and values from [BetaSpendLimitUserActor], [BetaSpendLimitScopedAPIKeyActor].
 //
@@ -267,51 +303,6 @@ type BetaSpendLimitIncreaseRequestResolvedByUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendLimitIncreaseRequestResolvedBy is implemented by each variant of
-// [BetaSpendLimitIncreaseRequestResolvedByUnion] to add type safety for the return
-// type of [BetaSpendLimitIncreaseRequestResolvedByUnion.AsAny]
-type anyBetaSpendLimitIncreaseRequestResolvedBy interface {
-	implBetaSpendLimitIncreaseRequestResolvedByUnion()
-}
-
-func (BetaSpendLimitUserActor) implBetaSpendLimitIncreaseRequestResolvedByUnion()         {}
-func (BetaSpendLimitScopedAPIKeyActor) implBetaSpendLimitIncreaseRequestResolvedByUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendLimitIncreaseRequestResolvedByUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserActor:
-//	case anthropic.BetaSpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) AsAny() anyBetaSpendLimitIncreaseRequestResolvedBy {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) AsUserActor() (v BetaSpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) AsScopedAPIKeyActor() (v BetaSpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendLimitIncreaseRequestResolvedByUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendLimitIncreaseRequestResolvedByUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSpendLimitIncreaseRequestStatus string
 
 const (
@@ -326,8 +317,10 @@ type BetaOrganizationSpendLimitIncreaseRequestApproveResponse struct {
 	Actor     BetaSpendLimitIncreaseRequestActorUnion `json:"actor" api:"required"`
 	CreatedAt time.Time                               `json:"created_at" api:"required" format:"date-time"`
 	// Any of "daily", "monthly", "weekly".
-	Period     BetaSpendLimitPeriod `json:"period" api:"required"`
-	ResolvedAt time.Time            `json:"resolved_at" api:"required" format:"date-time"`
+	Period BetaSpendLimitPeriod `json:"period" api:"required"`
+	// How the request was resolved, or `null` while it is pending.
+	Resolution BetaSpendLimitIncreaseRequestResolutionUnion `json:"resolution" api:"required"`
+	ResolvedAt time.Time                                    `json:"resolved_at" api:"required" format:"date-time"`
 	// Who approved or denied the increase request.
 	ResolvedBy BetaSpendLimitIncreaseRequestResolvedByUnion `json:"resolved_by" api:"required"`
 	// A configured spend limit: a cap on metered spend for one scope and period.
@@ -343,6 +336,7 @@ type BetaOrganizationSpendLimitIncreaseRequestApproveResponse struct {
 		Actor        respjson.Field
 		CreatedAt    respjson.Field
 		Period       respjson.Field
+		Resolution   respjson.Field
 		ResolvedAt   respjson.Field
 		ResolvedBy   respjson.Field
 		SpendLimit   respjson.Field
@@ -352,12 +346,6 @@ type BetaOrganizationSpendLimitIncreaseRequestApproveResponse struct {
 		ExtraFields  map[string]respjson.Field
 		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationSpendLimitIncreaseRequestApproveResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationSpendLimitIncreaseRequestApproveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationSpendLimitIncreaseRequestListParams struct {
@@ -371,15 +359,6 @@ type BetaOrganizationSpendLimitIncreaseRequestListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationSpendLimitIncreaseRequestListParams]'s
-// query parameters as `url.Values`.
-func (r BetaOrganizationSpendLimitIncreaseRequestListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationSpendLimitIncreaseRequestApproveParams struct {
 	// New per-user spend limit as a non-negative integer decimal string (minor units).
 	Amount               string          `json:"amount" api:"required"`
@@ -389,23 +368,7 @@ type BetaOrganizationSpendLimitIncreaseRequestApproveParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationSpendLimitIncreaseRequestApproveParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationSpendLimitIncreaseRequestApproveParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationSpendLimitIncreaseRequestApproveParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationSpendLimitIncreaseRequestDenyParams struct {
 	SuppressNotification param.Opt[bool] `json:"suppress_notification,omitzero"`
 	paramObj
-}
-
-func (r BetaOrganizationSpendLimitIncreaseRequestDenyParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationSpendLimitIncreaseRequestDenyParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationSpendLimitIncreaseRequestDenyParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

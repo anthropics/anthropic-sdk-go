@@ -1,13 +1,17 @@
 package anthropic_test
 
 import (
+	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"reflect"
 	"testing"
 
 	"github.com/tidwall/gjson"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
 
@@ -82,6 +86,49 @@ func TestContentBlockToParamKeepsUnmodeledBlock(t *testing.T) {
 		if string(sent) != block {
 			t.Errorf("ToParam changed the block\n want: %s\n  got: %s", block, sent)
 		}
+	}
+}
+
+func TestToolResultToParamKeepsUnmodeledContent(t *testing.T) {
+	block := `{"content":{"type":"some_future_result","error_code":"unavailable"},"tool_use_id":"srvtoolu_1","type":"web_search_tool_result"}`
+
+	sent, err := json.Marshal(unmarshalContentBlockParam(t, block))
+
+	if err != nil || string(sent) != block {
+		t.Errorf("Expected %s, got %s (error: %v)", block, sent, err)
+	}
+}
+
+func TestToolResultToParamConvertsContentWithoutType(t *testing.T) {
+	var block anthropic.BashCodeExecutionToolResultBlock
+	block.Content.Stdout = "x"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "x" {
+		t.Errorf("Expected stdout to survive ToParam, got %s (error: %v)", sent, err)
+	}
+}
+
+func TestToolResultToParamSendsEditedContent(t *testing.T) {
+	var block anthropic.BashCodeExecutionToolResultBlock
+	if err := json.Unmarshal([]byte(`{"content":{"type":"bash_code_execution_result","stdout":"x"}}`), &block); err != nil {
+		t.Fatalf("Failed to unmarshal JSON: %v", err)
+	}
+	block.Content.Stdout = "edited"
+
+	sent, err := json.Marshal(block.ToParam())
+
+	if err != nil || gjson.GetBytes(sent, "content.stdout").String() != "edited" {
+		t.Errorf("Expected the edited stdout, got %s (error: %v)", sent, err)
+	}
+}
+
+func TestToolResultToParamDoesNotSendReloadedResultAsEmpty(t *testing.T) {
+	block := unmarshalContentBlockParam(t, `{"type":"bash_code_execution_tool_result","content":{"type":"bash_code_execution_result","error_code":""}}`)
+
+	if result := block.OfBashCodeExecutionToolResult.Content.OfRequestBashCodeExecutionResultBlock; result != nil {
+		t.Errorf("Expected no successful result, got %+v", result)
 	}
 }
 
@@ -304,5 +351,66 @@ func TestAccumulateMessageDeltaStopDetails(t *testing.T) {
 	)
 	if message.StopDetails.Category != "" {
 		t.Errorf("Expected the last delta's null stop_details to win, got %+v", message.StopDetails)
+	}
+}
+
+func TestAccumulateToleratesUnknownTypes(t *testing.T) {
+	events := []string{
+		messageStartWithUsage,
+		`{"type":"content_block_start","index":0,"content_block":{"type":"new_text","new_text":""}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"new_text_delta","new_text":"Hello"}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"S"}}`,
+		`{"type":"content_block_delta","index":0,"delta":{"type":"citations_delta","citation":{"type":"new_location"}}}`,
+		`{"type":"content_block_stop","index":0}`,
+	}
+	const want = `{"type":"new_text","new_text":"","signature":"S","citations":[{"type":"new_location"}]}`
+	if got := accumulateMessage(t, events...).Content[0].RawJSON(); got != want {
+		t.Errorf("Expected block %s, got %s", want, got)
+	}
+	if got := accumulateBetaMessage(t, events...).Content[0].RawJSON(); got != want {
+		t.Errorf("Expected beta block %s, got %s", want, got)
+	}
+}
+
+func TestToolResultHelpersSendIsErrorOnlyWhenTrue(t *testing.T) {
+	var body []byte
+	client := anthropic.NewClient(
+		option.WithAPIKey("test-key"),
+		option.WithHTTPClient(&http.Client{Transport: &closureTransport{fn: func(req *http.Request) (*http.Response, error) {
+			var err error
+			if body, err = io.ReadAll(req.Body); err != nil {
+				return nil, err
+			}
+			return respond(http.StatusOK, "application/json", `{}`).fn(req)
+		}}}),
+	)
+	helpers := map[string]func(isError bool) error{
+		"NewToolResultBlock": func(isError bool) error {
+			_, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
+				Messages: []anthropic.MessageParam{
+					anthropic.NewUserMessage(anthropic.NewToolResultBlock("toolu_1", "sunny", isError)),
+				},
+			})
+			return err
+		},
+		"NewBetaToolResultBlock": func(isError bool) error {
+			_, err := client.Beta.Messages.New(context.Background(), anthropic.BetaMessageNewParams{
+				Messages: []anthropic.BetaMessageParam{
+					anthropic.NewBetaUserMessage(anthropic.NewBetaToolResultBlock("toolu_1", "sunny", isError)),
+				},
+			})
+			return err
+		},
+	}
+	for name, send := range helpers {
+		for isError, want := range map[bool]string{true: "true", false: ""} {
+			if err := send(isError); err != nil {
+				t.Fatal(err)
+			}
+			block := gjson.GetBytes(body, "messages.0.content.0")
+			if got := block.Get("is_error").Raw; block.Get("tool_use_id").String() != "toolu_1" || got != want {
+				t.Errorf("%s with isError %t sent %s, want is_error %q", name, isError, block.Raw, want)
+			}
+		}
 	}
 }

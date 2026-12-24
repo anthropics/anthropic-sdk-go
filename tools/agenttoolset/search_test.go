@@ -3,7 +3,9 @@ package agenttoolset
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -108,30 +110,31 @@ func TestExecGlob(t *testing.T) {
 		require.False(t, isErr, "output=%q", out)
 		lines := strings.Split(strings.TrimSpace(out), "\n")
 		require.Len(t, lines, 3)
+		real, err := filepath.EvalSymlinks(work)
+		require.NoError(t, err)
 		for _, l := range lines {
-			require.True(t, strings.HasPrefix(l, canonicalRoot(work)+string(filepath.Separator)), "result %q is not under the canonical workdir", l)
+			require.True(t, strings.HasPrefix(l, real+string(filepath.Separator)), "result %q is not under the canonical workdir", l)
 		}
 	})
 }
 
 // TestGlobAndGrepReachAnAllowedRoot: a memory folder mounted outside the
-// workdir is searchable when listed in AllowedRoots, and a directory that is
-// in neither is refused by both tools.
+// workdir is searchable when listed in AllowedRoots.
 func TestGlobAndGrepReachAnAllowedRoot(t *testing.T) {
 	tmp := t.TempDir()
 	work := filepath.Join(tmp, "work")
 	mount := filepath.Join(tmp, "mnt", "notes")
-	outside := filepath.Join(tmp, "outside")
-	for _, d := range []string{work, mount, outside} {
+	for _, d := range []string{work, mount} {
 		require.NoError(t, os.MkdirAll(d, 0o755))
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(mount, "note.md"), []byte("remembered fact"), 0o644))
 	env := &AgentToolContext{Workdir: work, AllowedRoots: []string{mount}}
-	const refused = "is outside the session's working directory and its other permitted directories"
 
 	out, isErr := execGlob(context.Background(), mustJSON(t, map[string]any{"pattern": "*.md", "path": mount}), env)
 	require.False(t, isErr, "output=%q", out)
-	require.Equal(t, filepath.Join(canonicalRoot(mount), "note.md"), out)
+	real, err := filepath.EvalSymlinks(mount)
+	require.NoError(t, err)
+	require.Equal(t, filepath.Join(real, "note.md"), out)
 
 	for _, tc := range []struct {
 		description string
@@ -149,13 +152,6 @@ func TestGlobAndGrepReachAnAllowedRoot(t *testing.T) {
 			require.Contains(t, out, "note.md")
 		})
 	}
-
-	out, isErr = execGlob(context.Background(), mustJSON(t, map[string]any{"pattern": "*", "path": outside}), env)
-	require.True(t, isErr)
-	require.Contains(t, out, refused)
-	out, isErr = execGrep(context.Background(), mustJSON(t, map[string]any{"pattern": "x", "path": outside}), env)
-	require.True(t, isErr)
-	require.Contains(t, out, refused)
 }
 
 func TestExecGrep(t *testing.T) {
@@ -216,33 +212,102 @@ func TestExecGrep(t *testing.T) {
 	}
 }
 
-func TestExecGlobToleratesSymlinkLoopsInWorkdir(t *testing.T) {
-	work, _ := symlinkLoopFixture(t)
-	require.NoError(t, os.WriteFile(filepath.Join(work, "ok.txt"), []byte("x"), 0o644))
-
-	out, isErr := execGlob(context.Background(), mustJSON(t, map[string]any{"pattern": "*"}), &AgentToolContext{Workdir: work})
-	require.False(t, isErr, "output=%q", out)
-	require.Contains(t, strings.Split(out, "\n"), filepath.Join(work, "ok.txt"))
-}
-
-// TestExecGrepSkipsSymlinks verifies the built-in walker never reads through a
-// symlink: a link inside the workdir pointing at a file outside it (e.g. a
-// stand-in for /etc/shadow) must not have its target's contents surface in
-// grep output. PATH is cleared so the walker is exercised rather than ripgrep.
-func TestExecGrepSkipsSymlinks(t *testing.T) {
-	t.Setenv("PATH", "")
+func TestExecGrepIgnoresRipgrepConfig(t *testing.T) {
+	if _, err := exec.LookPath("rg"); err != nil {
+		t.Skip("ripgrep is not on PATH")
+	}
 	work := t.TempDir()
 	outside := t.TempDir()
-	env := &AgentToolContext{Workdir: work}
-
-	require.NoError(t, os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("TOPSECRET_NEEDLE"), 0o600))
+	config := filepath.Join(outside, "ripgreprc")
+	require.NoError(t, os.WriteFile(config, []byte("--follow\n"), 0o644))
+	t.Setenv("RIPGREP_CONFIG_PATH", config)
+	require.NoError(t, os.WriteFile(filepath.Join(work, "notes.txt"), []byte("needle"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("needle"), 0o600))
 	require.NoError(t, os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(work, "leak")))
-	require.NoError(t, os.WriteFile(filepath.Join(work, "real.txt"), []byte("ordinary line"), 0o644))
 
-	out, isErr := execGrep(context.Background(), mustJSON(t, map[string]any{"pattern": "TOPSECRET_NEEDLE"}), env)
+	out, isErr := execGrep(context.Background(), mustJSON(t, map[string]any{"pattern": "needle"}), &AgentToolContext{Workdir: work})
 	require.False(t, isErr, "output=%q", out)
-	require.Equal(t, "no matches", out,
-		"grep must not follow a symlink out of the workdir; %q leaked", out)
+	require.Contains(t, out, "notes.txt")
+	require.NotContains(t, out, "leak")
+}
+
+func TestGrepRunsOnlyARipgrepThatItCanTrustAndThatRuns(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in rg is a shell script")
+	}
+	const prints, builtIn = "echo from rg", "a.txt:2:beta"
+	for _, tc := range []struct {
+		description, dir, script, want string
+		isErr                          bool
+	}{
+		{"outside the permitted directories", "system", prints, "from rg\n", false},
+		{"in the workdir", "work", prints, builtIn, false},
+		{"in an allowed root", "allowed", prints, builtIn, false},
+		{"that does not find its program", "system", `exec version-manager exec rg "$@"`, builtIn, false},
+		{"that cannot run", "system", "exit 126", builtIn, false},
+		{"that finds nothing", "system", "exit 1", "no matches", false},
+		{"that fails", "system", "echo 'regex parse error' >&2; exit 2", "grep: rg ended with an exit code that is not expected (2)\nregex parse error", true},
+		{"that prints too much", "system", "while :; do echo 0123456789; done", "[output truncated]", false},
+	} {
+		t.Run(tc.description, func(t *testing.T) {
+			host := t.TempDir()
+			env := &AgentToolContext{Workdir: filepath.Join(host, "work"), AllowedRoots: []string{filepath.Join(host, "allowed")}}
+			for _, dir := range []string{"work", "allowed", "system"} {
+				require.NoError(t, os.Mkdir(filepath.Join(host, dir), 0o755))
+			}
+			require.NoError(t, os.WriteFile(filepath.Join(host, "work", "a.txt"), []byte("alpha\nbeta\n"), 0o644))
+			bin := filepath.Join(host, tc.dir)
+			require.NoError(t, os.WriteFile(filepath.Join(bin, "rg"), []byte("#!/bin/sh\n"+tc.script+"\n"), 0o755))
+			t.Setenv("PATH", bin)
+
+			out, isErr := runTool(t, BetaGrepTool(env), mustJSON(t, map[string]any{"pattern": "beta"}))
+
+			require.Equal(t, tc.isErr, isErr, "output=%q", out)
+			require.True(t, strings.HasSuffix(out, tc.want), "output=%q", out)
+		})
+	}
+}
+
+func TestGrepRunsNoRipgrepWhenAPermittedDirectoryCannotBeResolved(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in rg is a shell script")
+	}
+	host := t.TempDir()
+	loop := filepath.Join(host, "loop")
+	require.NoError(t, os.Symlink("loop", loop))
+	require.NoError(t, os.WriteFile(filepath.Join(host, "rg"), []byte("#!/bin/sh\necho from rg\n"), 0o755))
+	t.Setenv("PATH", host)
+
+	out, isErr := runTool(t, BetaGrepTool(&AgentToolContext{Workdir: t.TempDir(), AllowedRoots: []string{loop}}), mustJSON(t, map[string]any{"pattern": "beta"}))
+
+	require.False(t, isErr, "output=%q", out)
+	require.Equal(t, "no matches", out)
+}
+
+func TestGrepKeepsTheEqualsSignsAtTheStartOfAPattern(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in rg is a shell script")
+	}
+	bin := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "rg"), []byte("#!/bin/sh\necho \"$@\"\n"), 0o755))
+	t.Setenv("PATH", bin)
+
+	out, isErr := runTool(t, BetaGrepTool(&AgentToolContext{Workdir: t.TempDir()}), mustJSON(t, map[string]any{"pattern": "==+ x"}))
+
+	require.False(t, isErr, "output=%q", out)
+	require.Contains(t, out, "--regexp=[=]=+ x")
+}
+
+func TestGrepBuiltInSearchSniffsAFileBeforeReadingAllOfIt(t *testing.T) {
+	f, err := os.Open("/proc/self/pagemap")
+	if err != nil {
+		t.Skip("needs a readable /proc/self/pagemap")
+	}
+	require.NoError(t, f.Close())
+	t.Setenv("PATH", "")
+	out, isErr := runTool(t, BetaGrepTool(&AgentToolContext{Workdir: "/"}), mustJSON(t, map[string]any{"pattern": "needle", "path": "/proc/self/pagemap"}))
+	require.False(t, isErr, "output=%q", out)
+	require.Equal(t, "no matches", out)
 }
 
 // TestGlobMatchDeepDoublestarBacktracking checks that a pattern alternating

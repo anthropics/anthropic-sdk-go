@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -78,6 +75,11 @@ func (r *OrganizationWorkspaceServiceAccountService) Get(ctx context.Context, se
 // service account explicitly with
 // `POST /workspaces/{workspace_id}/service_accounts`. Archived workspaces
 // return 400. Archived service accounts cannot be updated and are rejected.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceServiceAccountService) Update(ctx context.Context, serviceAccountID string, params OrganizationWorkspaceServiceAccountUpdateParams, opts ...option.RequestOption) (res *ServiceAccountWorkspaceMember, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if params.WorkspaceID == "" {
@@ -158,6 +160,11 @@ func (r *OrganizationWorkspaceServiceAccountService) ListAutoPaging(ctx context.
 // service account is already an explicit member of the workspace, its
 // `workspace_role` is replaced with the value supplied here. Archived workspaces
 // return 400. Archived service accounts cannot be added and are rejected.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceServiceAccountService) Add(ctx context.Context, workspaceID string, body OrganizationWorkspaceServiceAccountAddParams, opts ...option.RequestOption) (res *ServiceAccountWorkspaceMember, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
@@ -182,6 +189,11 @@ func (r *OrganizationWorkspaceServiceAccountService) Add(ctx context.Context, wo
 // no-op and the membership persists; deleting an explicit default-workspace row
 // reverts to the implicit `workspace_user` membership. Archived workspaces
 // return 400.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceServiceAccountService) Remove(ctx context.Context, serviceAccountID string, body OrganizationWorkspaceServiceAccountRemoveParams, opts ...option.RequestOption) (res *OrganizationWorkspaceServiceAccountRemoveResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if body.WorkspaceID == "" {
@@ -215,12 +227,6 @@ type OrganizationWorkspaceServiceAccountRemoveResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationWorkspaceServiceAccountRemoveResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationWorkspaceServiceAccountRemoveResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceServiceAccountGetParams struct {
 	// ID of the workspace.
 	WorkspaceID string `path:"workspace_id" api:"required" json:"-"`
@@ -238,29 +244,12 @@ type OrganizationWorkspaceServiceAccountUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationWorkspaceServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceServiceAccountUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceServiceAccountListParams struct {
 	// Opaque cursor from a previous response's `next_page`.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
 	// Number of results per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationWorkspaceServiceAccountListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationWorkspaceServiceAccountListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type OrganizationWorkspaceServiceAccountAddParams struct {
@@ -272,14 +261,6 @@ type OrganizationWorkspaceServiceAccountAddParams struct {
 	// "workspace_restricted_developer", "workspace_user".
 	WorkspaceRole NoBillingWorkspaceRole `json:"workspace_role,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationWorkspaceServiceAccountAddParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceServiceAccountAddParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceServiceAccountAddParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationWorkspaceServiceAccountRemoveParams struct {

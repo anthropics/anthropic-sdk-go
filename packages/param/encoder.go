@@ -3,7 +3,9 @@ package param
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,7 +50,8 @@ func MarshalWithExtras[T ParamStruct, R any](f T, underlying any, extras map[str
 		if err != nil {
 			return nil, err
 		}
-		for k, v := range extras {
+		for _, k := range slices.Sorted(maps.Keys(extras)) {
+			v := extras[k]
 			var a any = v
 			if a == Omit {
 				// Errors when handling ForceOmitted are ignored.
@@ -98,18 +101,26 @@ func MarshalUnion[T ParamStruct](metadata T, variants ...any) ([]byte, error) {
 		return []byte(`null`), nil
 	} else if nPresent > 1 {
 		return nil, &json.MarshalerError{
-			Type: typeFor[T](),
+			Type: reflect.TypeOf(metadata),
 			Err:  fmt.Errorf("expected union to have only one present variant, got %d", nPresent),
 		}
 	}
-	return shimjson.Marshal(variants[presentIdx], shimjson.WithSkipCompaction(true))
+	return marshalVariant(variants[presentIdx])
 }
 
-// typeFor is shimmed from Go 1.23 "reflect" package
-func typeFor[T any]() reflect.Type {
-	var v T
-	if t := reflect.TypeOf(v); t != nil {
-		return t // optimize for T being a non-interface kind
+// marshalVariant calls a param struct's MarshalJSON directly, because the
+// encoder would only copy its output.
+func marshalVariant(variant any) ([]byte, error) {
+	m, ok := variant.(interface {
+		ParamStruct
+		json.Marshaler
+	})
+	if !ok {
+		return shimjson.Marshal(variant, shimjson.WithSkipCompaction(true))
 	}
-	return reflect.TypeOf((*T)(nil)).Elem() // only for an interface kind
+	data, err := m.MarshalJSON()
+	if err != nil {
+		return nil, &shimjson.MarshalerError{Type: reflect.TypeOf(variant), Err: err}
+	}
+	return data, nil
 }

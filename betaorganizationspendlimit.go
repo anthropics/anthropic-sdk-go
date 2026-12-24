@@ -2,18 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/paramutil"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -79,6 +74,7 @@ func (r *BetaOrganizationSpendLimitService) Get(ctx context.Context, spendLimitI
 //   - [ErrorCodeOrganizationTypeNotSupported] (HTTP 400)
 func (r *BetaOrganizationSpendLimitService) List(ctx context.Context, params BetaOrganizationSpendLimitListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaSpendLimit], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -135,7 +131,7 @@ func (r *BetaOrganizationSpendLimitService) ListAutoPaging(ctx context.Context, 
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
-//   - [ErrorCodeBetaBillingFrozen] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaSpendLimitsAdminAPIWritesNotEnabled] (HTTP 403)
 func (r *BetaOrganizationSpendLimitService) Delete(ctx context.Context, spendLimitID string, opts ...option.RequestOption) (res *BetaOrganizationSpendLimitDeleteResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
@@ -162,9 +158,10 @@ func (r *BetaOrganizationSpendLimitService) Delete(ctx context.Context, spendLim
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
-//   - [ErrorCodeBetaBillingFrozen] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeBetaSpendLimitsAdminAPIWritesNotEnabled] (HTTP 403)
 func (r *BetaOrganizationSpendLimitService) Set(ctx context.Context, params BetaOrganizationSpendLimitSetParams, opts ...option.RequestOption) (res *BetaSpendLimit, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -191,6 +188,16 @@ type BetaSpendLimit struct {
 	// `currency` (cents for USD): "50000" is $500.00. `null` means no numeric cap is
 	// configured at this scope — see the effective report for whether a limit applies.
 	Amount string `json:"amount" api:"required"`
+	// Read-only. The automatic raise on this limit, or `null` if it has none. Only a
+	// Claude Enterprise member's per-user limit can have one. The raise is set when
+	// the member's spend-limit increase request is approved automatically, and
+	// Anthropic reverts the limit some time after the raise's `expires_at`. Setting
+	// the limit to a different amount before the revert, through this API or in
+	// claude.ai, ends the raise for good: this field becomes `null` and the limit is
+	// not reverted, even if a later write sets the raised amount again. Setting the
+	// same amount leaves the raise in place, and the limit still reverts. A later
+	// period's automatic approval can start a new raise on the same limit.
+	AutoRaise BetaSpendLimitAutoRaise `json:"auto_raise" api:"required"`
 	// RFC 3339 datetime at which the spend limit was created.
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// ISO 4217 code of the organization's billing currency; the unit for `amount`.
@@ -215,6 +222,7 @@ type BetaSpendLimit struct {
 	JSON struct {
 		ID          respjson.Field
 		Amount      respjson.Field
+		AutoRaise   respjson.Field
 		CreatedAt   respjson.Field
 		Currency    respjson.Field
 		IsEnabled   respjson.Field
@@ -227,12 +235,9 @@ type BetaSpendLimit struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimit) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimit) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// What the limit applies to. A tagged union on `type`; each variant carries the
+// identifier for its scope.
+//
 // BetaSpendLimitScopeUnion contains all possible properties and values from
 // [BetaSpendLimitUserScope], [BetaSpendLimitSeatTierScope],
 // [BetaSpendLimitRBACGroupScope], [BetaSpendLimitOrganizationServiceScope],
@@ -267,94 +272,81 @@ type BetaSpendLimitScopeUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendLimitScope is implemented by each variant of
-// [BetaSpendLimitScopeUnion] to add type safety for the return type of
-// [BetaSpendLimitScopeUnion.AsAny]
-type anyBetaSpendLimitScope interface {
-	implBetaSpendLimitScopeUnion()
+// An automatic raise on a per-user limit, set when a member's spend-limit increase
+// request was approved automatically. Anthropic reverts the limit some time after
+// `expires_at`, unless it is set to a different amount first.
+type BetaSpendLimitAutoRaise struct {
+	// RFC 3339 datetime at which the raise expires: the start of the limit's next
+	// period. The limit keeps the raised amount until Anthropic reverts it some time
+	// later, so this can be in the past.
+	ExpiresAt time.Time `json:"expires_at" api:"required" format:"date-time"`
+	// What the revert does: restore the member's earlier per-user amount, or remove
+	// this limit so an inherited one applies again.
+	RevertsTo BetaSpendLimitAutoRaiseRevertsToUnion `json:"reverts_to" api:"required"`
+	// Tagged ID (`slir_...`) of the spend-limit increase request whose automatic
+	// approval set this limit.
+	SpendLimitIncreaseRequestID string `json:"spend_limit_increase_request_id" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ExpiresAt                   respjson.Field
+		RevertsTo                   respjson.Field
+		SpendLimitIncreaseRequestID respjson.Field
+		ExtraFields                 map[string]respjson.Field
+		raw                         string
+	} `json:"-"`
 }
 
-func (BetaSpendLimitUserScope) implBetaSpendLimitScopeUnion()                {}
-func (BetaSpendLimitSeatTierScope) implBetaSpendLimitScopeUnion()            {}
-func (BetaSpendLimitRBACGroupScope) implBetaSpendLimitScopeUnion()           {}
-func (BetaSpendLimitOrganizationServiceScope) implBetaSpendLimitScopeUnion() {}
-func (BetaSpendLimitOrganizationScope) implBetaSpendLimitScopeUnion()        {}
-func (BetaSpendLimitWorkspaceScope) implBetaSpendLimitScopeUnion()           {}
-func (BetaSpendLimitUsageTierScope) implBetaSpendLimitScopeUnion()           {}
-
-// Use the following switch statement to find the correct variant
+// What the revert does: restore the member's earlier per-user amount, or remove
+// this limit so an inherited one applies again.
 //
-//	switch variant := BetaSpendLimitScopeUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserScope:
-//	case anthropic.BetaSpendLimitSeatTierScope:
-//	case anthropic.BetaSpendLimitRBACGroupScope:
-//	case anthropic.BetaSpendLimitOrganizationServiceScope:
-//	case anthropic.BetaSpendLimitOrganizationScope:
-//	case anthropic.BetaSpendLimitWorkspaceScope:
-//	case anthropic.BetaSpendLimitUsageTierScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendLimitScopeUnion) AsAny() anyBetaSpendLimitScope {
-	switch u.Type {
-	case "user":
-		return u.AsUser()
-	case "seat_tier":
-		return u.AsSeatTier()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_service":
-		return u.AsOrganizationService()
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	case "usage_tier":
-		return u.AsUsageTier()
-	}
-	return nil
+// BetaSpendLimitAutoRaiseRevertsToUnion contains all possible properties and
+// values from [BetaSpendLimitAutoRaiseRevertsToAmount],
+// [BetaSpendLimitAutoRaiseRevertsToInherited].
+//
+// Use the [BetaSpendLimitAutoRaiseRevertsToUnion.AsAny] method to switch on the
+// variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaSpendLimitAutoRaiseRevertsToUnion struct {
+	// This field is from variant [BetaSpendLimitAutoRaiseRevertsToAmount].
+	Amount string `json:"amount"`
+	// Any of "amount", "inherited".
+	Type string `json:"type"`
+	JSON struct {
+		Amount respjson.Field
+		Type   respjson.Field
+		raw    string
+	} `json:"-"`
 }
 
-func (u BetaSpendLimitScopeUnion) AsUser() (v BetaSpendLimitUserScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
+// The member had a per-user limit before the raise. The revert restores this
+// amount.
+type BetaSpendLimitAutoRaiseRevertsToAmount struct {
+	// The per-user limit the member had before the raise, as a non-negative integer
+	// decimal string in the minor unit of the limit's `currency`.
+	Amount string `json:"amount" api:"required"`
+	// Always `amount` for this variant.
+	Type constant.Amount `json:"type" default:"amount"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Amount      respjson.Field
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
 }
 
-func (u BetaSpendLimitScopeUnion) AsSeatTier() (v BetaSpendLimitSeatTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitScopeUnion) AsRBACGroup() (v BetaSpendLimitRBACGroupScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitScopeUnion) AsOrganizationService() (v BetaSpendLimitOrganizationServiceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitScopeUnion) AsOrganization() (v BetaSpendLimitOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitScopeUnion) AsWorkspace() (v BetaSpendLimitWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendLimitScopeUnion) AsUsageTier() (v BetaSpendLimitUsageTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendLimitScopeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendLimitScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+// The member had no per-user limit for this period before the raise. The revert
+// removes this limit, and any inherited limit applies again.
+type BetaSpendLimitAutoRaiseRevertsToInherited struct {
+	// Always `inherited` for this variant.
+	Type constant.Inherited `json:"type" default:"inherited"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
 }
 
 type BetaSpendLimitOrganizationScope struct {
@@ -365,22 +357,6 @@ type BetaSpendLimitOrganizationScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitOrganizationScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitOrganizationScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaSpendLimitOrganizationScope to a
-// BetaSpendLimitOrganizationScopeParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaSpendLimitOrganizationScopeParam.Overrides()
-func (r BetaSpendLimitOrganizationScope) ToParam() BetaSpendLimitOrganizationScopeParam {
-	return param.Override[BetaSpendLimitOrganizationScopeParam](json.RawMessage(r.RawJSON()))
 }
 
 func NewBetaSpendLimitOrganizationScopeParam() BetaSpendLimitOrganizationScopeParam {
@@ -396,14 +372,6 @@ type BetaSpendLimitOrganizationScopeParam struct {
 	paramObj
 }
 
-func (r BetaSpendLimitOrganizationScopeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSpendLimitOrganizationScopeParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSpendLimitOrganizationScopeParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSpendLimitOrganizationServiceScope struct {
 	Service string                       `json:"service" api:"required"`
 	Type    constant.OrganizationService `json:"type" default:"organization_service"`
@@ -414,12 +382,6 @@ type BetaSpendLimitOrganizationServiceScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitOrganizationServiceScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitOrganizationServiceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaSpendLimitPeriod string
@@ -442,12 +404,6 @@ type BetaSpendLimitRBACGroupScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitRBACGroupScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitRBACGroupScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A scoped Admin API key acting on behalf of the organization.
 type BetaSpendLimitScopedAPIKeyActor struct {
 	ScopedAPIKeyID string                     `json:"scoped_api_key_id" api:"required"`
@@ -461,12 +417,6 @@ type BetaSpendLimitScopedAPIKeyActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitScopedAPIKeyActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitScopedAPIKeyActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaSpendLimitSeatTierScope struct {
 	SeatTier string            `json:"seat_tier" api:"required"`
 	Type     constant.SeatTier `json:"type" default:"seat_tier"`
@@ -477,12 +427,6 @@ type BetaSpendLimitSeatTierScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitSeatTierScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitSeatTierScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Scope of the monthly spend cap Anthropic sets for a Claude Console organization
@@ -498,12 +442,6 @@ type BetaSpendLimitUsageTierScope struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitUsageTierScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitUsageTierScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A user within the organization. `name` and `email_address` are null when the
@@ -534,12 +472,6 @@ type BetaSpendLimitUserActor struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitUserActor) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitUserActor) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Scope selecting a single member of the organization.
 type BetaSpendLimitUserScope struct {
 	// Scope type. Always `user` for this scope.
@@ -555,21 +487,6 @@ type BetaSpendLimitUserScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitUserScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitUserScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaSpendLimitUserScope to a BetaSpendLimitUserScopeParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaSpendLimitUserScopeParam.Overrides()
-func (r BetaSpendLimitUserScope) ToParam() BetaSpendLimitUserScopeParam {
-	return param.Override[BetaSpendLimitUserScopeParam](json.RawMessage(r.RawJSON()))
-}
-
 // Scope selecting a single member of the organization.
 //
 // The properties Type, UserID are required.
@@ -581,14 +498,6 @@ type BetaSpendLimitUserScopeParam struct {
 	// This field can be elided, and will marshal its zero value as "user".
 	Type constant.User `json:"type" default:"user"`
 	paramObj
-}
-
-func (r BetaSpendLimitUserScopeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSpendLimitUserScopeParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSpendLimitUserScopeParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Scope selecting one workspace of a Claude Console organization.
@@ -606,22 +515,6 @@ type BetaSpendLimitWorkspaceScope struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSpendLimitWorkspaceScope) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendLimitWorkspaceScope) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// ToParam converts this BetaSpendLimitWorkspaceScope to a
-// BetaSpendLimitWorkspaceScopeParam.
-//
-// Warning: the fields of the param type will not be present. ToParam should only
-// be used at the last possible moment before sending a request. Test for this with
-// BetaSpendLimitWorkspaceScopeParam.Overrides()
-func (r BetaSpendLimitWorkspaceScope) ToParam() BetaSpendLimitWorkspaceScopeParam {
-	return param.Override[BetaSpendLimitWorkspaceScopeParam](json.RawMessage(r.RawJSON()))
-}
-
 // Scope selecting one workspace of a Claude Console organization.
 //
 // The properties Type, WorkspaceID are required.
@@ -635,14 +528,6 @@ type BetaSpendLimitWorkspaceScopeParam struct {
 	paramObj
 }
 
-func (r BetaSpendLimitWorkspaceScopeParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSpendLimitWorkspaceScopeParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSpendLimitWorkspaceScopeParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Per-member effective-limit report row (`GET /spend_limits/effective`).
 type BetaSpendSummary struct {
 	Actor BetaSpendSummaryActorUnion `json:"actor" api:"required"`
@@ -651,6 +536,10 @@ type BetaSpendSummary struct {
 	// `period` — each period resolves independently, so another period may still cap
 	// this member.
 	Amount string `json:"amount" api:"required"`
+	// The `auto_raise` of the limit that `spend_limit_id` identifies: `null` unless
+	// `source` is the member's own per-user limit (type `user`) and that limit has an
+	// automatic raise.
+	AutoRaise BetaSpendLimitAutoRaise `json:"auto_raise" api:"required"`
 	// ISO 4217 code of the organization's billing currency; the unit for `amount` and
 	// `period_to_date_spend`.
 	Currency string `json:"currency" api:"required"`
@@ -671,6 +560,7 @@ type BetaSpendSummary struct {
 	JSON struct {
 		Actor             respjson.Field
 		Amount            respjson.Field
+		AutoRaise         respjson.Field
 		Currency          respjson.Field
 		Period            respjson.Field
 		PeriodToDateSpend respjson.Field
@@ -680,12 +570,6 @@ type BetaSpendSummary struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSpendSummary) RawJSON() string { return r.JSON.raw }
-func (r *BetaSpendSummary) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaSpendSummaryActorUnion contains all possible properties and values from
@@ -716,51 +600,6 @@ type BetaSpendSummaryActorUnion struct {
 		ScopedAPIKeyID respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-// anyBetaSpendSummaryActor is implemented by each variant of
-// [BetaSpendSummaryActorUnion] to add type safety for the return type of
-// [BetaSpendSummaryActorUnion.AsAny]
-type anyBetaSpendSummaryActor interface {
-	implBetaSpendSummaryActorUnion()
-}
-
-func (BetaSpendLimitUserActor) implBetaSpendSummaryActorUnion()         {}
-func (BetaSpendLimitScopedAPIKeyActor) implBetaSpendSummaryActorUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendSummaryActorUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserActor:
-//	case anthropic.BetaSpendLimitScopedAPIKeyActor:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendSummaryActorUnion) AsAny() anyBetaSpendSummaryActor {
-	switch u.Type {
-	case "user_actor":
-		return u.AsUserActor()
-	case "scoped_api_key_actor":
-		return u.AsScopedAPIKeyActor()
-	}
-	return nil
-}
-
-func (u BetaSpendSummaryActorUnion) AsUserActor() (v BetaSpendLimitUserActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryActorUnion) AsScopedAPIKeyActor() (v BetaSpendLimitScopedAPIKeyActor) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendSummaryActorUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendSummaryActorUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // BetaSpendSummaryScopeUnion contains all possible properties and values from
@@ -797,96 +636,6 @@ type BetaSpendSummaryScopeUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendSummaryScope is implemented by each variant of
-// [BetaSpendSummaryScopeUnion] to add type safety for the return type of
-// [BetaSpendSummaryScopeUnion.AsAny]
-type anyBetaSpendSummaryScope interface {
-	implBetaSpendSummaryScopeUnion()
-}
-
-func (BetaSpendLimitUserScope) implBetaSpendSummaryScopeUnion()                {}
-func (BetaSpendLimitSeatTierScope) implBetaSpendSummaryScopeUnion()            {}
-func (BetaSpendLimitRBACGroupScope) implBetaSpendSummaryScopeUnion()           {}
-func (BetaSpendLimitOrganizationServiceScope) implBetaSpendSummaryScopeUnion() {}
-func (BetaSpendLimitOrganizationScope) implBetaSpendSummaryScopeUnion()        {}
-func (BetaSpendLimitWorkspaceScope) implBetaSpendSummaryScopeUnion()           {}
-func (BetaSpendLimitUsageTierScope) implBetaSpendSummaryScopeUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendSummaryScopeUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserScope:
-//	case anthropic.BetaSpendLimitSeatTierScope:
-//	case anthropic.BetaSpendLimitRBACGroupScope:
-//	case anthropic.BetaSpendLimitOrganizationServiceScope:
-//	case anthropic.BetaSpendLimitOrganizationScope:
-//	case anthropic.BetaSpendLimitWorkspaceScope:
-//	case anthropic.BetaSpendLimitUsageTierScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendSummaryScopeUnion) AsAny() anyBetaSpendSummaryScope {
-	switch u.Type {
-	case "user":
-		return u.AsUser()
-	case "seat_tier":
-		return u.AsSeatTier()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_service":
-		return u.AsOrganizationService()
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	case "usage_tier":
-		return u.AsUsageTier()
-	}
-	return nil
-}
-
-func (u BetaSpendSummaryScopeUnion) AsUser() (v BetaSpendLimitUserScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryScopeUnion) AsSeatTier() (v BetaSpendLimitSeatTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryScopeUnion) AsRBACGroup() (v BetaSpendLimitRBACGroupScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryScopeUnion) AsOrganizationService() (v BetaSpendLimitOrganizationServiceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryScopeUnion) AsOrganization() (v BetaSpendLimitOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryScopeUnion) AsWorkspace() (v BetaSpendLimitWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummaryScopeUnion) AsUsageTier() (v BetaSpendLimitUsageTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendSummaryScopeUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendSummaryScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // BetaSpendSummarySourceUnion contains all possible properties and values from
 // [BetaSpendLimitUserScope], [BetaSpendLimitSeatTierScope],
 // [BetaSpendLimitRBACGroupScope], [BetaSpendLimitOrganizationServiceScope],
@@ -921,112 +670,20 @@ type BetaSpendSummarySourceUnion struct {
 	} `json:"-"`
 }
 
-// anyBetaSpendSummarySource is implemented by each variant of
-// [BetaSpendSummarySourceUnion] to add type safety for the return type of
-// [BetaSpendSummarySourceUnion.AsAny]
-type anyBetaSpendSummarySource interface {
-	implBetaSpendSummarySourceUnion()
-}
-
-func (BetaSpendLimitUserScope) implBetaSpendSummarySourceUnion()                {}
-func (BetaSpendLimitSeatTierScope) implBetaSpendSummarySourceUnion()            {}
-func (BetaSpendLimitRBACGroupScope) implBetaSpendSummarySourceUnion()           {}
-func (BetaSpendLimitOrganizationServiceScope) implBetaSpendSummarySourceUnion() {}
-func (BetaSpendLimitOrganizationScope) implBetaSpendSummarySourceUnion()        {}
-func (BetaSpendLimitWorkspaceScope) implBetaSpendSummarySourceUnion()           {}
-func (BetaSpendLimitUsageTierScope) implBetaSpendSummarySourceUnion()           {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaSpendSummarySourceUnion.AsAny().(type) {
-//	case anthropic.BetaSpendLimitUserScope:
-//	case anthropic.BetaSpendLimitSeatTierScope:
-//	case anthropic.BetaSpendLimitRBACGroupScope:
-//	case anthropic.BetaSpendLimitOrganizationServiceScope:
-//	case anthropic.BetaSpendLimitOrganizationScope:
-//	case anthropic.BetaSpendLimitWorkspaceScope:
-//	case anthropic.BetaSpendLimitUsageTierScope:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaSpendSummarySourceUnion) AsAny() anyBetaSpendSummarySource {
-	switch u.Type {
-	case "user":
-		return u.AsUser()
-	case "seat_tier":
-		return u.AsSeatTier()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_service":
-		return u.AsOrganizationService()
-	case "organization":
-		return u.AsOrganization()
-	case "workspace":
-		return u.AsWorkspace()
-	case "usage_tier":
-		return u.AsUsageTier()
-	}
-	return nil
-}
-
-func (u BetaSpendSummarySourceUnion) AsUser() (v BetaSpendLimitUserScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummarySourceUnion) AsSeatTier() (v BetaSpendLimitSeatTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummarySourceUnion) AsRBACGroup() (v BetaSpendLimitRBACGroupScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummarySourceUnion) AsOrganizationService() (v BetaSpendLimitOrganizationServiceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummarySourceUnion) AsOrganization() (v BetaSpendLimitOrganizationScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummarySourceUnion) AsWorkspace() (v BetaSpendLimitWorkspaceScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaSpendSummarySourceUnion) AsUsageTier() (v BetaSpendLimitUsageTierScope) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaSpendSummarySourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaSpendSummarySourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationSpendLimitDeleteResponse struct {
-	ID   string                     `json:"id" api:"required"`
-	Type constant.SpendLimitDeleted `json:"type" default:"spend_limit_deleted"`
+	// Deprecated: Use `spend_limit_id` instead; `id` always has the same value.
+	ID string `json:"id" api:"required"`
+	// ID of the deleted spend limit.
+	SpendLimitID string                     `json:"spend_limit_id" api:"required"`
+	Type         constant.SpendLimitDeleted `json:"type" default:"spend_limit_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID           respjson.Field
+		SpendLimitID respjson.Field
+		Type         respjson.Field
+		ExtraFields  map[string]respjson.Field
+		raw          string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaOrganizationSpendLimitDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaOrganizationSpendLimitDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationSpendLimitListParams struct {
@@ -1050,15 +707,6 @@ type BetaOrganizationSpendLimitListParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationSpendLimitListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationSpendLimitListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationSpendLimitSetParams struct {
 	// Limit amount as a non-negative integer decimal string in the minor unit of the
 	// organization's billing currency (cents for USD): "50000" is $500.00. `null` sets
@@ -1078,75 +726,18 @@ type BetaOrganizationSpendLimitSetParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationSpendLimitSetParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationSpendLimitSetParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationSpendLimitSetParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// What the limit applies to. Claude Enterprise organizations set `user` limits.
+// Claude Console organizations set `organization` and `workspace` limits. Any
+// other combination returns 400. Setting `organization` and `workspace` limits
+// through the API is in an early access preview. To request access, contact your
+// Anthropic account team.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
 type BetaOrganizationSpendLimitSetParamsScopeUnion struct {
-	OfUser         *BetaSpendLimitUserScopeParam         `json:",omitzero,inline"`
-	OfOrganization *BetaSpendLimitOrganizationScopeParam `json:",omitzero,inline"`
-	OfWorkspace    *BetaSpendLimitWorkspaceScopeParam    `json:",omitzero,inline"`
-	paramUnion
-}
-
-func (u BetaOrganizationSpendLimitSetParamsScopeUnion) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfUser, u.OfOrganization, u.OfWorkspace)
-}
-func (u *BetaOrganizationSpendLimitSetParamsScopeUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaOrganizationSpendLimitSetParamsScopeUnion) asAny() any {
-	if !param.IsOmitted(u.OfUser) {
-		return u.OfUser
-	} else if !param.IsOmitted(u.OfOrganization) {
-		return u.OfOrganization
-	} else if !param.IsOmitted(u.OfWorkspace) {
-		return u.OfWorkspace
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationSpendLimitSetParamsScopeUnion) GetUserID() *string {
-	if vt := u.OfUser; vt != nil {
-		return &vt.UserID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationSpendLimitSetParamsScopeUnion) GetWorkspaceID() *string {
-	if vt := u.OfWorkspace; vt != nil {
-		return &vt.WorkspaceID
-	}
-	return nil
-}
-
-// Returns a pointer to the underlying variant's property, if present.
-func (u BetaOrganizationSpendLimitSetParamsScopeUnion) GetType() *string {
-	if vt := u.OfUser; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfOrganization; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	} else if vt := u.OfWorkspace; vt != nil {
-		return paramutil.AddrOrDefault(vt.Type)
-	}
-	return nil
-}
-
-func init() {
-	apijson.RegisterUnion[BetaOrganizationSpendLimitSetParamsScopeUnion](
-		"type",
-		apijson.Discriminator[BetaSpendLimitUserScopeParam]("user"),
-		apijson.Discriminator[BetaSpendLimitOrganizationScopeParam]("organization"),
-		apijson.Discriminator[BetaSpendLimitWorkspaceScopeParam]("workspace"),
-	)
+	OfUser         *BetaSpendLimitUserScopeParam         `json:",omitzero,inline" variant:"user"`
+	OfOrganization *BetaSpendLimitOrganizationScopeParam `json:",omitzero,inline" variant:"organization"`
+	OfWorkspace    *BetaSpendLimitWorkspaceScopeParam    `json:",omitzero,inline" variant:"workspace"`
+	paramUnion     `discriminator:"type"`
 }

@@ -21,11 +21,15 @@ func main() {
 			anthropic.NewUserMessage(anthropic.NewTextBlock("Write me a haiku about Go.")),
 		},
 		// Model is your Foundry deployment's name, which defaults to the model ID.
-		Model: anthropic.ModelClaudeSonnet5_5,
+		Model: anthropic.ModelClaudeSonnet5_6,
 	})
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Println(message.Content[0].Text)
+	for _, block := range message.Content {
+		if block.Type == "text" {
+			fmt.Println(block.Text)
+		}
+	}
 }

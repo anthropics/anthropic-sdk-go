@@ -45,6 +45,14 @@ TEST_PATHS=(
 	organizationrbacgroupmember_test.go
 	organizationrbacrole_test.go
 	organizationrbacrolepermission_test.go
+	organizationplugin_test.go
+	organizationpluginversion_test.go
+	organizationplugininstallationsetting_test.go
+	organizationpluginshare_test.go
+	organizationpluginmarketplace_test.go
+	organizationtelemetrydestination_test.go
+	organizationtelemetrydestinationworkspace_test.go
+	organizationacademyenrollment_test.go
 	betamodel_test.go
 	betamessage_test.go
 	betamessagebatch_test.go
@@ -70,9 +78,14 @@ TEST_PATHS=(
 	betawebhook_test.go
 	betauserprofile_test.go
 	betauserprofileactionurl_test.go
+	betauserprofileeligibilitylist_test.go
+	betauserprofileprovidergoogledatacontrol_test.go
 	betadream_test.go
 	betatunnel_test.go
 	betatunnelcertificate_test.go
+	betacompliancereviewcase_test.go
+	betacompliancereviewnotice_test.go
+	betacompliancereviewitem_test.go
 	betaorganization_test.go
 	betaorganizationapikey_test.go
 	betaorganizationexternalkey_test.go
@@ -82,6 +95,8 @@ TEST_PATHS=(
 	betaorganizationinvite_test.go
 	betaorganizationserviceaccount_test.go
 	betaorganizationserviceaccountworkspace_test.go
+	betaorganizationexternalstorage_test.go
+	betaorganizationprovidergoogleprojectdatacontrol_test.go
 	betaorganizationuser_test.go
 	betaorganizationworkspace_test.go
 	betaorganizationworkspaceratelimit_test.go
@@ -89,9 +104,11 @@ TEST_PATHS=(
 	betaorganizationworkspaceserviceaccount_test.go
 	betaorganizationratelimit_test.go
 	betaorganizationcompliancesetting_test.go
+	betaorganizationipallowlist_test.go
 	betaorganizationanalyticssummary_test.go
 	betaorganizationanalyticsuser_test.go
 	betaorganizationanalyticsappchatproject_test.go
+	betaorganizationanalyticsproject_test.go
 	betaorganizationanalyticsconnector_test.go
 	betaorganizationanalyticsplugin_test.go
 	betaorganizationanalyticsskill_test.go
@@ -114,13 +131,38 @@ TEST_PATHS=(
 	betaorganizationplugininstallationsetting_test.go
 	betaorganizationpluginshare_test.go
 	betaorganizationpluginmarketplace_test.go
+	betaorganizationacademyenrollment_test.go
+	betaorganizationconnector_test.go
+	betaorganizationconnectorrbacrole_test.go
+	betaorganizationconnectorrequest_test.go
+	betaorganizationconnectorrequestrequester_test.go
+	betaorganizationconnectorrequestblock_test.go
 	betaorganizationtelemetrydestination_test.go
 	betaorganizationtelemetrydestinationworkspace_test.go
 	betaorganizationwebhook_test.go
+	betaorganizationappprojecttagkey_test.go
+	betaorganizationappprojecttagkeyvalue_test.go
+	betaorganizationappprojecttag_test.go
+	betaorganizationclaudecodemanagedsettingconfiguration_test.go
+	betaorganizationclaudecodemanagedsettingrbacgroup_test.go
+	betaorganizationclaudecodemanagedsettingrbacgroupdefault_test.go
 	betaorganizationclaudetagslackchannel_test.go
 	betaorganizationclaudetagslackworkspace_test.go
 	betaorganizationclaudetagbundle_test.go
+	betaorganizationclaudetagbundleplugin_test.go
+	betaorganizationclaudetagbundlerepository_test.go
+	betaorganizationclaudetagbundlecredential_test.go
+	betaorganizationclaudetagbundledomain_test.go
 	betaorganizationclaudetagbundletarget_test.go
+	betabedrockagent_test.go
+	betabedrockagentversion_test.go
+	betabedrocksession_test.go
+	betabedrocksessionevent_test.go
+	betabedrocksessionthread_test.go
+	betabedrocksessionthreadevent_test.go
+	betabedrockmemorystore_test.go
+	betabedrockmemorystorememory_test.go
+	betabedrockmemorystorememoryversion_test.go
 	usage_test.go
 	paginationauto_test.go
 	paginationmanual_test.go

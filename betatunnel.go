@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -50,6 +47,7 @@ func NewBetaTunnelService(opts ...option.RequestOption) (r BetaTunnelService) {
 // it is not idempotent. The new tunnel rejects MCP traffic until at least one CA
 // certificate is added.
 func (r *BetaTunnelService) New(ctx context.Context, params BetaTunnelNewParams, opts ...option.RequestOption) (res *BetaTunnel, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -67,6 +65,7 @@ func (r *BetaTunnelService) New(ctx context.Context, params BetaTunnelNewParams,
 	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "mcp-tunnels-2026-06-22")}, opts...)
 	path := "v1/tunnels"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.tunnels.create", "/v1/tunnels"), requestconfig.WithSpanCreatedID("anthropic.tunnel.id", &res, func(created *BetaTunnel) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
@@ -79,6 +78,7 @@ func (r *BetaTunnelService) New(ctx context.Context, params BetaTunnelNewParams,
 //
 // Fetches a tunnel by ID.
 func (r *BetaTunnelService) Get(ctx context.Context, tunnelID string, query BetaTunnelGetParams, opts ...option.RequestOption) (res *BetaTunnel, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -114,6 +114,7 @@ func (r *BetaTunnelService) Get(ctx context.Context, tunnelID string, query Beta
 // tunnels are excluded unless include_archived is set.
 func (r *BetaTunnelService) List(ctx context.Context, params BetaTunnelListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaTunnel], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -165,6 +166,7 @@ func (r *BetaTunnelService) ListAutoPaging(ctx context.Context, params BetaTunne
 // re-allocated, and the tunnel token is invalidated. Retrying against an
 // already-archived tunnel returns the existing record unchanged.
 func (r *BetaTunnelService) Archive(ctx context.Context, tunnelID string, body BetaTunnelArchiveParams, opts ...option.RequestOption) (res *BetaTunnel, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -201,6 +203,7 @@ func (r *BetaTunnelService) Archive(ctx context.Context, tunnelID string, body B
 // token is rotated. Exposed as POST so the token does not appear in intermediary
 // access logs.
 func (r *BetaTunnelService) RevealToken(ctx context.Context, tunnelID string, body BetaTunnelRevealTokenParams, opts ...option.RequestOption) (res *BetaTunnelToken, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -236,6 +239,7 @@ func (r *BetaTunnelService) RevealToken(ctx context.Context, tunnelID string, bo
 // new connections and returns a fresh value; established connections are not
 // severed. A connector restarted after rotation must use the new value.
 func (r *BetaTunnelService) RotateToken(ctx context.Context, tunnelID string, params BetaTunnelRotateTokenParams, opts ...option.RequestOption) (res *BetaTunnelToken, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -291,12 +295,6 @@ type BetaTunnel struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaTunnel) RawJSON() string { return r.JSON.raw }
-func (r *BetaTunnel) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // A tunnel's connector token.
 type BetaTunnelToken struct {
 	// Stable identifier for the current token value. Changes when the token is
@@ -307,18 +305,13 @@ type BetaTunnelToken struct {
 	Type        constant.TunnelToken `json:"type" default:"tunnel_token"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID          respjson.Field
 		TunnelToken respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaTunnelToken) RawJSON() string { return r.JSON.raw }
-func (r *BetaTunnelToken) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaTunnelNewParams struct {
@@ -335,14 +328,6 @@ type BetaTunnelNewParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaTunnelNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTunnelNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTunnelNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaTunnelGetParams struct {
@@ -377,14 +362,6 @@ type BetaTunnelListParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaTunnelListParams]'s query parameters as `url.Values`.
-func (r BetaTunnelListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaTunnelArchiveParams struct {
@@ -429,12 +406,4 @@ type BetaTunnelRotateTokenParams struct {
 	// header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaTunnelRotateTokenParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaTunnelRotateTokenParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaTunnelRotateTokenParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

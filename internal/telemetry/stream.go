@@ -105,13 +105,13 @@ func (d *messageStreamRecorder) record(event ssestream.Event, decoded any) {
 		}
 		tracing.SetSpanResponseAttributes(call, response)
 		call.Span.SetAttributes(tokenSumAttributes(gjson.Parse(response), complete)...)
-	case "content_block_start":
-		// Applied without content mode too: a fallback block names the model that
-		// served the response, and the accumulator takes the Message's model from it.
+	case "content_block_start", "content_block_stop":
+		// Applied without content mode too: the accumulator takes the Message's model
+		// from a fallback block, which can have the index of a block that was cut off.
 		if !d.noContent && message.AccumulateEvent(decoded) != nil {
 			d.noContent = true
 		}
-	case "content_block_delta", "content_block_stop":
+	case "content_block_delta":
 		if content && message.AccumulateEvent(decoded) != nil {
 			d.noContent = true
 		}
@@ -131,7 +131,7 @@ func (d *messageStreamRecorder) record(event ssestream.Event, decoded any) {
 
 // messageDeltaFields are the paths, in the JSON of a Message, of the values that
 // only message_delta ends, among those that the span reads there.
-var messageDeltaFields = []string{"stop_reason", "usage.output_tokens", "usage.output_tokens_details"}
+var messageDeltaFields = []string{"stop_reason", "stop_details", "usage.output_tokens", "usage.output_tokens_details"}
 
 // withoutDeltaFields returns message, the JSON of a Message that message_start
 // began, without [messageDeltaFields]: message_start has output tokens too, of a

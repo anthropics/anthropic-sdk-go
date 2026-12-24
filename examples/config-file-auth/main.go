@@ -31,12 +31,16 @@ func main() {
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
 		},
-		Model:         anthropic.ModelClaudeSonnet5_5,
+		Model:         anthropic.ModelClaudeSonnet5_6,
 		StopSequences: []string{"```\n"},
 	})
 	if err != nil {
 		panic(err)
 	}
 
-	println("[assistant]: " + message.Content[0].Text + message.StopSequence)
+	for _, block := range message.Content {
+		if block.Type == "text" {
+			println("[assistant]: " + block.Text + message.StopSequence)
+		}
+	}
 }

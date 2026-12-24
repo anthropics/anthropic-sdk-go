@@ -2,36 +2,45 @@ package auth
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
-	"os"
-	"runtime"
 	"strings"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/config"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal"
+	"github.com/anthropics/anthropic-sdk-go/v2/internal/securefs"
 )
 
 // Credentials file schema — credentials/<name>.json. Reads only; all writes
-// go through config.WriteCredentials for a single-source-of-truth on the
-// atomic + fsync + Chmod guarantees.
+// go through config.WriteCredentials.
 type credentialsTokenData struct {
 	Type         string `json:"type"`
 	AccessToken  string `json:"access_token"`
 	ExpiresAt    *int64 `json:"expires_at,omitempty"`
 	RefreshToken string `json:"refresh_token,omitempty"`
+
+	stored config.Credentials
 }
 
 func readCredentialsFile(path string) (*credentialsTokenData, error) {
-	if err := checkCredentialsFileSafety(path); err != nil {
+	if path == "" {
+		return nil, fs.ErrNotExist
+	}
+	trusted, err := securefs.Trust(path)
+	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(path)
+	data, found, err := securefs.ReadSecretFile(trusted)
+	if err == nil && !found {
+		err = fs.ErrNotExist
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -39,29 +48,9 @@ func readCredentialsFile(path string) (*credentialsTokenData, error) {
 	if err := json.Unmarshal(data, &cred); err != nil {
 		return nil, err
 	}
+	// Best effort: config.Credentials is stricter than this reader.
+	_ = json.Unmarshal(data, &cred.stored)
 	return &cred, nil
-}
-
-// checkCredentialsFileSafety refuses credentials files exposed to other
-// UIDs on the host. Symlinks could redirect a refresh-token write; any
-// mode&0o077 bit lets another UID read or inject a token. Mode bits are
-// not meaningful on Windows, so that check is skipped there.
-func checkCredentialsFileSafety(path string) error {
-	info, err := os.Lstat(path)
-	if err != nil {
-		return err
-	}
-	if info.Mode().Type()&fs.ModeSymlink != 0 {
-		return fmt.Errorf("credentials file %q is a symlink; refusing to read (set ANTHROPIC_CREDENTIALS_PATH to the real file)", path)
-	}
-	if runtime.GOOS == "windows" {
-		return nil
-	}
-	mode := info.Mode().Perm()
-	if mode&0o077 != 0 {
-		return fmt.Errorf("credentials file %q has unsafe permissions %#o; refusing to read (must not be accessible by group or other; chmod 600 %s)", path, mode, path)
-	}
-	return nil
 }
 
 // freshAccessToken returns a non-nil [AccessToken] only when the credentials
@@ -158,7 +147,7 @@ func loadOIDCFederationProfile(cfg *config.Config) (*CredentialsResult, error) {
 				if token := cred.freshAccessToken(); token != nil {
 					return token, nil
 				}
-			} else if !os.IsNotExist(err) {
+			} else if !errors.Is(err, fs.ErrNotExist) {
 				warnOnce("workload-cache-read:"+credPath,
 					"failed to read workload-identity token cache %q: %v (continuing with fresh exchange)", credPath, err)
 			}
@@ -347,13 +336,10 @@ func loadUserOAuthProfile(cfg *config.Config) (*CredentialsResult, error) {
 			return nil, fmt.Errorf("refresh response: unsupported token_type %q (want Bearer)", result.TokenType)
 		}
 
-		updated := config.Credentials{
-			AccessToken:  result.AccessToken,
-			RefreshToken: current.RefreshToken,
-		}
-		if result.RefreshToken != "" {
-			updated.RefreshToken = result.RefreshToken
-		}
+		updated := current.stored
+		updated.AccessToken = result.AccessToken
+		updated.RefreshToken = cmp.Or(result.RefreshToken, current.RefreshToken)
+		updated.ExpiresAt = nil
 		token := &AccessToken{Token: result.AccessToken}
 		if result.ExpiresIn != nil {
 			exp := time.Now().Add(time.Duration(*result.ExpiresIn) * time.Second)

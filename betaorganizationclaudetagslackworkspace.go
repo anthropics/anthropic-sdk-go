@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -56,6 +53,7 @@ func NewBetaOrganizationClaudeTagSlackWorkspaceService(opts ...option.RequestOpt
 //   - [ErrorCodeBetaComplianceConfigurationRestricted] (HTTP 403)
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Get(ctx context.Context, id string, params BetaOrganizationClaudeTagSlackWorkspaceGetParams, opts ...option.RequestOption) (res *BetaClaudeTagSlackWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -94,6 +92,7 @@ func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Get(ctx context.Context
 //   - [ErrorCodeBetaSlackChannelSetUpEnvironmentNotFound] (HTTP 404)
 //   - [ErrorCodeBetaSlackChannelSetUpSettingsConflict] (HTTP 409)
 func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Update(ctx context.Context, id string, params BetaOrganizationClaudeTagSlackWorkspaceUpdateParams, opts ...option.RequestOption) (res *BetaClaudeTagSlackWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -135,6 +134,7 @@ func (r *BetaOrganizationClaudeTagSlackWorkspaceService) Update(ctx context.Cont
 //   - [ErrorCodeBetaOrganizationLevelScopedAPIKeyRequired] (HTTP 403)
 func (r *BetaOrganizationClaudeTagSlackWorkspaceService) List(ctx context.Context, params BetaOrganizationClaudeTagSlackWorkspaceListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaClaudeTagSlackWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -221,12 +221,6 @@ type BetaClaudeTagSlackWorkspace struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaClaudeTagSlackWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaClaudeTagSlackWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationClaudeTagSlackWorkspaceGetParams struct {
 	// When `true`, `settings` holds what applies in the workspace once the
 	// organization's Slack defaults are taken into account, and every member of
@@ -239,15 +233,6 @@ type BetaOrganizationClaudeTagSlackWorkspaceGetParams struct {
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationClaudeTagSlackWorkspaceGetParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagSlackWorkspaceGetParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
-}
-
 type BetaOrganizationClaudeTagSlackWorkspaceUpdateParams struct {
 	// The settings to change.
 	Settings BetaClaudeTagSettingsUpdateParam `json:"settings,omitzero" api:"required"`
@@ -255,14 +240,6 @@ type BetaOrganizationClaudeTagSlackWorkspaceUpdateParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationClaudeTagSlackWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationClaudeTagSlackWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationClaudeTagSlackWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationClaudeTagSlackWorkspaceListParams struct {
@@ -283,13 +260,4 @@ type BetaOrganizationClaudeTagSlackWorkspaceListParams struct {
 	// `experimental-claude-tag-2026-10-21` in this header.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationClaudeTagSlackWorkspaceListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationClaudeTagSlackWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

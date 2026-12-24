@@ -22,14 +22,18 @@ func main() {
 
 	first, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
 		MaxTokens: 1024,
-		Model:     anthropic.ModelClaudeOpus5_5,
+		Model:     anthropic.ModelClaudeOpus5_6,
 		Messages:  messages,
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaMidConversationOutputConfig2026_07_01},
 	})
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println("[assistant]:", first.Content[0].Text)
+	for _, block := range first.Content {
+		if block.Type == "text" {
+			fmt.Println("[assistant]:", block.Text)
+		}
+	}
 
 	// Raise the effort for the rest of the conversation. NewBetaSystemMessage
 	// with no blocks serializes as {"role":"system","content":[],"output_config":{...}};
@@ -44,12 +48,16 @@ func main() {
 
 	second, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
 		MaxTokens: 2048,
-		Model:     anthropic.ModelClaudeOpus5_5,
+		Model:     anthropic.ModelClaudeOpus5_6,
 		Messages:  messages,
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaMidConversationOutputConfig2026_07_01},
 	})
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println("[assistant, effort=high]:", second.Content[0].Text)
+	for _, block := range second.Content {
+		if block.Type == "text" {
+			fmt.Println("[assistant, effort=high]:", block.Text)
+		}
+	}
 }

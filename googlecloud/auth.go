@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 
 	"golang.org/x/oauth2"
@@ -28,24 +29,22 @@ const (
 // cloudPlatformScope is the OAuth2 scope required to call the gateway.
 const cloudPlatformScope = "https://www.googleapis.com/auth/cloud-platform"
 
-// locationURLTemplate is the gateway URL of a location, which both base URLs
-// extend. %[1]s is the project, %[2]s the location.
-const locationURLTemplate = "https://claude.googleapis.com/v1/projects/%[1]s/locations/%[2]s"
-
-// baseURLTemplate is the gateway base URL; override via BaseURL if needed.
-// %[3]s is the workspace ID.
-const baseURLTemplate = locationURLTemplate + "/workspaces/%[3]s/invoke"
+// baseURLTemplate is the gateway base URL; override via BaseURL if needed. It
+// takes the project, the location and the workspace ID. Both base URLs end in "/":
+// option.WithBaseURL adds a missing one to the decoded path only, and Go then drops
+// the escaped path.
+const baseURLTemplate = "https://claude.googleapis.com/v1/projects/%s/locations/%s/workspaces/%s/invoke/"
 
 // organizationBaseURLTemplate is the gateway base URL of organization-level
 // routes, which are served outside any workspace.
-const organizationBaseURLTemplate = locationURLTemplate + "/claudeOrganization/invoke"
+const organizationBaseURLTemplate = "https://claude.googleapis.com/v1/projects/%s/locations/%s/claudeOrganization/invoke/"
 
-// organizationPathPrefix is the path prefix of organization-level routes.
-const organizationPathPrefix = "/v1/organizations/"
+// organizationPaths are the organization-level routes at the root of a resource.
+var organizationPaths = []string{"/v1/user_profiles"}
 
-// userProfilesPath is the root of the User Profiles routes, which are
-// organization-level too.
-const userProfilesPath = "/v1/user_profiles"
+// organizationPathPrefixes are what the paths of organization-level routes start
+// with.
+var organizationPathPrefixes = []string{"/v1/compliance/", "/v1/organizations/", "/v1/user_profiles/"}
 
 // defaultLocation is the location used when none is configured; the gateway
 // should always be addressed via the global region.
@@ -102,12 +101,21 @@ func createClientOptions(ctx context.Context, cfg ClientConfig) ([]option.Reques
 	case resolved.BaseURL != "":
 		baseURL = option.WithBaseURL(resolved.BaseURL)
 	case resolved.Project != "":
+		// Like a missing workspace ID, one with only ";" parameters is refused
+		// by the routes that need it, not here.
+		workspaceID := resolved.WorkspaceID
+		if requestconfig.IsEmptySegment(workspaceID) {
+			workspaceID = ""
+		}
+		if err := requestconfig.ValidateRequestPath(deriveBaseURL(resolved.Project, resolved.Location, workspaceID)); err != nil {
+			return nil, fmt.Errorf("googlecloud: %v", err)
+		}
 		baseURL = withDerivedBaseURL(resolved.Project, resolved.Location, resolved.WorkspaceID)
 	default:
 		return nil, fmt.Errorf("googlecloud: no project found; set Project, set the %s environment variable, or configure application default credentials with a project", envProject)
 	}
 
-	opts := []option.RequestOption{baseURL, requestconfig.WithOpenTelemetryPlatform("googlecloud")}
+	opts := []option.RequestOption{requestconfig.DropCredentials(), baseURL, requestconfig.WithOpenTelemetryPlatform("googlecloud")}
 
 	if resolved.SkipAuth {
 		return opts, nil
@@ -139,8 +147,13 @@ func bearerMiddleware(ts oauth2.TokenSource) option.Middleware {
 // organization endpoint for organization-level routes, the workspace endpoint
 // for every other route. A base URL set by a later option takes every route.
 func withDerivedBaseURL(project, location, workspaceID string) option.RequestOption {
-	organization := option.WithBaseURL(fmt.Sprintf(organizationBaseURLTemplate, project, location))
-	workspace := option.WithBaseURL(deriveBaseURL(project, location, workspaceID))
+	organization := option.WithBaseURL(fmt.Sprintf(organizationBaseURLTemplate, requestconfig.EscapePathSegment(project), requestconfig.EscapePathSegment(location)))
+	workspaceURL := deriveBaseURL(project, location, workspaceID)
+	workspace := option.WithBaseURL(workspaceURL)
+	workspaceErr := requestconfig.ValidateRequestPath(workspaceURL)
+	if workspaceID == "" {
+		workspaceErr = fmt.Errorf("no workspace ID found; set WorkspaceID or the %s environment variable", envWorkspaceID)
+	}
 
 	return requestconfig.RequestOptionFunc(func(r *requestconfig.RequestConfig) error {
 		if isOrganizationPath(r.Request.URL.Path) {
@@ -149,17 +162,17 @@ func withDerivedBaseURL(project, location, workspaceID string) option.RequestOpt
 		if err := r.Apply(workspace); err != nil {
 			return err
 		}
-		if workspaceID != "" {
+		if workspaceErr == nil {
 			return nil
 		}
 
 		// Options that follow this one can still replace the base URL, so the
-		// missing workspace ID is reported from a middleware, which runs after
-		// all of them and before the request is sent.
+		// workspace ID is refused from a middleware, which runs after all of
+		// them and before the request is sent.
 		derived := r.BaseURL
 		return r.Apply(option.WithMiddleware(func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 			if r.BaseURL == derived {
-				return nil, fmt.Errorf("googlecloud: no workspace ID found; set WorkspaceID or the %s environment variable", envWorkspaceID)
+				return nil, fmt.Errorf("googlecloud: %v", workspaceErr)
 			}
 			return next(req)
 		}))
@@ -170,13 +183,12 @@ func withDerivedBaseURL(project, location, workspaceID string) option.RequestOpt
 // Request paths are relative to the base URL, so they carry no leading slash.
 func isOrganizationPath(path string) bool {
 	path = "/" + strings.TrimLeft(path, "/")
-	return strings.HasPrefix(path, organizationPathPrefix) ||
-		path == userProfilesPath ||
-		strings.HasPrefix(path, userProfilesPath+"/")
+	return slices.Contains(organizationPaths, path) ||
+		slices.ContainsFunc(organizationPathPrefixes, func(prefix string) bool { return strings.HasPrefix(path, prefix) })
 }
 
 func deriveBaseURL(project, location, workspaceID string) string {
-	return fmt.Sprintf(baseURLTemplate, project, location, workspaceID)
+	return fmt.Sprintf(baseURLTemplate, requestconfig.EscapePathSegment(project), requestconfig.EscapePathSegment(location), requestconfig.EscapePathSegment(workspaceID))
 }
 
 func firstNonEmpty(vals ...string) string {

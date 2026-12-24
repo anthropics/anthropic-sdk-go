@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"golang.org/x/oauth2"
@@ -15,7 +16,6 @@ import (
 	"google.golang.org/api/transport"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/telemetry"
 	sdkoption "github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -28,6 +28,8 @@ const cloudPlatformScope = "https://www.googleapis.com/auth/cloud-platform"
 
 // WithGoogleAuth returns a request option which loads the [Application Default Credentials] for Google Vertex AI and registers
 // middleware that intercepts requests to the Messages API.
+//
+// Using [NewClient] instead can make your binary smaller.
 //
 // When no scopes are given, the https://www.googleapis.com/auth/cloud-platform
 // scope is used.
@@ -43,7 +45,7 @@ const cloudPlatformScope = "https://www.googleapis.com/auth/cloud-platform"
 //
 // [Application Default Credentials]: https://cloud.google.com/docs/authentication/application-default-credentials
 func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes ...string) sdkoption.RequestOption {
-	if region == "" {
+	if requestconfig.IsEmptySegment(region) {
 		panic("region must be provided")
 	}
 	if len(scopes) == 0 {
@@ -57,7 +59,7 @@ func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes
 }
 
 // WithCredentials returns a request option which uses the provided credentials for Google Vertex AI and registers middleware that
-// intercepts request to the Messages API.
+// intercepts requests to the Messages API.
 //
 // External-account (workload identity federation) credentials must be
 // constructed with a scope — typically
@@ -81,47 +83,61 @@ func WithGoogleAuth(ctx context.Context, region string, projectID string, scopes
 // settings (Timeout, CheckRedirect, Jar) are preserved. Passed after this
 // option, it replaces the Vertex-configured client entirely.
 //
-// Vertex AI does not serve the User Profiles API, so a request to it returns an
-// error instead of being sent. A user profile ID on a Messages request is sent
-// as usual.
+// Vertex AI does not serve the User Profiles API, so its methods return an error
+// instead of sending a request. A user profile ID on a Messages request is sent
+// as usual. Vertex AI does not serve the Admin API either, so its methods also
+// return an error. A request made with client.Get, client.Post and the like is
+// always sent.
 //
 // The returned option is an [sdkoption.Join] of
 // [sdkoption.WithoutEnvironmentDefaults] and the Vertex configuration, so a
 // client constructed with it skips the SDK's first-party credential autoload
 // entirely: environment credentials and profiles from the shared config
 // store (ANTHROPIC_API_KEY, ANTHROPIC_PROFILE, ANTHROPIC_CONFIG_DIR) never
-// apply to Vertex requests.
+// apply to Vertex requests. Nor does a credential option listed before this
+// one, or that of a first-party client whose method this option is passed to.
 func WithCredentials(ctx context.Context, region string, projectID string, creds *google.Credentials) sdkoption.RequestOption {
+	platform, err := withPlatform(ctx, region, projectID, creds)
+	if err != nil {
+		panic(err)
+	}
+	return sdkoption.Join(platform, sdkoption.WithBaseURL(regionBaseURL(region)))
+}
+
+func regionBaseURL(region string) string {
+	switch region {
+	case "global":
+		return "https://aiplatform.googleapis.com/"
+	case "us", "eu":
+		return fmt.Sprintf("https://aiplatform.%s.rep.googleapis.com/", region)
+	default:
+		return fmt.Sprintf("https://%s-aiplatform.googleapis.com/", region)
+	}
+}
+
+func withPlatform(ctx context.Context, region string, projectID string, creds *google.Credentials) (sdkoption.RequestOption, error) {
 	defaultClient, _, err := transport.NewHTTPClient(ctx, option.WithTokenSource(creds.TokenSource))
 	if err != nil {
-		panic(fmt.Errorf("failed to create HTTP client: %v", err))
+		return nil, fmt.Errorf("failed to create HTTP client: %v", err)
 	}
 	middleware := vertexMiddleware(region, projectID)
 
-	var baseURL string
-	switch region {
-	case "global":
-		baseURL = "https://aiplatform.googleapis.com/"
-	case "us":
-		baseURL = "https://aiplatform.us.rep.googleapis.com/"
-	case "eu":
-		baseURL = "https://aiplatform.eu.rep.googleapis.com/"
-	default:
-		baseURL = fmt.Sprintf("https://%s-aiplatform.googleapis.com/", region)
-	}
-
-	return sdkoption.Join(sdkoption.WithoutEnvironmentDefaults(), requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
-		rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = telemetry.ProviderVertex, "vertex"
+	return sdkoption.Join(sdkoption.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
+		rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = "gcp.vertex_ai", "vertex"
 		client := defaultClient
 		if rc.HTTPClient != nil && rc.HTTPClient != http.DefaultClient {
 			client = authorizeClient(rc.HTTPClient, creds)
 		}
 		return rc.Apply(
-			sdkoption.WithBaseURL(baseURL),
-			sdkoption.WithMiddleware(middleware),
+			sdkoption.WithMiddleware(func(r *http.Request, next sdkoption.MiddlewareNext) (*http.Response, error) {
+				if err := refusal(rc.OpenTelemetry.SpanRoute); err != nil {
+					return nil, err
+				}
+				return middleware(r, next)
+			}),
 			sdkoption.WithHTTPClient(client),
 		)
-	}))
+	})), nil
 }
 
 // authorizeClient returns a shallow copy of client whose transport attaches
@@ -142,12 +158,33 @@ func authorizeClient(client *http.Client, creds *google.Credentials) *http.Clien
 	return &wrapped
 }
 
-func vertexMiddleware(region, projectID string) sdkoption.Middleware {
-	return func(r *http.Request, next sdkoption.MiddlewareNext) (*http.Response, error) {
-		if strings.Contains(r.URL.Path, "/v1/user_profiles") {
-			return nil, errors.New("vertex: Vertex AI does not serve the User Profiles API; manage user profiles with a first-party client")
-		}
+// refusal is the error of an SDK method whose API Vertex AI does not serve.
+// Only the request of an SDK method has a route.
+func refusal(route string) error {
+	if strings.HasPrefix(route, "/v1/user_profiles") {
+		return errors.New("vertex: Vertex AI does not serve the User Profiles API; manage user profiles with a first-party client")
+	}
+	if strings.HasPrefix(route, "/v1/organizations/") {
+		return errors.New("vertex: Vertex AI does not serve the Admin API; manage your organization with a first-party client")
+	}
+	return nil
+}
 
+func vertexMiddleware(region, projectID string) sdkoption.Middleware {
+	// Go keeps RawPath only while it decodes to Path.
+	publisherPath := fmt.Sprintf("/v1/projects/%s/locations/%s/publishers/anthropic", projectID, region)
+	publisherRawPath := fmt.Sprintf("/v1/projects/%s/locations/%s/publishers/anthropic", requestconfig.EscapePathSegment(projectID), requestconfig.EscapePathSegment(region))
+	modelsPath, modelsRawPath := publisherPath+"/models/", publisherRawPath+"/models/"
+	var pathErr error
+	if projectID == "" {
+		pathErr = errors.New("no projectId was given and it could not be resolved from credentials")
+	} else if region == "" {
+		pathErr = errors.New("vertex: missing required region parameter")
+	} else if err := requestconfig.ValidateRequestPath(modelsRawPath); err != nil {
+		pathErr = fmt.Errorf("vertex: %v", err)
+	}
+
+	return func(r *http.Request, next sdkoption.MiddlewareNext) (*http.Response, error) {
 		// Vertex takes the API version from the body.
 		version := r.Header.Get("anthropic-version")
 		r.Header.Del("anthropic-version")
@@ -168,8 +205,8 @@ func vertexMiddleware(region, projectID string) sdkoption.Middleware {
 			}
 
 			if isJSON && r.URL.Path == "/v1/messages" && r.Method == http.MethodPost {
-				if projectID == "" {
-					return nil, fmt.Errorf("no projectId was given and it could not be resolved from credentials")
+				if pathErr != nil {
+					return nil, pathErr
 				}
 
 				model := gjson.GetBytes(body, "model").String()
@@ -182,15 +219,27 @@ func vertexMiddleware(region, projectID string) sdkoption.Middleware {
 					specifier = "streamRawPredict"
 				}
 
-				r.URL.Path = fmt.Sprintf("/v1/projects/%s/locations/%s/publishers/anthropic/models/%s:%s", projectID, region, model, specifier)
+				if model == "" {
+					return nil, errors.New("vertex: missing required model parameter")
+				}
+				// The specifier keeps a model of ".." from being a dot segment, but not "..;x".
+				// The model's ";" is escaped: a server that drops ";" and the rest of a segment would drop the specifier.
+				rawPath := modelsRawPath + url.PathEscape(model) + ":" + specifier
+				if err := requestconfig.ValidateRequestPath(rawPath); err != nil {
+					return nil, fmt.Errorf("vertex: %v", err)
+				}
+
+				r.URL.Path = modelsPath + model + ":" + specifier
+				r.URL.RawPath = rawPath
 			}
 
 			if isJSON && r.URL.Path == "/v1/messages/count_tokens" && r.Method == http.MethodPost {
-				if projectID == "" {
-					return nil, fmt.Errorf("no projectId was given and it could not be resolved from credentials")
+				if pathErr != nil {
+					return nil, pathErr
 				}
 
-				r.URL.Path = fmt.Sprintf("/v1/projects/%s/locations/%s/publishers/anthropic/models/count-tokens:rawPredict", projectID, region)
+				r.URL.Path = modelsPath + "count-tokens:rawPredict"
+				r.URL.RawPath = modelsRawPath + "count-tokens:rawPredict"
 			}
 
 			reader := bytes.NewReader(body)

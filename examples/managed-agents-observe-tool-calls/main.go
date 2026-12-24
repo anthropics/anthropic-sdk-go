@@ -220,18 +220,15 @@ func observeAsSelfHostedWorker(ctx context.Context, client anthropic.Client, log
 	envID := mustEnv("ANTHROPIC_ENVIRONMENT_ID")
 	environmentKey := mustEnv("ANTHROPIC_ENVIRONMENT_KEY")
 
-	// Every per-session call (the runner's event stream/list/send, the lease
-	// heartbeat, the force-stop) authenticates with the environment key.
-	// WithHeaderDel keeps an X-Api-Key header set on the client off those
-	// calls. (lib/environments wraps the same pair in
-	// helperReqOpts/bearerReqOpts for the in-tree helpers.)
+	// Every per-session call authenticates with the environment key.
+	// WithHeaderDel keeps an X-Api-Key header set on the client off those calls.
 	envKeyOpts := []option.RequestOption{
 		option.WithHeaderDel("X-Api-Key"),
 		option.WithAuthToken(environmentKey),
 	}
 
-	// The work poller claims items and yields them; it acks each one and posts
-	// work.Stop after the loop body moves on (or Close runs).
+	// The work poller claims items and yields them; it acks each one and
+	// force-stops it after the loop body moves on (or Close runs).
 	poller := environments.NewWorkPoller(ctx, client, environments.WorkPollerOptions{
 		EnvironmentID:  envID,
 		EnvironmentKey: environmentKey,
@@ -300,10 +297,7 @@ func observeAsSelfHostedWorker(ctx context.Context, client anthropic.Client, log
 			log.Warn("skill cleanup failed", slog.Any("error", err))
 		}
 
-		// No explicit work.Stop here: the SessionToolRunner does not manage the
-		// work item, but the WorkPoller does — it posts work.Stop for this item
-		// when the loop moves on to the next poller.Next (or when the deferred
-		// poller.Close runs for the final item).
+		// No explicit stop here: the next poller.Next or poller.Close force-stops this item.
 	}
 	if err := poller.Err(); err != nil {
 		logger.Error("work poller failed", slog.Any("error", err))

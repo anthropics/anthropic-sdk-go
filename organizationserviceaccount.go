@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -48,11 +45,16 @@ func NewOrganizationServiceAccountService(opts ...option.RequestOption) (r Organ
 // Create a service account.
 //
 // A service account is a named workload identity that federation rules target.
-// `organization_role` is `developer` (default) or `admin`; a rule may only be
-// created or retargeted to grant `org:admin` scope when the target's
-// `organization_role` is `admin`. Creating an `admin`-role service account
-// requires an interactive credential (a user OAuth token or a Console session) — a
-// workload may only create `developer`-role service accounts.
+// `organization_role` is `developer` (default) or `admin`. A token with
+// `org:admin` scope can do only what the service account's roles allow. Creating
+// an `admin`-role service account requires an interactive credential (a user OAuth
+// token or a Console session) — a workload may only create `developer`-role
+// service accounts.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationServiceAccountService) New(ctx context.Context, body OrganizationServiceAccountNewParams, opts ...option.RequestOption) (res *ServiceAccount, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/organizations/service_accounts"
@@ -91,6 +93,11 @@ func (r *OrganizationServiceAccountService) Get(ctx context.Context, serviceAcco
 // changed. Archived service accounts cannot be updated; this returns 400. Setting
 // `organization_role` to `admin` (even when unchanged) requires an interactive
 // credential (a user OAuth token or a Console session).
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationServiceAccountService) Update(ctx context.Context, serviceAccountID string, body OrganizationServiceAccountUpdateParams, opts ...option.RequestOption) (res *ServiceAccount, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if serviceAccountID == "" {
@@ -156,6 +163,12 @@ func (r *OrganizationServiceAccountService) ListAutoPaging(ctx context.Context, 
 // `archived_at`. Rejected with 400 if any live (non-archived) federation rule
 // still targets this service account, same as issuer archival; archive those rules
 // first or change their target to another service account.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationServiceAccountService) Archive(ctx context.Context, serviceAccountID string, opts ...option.RequestOption) (res *ServiceAccount, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if serviceAccountID == "" {
@@ -187,10 +200,8 @@ type ServiceAccount struct {
 	Description string `json:"description" api:"required"`
 	// Admin-chosen slug identifier.
 	Name string `json:"name" api:"required"`
-	// Org-level role. A federation rule may only be created or retargeted to grant
-	// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-	// is later demoted to `developer` is rejected at token exchange. Rules granting
-	// `org:admin` are managed in the Console.
+	// Org-level role. A token with `org:admin` scope can do only what the service
+	// account's roles allow. Rules granting `org:admin` are managed in the Console.
 	//
 	// Any of "admin", "developer".
 	OrganizationRole ServiceAccountOrganizationRole `json:"organization_role" api:"required"`
@@ -217,16 +228,8 @@ type ServiceAccount struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ServiceAccount) RawJSON() string { return r.JSON.raw }
-func (r *ServiceAccount) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Org-level role. A federation rule may only be created or retargeted to grant
-// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-// is later demoted to `developer` is rejected at token exchange. Rules granting
-// `org:admin` are managed in the Console.
+// Org-level role. A token with `org:admin` scope can do only what the service
+// account's roles allow. Rules granting `org:admin` are managed in the Console.
 type ServiceAccountOrganizationRole string
 
 const (
@@ -265,12 +268,6 @@ type ServiceAccountWorkspaceMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r ServiceAccountWorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *ServiceAccountWorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationServiceAccountNewParams struct {
 	// Slug identifier (lowercase, digits, hyphens). Unique within the organization; a
 	// duplicate name returns 409.
@@ -282,14 +279,6 @@ type OrganizationServiceAccountNewParams struct {
 	// Any of "admin", "developer".
 	OrganizationRole OrganizationServiceAccountNewParamsOrganizationRole `json:"organization_role,omitzero"`
 	paramObj
-}
-
-func (r OrganizationServiceAccountNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationServiceAccountNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationServiceAccountNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Org-level role. Defaults to `developer`.
@@ -311,14 +300,6 @@ type OrganizationServiceAccountUpdateParams struct {
 	paramObj
 }
 
-func (r OrganizationServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationServiceAccountUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Replaces the org-level role. Omit or send `null` to leave unchanged.
 type OrganizationServiceAccountUpdateParamsOrganizationRole string
 
@@ -335,13 +316,4 @@ type OrganizationServiceAccountListParams struct {
 	// Number of results per page.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationServiceAccountListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationServiceAccountListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

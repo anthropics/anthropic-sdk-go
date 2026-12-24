@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -55,6 +52,7 @@ func NewOrganizationInviteService(opts ...option.RequestOption) (r OrganizationI
 //   - [ErrorCodeOrgMemberLimitExceeded] (HTTP 400)
 //   - [ErrorCodeRBACGroupGrantsOwnerAccess] (HTTP 400)
 //   - [ErrorCodeRBACGroupOwnerAccessUnconfirmed] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationInviteService) New(ctx context.Context, body OrganizationInviteNewParams, opts ...option.RequestOption) (res *OrganizationInvite, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/organizations/invites"
@@ -101,6 +99,11 @@ func (r *OrganizationInviteService) ListAutoPaging(ctx context.Context, query Or
 }
 
 // Delete a pending invite.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationInviteService) Delete(ctx context.Context, inviteID string, opts ...option.RequestOption) (res *OrganizationInviteDeleteResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if inviteID == "" {
@@ -156,12 +159,6 @@ type OrganizationInvite struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r OrganizationInvite) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationInvite) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Status of the Invite.
 type OrganizationInviteStatus string
 
@@ -174,7 +171,11 @@ const (
 
 type OrganizationInviteDeleteResponse struct {
 	// ID of the Invite.
+	//
+	// Deprecated: Use `invite_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the Invite.
+	InviteID string `json:"invite_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Invites, this is always `"invite_deleted"`.
@@ -182,16 +183,11 @@ type OrganizationInviteDeleteResponse struct {
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
 		ID          respjson.Field
+		InviteID    respjson.Field
 		Type        respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r OrganizationInviteDeleteResponse) RawJSON() string { return r.JSON.raw }
-func (r *OrganizationInviteDeleteResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationInviteNewParams struct {
@@ -212,14 +208,6 @@ type OrganizationInviteNewParams struct {
 	// and requires the key to carry the `write:rbac_groups` scope.
 	RBACGroupIDs []string `json:"rbac_group_ids,omitzero"`
 	paramObj
-}
-
-func (r OrganizationInviteNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationInviteNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationInviteNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Role for the invited User.
@@ -267,13 +255,4 @@ type OrganizationInviteListParams struct {
 	// Any of "accepted", "expired", "pending".
 	Statuses []string `query:"statuses,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationInviteListParams]'s query parameters as
-// `url.Values`.
-func (r OrganizationInviteListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -20,6 +16,10 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/shared/constant"
 )
 
+// Register the end customers that your platform serves, so each request can name
+// who it's for. To get started, see the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles).
+//
 // UserProfileService contains methods and other services that help with
 // interacting with the anthropic API.
 //
@@ -41,8 +41,14 @@ func NewUserProfileService(opts ...option.RequestOption) (r UserProfileService) 
 	return
 }
 
-// Create User Profile
+// Register one of your end customers and get the ID to send on the requests you
+// make for them.
+//
+// See the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#create-a-profile-for-each-end-customer)
+// for what to send.
 func (r *UserProfileService) New(ctx context.Context, params UserProfileNewParams, opts ...option.RequestOption) (res *UserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -53,8 +59,13 @@ func (r *UserProfileService) New(ctx context.Context, params UserProfileNewParam
 	return res, err
 }
 
-// Get User Profile
+// Get a user profile by ID to check the details stored for it.
+//
+// See the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles)
+// for how to set up and manage profiles.
 func (r *UserProfileService) Get(ctx context.Context, userProfileID string, query UserProfileGetParams, opts ...option.RequestOption) (res *UserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
@@ -69,8 +80,14 @@ func (r *UserProfileService) Get(ctx context.Context, userProfileID string, quer
 	return res, err
 }
 
-// Update User Profile
+// Change the details of a user profile, leaving the fields that you don't send as
+// they are.
+//
+// See the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#update-a-profile)
+// for how each field is updated.
 func (r *UserProfileService) Update(ctx context.Context, userProfileID string, params UserProfileUpdateParams, opts ...option.RequestOption) (res *UserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -85,9 +102,14 @@ func (r *UserProfileService) Update(ctx context.Context, userProfileID string, p
 	return res, err
 }
 
-// List User Profiles
+// List the user profiles in your organization, newest first by default.
+//
+// See the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles)
+// for how to set up and manage profiles.
 func (r *UserProfileService) List(ctx context.Context, params UserProfileListParams, opts ...option.RequestOption) (res *pagination.PageCursor[UserProfile], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -107,13 +129,22 @@ func (r *UserProfileService) List(ctx context.Context, params UserProfileListPar
 	return res, nil
 }
 
-// List User Profiles
+// List the user profiles in your organization, newest first by default.
+//
+// See the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles)
+// for how to set up and manage profiles.
 func (r *UserProfileService) ListAutoPaging(ctx context.Context, params UserProfileListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[UserProfile] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, params, opts...))
 }
 
-// Delete User Profile
+// Delete a user profile, for example when the end customer closes their account.
+//
+// Stop sending the profile's ID first. See the
+// [User profiles guide](https://platform.claude.com/docs/en/manage-claude/user-profiles#delete-a-profile)
+// for what happens after a delete.
 func (r *UserProfileService) Delete(ctx context.Context, userProfileID string, body UserProfileDeleteParams, opts ...option.RequestOption) (res *DeletedUserProfile, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(body.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
@@ -130,22 +161,21 @@ func (r *UserProfileService) Delete(ctx context.Context, userProfileID string, b
 
 type DeletedUserProfile struct {
 	// Identifier of the deleted user profile, prefixed `uprof_`.
+	//
+	// Deprecated: Use `user_profile_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Object type. Always `user_profile_deleted`.
 	Type constant.UserProfileDeleted `json:"type" default:"user_profile_deleted"`
+	// Identifier of the deleted user profile, prefixed `uprof_`.
+	UserProfileID string `json:"user_profile_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID            respjson.Field
+		Type          respjson.Field
+		UserProfileID respjson.Field
+		ExtraFields   map[string]respjson.Field
+		raw           string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r DeletedUserProfile) RawJSON() string { return r.JSON.raw }
-func (r *DeletedUserProfile) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // A record of an entity that the platform serves through the API, such as an
@@ -224,12 +254,6 @@ type UserProfile struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r UserProfile) RawJSON() string { return r.JSON.raw }
-func (r *UserProfile) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // How the platform uses the API on behalf of the entity this profile represents.
 // `application`: the platform sells a product that uses the API behind the scenes,
 // and the profile represents an individual end-user of that product.
@@ -281,12 +305,6 @@ type UserProfileCyberProgram struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r UserProfileCyberProgram) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileCyberProgram) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // What a request that names the profile must allow to get the relaxed safeguards
 // of the profile's `active` tiers. A field reads `true` when at least one of those
 // tiers has the requirement and Anthropic has not waived it on that tier for the
@@ -308,12 +326,6 @@ type UserProfileCyberRequirements struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r UserProfileCyberRequirements) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileCyberRequirements) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // One tier of the Cyber Verification Program.
 type UserProfileCyberTier struct {
 	// `active` when the tier applies to the profile, otherwise `inactive`. The
@@ -328,12 +340,6 @@ type UserProfileCyberTier struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r UserProfileCyberTier) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileCyberTier) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `active` when the tier applies to the profile, otherwise `inactive`. The
@@ -360,12 +366,6 @@ type UserProfileEfsFeature struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r UserProfileEfsFeature) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileEfsFeature) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // `active` when Anthropic has approved the entity the profile represents to use
@@ -406,12 +406,10 @@ type UserProfileEfsProgram struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r UserProfileEfsProgram) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileEfsProgram) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// A limit Anthropic has placed on the entity this profile represents and not yet
+// resolved, discriminated by `type`: `restriction` or `ban`. More types may be
+// added; read a `type` you do not recognize as `restriction`.
+//
 // UserProfileEnforcementActionUnion contains all possible properties and values
 // from [UserProfileEnforcementActionRestriction],
 // [UserProfileEnforcementActionBan].
@@ -439,51 +437,6 @@ type UserProfileEnforcementActionUnion struct {
 		Type      respjson.Field
 		raw       string
 	} `json:"-"`
-}
-
-// anyUserProfileEnforcementAction is implemented by each variant of
-// [UserProfileEnforcementActionUnion] to add type safety for the return type of
-// [UserProfileEnforcementActionUnion.AsAny]
-type anyUserProfileEnforcementAction interface {
-	implUserProfileEnforcementActionUnion()
-}
-
-func (UserProfileEnforcementActionRestriction) implUserProfileEnforcementActionUnion() {}
-func (UserProfileEnforcementActionBan) implUserProfileEnforcementActionUnion()         {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := UserProfileEnforcementActionUnion.AsAny().(type) {
-//	case anthropic.UserProfileEnforcementActionRestriction:
-//	case anthropic.UserProfileEnforcementActionBan:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u UserProfileEnforcementActionUnion) AsAny() anyUserProfileEnforcementAction {
-	switch u.Type {
-	case "restriction":
-		return u.AsRestriction()
-	case "ban":
-		return u.AsBan()
-	}
-	return nil
-}
-
-func (u UserProfileEnforcementActionUnion) AsRestriction() (v UserProfileEnforcementActionRestriction) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u UserProfileEnforcementActionUnion) AsBan() (v UserProfileEnforcementActionBan) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u UserProfileEnforcementActionUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *UserProfileEnforcementActionUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Anthropic has stopped serving the end user where the ban applies and does not
@@ -517,12 +470,6 @@ type UserProfileEnforcementActionBan struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r UserProfileEnforcementActionBan) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileEnforcementActionBan) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // The next step on this enforcement action: `verify` means the end user can clear
@@ -585,12 +532,6 @@ type UserProfileEnforcementActionRestriction struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r UserProfileEnforcementActionRestriction) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileEnforcementActionRestriction) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Anthropic's enforcement status of this profile: `unrestricted`, `pending`,
@@ -668,12 +609,6 @@ type UserProfileExternalUserDetails struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r UserProfileExternalUserDetails) RawJSON() string { return r.JSON.raw }
-func (r *UserProfileExternalUserDetails) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type UserProfileExternalUserDetailsParams struct {
 	// The country of the entity (not of the platform), as the platform determines it:
 	// an ISO 3166-1 alpha-2 code in upper case, for example `US`. Only the form, two
@@ -706,14 +641,6 @@ type UserProfileExternalUserDetailsParams struct {
 	// Any of "individual", "business", "non_profit", "government".
 	EntityType UserProfileExternalUserEntityType `json:"entity_type,omitzero"`
 	paramObj
-}
-
-func (r UserProfileExternalUserDetailsParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileExternalUserDetailsParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *UserProfileExternalUserDetailsParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // What kind of entity the profile represents, as the platform states it:
@@ -792,12 +719,6 @@ type UserProfilePrograms struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r UserProfilePrograms) RawJSON() string { return r.JSON.raw }
-func (r *UserProfilePrograms) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type UserProfileNewParams struct {
 	// Optional for all profiles. Real-world name of the entity this profile represents
 	// (company or individual); for a company the platform resells Claude access to
@@ -829,14 +750,6 @@ type UserProfileNewParams struct {
 	// non-empty strings.
 	Metadata map[string]string `json:"metadata,omitzero"`
 	paramObj
-}
-
-func (r UserProfileNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *UserProfileNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type UserProfileGetParams struct {
@@ -879,14 +792,6 @@ type UserProfileUpdateParams struct {
 	paramObj
 }
 
-func (r UserProfileUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow UserProfileUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *UserProfileUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type UserProfileListParams struct {
 	// The maximum number of user profiles to return, from 1 to 100. Defaults to 20.
 	Limit param.Opt[int64] `query:"limit,omitzero" json:"-"`
@@ -922,14 +827,6 @@ type UserProfileListParams struct {
 	// Any of "created_at", "name".
 	OrderBy UserProfileListOrderBy `query:"order_by,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [UserProfileListParams]'s query parameters as `url.Values`.
-func (r UserProfileListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type UserProfileDeleteParams struct {

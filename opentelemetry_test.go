@@ -262,7 +262,7 @@ func TestOpenTelemetryCompactionTokens(t *testing.T) {
 		},
 		"no compaction": {
 			`{"input_tokens":10,"output_tokens":5,"iterations":[` + fallback + "," + message + `]}`,
-			int64(10), int64(5), nil, nil,
+			int64(24), int64(6), nil, nil,
 		},
 		"no iteration":  {`{"input_tokens":10,"output_tokens":5,"iterations":[]}`, int64(10), int64(5), nil, nil},
 		"no iterations": {`{"input_tokens":10,"output_tokens":5,"iterations":null}`, int64(10), int64(5), nil, nil},

@@ -21,6 +21,31 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// stubBetaTool is a BetaTool with controllable Execute behavior, used to
+// exercise both happy and failure paths in the runner.
+type stubBetaTool struct {
+	name string
+	run  func(ctx context.Context, input json.RawMessage) (string, bool)
+	runs atomic.Int32
+}
+
+func (s *stubBetaTool) Name() string        { return s.name }
+func (s *stubBetaTool) Description() string { return s.name }
+func (s *stubBetaTool) InputSchema() BetaToolInputSchemaParam {
+	return BetaToolInputSchemaParam{Properties: map[string]any{}}
+}
+func (s *stubBetaTool) Execute(ctx context.Context, input json.RawMessage) ([]BetaToolResultBlockParamContentUnion, error) {
+	s.runs.Add(1)
+	content, isErr := "ok from "+s.name, false
+	if s.run != nil {
+		content, isErr = s.run(ctx, input)
+	}
+	if isErr {
+		return nil, fmt.Errorf("%s", content)
+	}
+	return []BetaToolResultBlockParamContentUnion{{OfText: &BetaTextBlockParam{Text: content}}}, nil
+}
+
 // messagesServer scripts POST /v1/messages: the first call returns a tool_use
 // for "weather", the second a final text answer.
 func messagesServer(t *testing.T) *httptest.Server {
@@ -813,6 +838,21 @@ func TestBetaToolRunner_ToolChanges_AddedToolAnswersACallInTheTurnBeingHandled(t
 	}
 }
 
+func TestBetaToolRunner_SendsBackMCPImages(t *testing.T) {
+	const result = `{"type":"mcp_tool_result","tool_use_id":"mcptoolu_1","is_error":false,"content":[{"type":"text","text":"chart"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}}]}`
+	turn := strings.Replace(toolCallTurnJSON("toolu_1", "weather"), `"content":[`, `"content":[{"type":"mcp_tool_use","id":"mcptoolu_1","name":"draw","server_name":"charts","input":{}},`+result+",", 1)
+	for _, stream := range []bool{false, true} {
+		t.Run(fmt.Sprintf("stream=%t", stream), func(t *testing.T) {
+			server, requests := scriptedMessagesServer(t, turn, endTurnJSON)
+			runToolChangeTurns(t, stream, newTestToolRunnerClient(server), toolChangeStubs{}.tools("weather"), newCappedRunnerParams(10), func(*betaToolRunnerBase, *BetaMessage) {})
+
+			bodies := requests()
+			requireRequestCount(t, bodies, 2)
+			requireJSONEqual(t, gjson.GetBytes(bodies[1], "messages.1.content.1").Raw, result)
+		})
+	}
+}
+
 func TestDefinitionName(t *testing.T) {
 	for _, tt := range []struct {
 		name       string
@@ -829,6 +869,26 @@ func TestDefinitionName(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBetaToolRunner_KeepsTheToolsInParamsAndAddsTheDefinitionsTheyLack(t *testing.T) {
+	server, requests := scriptedMessagesServer(t, endTurnJSON)
+	client := newTestToolRunnerClient(server)
+	params := newCappedRunnerParams(0)
+	params.Tools = []BetaToolUnionParam{
+		{OfWebSearchTool20250305: &BetaWebSearchTool20250305Param{MaxUses: Int(3)}},
+		{OfTool: &BetaToolParam{Name: "weather", Description: String("the caller's definition")}},
+	}
+	tools := []BetaTool{&stubBetaTool{name: "weather"}, &stubBetaTool{name: "time"}}
+
+	if _, err := client.Beta.Messages.NewToolRunner(tools, params).RunToCompletion(context.Background()); err != nil {
+		t.Fatalf("RunToCompletion: %v", err)
+	}
+
+	sent := gjson.GetBytes(requests()[0], "tools")
+	requireJSONEqual(t, sent.Get("#.name").Raw, `["web_search","weather","time"]`)
+	requireJSONEqual(t, sent.Get("0").Raw, `{"type":"web_search_20250305","name":"web_search","max_uses":3}`)
+	requireJSONEqual(t, sent.Get("1.description").Raw, `"the caller's definition"`)
 }
 
 // A change made on the turn a compaction is requested goes out in the
@@ -1013,12 +1073,14 @@ func TestDetermineNextStepFromStopReason(t *testing.T) {
 	}{
 		{BetaStopReasonEndTurn, stepStop},
 		{BetaStopReasonMaxTokens, stepStop},
+		{BetaStopReasonServerTimeout, stepStop},
 		{BetaStopReasonStopSequence, stepStop},
 		{BetaStopReasonToolUse, stepRunTools},
 		{BetaStopReasonPauseTurn, stepResume},
 		{BetaStopReasonCompaction, stepResume},
 		{BetaStopReasonRefusal, stepStop},
 		{BetaStopReasonModelContextWindowExceeded, stepStop},
+		{BetaStopReasonSchemaEnforcementFailed, stepStop},
 		{"", stepStop},
 		{"some_future_reason", stepStop},
 	}
@@ -1063,8 +1125,8 @@ func TestBetaToolRunner_ForwardsContainer(t *testing.T) {
 	}{
 		{"adopts server container", BetaMessageNewParamsContainerUnion{}, "container_123"},
 		{"keeps pinned id", BetaMessageNewParamsContainerUnion{OfString: String("container_mine")}, "container_mine"},
-		{"fills pinned params without id", BetaMessageNewParamsContainerUnion{OfContainers: &BetaContainerParams{}}, map[string]any{"id": "container_123"}},
-		{"keeps pinned params id", BetaMessageNewParamsContainerUnion{OfContainers: &BetaContainerParams{ID: String("container_mine")}}, map[string]any{"id": "container_mine"}},
+		{"fills pinned params without id", BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{}}, map[string]any{"id": "container_123"}},
+		{"keeps pinned params id", BetaMessageNewParamsContainerUnion{OfContainer: &BetaContainerParams{ID: String("container_mine")}}, map[string]any{"id": "container_mine"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var bodies []map[string]any

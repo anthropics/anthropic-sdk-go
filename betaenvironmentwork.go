@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
-	shimjson "github.com/anthropics/anthropic-sdk-go/v2/internal/encoding/json"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -39,12 +36,14 @@ func NewBetaEnvironmentWorkService(opts ...option.RequestOption) (r BetaEnvironm
 	return
 }
 
-// Note: these endpoints are called automatically by the pre-built environment
-// worker provided in the SDKs and CLI, for orchestrating sessions with self-hosted
-// sandbox environments. They are included here as a reference; you do not need to
-// invoke them directly.
-//
 // Retrieve detailed information about a specific work item.
+//
+// This endpoint accepts a Claude API key. It rejects the environment key and the
+// work item's `secret`. On
+// [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws)
+// or
+// [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed),
+// use that platform's credentials instead.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -52,6 +51,7 @@ func NewBetaEnvironmentWorkService(opts ...option.RequestOption) (r BetaEnvironm
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Get(ctx context.Context, workID string, params BetaEnvironmentWorkGetParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -82,12 +82,14 @@ func (r *BetaEnvironmentWorkService) Get(ctx context.Context, workID string, par
 	return res, err
 }
 
-// Note: these endpoints are called automatically by the pre-built environment
-// worker provided in the SDKs and CLI, for orchestrating sessions with self-hosted
-// sandbox environments. They are included here as a reference; you do not need to
-// invoke them directly.
-//
 // Update work item metadata with merge semantics.
+//
+// This endpoint accepts a Claude API key. It rejects the environment key and the
+// work item's `secret`. On
+// [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws)
+// or
+// [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed),
+// use that platform's credentials instead.
 //
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
@@ -96,6 +98,7 @@ func (r *BetaEnvironmentWorkService) Get(ctx context.Context, workID string, par
 //   - [ErrorCodeBetaInvalidMetadata] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Update(ctx context.Context, workID string, params BetaEnvironmentWorkUpdateParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -126,14 +129,17 @@ func (r *BetaEnvironmentWorkService) Update(ctx context.Context, workID string, 
 	return res, err
 }
 
-// Note: these endpoints are called automatically by the pre-built environment
-// worker provided in the SDKs and CLI, for orchestrating sessions with self-hosted
-// sandbox environments. They are included here as a reference; you do not need to
-// invoke them directly.
-//
 // List work items in an environment.
+//
+// This endpoint accepts the environment key as a bearer token. It rejects a Claude
+// API key. On
+// [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws)
+// or
+// [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed),
+// use that platform's credentials instead.
 func (r *BetaEnvironmentWorkService) List(ctx context.Context, environmentID string, params BetaEnvironmentWorkListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaSelfHostedWork], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -165,12 +171,14 @@ func (r *BetaEnvironmentWorkService) List(ctx context.Context, environmentID str
 	return res, nil
 }
 
-// Note: these endpoints are called automatically by the pre-built environment
-// worker provided in the SDKs and CLI, for orchestrating sessions with self-hosted
-// sandbox environments. They are included here as a reference; you do not need to
-// invoke them directly.
-//
 // List work items in an environment.
+//
+// This endpoint accepts the environment key as a bearer token. It rejects a Claude
+// API key. On
+// [Claude Platform on AWS](https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws)
+// or
+// [Claude Models on Google Cloud (Anthropic managed)](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed),
+// use that platform's credentials instead.
 func (r *BetaEnvironmentWorkService) ListAutoPaging(ctx context.Context, environmentID string, params BetaEnvironmentWorkListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaSelfHostedWork] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, environmentID, params, opts...))
 }
@@ -183,6 +191,7 @@ func (r *BetaEnvironmentWorkService) ListAutoPaging(ctx context.Context, environ
 // Acknowledge receipt of a work item, transitioning it from 'queued' to 'starting'
 // and removing it from the queue.
 func (r *BetaEnvironmentWorkService) Ack(ctx context.Context, workID string, params BetaEnvironmentWorkAckParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -222,6 +231,7 @@ func (r *BetaEnvironmentWorkService) Ack(ctx context.Context, workID string, par
 //
 //   - [ErrorCodeBetaHeartbeatPreconditionFailed] (HTTP 412)
 func (r *BetaEnvironmentWorkService) Heartbeat(ctx context.Context, workID string, params BetaEnvironmentWorkHeartbeatParams, opts ...option.RequestOption) (res *BetaSelfHostedWorkHeartbeatResponse, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -256,6 +266,7 @@ func (r *BetaEnvironmentWorkService) Heartbeat(ctx context.Context, workID strin
 //
 // Long poll for work items in the queue.
 func (r *BetaEnvironmentWorkService) Poll(ctx context.Context, environmentID string, params BetaEnvironmentWorkPollParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -290,6 +301,7 @@ func (r *BetaEnvironmentWorkService) Poll(ctx context.Context, environmentID str
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Stats(ctx context.Context, environmentID string, query BetaEnvironmentWorkStatsParams, opts ...option.RequestOption) (res *BetaSelfHostedWorkQueueStats, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -316,11 +328,6 @@ func (r *BetaEnvironmentWorkService) Stats(ctx context.Context, environmentID st
 	return res, err
 }
 
-// Note: these endpoints are called automatically by the pre-built environment
-// worker provided in the SDKs and CLI, for orchestrating sessions with self-hosted
-// sandbox environments. They are included here as a reference; you do not need to
-// invoke them directly.
-//
 // Stop a work item, initiating graceful or forced shutdown.
 //
 // When the returned error is an [*apierror.Error], compare the
@@ -329,6 +336,7 @@ func (r *BetaEnvironmentWorkService) Stats(ctx context.Context, environmentID st
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *BetaEnvironmentWorkService) Stop(ctx context.Context, workID string, params BetaEnvironmentWorkStopParams, opts ...option.RequestOption) (res *BetaSelfHostedWork, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -430,6 +438,7 @@ type BetaSelfHostedWork struct {
 	Type constant.Work `json:"type" default:"work"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		ID                respjson.Field
 		AcknowledgedAt    respjson.Field
 		CreatedAt         respjson.Field
@@ -446,12 +455,6 @@ type BetaSelfHostedWork struct {
 		ExtraFields       map[string]respjson.Field
 		raw               string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWork) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWork) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Current state of the work item
@@ -492,12 +495,6 @@ type BetaSelfHostedWorkHeartbeatResponse struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWorkHeartbeatResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWorkHeartbeatResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Current state of the work item (active/stopping/stopped)
 type BetaSelfHostedWorkHeartbeatResponseState string
 
@@ -517,17 +514,12 @@ type BetaSelfHostedWorkListResponse struct {
 	NextPage string `json:"next_page" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
+		redacted
 		Data        respjson.Field
 		NextPage    respjson.Field
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWorkListResponse) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWorkListResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Statistics about the work queue for an environment.
@@ -556,25 +548,11 @@ type BetaSelfHostedWorkQueueStats struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaSelfHostedWorkQueueStats) RawJSON() string { return r.JSON.raw }
-func (r *BetaSelfHostedWorkQueueStats) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Request to stop a work item.
 type BetaSelfHostedWorkStopRequestParam struct {
 	// If true, immediately stop work without graceful shutdown
 	Force param.Opt[bool] `json:"force,omitzero"`
 	paramObj
-}
-
-func (r BetaSelfHostedWorkStopRequestParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedWorkStopRequestParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSelfHostedWorkStopRequestParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Request to update work item metadata.
@@ -585,14 +563,6 @@ type BetaSelfHostedWorkUpdateRequestParam struct {
 	// Omit the field to preserve existing metadata.
 	Metadata map[string]string `json:"metadata,omitzero" api:"required"`
 	paramObj
-}
-
-func (r BetaSelfHostedWorkUpdateRequestParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaSelfHostedWorkUpdateRequestParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaSelfHostedWorkUpdateRequestParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Work data for session work items.
@@ -611,12 +581,6 @@ type BetaSessionWorkData struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaSessionWorkData) RawJSON() string { return r.JSON.raw }
-func (r *BetaSessionWorkData) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaEnvironmentWorkGetParams struct {
@@ -649,13 +613,6 @@ type BetaEnvironmentWorkUpdateParams struct {
 	paramObj
 }
 
-func (r BetaEnvironmentWorkUpdateParams) MarshalJSON() (data []byte, err error) {
-	return shimjson.Marshal(r.BetaSelfHostedWorkUpdateRequest)
-}
-func (r *BetaEnvironmentWorkUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaEnvironmentWorkListParams struct {
 	// Opaque cursor from previous response for pagination
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -664,15 +621,6 @@ type BetaEnvironmentWorkListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaEnvironmentWorkListParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentWorkListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaEnvironmentWorkAckParams struct {
@@ -689,20 +637,12 @@ type BetaEnvironmentWorkHeartbeatParams struct {
 	// Expected last_heartbeat for conditional update (optimistic concurrency). Use
 	// literal 'NO_HEARTBEAT' to claim an unclaimed lease (first heartbeat). For
 	// subsequent heartbeats, echo the server's previous last_heartbeat value exactly.
-	// Returns 412 Precondition Failed if the actual value doesn't match.
+	// Returns 412 Precondition Failed if the actual value doesn't match. The server
+	// does not compare the value when the work item is 'stopping' or 'stopped'.
 	ExpectedLastHeartbeat param.Opt[string] `query:"expected_last_heartbeat,omitzero" json:"-"`
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaEnvironmentWorkHeartbeatParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentWorkHeartbeatParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaEnvironmentWorkPollParams struct {
@@ -719,15 +659,6 @@ type BetaEnvironmentWorkPollParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaEnvironmentWorkPollParams]'s query parameters as
-// `url.Values`.
-func (r BetaEnvironmentWorkPollParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaEnvironmentWorkStatsParams struct {
@@ -757,11 +688,4 @@ type BetaEnvironmentWorkStopParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaEnvironmentWorkStopParams) MarshalJSON() (data []byte, err error) {
-	return shimjson.Marshal(r.BetaSelfHostedWorkStopRequest)
-}
-func (r *BetaEnvironmentWorkStopParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }

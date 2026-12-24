@@ -2,6 +2,7 @@ package jsonl
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -26,6 +27,13 @@ func NewStream[T any](res *http.Response, err error) *Stream[T] {
 
 	scn := bufio.NewScanner(res.Body)
 	scn.Buffer(nil, bufio.MaxScanTokenSize<<9)
+	scn.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		// A line that a failed read cut off is not a line, and Err reports the read's error.
+		if scn.Err() != nil && bytes.IndexByte(data, '\n') < 0 {
+			return 0, nil, nil
+		}
+		return bufio.ScanLines(data, atEOF)
+	})
 	return &Stream[T]{
 		rc:  res.Body,
 		scn: scn,

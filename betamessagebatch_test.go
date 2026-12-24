@@ -52,6 +52,9 @@ func TestBetaMessageBatchNewWithOptionalParams(t *testing.T) {
 					},
 				}},
 				Model: anthropic.ModelClaudeOpus5_5,
+				BillingPolicy: anthropic.BetaBillingPolicyParam{
+					BillTo: anthropic.BetaBillToSelf,
+				},
 				CacheControl: anthropic.BetaCacheControlEphemeralParam{
 					TTL: anthropic.BetaCacheControlEphemeralTTLTTL5m,
 				},
@@ -61,7 +64,7 @@ func TestBetaMessageBatchNewWithOptionalParams(t *testing.T) {
 					},
 				},
 				Container: anthropic.BetaMessageBatchNewParamsRequestParamsContainerUnion{
-					OfContainers: &anthropic.BetaContainerParams{
+					OfContainer: &anthropic.BetaContainerParams{
 						ID: anthropic.String("id"),
 						Skills: []anthropic.BetaSkillParams{{
 							SkillID: "pdf",
@@ -130,10 +133,16 @@ func TestBetaMessageBatchNewWithOptionalParams(t *testing.T) {
 						"foo": "bar",
 					},
 				},
-				ServiceTier:   "auto",
-				Speed:         "standard",
-				StopSequences: []string{"string"},
-				Stream:        anthropic.Bool(false),
+				Resumption: anthropic.BetaResumptionParamUnion{
+					OfEnabled: &anthropic.BetaResumptionEnabledParam{
+						Token: anthropic.String("token"),
+					},
+				},
+				ServerTimeoutMinutes: anthropic.Int(15),
+				ServiceTier:          "auto",
+				Speed:                "standard",
+				StopSequences:        []string{"string"},
+				Stream:               anthropic.Bool(false),
 				System: []anthropic.BetaTextBlockParam{{
 					Text: "Today's date is 2024-06-01.",
 					CacheControl: anthropic.BetaCacheControlEphemeralParam{
@@ -169,8 +178,14 @@ func TestBetaMessageBatchNewWithOptionalParams(t *testing.T) {
 					OfTool: &anthropic.BetaToolParam{
 						InputSchema: anthropic.BetaToolInputSchemaParam{
 							Properties: map[string]any{
-								"location": "bar",
-								"unit":     "bar",
+								"location": map[string]any{
+									"description": "The city and state, e.g. San Francisco, CA",
+									"type":        "string",
+								},
+								"unit": map[string]any{
+									"description": "Unit for the output - one of (celsius, fahrenheit)",
+									"type":        "string",
+								},
 							},
 							Required: []string{"location"},
 						},
@@ -191,7 +206,7 @@ func TestBetaMessageBatchNewWithOptionalParams(t *testing.T) {
 				}},
 			},
 		}},
-		Betas:         []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:         []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		UserProfileID: anthropic.String("anthropic-user-profile-id"),
 		WorkspaceID:   anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})
@@ -221,7 +236,7 @@ func TestBetaMessageBatchGetWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"message_batch_id",
 		anthropic.BetaMessageBatchGetParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -251,7 +266,7 @@ func TestBetaMessageBatchListWithOptionalParams(t *testing.T) {
 		AfterID:     anthropic.String("after_id"),
 		BeforeID:    anthropic.String("before_id"),
 		Limit:       anthropic.Int(1),
-		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+		Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 		WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 	})
 	if err != nil {
@@ -280,7 +295,7 @@ func TestBetaMessageBatchDeleteWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"message_batch_id",
 		anthropic.BetaMessageBatchDeleteParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)
@@ -310,7 +325,7 @@ func TestBetaMessageBatchCancelWithOptionalParams(t *testing.T) {
 		context.TODO(),
 		"message_batch_id",
 		anthropic.BetaMessageBatchCancelParams{
-			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaMessageBatches2024_09_24},
+			Betas:       []anthropic.AnthropicBeta{anthropic.AnthropicBetaComputerUse2024_10_22},
 			WorkspaceID: anthropic.String("wrkspc_011CZkZaBF1tNoB5wlCeusgy"),
 		},
 	)

@@ -2,16 +2,12 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/jsonl"
@@ -56,8 +52,11 @@ func NewMessageBatchService(opts ...option.RequestOption) (r MessageBatchService
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeCMEKKeyDisabled] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
+//   - [ErrorCodeWorkspaceHumanReviewDisabled] (HTTP 400)
+//   - [ErrorCodeLinkedBillingRequired] (HTTP 403)
 //   - [ErrorCodeEnforcedSpendLimitReached] (HTTP 429)
 func (r *MessageBatchService) New(ctx context.Context, params MessageBatchNewParams, opts ...option.RequestOption) (res *MessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.UserProfileID) {
 		opts = append(opts, option.WithHeader("anthropic-user-profile-id", fmt.Sprintf("%v", params.UserProfileID.Value)))
 	}
@@ -66,6 +65,7 @@ func (r *MessageBatchService) New(ctx context.Context, params MessageBatchNewPar
 	}
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/messages/batches"
+	opts = append(opts, requestconfig.WithConservativeRetries())
 	opts = append(opts, requestconfig.WithSpan("anthropic.messages.batches.create", "/v1/messages/batches"), messageBatchesCreateSpan(len(params.Requests)), requestconfig.WithSpanCreatedID("anthropic.message.batch.id", &res, func(created *MessageBatch) string { return created.ID }))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
@@ -84,6 +84,7 @@ func (r *MessageBatchService) New(ctx context.Context, params MessageBatchNewPar
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *MessageBatchService) Get(ctx context.Context, messageBatchID string, query MessageBatchGetParams, opts ...option.RequestOption) (res *MessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
@@ -111,6 +112,7 @@ func (r *MessageBatchService) Get(ctx context.Context, messageBatchID string, qu
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *MessageBatchService) List(ctx context.Context, params MessageBatchListParams, opts ...option.RequestOption) (res *pagination.Page[MessageBatch], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(params.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", params.WorkspaceID.Value)))
 	}
@@ -159,6 +161,7 @@ func (r *MessageBatchService) ListAutoPaging(ctx context.Context, params Message
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *MessageBatchService) Delete(ctx context.Context, messageBatchID string, body MessageBatchDeleteParams, opts ...option.RequestOption) (res *DeletedMessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(body.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
@@ -192,6 +195,7 @@ func (r *MessageBatchService) Delete(ctx context.Context, messageBatchID string,
 //   - [ErrorCodeClaudeCodeKeyCreatorNotMember] (HTTP 400)
 //   - [ErrorCodeOrganizationOnHold] (HTTP 400)
 func (r *MessageBatchService) Cancel(ctx context.Context, messageBatchID string, body MessageBatchCancelParams, opts ...option.RequestOption) (res *MessageBatch, err error) {
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(body.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", body.WorkspaceID.Value)))
 	}
@@ -226,11 +230,13 @@ func (r *MessageBatchService) ResultsStreaming(ctx context.Context, messageBatch
 		raw *http.Response
 		err error
 	)
+	opts = slices.Clip(opts)
 	if !param.IsOmitted(query.WorkspaceID) {
 		opts = append(opts, option.WithHeader("anthropic-workspace-id", fmt.Sprintf("%v", query.WorkspaceID.Value)))
 	}
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("Accept", "application/x-jsonl")}, opts...)
+	opts = append(opts, requestconfig.WithStreamingMiddleware())
 	if messageBatchID == "" {
 		err = errors.New("missing required message_batch_id parameter")
 		return jsonl.NewStream[MessageBatchIndividualResponse](nil, err)
@@ -243,24 +249,23 @@ func (r *MessageBatchService) ResultsStreaming(ctx context.Context, messageBatch
 
 type DeletedMessageBatch struct {
 	// ID of the Message Batch.
+	//
+	// Deprecated: Use `message_batch_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
+	// ID of the Message Batch.
+	MessageBatchID string `json:"message_batch_id" api:"required"`
 	// Deleted object type.
 	//
 	// For Message Batches, this is always `"message_batch_deleted"`.
 	Type constant.MessageBatchDeleted `json:"type" default:"message_batch_deleted"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID             respjson.Field
+		MessageBatchID respjson.Field
+		Type           respjson.Field
+		ExtraFields    map[string]respjson.Field
+		raw            string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r DeletedMessageBatch) RawJSON() string { return r.JSON.raw }
-func (r *DeletedMessageBatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type MessageBatch struct {
@@ -323,12 +328,6 @@ type MessageBatch struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatch) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatch) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Processing status of the Message Batch.
 type MessageBatchProcessingStatus string
 
@@ -348,12 +347,6 @@ type MessageBatchCanceledResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatchCanceledResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchCanceledResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchErroredResult struct {
 	Error shared.ErrorResponse `json:"error" api:"required"`
 	Type  constant.Errored     `json:"type" default:"errored"`
@@ -366,12 +359,6 @@ type MessageBatchErroredResult struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatchErroredResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchErroredResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchExpiredResult struct {
 	Type constant.Expired `json:"type" default:"expired"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
@@ -380,12 +367,6 @@ type MessageBatchExpiredResult struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r MessageBatchExpiredResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchExpiredResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // This is a single line in the response `.jsonl` file and does not represent the
@@ -409,12 +390,6 @@ type MessageBatchIndividualResponse struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r MessageBatchIndividualResponse) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchIndividualResponse) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type MessageBatchRequestCounts struct {
@@ -448,12 +423,12 @@ type MessageBatchRequestCounts struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r MessageBatchRequestCounts) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchRequestCounts) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Processing result for this request.
+//
+// Contains a Message output if processing was successful, an error response if
+// processing failed, or the reason why processing was not attempted, such as
+// cancellation or expiration.
+//
 // MessageBatchResultUnion contains all possible properties and values from
 // [MessageBatchSucceededResult], [MessageBatchErroredResult],
 // [MessageBatchCanceledResult], [MessageBatchExpiredResult].
@@ -476,69 +451,6 @@ type MessageBatchResultUnion struct {
 	} `json:"-"`
 }
 
-// anyMessageBatchResult is implemented by each variant of
-// [MessageBatchResultUnion] to add type safety for the return type of
-// [MessageBatchResultUnion.AsAny]
-type anyMessageBatchResult interface {
-	implMessageBatchResultUnion()
-}
-
-func (MessageBatchSucceededResult) implMessageBatchResultUnion() {}
-func (MessageBatchErroredResult) implMessageBatchResultUnion()   {}
-func (MessageBatchCanceledResult) implMessageBatchResultUnion()  {}
-func (MessageBatchExpiredResult) implMessageBatchResultUnion()   {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := MessageBatchResultUnion.AsAny().(type) {
-//	case anthropic.MessageBatchSucceededResult:
-//	case anthropic.MessageBatchErroredResult:
-//	case anthropic.MessageBatchCanceledResult:
-//	case anthropic.MessageBatchExpiredResult:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u MessageBatchResultUnion) AsAny() anyMessageBatchResult {
-	switch u.Type {
-	case "succeeded":
-		return u.AsSucceeded()
-	case "errored":
-		return u.AsErrored()
-	case "canceled":
-		return u.AsCanceled()
-	case "expired":
-		return u.AsExpired()
-	}
-	return nil
-}
-
-func (u MessageBatchResultUnion) AsSucceeded() (v MessageBatchSucceededResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u MessageBatchResultUnion) AsErrored() (v MessageBatchErroredResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u MessageBatchResultUnion) AsCanceled() (v MessageBatchCanceledResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u MessageBatchResultUnion) AsExpired() (v MessageBatchExpiredResult) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u MessageBatchResultUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *MessageBatchResultUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type MessageBatchSucceededResult struct {
 	Message Message            `json:"message" api:"required"`
 	Type    constant.Succeeded `json:"type" default:"succeeded"`
@@ -549,12 +461,6 @@ type MessageBatchSucceededResult struct {
 		ExtraFields map[string]respjson.Field
 		raw         string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r MessageBatchSucceededResult) RawJSON() string { return r.JSON.raw }
-func (r *MessageBatchSucceededResult) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type MessageBatchNewParams struct {
@@ -576,14 +482,6 @@ type MessageBatchNewParams struct {
 	paramObj
 }
 
-func (r MessageBatchNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow MessageBatchNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *MessageBatchNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // The properties CustomID, Params are required.
 type MessageBatchNewParamsRequest struct {
 	// Developer-provided ID created for each request in a Message Batch. Useful for
@@ -600,14 +498,6 @@ type MessageBatchNewParamsRequest struct {
 	paramObj
 }
 
-func (r MessageBatchNewParamsRequest) MarshalJSON() (data []byte, err error) {
-	type shadow MessageBatchNewParamsRequest
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *MessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Messages API creation parameters for the individual request.
 //
 // See the
@@ -618,8 +508,9 @@ func (r *MessageBatchNewParamsRequest) UnmarshalJSON(data []byte) error {
 type MessageBatchNewParamsRequestParams struct {
 	// The maximum number of tokens to generate before stopping.
 	//
-	// Note that our models may stop *before* reaching this maximum. This parameter
-	// only specifies the absolute maximum number of tokens to generate.
+	// Note that our models may stop *before* reaching this maximum. The limit applies
+	// to each call to the requested model. A request that uses server tools can call
+	// the model more than once, so `usage.output_tokens` can exceed `max_tokens`.
 	//
 	// Set to `0` to populate the
 	// [prompt cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pre-warming-the-cache)
@@ -721,13 +612,13 @@ type MessageBatchNewParamsRequestParams struct {
 	// The inference speed mode for this request. `"fast"` enables high
 	// output-tokens-per-second inference.
 	//
-	// Some models require the `fast-mode-2026-02-01` beta header for any `speed`
-	// value. See
+	// Some models require the `fast-mode-2026-02-01` beta header when `speed` is
+	// `"fast"`. See
 	// [fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) for
 	// which models.
 	//
 	// Any of "standard", "fast".
-	Speed string `json:"speed,omitzero"`
+	Speed string `json:"speed,omitzero" values:"standard,fast"`
 	// Top-level cache control automatically applies a cache_control marker to the last
 	// cacheable block in the request.
 	CacheControl CacheControlEphemeralParam `json:"cache_control,omitzero"`
@@ -747,7 +638,7 @@ type MessageBatchNewParamsRequestParams struct {
 	// details.
 	//
 	// Any of "auto", "standard_only".
-	ServiceTier string `json:"service_tier,omitzero"`
+	ServiceTier string `json:"service_tier,omitzero" values:"auto,standard_only"`
 	// Custom text sequences that will cause the model to stop generating.
 	//
 	// Our models will normally stop when they have naturally completed their turn,
@@ -793,11 +684,11 @@ type MessageBatchNewParamsRequestParams struct {
 	//
 	// Each tool definition includes:
 	//
-	// - `name`: Name of the tool.
-	// - `description`: Optional, but strongly-recommended description of the tool.
-	// - `input_schema`: [JSON schema](https://json-schema.org/draft/2020-12) for the
-	//   tool `input` shape that the model will produce in `tool_use` output content
-	//   blocks.
+	//   - `name`: Name of the tool.
+	//   - `description`: Optional, but strongly-recommended description of the tool.
+	//   - `input_schema`: [JSON schema](https://json-schema.org/draft/2020-12) for the
+	//     tool `input` shape that the model will produce in `tool_use` output content
+	//     blocks.
 	//
 	// For example, if you defined `tools` as:
 	//
@@ -859,23 +750,6 @@ type MessageBatchNewParamsRequestParams struct {
 	paramObj
 }
 
-func (r MessageBatchNewParamsRequestParams) MarshalJSON() (data []byte, err error) {
-	type shadow MessageBatchNewParamsRequestParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *MessageBatchNewParamsRequestParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-func init() {
-	apijson.RegisterFieldValidator[MessageBatchNewParamsRequestParams](
-		"service_tier", "auto", "standard_only",
-	)
-	apijson.RegisterFieldValidator[MessageBatchNewParamsRequestParams](
-		"speed", "standard", "fast",
-	)
-}
-
 type MessageBatchGetParams struct {
 	// Optional header to select the Workspace for this request. The value is a
 	// Workspace ID (for example, `wrkspc_011CZkZaBF1tNoB5wlCeusgy`).
@@ -906,14 +780,6 @@ type MessageBatchListParams struct {
 	// match that Workspace.
 	WorkspaceID param.Opt[string] `header:"anthropic-workspace-id,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [MessageBatchListParams]'s query parameters as `url.Values`.
-func (r MessageBatchListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type MessageBatchDeleteParams struct {

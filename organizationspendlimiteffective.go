@@ -3,10 +3,8 @@ package anthropic
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -89,13 +87,4 @@ type OrganizationSpendLimitEffectiveListParams struct {
 	// 100 entries.
 	UserIDs []string `query:"user_ids,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationSpendLimitEffectiveListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationSpendLimitEffectiveListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }

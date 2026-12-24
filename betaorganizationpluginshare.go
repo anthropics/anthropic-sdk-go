@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -44,23 +40,27 @@ func NewBetaOrganizationPluginShareService(opts ...option.RequestOption) (r Beta
 // of the organization, to an RBAC Group, or to one member — most recently granted
 // first.
 //
-// Shares are read-only in this API: members give and withdraw them in claude.ai,
-// and who gave a share is recorded on the Compliance API activity feed rather than
-// on the share. An organization-owned Plugin has installation settings instead, so
-// this path returns 404 for one.
+// Shares are read-only in this API: members give and withdraw them in claude.ai.
+// The Plugin's `owner` gave each share listed. An organization-owned Plugin has
+// installation settings instead of shares, so this path returns 404 for one.
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginShareService) List(ctx context.Context, pluginID string, params BetaOrganizationPluginShareListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaPluginShare], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -72,7 +72,7 @@ func (r *BetaOrganizationPluginShareService) List(ctx context.Context, pluginID 
 		}))
 	}
 	opts = slices.Concat(r.Options, opts)
-	opts = append([]option.RequestOption{option.WithHeader("anthropic-beta", "ce-plugins-2026-09-01"), option.WithResponseInto(&raw)}, opts...)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	if pluginID == "" {
 		err = errors.New("missing required plugin_id parameter")
 		return nil, err
@@ -96,28 +96,31 @@ func (r *BetaOrganizationPluginShareService) List(ctx context.Context, pluginID 
 // of the organization, to an RBAC Group, or to one member — most recently granted
 // first.
 //
-// Shares are read-only in this API: members give and withdraw them in claude.ai,
-// and who gave a share is recorded on the Compliance API activity feed rather than
-// on the share. An organization-owned Plugin has installation settings instead, so
-// this path returns 404 for one.
+// Shares are read-only in this API: members give and withdraw them in claude.ai.
+// The Plugin's `owner` gave each share listed. An organization-owned Plugin has
+// installation settings instead of shares, so this path returns 404 for one.
 //
 // **Accepted credentials:** an Admin API key with the `read:plugins` or
 // `read:org_audit` scope, or a Compliance Access Key with the
-// `read:compliance_org_data` scope.
+// `read:compliance_org_data` scope. That scope is accepted only while the
+// Compliance API is enabled.
 //
-// Every request must include the beta header
-// `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-// exactly as if the endpoint did not exist. The Plugins API is in beta and is
-// available to Claude Enterprise organizations only. It is not available to Claude
-// Platform (Claude Console) organizations, or to organizations with HIPAA
-// readiness enabled.
+// **Rate limit:** 300 requests per minute for the organization the key was created
+// in (the parent organization, if the key has no organization of its own), shared
+// by all Plugins API `GET` and validation requests.
+//
+// The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+// A request without it must send `anthropic-version`. The Plugins API is available
+// to Claude Enterprise organizations only. It is not available to Claude Platform
+// (Claude Console) organizations, or to organizations with HIPAA readiness
+// enabled.
 func (r *BetaOrganizationPluginShareService) ListAutoPaging(ctx context.Context, pluginID string, params BetaOrganizationPluginShareListParams, opts ...option.RequestOption) *pagination.PageCursorAutoPager[BetaPluginShare] {
 	return pagination.NewPageCursorAutoPager(r.List(ctx, pluginID, params, opts...))
 }
 
 // One share the owner of a member-owned Plugin has given. Shares are read-only in
-// this API and have no ID of their own; who gave a share is recorded on the
-// Compliance API activity feed, not here.
+// this API and have no ID of their own. The Plugin's `owner` is the member who
+// gave the share.
 type BetaPluginShare struct {
 	// When the share was given; a share whose role is later changed in claude.ai is
 	// re-granted and carries the time of that change.
@@ -140,88 +143,6 @@ type BetaPluginShare struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaPluginShare) RawJSON() string { return r.JSON.raw }
-func (r *BetaPluginShare) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// BetaPluginShareTargetUnion contains all possible properties and values from
-// [BetaPluginTargetOrganization], [BetaPluginTargetRBACGroup],
-// [BetaPluginTargetOrganizationMember].
-//
-// Use the [BetaPluginShareTargetUnion.AsAny] method to switch on the variant.
-//
-// Use the methods beginning with 'As' to cast the union to one of its variants.
-type BetaPluginShareTargetUnion struct {
-	// Any of "organization", "rbac_group", "organization_member".
-	Type string `json:"type"`
-	// This field is from variant [BetaPluginTargetRBACGroup].
-	RBACGroupID string `json:"rbac_group_id"`
-	// This field is from variant [BetaPluginTargetOrganizationMember].
-	UserID string `json:"user_id"`
-	JSON   struct {
-		Type        respjson.Field
-		RBACGroupID respjson.Field
-		UserID      respjson.Field
-		raw         string
-	} `json:"-"`
-}
-
-// anyBetaPluginShareTarget is implemented by each variant of
-// [BetaPluginShareTargetUnion] to add type safety for the return type of
-// [BetaPluginShareTargetUnion.AsAny]
-type anyBetaPluginShareTarget interface {
-	implBetaPluginShareTargetUnion()
-}
-
-func (BetaPluginTargetOrganization) implBetaPluginShareTargetUnion()       {}
-func (BetaPluginTargetRBACGroup) implBetaPluginShareTargetUnion()          {}
-func (BetaPluginTargetOrganizationMember) implBetaPluginShareTargetUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := BetaPluginShareTargetUnion.AsAny().(type) {
-//	case anthropic.BetaPluginTargetOrganization:
-//	case anthropic.BetaPluginTargetRBACGroup:
-//	case anthropic.BetaPluginTargetOrganizationMember:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u BetaPluginShareTargetUnion) AsAny() anyBetaPluginShareTarget {
-	switch u.Type {
-	case "organization":
-		return u.AsOrganization()
-	case "rbac_group":
-		return u.AsRBACGroup()
-	case "organization_member":
-		return u.AsOrganizationMember()
-	}
-	return nil
-}
-
-func (u BetaPluginShareTargetUnion) AsOrganization() (v BetaPluginTargetOrganization) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginShareTargetUnion) AsRBACGroup() (v BetaPluginTargetRBACGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaPluginShareTargetUnion) AsOrganizationMember() (v BetaPluginTargetOrganizationMember) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaPluginShareTargetUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaPluginShareTargetUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationPluginShareListParams struct {
 	// For a `read:org_audit` or `read:compliance_org_data` key created for all of a
 	// parent organization's linked organizations: a child organization of that parent
@@ -229,7 +150,8 @@ type BetaOrganizationPluginShareListParams struct {
 	// organization's UUID or its `org_`-prefixed ID. A value that is neither returns a
 	// 400; an organization that is not a child of the key's parent, or where the
 	// Plugins API is not available, returns a 404. Any other key may pass only its own
-	// organization's ID here; another organization returns a 404.
+	// organization's ID here; another organization returns a 404. A key with no
+	// organization of its own must always pass `organization_id`.
 	OrganizationID param.Opt[string] `query:"organization_id,omitzero" json:"-"`
 	// Optionally set to the `next_page` token from the previous response.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -242,19 +164,9 @@ type BetaOrganizationPluginShareListParams struct {
 	//
 	// Any of "organization", "organization_member", "rbac_group".
 	TargetType BetaOrganizationPluginShareListParamsTargetType `query:"target_type,omitzero" json:"-"`
-	// This endpoint is in beta: requests must send `ce-plugins-2026-09-01` in this
-	// header.
+	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationPluginShareListParams]'s query parameters
-// as `url.Values`.
-func (r BetaOrganizationPluginShareListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Only shares with this kind of target: `organization` (every member),

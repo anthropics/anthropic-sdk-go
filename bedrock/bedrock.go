@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -14,13 +15,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/eventstreamapi"
-	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/smithy-go/auth/bearer"
 	"github.com/tidwall/gjson"
@@ -28,13 +29,14 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/awsauth"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/telemetry"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
 var DefaultEndpoints = map[string]bool{
 	"/v1/messages": true,
 }
+
+const countTokensEndpoint = "/v1/messages/count_tokens"
 
 func NewStaticBearerTokenProvider(token string) *bearer.StaticTokenProvider {
 	return &bearer.StaticTokenProvider{
@@ -195,7 +197,8 @@ func (b *sseTranslatingBody) emit(eventType string, data []byte) {
 //
 // Like [WithConfig], the returned option includes
 // [option.WithoutEnvironmentDefaults], so first-party credential sources
-// never apply to a client constructed with it.
+// never apply to a client constructed with it. It also reads the base URL from
+// the ANTHROPIC_BEDROCK_BASE_URL environment variable, if that is set.
 func WithLoadDefaultConfig(ctx context.Context, optFns ...func(*config.LoadOptions) error) option.RequestOption {
 	cfg, err := config.LoadDefaultConfig(ctx, optFns...)
 	if err != nil {
@@ -207,7 +210,7 @@ func WithLoadDefaultConfig(ctx context.Context, optFns ...func(*config.LoadOptio
 // withPlatform names Amazon Bedrock as the gen_ai.provider.name of the
 // OpenTelemetry spans, and this package in their instrumentation scope.
 var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
-	rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = telemetry.ProviderBedrock, "bedrock"
+	rc.OpenTelemetry.ProviderName, rc.OpenTelemetry.Platform = "aws.bedrock", "bedrock"
 	return nil
 })
 
@@ -224,7 +227,7 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // profiles; step 3 keeps that token from being sent to Bedrock.
 //
 // The Bedrock adaptation (URL and body rewriting, request signing, and
-// normalization of streaming responses to SSE) should run closest to the wire.
+// normalization of responses) should run closest to the wire.
 // Middleware runs in registration order, so register [option.WithMiddleware]
 // before this option:
 //
@@ -240,15 +243,43 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // invalidates the SigV4 signature, so body- or header-mutating middleware
 // must be registered before this option.
 //
-// Amazon Bedrock does not serve the User Profiles API, so a request to it
-// returns an error instead of being sent. A user profile ID on a Messages
-// request is sent as usual.
+// Messages.CountTokens and Beta.Messages.CountTokens call Bedrock's CountTokens
+// operation, for which AWS asks for the bedrock:CountTokens and
+// bedrock:InvokeModel IAM permissions. Bedrock counts only some models, by
+// foundation model ID, and answers 400 for the rest, including "us." inference
+// profile IDs; AWS counts those on the endpoint that [NewMantleClient] uses.
+// Bedrock requires max_tokens, which these methods do not take, so the request
+// carries 1024, or one more than the thinking budget if that is larger, unless
+// it sets its own with [option.WithJSONSet].
+//
+// Amazon Bedrock does not serve the User Profiles API, so its methods return an
+// error instead of sending a request. A user profile ID on a Messages
+// request is sent in the request body. A token counting request leaves it out.
+// Amazon Bedrock does not serve the Admin API either, so its methods also return
+// an error. A request made with client.Get, client.Post and the like is always
+// sent.
+//
+// The option also serves the resources under client.Beta.Bedrock:
+//
+//	client := anthropic.NewClient(bedrock.WithConfig(cfg))
+//	agent, err := client.Beta.Bedrock.Agents.New(ctx, params)
+//
+// Their requests go under https://bedrock.{region}.amazonaws.com/anthropic as the
+// SDK builds them, and every other request goes to
+// https://bedrock-runtime.{region}.amazonaws.com.
+//
+// If the ANTHROPIC_BEDROCK_BASE_URL environment variable is set, its value
+// replaces both URLs. An [option.WithBaseURL] that follows this option takes
+// precedence over the variable. Either one gets every request and is used as
+// given, so it needs the /anthropic path itself if its server expects one.
 //
 // The returned option is an [option.Join] of [option.WithoutEnvironmentDefaults]
 // and the Bedrock configuration, so a client constructed with it skips the
 // SDK's first-party credential autoload entirely: environment credentials
 // and profiles from the shared config store (ANTHROPIC_API_KEY,
 // ANTHROPIC_PROFILE, ANTHROPIC_CONFIG_DIR) never apply to Bedrock requests.
+// Nor does a credential option listed before this one, or that of a first-party
+// client whose method this option is passed to.
 func WithConfig(cfg aws.Config) option.RequestOption {
 	var credentialErr error
 
@@ -257,17 +288,33 @@ func WithConfig(cfg aws.Config) option.RequestOption {
 		credentialErr = fmt.Errorf("expected AWS credentials to be set")
 	}
 
-	signer := v4.NewSigner()
-	middleware := bedrockMiddleware(signer, cfg)
+	middleware := bedrockMiddleware(cfg)
+	envBaseURL := os.Getenv("ANTHROPIC_BEDROCK_BASE_URL")
 
-	return option.Join(option.WithoutEnvironmentDefaults(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
+	return option.Join(option.WithoutEnvironmentDefaults(), requestconfig.DropCredentials(), withPlatform, requestconfig.WithoutMessageThreads(), requestconfig.RequestOptionFunc(func(rc *requestconfig.RequestConfig) error {
 		if credentialErr != nil {
 			return credentialErr
 		}
-		return rc.Apply(
-			option.WithBaseURL(fmt.Sprintf("https://bedrock-runtime.%s.amazonaws.com", cfg.Region)),
-			option.WithMiddleware(middleware),
-		)
+		if err := rc.Apply(option.WithBaseURL(cmp.Or(envBaseURL, fmt.Sprintf("https://bedrock-runtime.%s.amazonaws.com", cfg.Region)))); err != nil {
+			return err
+		}
+		applied := rc.BaseURL
+		return rc.Apply(option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+			if err := refusal(rc.OpenTelemetry.SpanRoute); err != nil {
+				return nil, err
+			}
+			// Options that follow this one can still replace the base URL.
+			derived := envBaseURL == "" && rc.BaseURL == applied
+			if requestconfig.Qualifiers(r)["bedrock"] == "true" && derived {
+				controlPlaneURL, err := url.Parse(fmt.Sprintf("https://bedrock.%s.amazonaws.com/anthropic%s", cfg.Region, r.URL.RequestURI()))
+				if err != nil {
+					return nil, err
+				}
+				r = r.Clone(r.Context())
+				r.URL = controlPlaneURL
+			}
+			return middleware(r, next)
+		}))
 	}))
 }
 
@@ -288,17 +335,31 @@ func resolveAuth(cfg aws.Config) aws.Config {
 	return cfg
 }
 
-func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
+// refusal is the error of an SDK method whose API Amazon Bedrock does not serve.
+// Only the request of an SDK method has a route.
+func refusal(route string) error {
+	if strings.HasPrefix(route, "/v1/user_profiles") {
+		return errors.New("bedrock: Amazon Bedrock does not serve the User Profiles API; manage user profiles with a first-party client")
+	}
+	if strings.HasPrefix(route, "/v1/organizations/") {
+		return errors.New("bedrock: Amazon Bedrock does not serve the Admin API; manage your organization with a first-party client")
+	}
+	return nil
+}
+
+func bedrockMiddleware(cfg aws.Config) option.Middleware {
 	return func(r *http.Request, next option.MiddlewareNext) (res *http.Response, err error) {
-		if strings.Contains(r.URL.Path, "/v1/user_profiles") {
-			return nil, errors.New("bedrock: Amazon Bedrock does not serve the User Profiles API; manage user profiles with a first-party client")
+		// The runtime takes the API version and the betas from the body.
+		runtime := requestconfig.Qualifiers(r)["bedrock"] != "true"
+
+		var version string
+		if runtime {
+			version = r.Header.Get("anthropic-version")
+			r.Header.Del("anthropic-version")
 		}
 
-		// Bedrock takes the API version from the body.
-		version := r.Header.Get("anthropic-version")
-		r.Header.Del("anthropic-version")
-
 		var body []byte
+		var countsTokens bool
 		if r.Body != nil {
 			body, err = io.ReadAll(r.Body)
 			if err != nil {
@@ -315,7 +376,7 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			}
 
 			// pull the betas off of the header (if set) and put them in the body
-			if betaHeader := r.Header.Values("anthropic-beta"); isJSON && len(betaHeader) > 0 {
+			if betaHeader := r.Header.Values("anthropic-beta"); runtime && isJSON && len(betaHeader) > 0 {
 				r.Header.Del("anthropic-beta")
 				var betas []string
 				for _, value := range betaHeader {
@@ -333,22 +394,52 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 				}
 			}
 
-			if isJSON && r.Method == http.MethodPost && DefaultEndpoints[r.URL.Path] {
+			if endpoint, ok := matchEndpoint(r.URL.EscapedPath()); ok && isJSON && r.Method == http.MethodPost {
+				countsTokens = endpoint == countTokensEndpoint
+
 				model := gjson.GetBytes(body, "model").String()
 				stream := gjson.GetBytes(body, "stream").Bool()
 
 				body, _ = sjson.DeleteBytes(body, "model")
 				body, _ = sjson.DeleteBytes(body, "stream")
 
+				if profileID := r.Header.Get("anthropic-user-profile-id"); profileID != "" {
+					// CountTokens refuses the field.
+					if !countsTokens && !gjson.GetBytes(body, "user_profile_id").Exists() {
+						body, err = sjson.SetBytes(body, "user_profile_id", profileID)
+						if err != nil {
+							return nil, err
+						}
+					}
+					r.Header.Del("anthropic-user-profile-id")
+				}
+
 				var method string
-				if stream {
+				if countsTokens {
+					method = "count-tokens"
+					body = countTokensBody(body)
+				} else if stream {
 					method = "invoke-with-response-stream"
 				} else {
 					method = "invoke"
 				}
 
-				r.URL.Path = fmt.Sprintf("/model/%s/%s", model, method)
-				r.URL.RawPath = fmt.Sprintf("/model/%s/%s", url.QueryEscape(model), method)
+				// An empty segment changes which URL is requested, as a dot segment does.
+				if model == "" {
+					return nil, errors.New("bedrock: missing required model parameter")
+				}
+				rawPath := fmt.Sprintf("/model/%s/%s", requestconfig.EscapePathSegment(model), method)
+				if err := requestconfig.ValidateRequestPath(rawPath); err != nil {
+					return nil, fmt.Errorf("bedrock: %v", err)
+				}
+
+				rawPath = strings.TrimSuffix(r.URL.EscapedPath(), endpoint) + rawPath
+				r.URL.Path, err = url.PathUnescape(rawPath)
+				if err != nil {
+					return nil, err
+				}
+				// Go ignores a RawPath that does not decode to Path.
+				r.URL.RawPath = rawPath
 			}
 
 			reader := bytes.NewReader(body)
@@ -375,7 +466,7 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			}
 
 			hash := sha256.Sum256(body)
-			err = awsauth.SignHTTP(ctx, signer, credentials, r, hex.EncodeToString(hash[:]), "bedrock", cfg.Region, time.Now())
+			err = awsauth.SignHTTP(ctx, credentials, r, hex.EncodeToString(hash[:]), "bedrock", cfg.Region, time.Now())
 			if err != nil {
 				return nil, err
 			}
@@ -397,6 +488,54 @@ func bedrockMiddleware(signer *v4.Signer, cfg aws.Config) option.Middleware {
 			res.ContentLength = -1
 		}
 
+		if countsTokens && res.StatusCode < 400 {
+			if err := adaptCountTokensResponse(res); err != nil {
+				return nil, err
+			}
+		}
+
 		return res, nil
 	}
+}
+
+// countTokensBody wraps an InvokeModel body for CountTokens.
+func countTokensBody(body []byte) []byte {
+	// CountTokens params have no max_tokens, but Bedrock answers 400 when the body
+	// has none, or one that does not exceed the thinking budget.
+	if gjson.GetBytes(body, "max_tokens").Type == gjson.Null {
+		body, _ = sjson.SetBytes(body, "max_tokens", max(1024, gjson.GetBytes(body, "thinking.budget_tokens").Int()+1))
+	}
+	body, _ = sjson.SetBytes(nil, "input.invokeModel.body", base64.StdEncoding.EncodeToString(body))
+	return body
+}
+
+// adaptCountTokensResponse renames the result's inputTokens to input_tokens.
+func adaptCountTokensResponse(res *http.Response) error {
+	count, err := io.ReadAll(res.Body)
+	res.Body.Close()
+	if err != nil {
+		return err
+	}
+
+	if inputTokens := gjson.GetBytes(count, "inputTokens"); inputTokens.Exists() {
+		count, _ = sjson.SetRawBytes(count, "input_tokens", []byte(inputTokens.Raw))
+		count, _ = sjson.DeleteBytes(count, "inputTokens")
+	}
+
+	res.Body = io.NopCloser(bytes.NewReader(count))
+	res.Header.Set("Content-Length", strconv.Itoa(len(count)))
+	res.ContentLength = int64(len(count))
+	return nil
+}
+
+func matchEndpoint(escapedPath string) (string, bool) {
+	if strings.HasSuffix(escapedPath, countTokensEndpoint) {
+		return countTokensEndpoint, true
+	}
+	for endpoint, enabled := range DefaultEndpoints {
+		if enabled && strings.HasSuffix(escapedPath, endpoint) {
+			return endpoint, true
+		}
+	}
+	return "", false
 }

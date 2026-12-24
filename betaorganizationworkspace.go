@@ -2,17 +2,13 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -51,13 +47,30 @@ func NewBetaOrganizationWorkspaceService(opts ...option.RequestOption) (r BetaOr
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeBetaApprovalRequired] (HTTP 400)
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
+//   - [ErrorCodeBetaExternalStorageNotAvailable] (HTTP 400)
+//   - [ErrorCodeBetaGrantRequired] (HTTP 400)
+//   - [ErrorCodeBetaHumanReviewNotAvailable] (HTTP 400)
+//   - [ErrorCodeBetaHumanReviewOnWithExternalStorage] (HTTP 400)
+//   - [ErrorCodeBetaInvalidStorageARN] (HTTP 400)
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
+//   - [ErrorCodeBetaOrganizationNotEligible] (HTTP 400)
+//   - [ErrorCodeBetaStorageCapacityReached] (HTTP 400)
+//   - [ErrorCodeBetaStorageNotAttachable] (HTTP 400)
+//   - [ErrorCodeStorageProfileMismatch] (HTTP 400)
+//   - [ErrorCodeBetaStorageVerificationFailed] (HTTP 400)
+//   - [ErrorCodeBetaTranscriptsStorageRequired] (HTTP 400)
 //   - [ErrorCodeUserProfileNotFound] (HTTP 400)
 //   - [ErrorCodeWorkspacePolicyViolation] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeExternalKeyChanged] (HTTP 409)
+//   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
+//   - [ErrorCodeWorkspaceCreatedIncomplete] (HTTP 503)
 func (r *BetaOrganizationWorkspaceService) New(ctx context.Context, params BetaOrganizationWorkspaceNewParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -78,7 +91,18 @@ func (r *BetaOrganizationWorkspaceService) New(ctx context.Context, params BetaO
 }
 
 // Get Workspace
-func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID string, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID string, query BetaOrganizationWorkspaceGetParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
+	if len(query.Betas) > 0 {
+		headerValues := make([]string, len(query.Betas))
+		for i, v := range query.Betas {
+			headerValues[i] = fmt.Sprintf("%v", v)
+		}
+		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
+			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
+			return nil
+		}))
+	}
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
 		err = errors.New("missing required workspace_id parameter")
@@ -96,13 +120,45 @@ func (r *BetaOrganizationWorkspaceService) Get(ctx context.Context, workspaceID 
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
+//   - [ErrorCodeBetaApprovalRequired] (HTTP 400)
+//   - [ErrorCodeBAAConfirmationRequired] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationFailed] (HTTP 400)
 //   - [ErrorCodeExternalKeyValidationTimedOut] (HTTP 400)
+//   - [ErrorCodeBetaExternalStorageNotAvailable] (HTTP 400)
+//   - [ErrorCodeBetaGrantRequired] (HTTP 400)
+//   - [ErrorCodeBetaHumanReviewNotAvailable] (HTTP 400)
+//   - [ErrorCodeBetaHumanReviewOnWithExternalStorage] (HTTP 400)
+//   - [ErrorCodeBetaInvalidStorageARN] (HTTP 400)
 //   - [ErrorCodeKeyProfileMismatch] (HTTP 400)
+//   - [ErrorCodeBetaOrganizationNotEligible] (HTTP 400)
+//   - [ErrorCodeBetaStorageAttachLimitReached] (HTTP 400)
+//   - [ErrorCodeBetaStorageCapacityReached] (HTTP 400)
+//   - [ErrorCodeBetaStorageNotAttachable] (HTTP 400)
+//   - [ErrorCodeStorageProfileMismatch] (HTTP 400)
+//   - [ErrorCodeBetaStorageProfileStillRequired] (HTTP 400)
+//   - [ErrorCodeBetaStorageVerificationFailed] (HTTP 400)
+//   - [ErrorCodeBetaTranscriptsStorageRequired] (HTTP 400)
+//   - [ErrorCodeUserProfileCleared] (HTTP 400)
 //   - [ErrorCodeUserProfileNotFound] (HTTP 400)
 //   - [ErrorCodeWorkspacePolicyViolation] (HTTP 400)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 //   - [ErrorCodeExternalKeyChanged] (HTTP 409)
-func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspaceID string, body BetaOrganizationWorkspaceUpdateParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+//   - [ErrorCodeBetaStorageChangedConcurrently] (HTTP 409)
+//   - [ErrorCodeBetaWorkspaceChangedConcurrently] (HTTP 409)
+//   - [ErrorCodeBetaAuthorizationCheckUnavailable] (HTTP 503)
+//   - [ErrorCodeChangeOutcomeUnknown] (HTTP 503)
+func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspaceID string, params BetaOrganizationWorkspaceUpdateParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
+	if len(params.Betas) > 0 {
+		headerValues := make([]string, len(params.Betas))
+		for i, v := range params.Betas {
+			headerValues[i] = fmt.Sprintf("%v", v)
+		}
+		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
+			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
+			return nil
+		}))
+	}
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
 		err = errors.New("missing required workspace_id parameter")
@@ -111,19 +167,30 @@ func (r *BetaOrganizationWorkspaceService) Update(ctx context.Context, workspace
 	path := fmt.Sprintf("v1/organizations/workspaces/%s", requestconfig.EscapePathSegment(workspaceID))
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
 	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.update", "/v1/organizations/workspaces/{workspace_id}"), requestconfig.WithSpanAttribute("anthropic.organization.workspace.id", workspaceID))
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
 
 // List Workspaces
-func (r *BetaOrganizationWorkspaceService) List(ctx context.Context, query BetaOrganizationWorkspaceListParams, opts ...option.RequestOption) (res *pagination.Page[BetaWorkspace], err error) {
+func (r *BetaOrganizationWorkspaceService) List(ctx context.Context, params BetaOrganizationWorkspaceListParams, opts ...option.RequestOption) (res *pagination.Page[BetaWorkspace], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
+	if len(params.Betas) > 0 {
+		headerValues := make([]string, len(params.Betas))
+		for i, v := range params.Betas {
+			headerValues[i] = fmt.Sprintf("%v", v)
+		}
+		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
+			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
+			return nil
+		}))
+	}
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
 	path := "v1/organizations/workspaces"
 	opts = append(opts, requestconfig.WithQualifiers(map[string]string{"beta": "true"}))
-	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit"))
-	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
+	opts = append(opts, requestconfig.WithSpan("anthropic.organization.workspaces.list", "/v1/organizations/workspaces", "after_id", "before_id", "ids", "include_archived", "include_default", "limit", "user_profile_ids"))
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, params, &res, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -136,12 +203,29 @@ func (r *BetaOrganizationWorkspaceService) List(ctx context.Context, query BetaO
 }
 
 // List Workspaces
-func (r *BetaOrganizationWorkspaceService) ListAutoPaging(ctx context.Context, query BetaOrganizationWorkspaceListParams, opts ...option.RequestOption) *pagination.PageAutoPager[BetaWorkspace] {
-	return pagination.NewPageAutoPager(r.List(ctx, query, opts...))
+func (r *BetaOrganizationWorkspaceService) ListAutoPaging(ctx context.Context, params BetaOrganizationWorkspaceListParams, opts ...option.RequestOption) *pagination.PageAutoPager[BetaWorkspace] {
+	return pagination.NewPageAutoPager(r.List(ctx, params, opts...))
 }
 
 // Archive Workspace
-func (r *BetaOrganizationWorkspaceService) Archive(ctx context.Context, workspaceID string, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
+//   - [ErrorCodeStorageAttachedDuringArchive] (HTTP 409)
+func (r *BetaOrganizationWorkspaceService) Archive(ctx context.Context, workspaceID string, body BetaOrganizationWorkspaceArchiveParams, opts ...option.RequestOption) (res *BetaWorkspace, err error) {
+	opts = slices.Clip(opts)
+	if len(body.Betas) > 0 {
+		headerValues := make([]string, len(body.Betas))
+		for i, v := range body.Betas {
+			headerValues[i] = fmt.Sprintf("%v", v)
+		}
+		opts = append(opts, requestconfig.RequestOptionFunc(func(cfg *requestconfig.RequestConfig) error {
+			cfg.Request.Header.Set("anthropic-beta", strings.Join(append(headerValues, cfg.Request.Header.Values("anthropic-beta")...), ","))
+			return nil
+		}))
+	}
 	opts = slices.Concat(r.Options, opts)
 	if workspaceID == "" {
 		err = errors.New("missing required workspace_id parameter")
@@ -159,6 +243,41 @@ type BetaAllowedInferenceGeo string
 const (
 	BetaAllowedInferenceGeoGlobal BetaAllowedInferenceGeo = "global"
 	BetaAllowedInferenceGeoUs     BetaAllowedInferenceGeo = "us"
+)
+
+// The Workspace's human review setting.
+type BetaAnthropicHumanReview struct {
+	// Any of "disabled", "enabled".
+	Type BetaAnthropicHumanReviewType `json:"type" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+type BetaAnthropicHumanReviewType string
+
+const (
+	BetaAnthropicHumanReviewTypeDisabled BetaAnthropicHumanReviewType = "disabled"
+	BetaAnthropicHumanReviewTypeEnabled  BetaAnthropicHumanReviewType = "enabled"
+)
+
+// Whether Anthropic's human review applies to the Workspace's inference data.
+//
+// The property Type is required.
+type BetaAnthropicHumanReviewParam struct {
+	// Any of "disabled", "enabled".
+	Type BetaAnthropicHumanReviewParamType `json:"type,omitzero" api:"required"`
+	paramObj
+}
+
+type BetaAnthropicHumanReviewParamType string
+
+const (
+	BetaAnthropicHumanReviewParamTypeDisabled BetaAnthropicHumanReviewParamType = "disabled"
+	BetaAnthropicHumanReviewParamTypeEnabled  BetaAnthropicHumanReviewParamType = "enabled"
 )
 
 type BetaDataResidency struct {
@@ -182,12 +301,8 @@ type BetaDataResidency struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaDataResidency) RawJSON() string { return r.JSON.raw }
-func (r *BetaDataResidency) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Permitted inference geo values. 'unrestricted' means all geos are allowed.
+//
 // BetaDataResidencyAllowedInferenceGeosUnion contains all possible properties and
 // values from [[]BetaAllowedInferenceGeo], [constant.Unrestricted].
 //
@@ -207,23 +322,6 @@ type BetaDataResidencyAllowedInferenceGeosUnion struct {
 		OfUnrestricted respjson.Field
 		raw            string
 	} `json:"-"`
-}
-
-func (u BetaDataResidencyAllowedInferenceGeosUnion) AsGeos() (v []BetaAllowedInferenceGeo) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u BetaDataResidencyAllowedInferenceGeosUnion) AsUnrestricted() (v constant.Unrestricted) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u BetaDataResidencyAllowedInferenceGeosUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *BetaDataResidencyAllowedInferenceGeosUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Default inference geo applied when requests omit the parameter.
@@ -260,14 +358,10 @@ type BetaDataResidencyCreateConfigParam struct {
 	paramObj
 }
 
-func (r BetaDataResidencyCreateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDataResidencyCreateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDataResidencyCreateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Permitted inference geo values. Defaults to 'unrestricted' if omitted, which
+// allows all geos. Use the string 'unrestricted' to allow all geos, or a list of
+// specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -276,22 +370,6 @@ type BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDataResidencyCreateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Defaults to
@@ -324,14 +402,9 @@ type BetaDataResidencyUpdateConfigParam struct {
 	paramObj
 }
 
-func (r BetaDataResidencyUpdateConfigParam) MarshalJSON() (data []byte, err error) {
-	type shadow BetaDataResidencyUpdateConfigParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaDataResidencyUpdateConfigParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Permitted inference geo values. Use 'unrestricted' to allow all geos, or a list
+// of specific geos.
+//
 // Only one field can be non-zero.
 //
 // Use [param.IsOmitted] to confirm if a field is set.
@@ -340,22 +413,6 @@ type BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam struct {
 	// Construct this variant with constant.ValueOf[constant.Unrestricted]()
 	OfUnrestricted constant.Unrestricted `json:",omitzero,inline"`
 	paramUnion
-}
-
-func (u BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) MarshalJSON() ([]byte, error) {
-	return param.MarshalUnion(u, u.OfGeos, u.OfUnrestricted)
-}
-func (u *BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, u)
-}
-
-func (u *BetaDataResidencyUpdateConfigAllowedInferenceGeosUnionParam) asAny() any {
-	if !param.IsOmitted(u.OfGeos) {
-		return &u.OfGeos
-	} else if !param.IsOmitted(u.OfUnrestricted) {
-		return &u.OfUnrestricted
-	}
-	return nil
 }
 
 // Default inference geo applied when requests omit the parameter. Must be a member
@@ -367,6 +424,142 @@ const (
 	BetaDataResidencyUpdateConfigDefaultInferenceGeoUs     BetaDataResidencyUpdateConfigDefaultInferenceGeo = "us"
 )
 
+// The organization's External Storage that `external_storage_id` names.
+type BetaExternalStorageMember struct {
+	// The External Storage ID, which starts with `estrg_`. Through Claude Platform on
+	// AWS, storage whose `provider_config.type` is `aws` has its bucket ARN as its ID
+	// instead: `arn:<partition>:s3:::<bucket_name>`, where `<partition>` is the
+	// partition of the bucket's region.
+	ExternalStorageID string            `json:"external_storage_id" api:"required"`
+	Type              constant.External `json:"type" default:"external"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		ExternalStorageID respjson.Field
+		Type              respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
+	} `json:"-"`
+}
+
+// The organization's External Storage that `external_storage_id` names.
+//
+// The properties ExternalStorageID, Type are required.
+type BetaExternalStorageMemberParam struct {
+	// The External Storage ID, which starts with `estrg_`. Through Claude Platform on
+	// AWS, storage whose `provider_config.type` is `aws` has its bucket ARN as its ID
+	// instead: `arn:<partition>:s3:::<bucket_name>`, where `<partition>` is the
+	// partition of the bucket's region.
+	ExternalStorageID string `json:"external_storage_id" api:"required"`
+	// This field can be elided, and will marshal its zero value as "external".
+	Type constant.External `json:"type" default:"external"`
+	paramObj
+}
+
+type BetaInferenceDataPrivacy struct {
+	// The Workspace's human review setting. Human review is off only while this is
+	// `disabled` and Anthropic's approval stands.
+	HumanReview BetaAnthropicHumanReview `json:"human_review"`
+	// Where the data Anthropic's safeguards systems retain for the Workspace goes.
+	// `external` sends it to the External Storage that `external_storage_id` names.
+	// `internal` means no External Storage: it goes to Anthropic's storage or, on a
+	// cloud provider's platform, to that provider's storage. `none` means that the
+	// organization's zero data retention applies, even if External Storage is still
+	// attached. A recent change may not have taken effect yet.
+	SafeguardsStorage BetaStorageMemberUnion `json:"safeguards_storage"`
+	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
+	// findings about those transcripts) go. `external` sends them to the External
+	// Storage that `external_storage_id` names. `internal` means no External Storage,
+	// so no copies are made. A recent change may not have taken effect yet.
+	TranscriptsStorage BetaStorageMemberUnion `json:"transcripts_storage"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		HumanReview        respjson.Field
+		SafeguardsStorage  respjson.Field
+		TranscriptsStorage respjson.Field
+		ExtraFields        map[string]respjson.Field
+		raw                string
+	} `json:"-"`
+}
+
+// Where the Workspace's retained inference data and transcript copies go, and
+// whether Anthropic's human review applies. A member cannot be null; omit it
+// instead.
+type BetaInferenceDataPrivacyCreateParam struct {
+	// Whether Anthropic's human review applies to the Workspace. `disabled` needs
+	// Anthropic's approval. When omitted, `enabled`. Cannot be null.
+	HumanReview BetaAnthropicHumanReviewParam `json:"human_review,omitzero"`
+	// Where the data Anthropic's safeguards systems retain for the Workspace goes.
+	// `external` sends it, once the attach takes effect, to the External Storage that
+	// `external_storage_id` names. `internal` means no External Storage: it goes to
+	// Anthropic's storage or, on a cloud provider's platform, to that provider's
+	// storage. Organizations with zero data retention must use the Console to change
+	// to `internal`. For these organizations, `none` turns retention off and detaches
+	// this field's External Storage, while changing to `external` turns retention on.
+	// If an existing Workspace can't change to `external`, create a new one with that
+	// storage. When omitted, `internal`, or `none` with zero data retention. Cannot be
+	// null.
+	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
+	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
+	// findings about those transcripts) go. `external` sends them, once the attach
+	// takes effect, to the External Storage that `external_storage_id` names.
+	// `internal` means no External Storage, so no copies are made. When omitted,
+	// `internal`. Cannot be null.
+	TranscriptsStorage BetaStorageMemberParamUnion `json:"transcripts_storage,omitzero"`
+	paramObj
+}
+
+// Changes to where the Workspace's retained inference data and transcript copies
+// go, and to whether Anthropic's human review applies. An omitted member is
+// unchanged; a member cannot be null.
+type BetaInferenceDataPrivacyUpdateParam struct {
+	// Whether Anthropic's human review applies to the Workspace from now on.
+	// `disabled` needs Anthropic's approval. When omitted, unchanged. Cannot be null.
+	HumanReview BetaAnthropicHumanReviewParam `json:"human_review,omitzero"`
+	// Where the data Anthropic's safeguards systems retain for the Workspace goes once
+	// the change takes effect. `external` sends it to the External Storage that
+	// `external_storage_id` names. `internal` means no External Storage: it goes to
+	// Anthropic's storage or, on a cloud provider's platform, to that provider's
+	// storage. Organizations with zero data retention must use the Console to change
+	// to `internal`. For these organizations, `none` turns retention off and detaches
+	// this field's External Storage, while changing to `external` turns retention on.
+	// If an existing Workspace can't change to `external`, create a new one with that
+	// storage. When omitted, unchanged. Cannot be null.
+	SafeguardsStorage BetaStorageMemberParamUnion `json:"safeguards_storage,omitzero"`
+	// Where copies of the Workspace's transcripts and its cases (Anthropic's safety
+	// findings about those transcripts) go once the change takes effect. `external`
+	// sends them to the External Storage that `external_storage_id` names. `internal`
+	// means no External Storage, so no more copies are made. When omitted, unchanged.
+	// Cannot be null.
+	TranscriptsStorage BetaStorageMemberParamUnion `json:"transcripts_storage,omitzero"`
+	paramObj
+}
+
+// No External Storage for this purpose.
+type BetaInternalStorage struct {
+	Type constant.Internal `json:"type" default:"internal"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+func NewBetaInternalStorageParam() BetaInternalStorageParam {
+	return BetaInternalStorageParam{
+		Type: "internal",
+	}
+}
+
+// No External Storage for this purpose.
+//
+// This struct has a constant value, construct it with
+// [NewBetaInternalStorageParam].
+type BetaInternalStorageParam struct {
+	Type constant.Internal `json:"type" default:"internal"`
+	paramObj
+}
+
 type BetaNoBillingWorkspaceRole string
 
 const (
@@ -375,6 +568,65 @@ const (
 	BetaNoBillingWorkspaceRoleWorkspaceRestrictedDeveloper BetaNoBillingWorkspaceRole = "workspace_restricted_developer"
 	BetaNoBillingWorkspaceRoleWorkspaceUser                BetaNoBillingWorkspaceRole = "workspace_user"
 )
+
+// The organization's zero data retention applies. For `safeguards_storage` only.
+type BetaNoStorage struct {
+	Type constant.None `json:"type" default:"none"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Type        respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+func NewBetaNoStorageParam() BetaNoStorageParam {
+	return BetaNoStorageParam{
+		Type: "none",
+	}
+}
+
+// The organization's zero data retention applies. For `safeguards_storage` only.
+//
+// This struct has a constant value, construct it with [NewBetaNoStorageParam].
+type BetaNoStorageParam struct {
+	Type constant.None `json:"type" default:"none"`
+	paramObj
+}
+
+// BetaStorageMemberUnion contains all possible properties and values from
+// [BetaInternalStorage], [BetaExternalStorageMember], [BetaNoStorage].
+//
+// Use the [BetaStorageMemberUnion.AsAny] method to switch on the variant.
+//
+// Use the methods beginning with 'As' to cast the union to one of its variants.
+type BetaStorageMemberUnion struct {
+	// Any of "internal", "external", "none".
+	Type string `json:"type"`
+	// This field is from variant [BetaExternalStorageMember].
+	ExternalStorageID string `json:"external_storage_id"`
+	JSON              struct {
+		Type              respjson.Field
+		ExternalStorageID respjson.Field
+		raw               string
+	} `json:"-"`
+}
+
+func BetaStorageMemberParamOfExternal(externalStorageID string) BetaStorageMemberParamUnion {
+	var external BetaExternalStorageMemberParam
+	external.ExternalStorageID = externalStorageID
+	return BetaStorageMemberParamUnion{OfExternal: &external}
+}
+
+// Only one field can be non-zero.
+//
+// Use [param.IsOmitted] to confirm if a field is set.
+type BetaStorageMemberParamUnion struct {
+	OfInternal *BetaInternalStorageParam       `json:",omitzero,inline" variant:"internal"`
+	OfExternal *BetaExternalStorageMemberParam `json:",omitzero,inline" variant:"external"`
+	OfNone     *BetaNoStorageParam             `json:",omitzero,inline" variant:"none"`
+	paramUnion `discriminator:"type"`
+}
 
 type BetaWorkspace struct {
 	// ID of the Workspace.
@@ -405,12 +657,13 @@ type BetaWorkspace struct {
 	// When set, data stored for this Workspace is encrypted with the referenced key.
 	// Create key configurations with the External Keys API. On Claude Platform on AWS
 	// the value for an AWS KMS key is the key's ARN, and your organization's own key
-	// must be a single-Region key in the same AWS account and Region as the Workspace.
-	// On that platform the key is validated against this Workspace when it is
-	// attached, so a key-policy problem is reported as an error on this request. This
-	// field is write-once: once a key is attached to a Workspace it cannot be detached
-	// or replaced. To rotate key material, rotate the underlying key on your cloud
-	// KMS; the `external_key_id` stays the same.
+	// must be a single-Region key in the same Region as the Workspace. If that key is
+	// outside the Workspace's AWS account, it can be attached only by updating an
+	// active Workspace. On that platform the key is validated against this Workspace
+	// when it is attached, so a key-policy problem is reported as an error on this
+	// request. This field is write-once: once a key is attached to a Workspace it
+	// cannot be detached or replaced. To rotate key material, rotate the underlying
+	// key on your cloud KMS; the `external_key_id` stays the same.
 	ExternalKeyID string `json:"external_key_id" api:"required"`
 	// Name of the Workspace.
 	Name string `json:"name" api:"required"`
@@ -425,28 +678,30 @@ type BetaWorkspace struct {
 	// inference request through a Workspace that has a user profile must name that
 	// profile.
 	UserProfileID string `json:"user_profile_id" api:"required"`
+	// Where the Workspace's retained inference data and transcript copies go, and
+	// whether Anthropic's human review applies. The API returns this object only if
+	// you send `efs-2026-10-01` in the `anthropic-beta` header. The object includes
+	// `safeguards_storage` even if your organization doesn't have External Storage
+	// enabled. Each of the object's other fields appears only if the corresponding
+	// feature is enabled.
+	InferenceDataPrivacy BetaInferenceDataPrivacy `json:"inference_data_privacy"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID            respjson.Field
-		ArchivedAt    respjson.Field
-		CompartmentID respjson.Field
-		CreatedAt     respjson.Field
-		DataResidency respjson.Field
-		DisplayColor  respjson.Field
-		ExternalKeyID respjson.Field
-		Name          respjson.Field
-		Tags          respjson.Field
-		Type          respjson.Field
-		UserProfileID respjson.Field
-		ExtraFields   map[string]respjson.Field
-		raw           string
+		ID                   respjson.Field
+		ArchivedAt           respjson.Field
+		CompartmentID        respjson.Field
+		CreatedAt            respjson.Field
+		DataResidency        respjson.Field
+		DisplayColor         respjson.Field
+		ExternalKeyID        respjson.Field
+		Name                 respjson.Field
+		Tags                 respjson.Field
+		Type                 respjson.Field
+		UserProfileID        respjson.Field
+		InferenceDataPrivacy respjson.Field
+		ExtraFields          map[string]respjson.Field
+		raw                  string
 	} `json:"-"`
-}
-
-// Returns the unmodified JSON received from the API
-func (r BetaWorkspace) RawJSON() string { return r.JSON.raw }
-func (r *BetaWorkspace) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaWorkspaceMember struct {
@@ -474,12 +729,6 @@ type BetaWorkspaceMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaWorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaWorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaWorkspaceRole string
 
 const (
@@ -500,17 +749,18 @@ type BetaOrganizationWorkspaceNewParams struct {
 	// When set, data stored for this Workspace is encrypted with the referenced key.
 	// Create key configurations with the External Keys API. On Claude Platform on AWS
 	// the value for an AWS KMS key is the key's ARN, and your organization's own key
-	// must be a single-Region key in the same AWS account and Region as the Workspace.
-	// On that platform the key is validated against this Workspace when it is
-	// attached, so a key-policy problem is reported as an error on this request. This
-	// field is write-once: once a key is attached to a Workspace it cannot be detached
-	// or replaced. To rotate key material, rotate the underlying key on your cloud
-	// KMS; the `external_key_id` stays the same.
+	// must be a single-Region key in the same Region as the Workspace. If that key is
+	// outside the Workspace's AWS account, it can be attached only by updating an
+	// active Workspace. On that platform the key is validated against this Workspace
+	// when it is attached, so a key-policy problem is reported as an error on this
+	// request. This field is write-once: once a key is attached to a Workspace it
+	// cannot be detached or replaced. To rotate key material, rotate the underlying
+	// key on your cloud KMS; the `external_key_id` stays the same.
 	ExternalKeyID param.Opt[string] `json:"external_key_id,omitzero"`
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. The user profile can't be replaced or removed
-	// later; only deleting the user profile clears it.
+	// later, and it can't be deleted until every Workspace that has it is archived.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
@@ -519,17 +769,26 @@ type BetaOrganizationWorkspaceNewParams struct {
 	// `workspace_geo: "us"`, `allowed_inference_geos: "unrestricted"`, and
 	// `default_inference_geo: "global"`.
 	DataResidency BetaDataResidencyCreateConfigParam `json:"data_residency,omitzero"`
+	// Where the Workspace's retained inference data and transcript copies go, and
+	// whether Anthropic's human review applies. Requires `efs-2026-10-01` in the
+	// `anthropic-beta` header. The field can't be null. If you omit it, `human_review`
+	// defaults to `enabled`, and both `safeguards_storage` and `transcripts_storage`
+	// default to `internal`. With zero data retention, `safeguards_storage` defaults
+	// to `none` instead. To set this field, use an OAuth token or an API key that
+	// belongs to a user or a service account. An Admin API key can only set
+	// `safeguards_storage` to `none`, and only if the organization is on zero data
+	// retention and the change doesn't detach storage.
+	InferenceDataPrivacy BetaInferenceDataPrivacyCreateParam `json:"inference_data_privacy,omitzero"`
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
-func (r BetaOrganizationWorkspaceNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWorkspaceNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationWorkspaceNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
+type BetaOrganizationWorkspaceGetParams struct {
+	// Optional. Send `efs-2026-10-01` in this header to use this endpoint's beta
+	// features: additional parameters, accepted values and response fields.
+	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
+	paramObj
 }
 
 type BetaOrganizationWorkspaceUpdateParams struct {
@@ -540,35 +799,41 @@ type BetaOrganizationWorkspaceUpdateParams struct {
 	// When set, data stored for this Workspace is encrypted with the referenced key.
 	// Create key configurations with the External Keys API. On Claude Platform on AWS
 	// the value for an AWS KMS key is the key's ARN, and your organization's own key
-	// must be a single-Region key in the same AWS account and Region as the Workspace.
-	// On that platform the key is validated against this Workspace when it is
-	// attached, so a key-policy problem is reported as an error on this request. This
-	// field is write-once: once a key is attached to a Workspace it cannot be detached
-	// or replaced. To rotate key material, rotate the underlying key on your cloud
-	// KMS; the `external_key_id` stays the same.
+	// must be a single-Region key in the same Region as the Workspace. If that key is
+	// outside the Workspace's AWS account, it can be attached only by updating an
+	// active Workspace. On that platform the key is validated against this Workspace
+	// when it is attached, so a key-policy problem is reported as an error on this
+	// request. This field is write-once: once a key is attached to a Workspace it
+	// cannot be detached or replaced. To rotate key material, rotate the underlying
+	// key on your cloud KMS; the `external_key_id` stays the same.
 	ExternalKeyID param.Opt[string] `json:"external_key_id,omitzero"`
 	// Name of the Workspace.
 	Name param.Opt[string] `json:"name,omitzero"`
 	// ID of a user profile to attach to the Workspace. Every inference request through
 	// the Workspace must then name this user profile; the API rejects a request that
 	// names none or a different one. Once set, it can't be replaced or removed
-	// (sending the same ID again changes nothing); only deleting the user profile
-	// clears it. The default Workspace can't have a user profile.
+	// (sending the same ID again changes nothing), and the user profile can't be
+	// deleted until every Workspace that has it is archived. It can't be set on a
+	// Workspace whose External Key isn't bound to this user profile. The default
+	// Workspace can't have a user profile.
 	UserProfileID param.Opt[string] `json:"user_profile_id,omitzero"`
 	// User-defined tags as string key-value pairs. Keys may not begin with
 	// `anthropic`.
 	Tags map[string]string `json:"tags,omitzero"`
 	// Data residency configuration for the workspace.
 	DataResidency BetaDataResidencyUpdateConfigParam `json:"data_residency,omitzero"`
+	// Changes to where the Workspace's retained inference data and transcript copies
+	// go, and to whether Anthropic's human review applies. Requires the
+	// `efs-2026-10-01` `anthropic-beta` value. An omitted member is unchanged. Cannot
+	// be null. To set this field, use an OAuth token or an API key that belongs to a
+	// user or a service account. An Admin API key can only set `safeguards_storage` to
+	// `none`, and only if the organization is on zero data retention and the change
+	// doesn't detach storage.
+	InferenceDataPrivacy BetaInferenceDataPrivacyUpdateParam `json:"inference_data_privacy,omitzero"`
+	// Optional. Send `efs-2026-10-01` in this header to use this endpoint's beta
+	// features: additional parameters, accepted values and response fields.
+	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationWorkspaceUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationWorkspaceUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationWorkspaceUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type BetaOrganizationWorkspaceListParams struct {
@@ -590,14 +855,19 @@ type BetaOrganizationWorkspaceListParams struct {
 	// `include_default` still apply, and IDs of Workspaces the caller can't list are
 	// left out.
 	IDs []string `query:"ids,omitzero" json:"-"`
+	// Only the Workspaces with one of these user profiles (`uprof_...`) attached. At
+	// most 10 IDs. `before_id` isn't accepted with this filter; page forward with
+	// `after_id`.
+	UserProfileIDs []string `query:"user_profile_ids,omitzero" json:"-"`
+	// Optional. Send `efs-2026-10-01` in this header to use this endpoint's beta
+	// features: additional parameters, accepted values and response fields.
+	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
 }
 
-// URLQuery serializes [BetaOrganizationWorkspaceListParams]'s query parameters as
-// `url.Values`.
-func (r BetaOrganizationWorkspaceListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
+type BetaOrganizationWorkspaceArchiveParams struct {
+	// Optional. Send `efs-2026-10-01` in this header to use this endpoint's beta
+	// features: additional parameters, accepted values and response fields.
+	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
+	paramObj
 }

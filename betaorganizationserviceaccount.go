@@ -5,13 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -49,12 +46,18 @@ func NewBetaOrganizationServiceAccountService(opts ...option.RequestOption) (r B
 // Create a service account.
 //
 // A service account is a named workload identity that federation rules target.
-// `organization_role` is `developer` (default) or `admin`; a rule may only be
-// created or retargeted to grant `org:admin` scope when the target's
-// `organization_role` is `admin`. Creating an `admin`-role service account
-// requires an interactive credential (a user OAuth token or a Console session) — a
-// workload may only create `developer`-role service accounts.
+// `organization_role` is `developer` (default) or `admin`. A token with
+// `org:admin` scope can do only what the service account's roles allow. Creating
+// an `admin`-role service account requires an interactive credential (a user OAuth
+// token or a Console session) — a workload may only create `developer`-role
+// service accounts.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) New(ctx context.Context, params BetaOrganizationServiceAccountNewParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -81,6 +84,7 @@ func (r *BetaOrganizationServiceAccountService) New(ctx context.Context, params 
 //
 // Retrieve a service account by its ID (`svac_...`).
 func (r *BetaOrganizationServiceAccountService) Get(ctx context.Context, serviceAccountID string, query BetaOrganizationServiceAccountGetParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(query.Betas) > 0 {
 		headerValues := make([]string, len(query.Betas))
 		for i, v := range query.Betas {
@@ -114,7 +118,13 @@ func (r *BetaOrganizationServiceAccountService) Get(ctx context.Context, service
 // changed. Archived service accounts cannot be updated; this returns 400. Setting
 // `organization_role` to `admin` (even when unchanged) requires an interactive
 // credential (a user OAuth token or a Console session).
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) Update(ctx context.Context, serviceAccountID string, params BetaOrganizationServiceAccountUpdateParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -149,6 +159,7 @@ func (r *BetaOrganizationServiceAccountService) Update(ctx context.Context, serv
 // service accounts.
 func (r *BetaOrganizationServiceAccountService) List(ctx context.Context, params BetaOrganizationServiceAccountListParams, opts ...option.RequestOption) (res *pagination.PageCursor[BetaServiceAccount], err error) {
 	var raw *http.Response
+	opts = slices.Clip(opts)
 	if len(params.Betas) > 0 {
 		headerValues := make([]string, len(params.Betas))
 		for i, v := range params.Betas {
@@ -201,7 +212,14 @@ func (r *BetaOrganizationServiceAccountService) ListAutoPaging(ctx context.Conte
 // `archived_at`. Rejected with 400 if any live (non-archived) federation rule
 // still targets this service account, same as issuer archival; archive those rules
 // first or change their target to another service account.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeAPIKeyRequesterUnconfirmed] (HTTP 403)
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *BetaOrganizationServiceAccountService) Archive(ctx context.Context, serviceAccountID string, body BetaOrganizationServiceAccountArchiveParams, opts ...option.RequestOption) (res *BetaServiceAccount, err error) {
+	opts = slices.Clip(opts)
 	if len(body.Betas) > 0 {
 		headerValues := make([]string, len(body.Betas))
 		for i, v := range body.Betas {
@@ -243,10 +261,8 @@ type BetaServiceAccount struct {
 	Description string `json:"description" api:"required"`
 	// Admin-chosen slug identifier.
 	Name string `json:"name" api:"required"`
-	// Org-level role. A federation rule may only be created or retargeted to grant
-	// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-	// is later demoted to `developer` is rejected at token exchange. Rules granting
-	// `org:admin` are managed in the Console.
+	// Org-level role. A token with `org:admin` scope can do only what the service
+	// account's roles allow. Rules granting `org:admin` are managed in the Console.
 	//
 	// Any of "admin", "developer".
 	OrganizationRole BetaServiceAccountOrganizationRole `json:"organization_role" api:"required"`
@@ -273,16 +289,8 @@ type BetaServiceAccount struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServiceAccount) RawJSON() string { return r.JSON.raw }
-func (r *BetaServiceAccount) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Org-level role. A federation rule may only be created or retargeted to grant
-// `org:admin` scope when this is `admin`. A rule granting `org:admin` whose target
-// is later demoted to `developer` is rejected at token exchange. Rules granting
-// `org:admin` are managed in the Console.
+// Org-level role. A token with `org:admin` scope can do only what the service
+// account's roles allow. Rules granting `org:admin` are managed in the Console.
 type BetaServiceAccountOrganizationRole string
 
 const (
@@ -321,12 +329,6 @@ type BetaServiceAccountWorkspaceMember struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r BetaServiceAccountWorkspaceMember) RawJSON() string { return r.JSON.raw }
-func (r *BetaServiceAccountWorkspaceMember) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type BetaOrganizationServiceAccountNewParams struct {
 	// Slug identifier (lowercase, digits, hyphens). Unique within the organization; a
 	// duplicate name returns 409.
@@ -340,14 +342,6 @@ type BetaOrganizationServiceAccountNewParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-func (r BetaOrganizationServiceAccountNewParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationServiceAccountNewParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationServiceAccountNewParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 // Org-level role. Defaults to `developer`.
@@ -377,14 +371,6 @@ type BetaOrganizationServiceAccountUpdateParams struct {
 	paramObj
 }
 
-func (r BetaOrganizationServiceAccountUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow BetaOrganizationServiceAccountUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *BetaOrganizationServiceAccountUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 // Replaces the org-level role. Omit or send `null` to leave unchanged.
 type BetaOrganizationServiceAccountUpdateParamsOrganizationRole string
 
@@ -403,15 +389,6 @@ type BetaOrganizationServiceAccountListParams struct {
 	// Optional header to specify the beta version(s) you want to use.
 	Betas []AnthropicBeta `header:"anthropic-beta,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [BetaOrganizationServiceAccountListParams]'s query
-// parameters as `url.Values`.
-func (r BetaOrganizationServiceAccountListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 type BetaOrganizationServiceAccountArchiveParams struct {

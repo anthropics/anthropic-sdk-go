@@ -2,15 +2,11 @@ package anthropic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
-	"github.com/anthropics/anthropic-sdk-go/v2/internal/apiquery"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/pagination"
@@ -48,6 +44,11 @@ func NewOrganizationWorkspaceRateLimitService(opts ...option.RequestOption) (r O
 // Returns the targeted group's entry with this request applied, in the shape
 // `GET /v1/organizations/workspaces/{workspace_id}/rate_limits` returns. Changes
 // take effect within about an hour.
+//
+// When the returned error is an [*apierror.Error], compare the
+// [apierror.Error.ErrorCode] against these values.
+//
+//   - [ErrorCodeSandboxEgressRestricted] (HTTP 403)
 func (r *OrganizationWorkspaceRateLimitService) Update(ctx context.Context, rateLimitID string, params OrganizationWorkspaceRateLimitUpdateParams, opts ...option.RequestOption) (res *WorkspaceRateLimit, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if params.WorkspaceID == "" {
@@ -141,12 +142,8 @@ type WorkspaceRateLimit struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r WorkspaceRateLimit) RawJSON() string { return r.JSON.raw }
-func (r *WorkspaceRateLimit) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// The rate-limit group this entry's limits apply to.
+//
 // WorkspaceRateLimitGroupUnion contains all possible properties and values from
 // [OrganizationRateLimitModelGroup], [OrganizationRateLimitBatchGroup],
 // [OrganizationRateLimitTokenCountGroup], [OrganizationRateLimitFilesGroup],
@@ -169,87 +166,6 @@ type WorkspaceRateLimitGroupUnion struct {
 	} `json:"-"`
 }
 
-// anyWorkspaceRateLimitGroup is implemented by each variant of
-// [WorkspaceRateLimitGroupUnion] to add type safety for the return type of
-// [WorkspaceRateLimitGroupUnion.AsAny]
-type anyWorkspaceRateLimitGroup interface {
-	implWorkspaceRateLimitGroupUnion()
-}
-
-func (OrganizationRateLimitModelGroup) implWorkspaceRateLimitGroupUnion()      {}
-func (OrganizationRateLimitBatchGroup) implWorkspaceRateLimitGroupUnion()      {}
-func (OrganizationRateLimitTokenCountGroup) implWorkspaceRateLimitGroupUnion() {}
-func (OrganizationRateLimitFilesGroup) implWorkspaceRateLimitGroupUnion()      {}
-func (OrganizationRateLimitSkillsGroup) implWorkspaceRateLimitGroupUnion()     {}
-func (OrganizationRateLimitWebSearchGroup) implWorkspaceRateLimitGroupUnion()  {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := WorkspaceRateLimitGroupUnion.AsAny().(type) {
-//	case anthropic.OrganizationRateLimitModelGroup:
-//	case anthropic.OrganizationRateLimitBatchGroup:
-//	case anthropic.OrganizationRateLimitTokenCountGroup:
-//	case anthropic.OrganizationRateLimitFilesGroup:
-//	case anthropic.OrganizationRateLimitSkillsGroup:
-//	case anthropic.OrganizationRateLimitWebSearchGroup:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u WorkspaceRateLimitGroupUnion) AsAny() anyWorkspaceRateLimitGroup {
-	switch u.Type {
-	case "model_group":
-		return u.AsModelGroup()
-	case "batch":
-		return u.AsBatch()
-	case "token_count":
-		return u.AsTokenCount()
-	case "files":
-		return u.AsFiles()
-	case "skills":
-		return u.AsSkills()
-	case "web_search":
-		return u.AsWebSearch()
-	}
-	return nil
-}
-
-func (u WorkspaceRateLimitGroupUnion) AsModelGroup() (v OrganizationRateLimitModelGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u WorkspaceRateLimitGroupUnion) AsBatch() (v OrganizationRateLimitBatchGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u WorkspaceRateLimitGroupUnion) AsTokenCount() (v OrganizationRateLimitTokenCountGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u WorkspaceRateLimitGroupUnion) AsFiles() (v OrganizationRateLimitFilesGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u WorkspaceRateLimitGroupUnion) AsSkills() (v OrganizationRateLimitSkillsGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u WorkspaceRateLimitGroupUnion) AsWebSearch() (v OrganizationRateLimitWebSearchGroup) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u WorkspaceRateLimitGroupUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *WorkspaceRateLimitGroupUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type WorkspaceRateLimitOrganizationSource struct {
 	// Always `organization`: no workspace-level override is stored, so the
 	// organization's value applies.
@@ -262,13 +178,13 @@ type WorkspaceRateLimitOrganizationSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r WorkspaceRateLimitOrganizationSource) RawJSON() string { return r.JSON.raw }
-func (r *WorkspaceRateLimitOrganizationSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
-// Rate limiter type.
+// Rate limiter type. `input_tokens_per_minute` counts every input token, cache
+// reads included. `input_tokens_per_minute_cache_aware` does not count cache
+// reads, and on current models the organization's input-token limit usually has
+// this type. A workspace limit of either type applies alongside the organization's
+// limit, not in place of it. Because cache reads count toward an
+// `input_tokens_per_minute` limit, it can reject requests that read mostly from
+// the cache while the organization's limit still has room.
 type WorkspaceRateLimitType string
 
 const (
@@ -288,7 +204,13 @@ type WorkspaceRateLimitUpdateValueParam struct {
 	// New limit value. Set to null to clear the workspace override and fall back to
 	// the organization limit.
 	Value param.Opt[int64] `json:"value,omitzero" api:"required"`
-	// Rate limiter type.
+	// Rate limiter type. `input_tokens_per_minute` counts every input token, cache
+	// reads included. `input_tokens_per_minute_cache_aware` does not count cache
+	// reads, and on current models the organization's input-token limit usually has
+	// this type. A workspace limit of either type applies alongside the organization's
+	// limit, not in place of it. Because cache reads count toward an
+	// `input_tokens_per_minute` limit, it can reject requests that read mostly from
+	// the cache while the organization's limit still has room.
 	//
 	// Any of "fast_itpmca", "fast_otpm", "input_tokens_per_minute",
 	// "input_tokens_per_minute_cache_aware", "output_tokens_per_minute",
@@ -296,14 +218,6 @@ type WorkspaceRateLimitUpdateValueParam struct {
 	// "tool_uses_per_second".
 	Type WorkspaceRateLimitType `json:"type,omitzero" api:"required"`
 	paramObj
-}
-
-func (r WorkspaceRateLimitUpdateValueParam) MarshalJSON() (data []byte, err error) {
-	type shadow WorkspaceRateLimitUpdateValueParam
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *WorkspaceRateLimitUpdateValueParam) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type WorkspaceRateLimitValue struct {
@@ -314,7 +228,7 @@ type WorkspaceRateLimitValue struct {
 	// `include_inherited` is `true`, and then `value` equals `org_limit`.
 	Source WorkspaceRateLimitValueSourceUnion `json:"source" api:"required"`
 	// The limiter type (for example, `requests_per_minute` or
-	// `input_tokens_per_minute`).
+	// `input_tokens_per_minute_cache_aware`).
 	Type string `json:"type" api:"required"`
 	// The workspace's value for this limiter type: the workspace-level override when
 	// `source.type` is `workspace`, otherwise the organization's value.
@@ -330,12 +244,9 @@ type WorkspaceRateLimitValue struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r WorkspaceRateLimitValue) RawJSON() string { return r.JSON.raw }
-func (r *WorkspaceRateLimitValue) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
+// Where `value` comes from. `organization` values are listed only when
+// `include_inherited` is `true`, and then `value` equals `org_limit`.
+//
 // WorkspaceRateLimitValueSourceUnion contains all possible properties and values
 // from [WorkspaceRateLimitWorkspaceSource],
 // [WorkspaceRateLimitOrganizationSource].
@@ -353,51 +264,6 @@ type WorkspaceRateLimitValueSourceUnion struct {
 	} `json:"-"`
 }
 
-// anyWorkspaceRateLimitValueSource is implemented by each variant of
-// [WorkspaceRateLimitValueSourceUnion] to add type safety for the return type of
-// [WorkspaceRateLimitValueSourceUnion.AsAny]
-type anyWorkspaceRateLimitValueSource interface {
-	implWorkspaceRateLimitValueSourceUnion()
-}
-
-func (WorkspaceRateLimitWorkspaceSource) implWorkspaceRateLimitValueSourceUnion()    {}
-func (WorkspaceRateLimitOrganizationSource) implWorkspaceRateLimitValueSourceUnion() {}
-
-// Use the following switch statement to find the correct variant
-//
-//	switch variant := WorkspaceRateLimitValueSourceUnion.AsAny().(type) {
-//	case anthropic.WorkspaceRateLimitWorkspaceSource:
-//	case anthropic.WorkspaceRateLimitOrganizationSource:
-//	default:
-//	  fmt.Errorf("no variant present")
-//	}
-func (u WorkspaceRateLimitValueSourceUnion) AsAny() anyWorkspaceRateLimitValueSource {
-	switch u.Type {
-	case "workspace":
-		return u.AsWorkspace()
-	case "organization":
-		return u.AsOrganization()
-	}
-	return nil
-}
-
-func (u WorkspaceRateLimitValueSourceUnion) AsWorkspace() (v WorkspaceRateLimitWorkspaceSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-func (u WorkspaceRateLimitValueSourceUnion) AsOrganization() (v WorkspaceRateLimitOrganizationSource) {
-	apijson.UnmarshalRoot(json.RawMessage(u.JSON.raw), &v)
-	return
-}
-
-// Returns the unmodified JSON received from the API
-func (u WorkspaceRateLimitValueSourceUnion) RawJSON() string { return u.JSON.raw }
-
-func (r *WorkspaceRateLimitValueSourceUnion) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type WorkspaceRateLimitWorkspaceSource struct {
 	// Always `workspace`: a workspace-level override is stored.
 	Type constant.Workspace `json:"type" default:"workspace"`
@@ -409,26 +275,12 @@ type WorkspaceRateLimitWorkspaceSource struct {
 	} `json:"-"`
 }
 
-// Returns the unmodified JSON received from the API
-func (r WorkspaceRateLimitWorkspaceSource) RawJSON() string { return r.JSON.raw }
-func (r *WorkspaceRateLimitWorkspaceSource) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 type OrganizationWorkspaceRateLimitUpdateParams struct {
 	// The ID of the workspace.
 	WorkspaceID string `path:"workspace_id" api:"required" json:"-"`
 	// Limits to set or clear. Unspecified limit types are unchanged.
 	Limits []WorkspaceRateLimitUpdateValueParam `json:"limits,omitzero" api:"required"`
 	paramObj
-}
-
-func (r OrganizationWorkspaceRateLimitUpdateParams) MarshalJSON() (data []byte, err error) {
-	type shadow OrganizationWorkspaceRateLimitUpdateParams
-	return param.MarshalObject(r, (*shadow)(&r))
-}
-func (r *OrganizationWorkspaceRateLimitUpdateParams) UnmarshalJSON(data []byte) error {
-	return apijson.UnmarshalRoot(data, r)
 }
 
 type OrganizationWorkspaceRateLimitListParams struct {
@@ -447,15 +299,6 @@ type OrganizationWorkspaceRateLimitListParams struct {
 	// Any of "batch", "files", "model_group", "skills", "token_count", "web_search".
 	GroupType OrganizationWorkspaceRateLimitListParamsGroupType `query:"group_type,omitzero" json:"-"`
 	paramObj
-}
-
-// URLQuery serializes [OrganizationWorkspaceRateLimitListParams]'s query
-// parameters as `url.Values`.
-func (r OrganizationWorkspaceRateLimitListParams) URLQuery() (v url.Values, err error) {
-	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatBrackets,
-		NestedFormat: apiquery.NestedQueryFormatBrackets,
-	})
 }
 
 // Filter by group type.

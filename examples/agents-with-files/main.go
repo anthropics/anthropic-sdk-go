@@ -108,6 +108,7 @@ func main() {
 
 	// Stream events until the session goes idle
 	stream := client.Beta.Sessions.Events.StreamEvents(ctx, session.ID, anthropic.BetaSessionEventStreamParams{})
+	defer stream.Close()
 	for stream.Next() {
 		event := stream.Current()
 		data, _ := json.MarshalIndent(event, "", "  ")

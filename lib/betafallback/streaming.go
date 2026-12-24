@@ -545,10 +545,8 @@ func (s *streamSplicer) rewriteTerminal(data []byte, includeSelf bool, stampReco
 // envelope, or a server-tool loop) contributes them verbatim; otherwise one
 // entry is synthesized from its delta usage. Every non-final entry is
 // (re)typed message — those attempts did not serve; the final hop's last
-// message is the fallback_message completer. The hop's model is stamped only
-// when the contribution is unambiguously the hop itself: a single entry. A
-// multi-entry array attributes per-iteration usage the wire did not break
-// down by model.
+// message is the fallback_message completer. The serving hop keeps its other records
+// verbatim, including their original model attribution.
 func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMessage {
 	var entries []json.RawMessage
 	if reported := gjson.GetBytes(deltaData, "usage.iterations"); reported.IsArray() && len(reported.Array()) > 0 {
@@ -571,6 +569,9 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 		entries = append(entries, synthesizedEntry(deltaData, nil))
 	}
 	for i, entry := range entries {
+		if final && i != lastMessage {
+			continue
+		}
 		typ := gjson.GetBytes(entry, "type").String()
 		switch {
 		case final && i == lastMessage:
@@ -588,7 +589,7 @@ func (s *streamSplicer) hopIterations(deltaData []byte, final bool) []json.RawMe
 		}
 		// Entries the hop supplied unlabeled can only be the hop's own
 		// attempts; a server-stitched envelope labels its merged ledger.
-		if !gjson.GetBytes(patched, "model").Exists() {
+		if model := gjson.GetBytes(patched, "model"); !model.Exists() || (final && i == lastMessage && model.String() == "") {
 			if p, err := sjson.SetBytes(patched, "model", s.hopModel); err == nil {
 				patched = p
 			}

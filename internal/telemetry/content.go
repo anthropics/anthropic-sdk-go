@@ -335,13 +335,17 @@ type inputContent struct {
 // newInputContent serializes the parameters system and messages, which are
 // those JSON values: each part of the system instructions, and each part of
 // each message, once. It keeps a copy of stopSequences, the parameter of that
-// name, when all of them are valid UTF-8.
+// name, when all of them are valid UTF-8: a copy of each string too, so that
+// the span does not keep alive a request body that they are substrings of.
 func newInputContent(system, messages gjson.Result, stopSequences []string) inputContent {
 	var input inputContent
 	// A string that is not valid UTF-8 can fail the whole export, so stop
 	// sequences that have one are left out, and only they are.
 	if !slices.ContainsFunc(stopSequences, func(s string) bool { return !utf8.ValidString(s) }) {
-		input.stopSequences = slices.Clone(stopSequences)
+		input.stopSequences = make([]string, len(stopSequences))
+		for i, s := range stopSequences {
+			input.stopSequences[i] = strings.Clone(s)
+		}
 	}
 	if system.Exists() {
 		input.system = marshalParts(contentParts(system))

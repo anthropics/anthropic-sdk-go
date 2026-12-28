@@ -83,9 +83,17 @@ func (s *joinedStream) Read(p []byte) (int, error) {
 		}
 		if s.stream.Next() {
 			s.err = s.forward(s.stream.Current())
-		} else if s.err = s.stream.Err(); s.err == nil {
-			s.releaseEnding(nil)
-			s.err = io.EOF
+		} else {
+			s.err = cmp.Or(s.stream.Err(), io.EOF)
+			if s.ctx.Err() == nil {
+				// A resumed delta still needs the turn's totals, but only
+				// message_stop can trigger another request.
+				var joined *anthropic.BetaMessage
+				if s.turn.resumes > 0 && len(s.heldEnding) > 0 {
+					joined = s.turn.Join(s.message.RawJSON())
+				}
+				s.releaseEnding(joined)
+			}
 		}
 	}
 	return s.out.Read(p)

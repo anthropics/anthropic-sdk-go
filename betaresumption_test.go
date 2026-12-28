@@ -591,6 +591,27 @@ func TestBetaAutoResume_KeepsTheDeltaWhenTheConnectionDropsBeforeMessageStop(t *
 	server.requireRequests(t, 1)
 }
 
+func TestBetaAutoResume_KeepsJoinedUsageWhenAResumedStreamDropsBeforeMessageStop(t *testing.T) {
+	data := strings.TrimSuffix(ended().response(2).events, messageStopEvent())
+	server := newResumeServer(t, timedOut("T1"), cutOffStream(data))
+	client := server.client(autoResume(1))
+	stream := client.Beta.Messages.NewStreaming(context.Background(), messageParams())
+	defer stream.Close()
+	var message BetaMessage
+	for stream.Next() {
+		require.NotEqual(t, "message_stop", stream.Current().Type)
+		require.NoError(t, message.Accumulate(stream.Current()))
+	}
+
+	require.ErrorIs(t, stream.Err(), io.ErrUnexpectedEOF)
+	server.requireRequests(t, 2)
+	require.Equal(t, BetaStopReasonEndTurn, message.StopReason)
+	require.Equal(t, int64(10), message.Usage.OutputTokens)
+	require.Equal(t, int64(20), message.Usage.InputTokens)
+	require.Equal(t, int64(2), message.Usage.ServerToolUse.WebSearchRequests)
+	require.Len(t, message.Usage.Iterations, 2)
+}
+
 func TestBetaAutoResume_KeepsAResponseWhoseConnectionDropsAfterMessageStop(t *testing.T) {
 	server := newResumeServer(t, cutOffStream(timedOut("T1").response(1).events), cutOffStream(ended().response(2).events))
 

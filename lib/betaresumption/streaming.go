@@ -86,8 +86,13 @@ func (s *joinedStream) Read(p []byte) (int, error) {
 		} else {
 			s.err = cmp.Or(s.stream.Err(), io.EOF)
 			if s.ctx.Err() == nil {
-				// A drop before message_stop must not discard an already received delta.
-				s.releaseEnding(nil)
+				// A resumed delta still needs the turn's totals, but only
+				// message_stop can trigger another request.
+				var joined *anthropic.BetaMessage
+				if s.turn.resumes > 0 && len(s.heldEnding) > 0 {
+					joined = s.turn.Join(s.message.RawJSON())
+				}
+				s.releaseEnding(joined)
 			}
 		}
 	}

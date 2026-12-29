@@ -85,6 +85,29 @@ func TestBetaToolRunner_Thread_FirstTurnCreatesAndLaterTurnsContinueWithTheToolR
 	})
 }
 
+func TestBetaToolRunner_Thread_RetryReusesToolResult(t *testing.T) {
+	forEachRunner(t, func(t *testing.T, stream bool) {
+		runner, server, weather := newThreadRunner(t, stream, threadRunnerParams(),
+			weatherCall("a"), threadResponse{status: 529, body: overloadedErrorJSON},
+			weatherCall("b"), reply("msg_end", "Sunny"))
+
+		runner.mustNext(t)
+		_, err := runner.next(t.Context())
+		require.Error(t, err)
+		require.Equal(t, int32(1), weather.runs.Load())
+
+		runner.mustNext(t)
+		require.Equal(t, int32(1), weather.runs.Load(), "retry must reuse the first tool result")
+		runner.mustNext(t)
+		require.Equal(t, int32(2), weather.runs.Load(), "the new tool call must still run")
+
+		requests := server.requireRequests(t, 4)
+		requireContinue(t, requests[1], "msg_a", messagesOf(weatherResultJSON("a")))
+		requireContinue(t, requests[2], "msg_a", messagesOf(weatherResultJSON("a")))
+		requireContinue(t, requests[3], "msg_b", messagesOf(weatherResultJSON("b")))
+	})
+}
+
 func TestBetaToolRunner_Thread_KeepsTheWholeHistoryInMessages(t *testing.T) {
 	forEachRunner(t, func(t *testing.T, stream bool) {
 		runner, _, _ := newThreadRunner(t, stream, threadRunnerParams(), weatherCall("a"), reply("msg_b", "Sunny"))

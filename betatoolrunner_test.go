@@ -2077,7 +2077,8 @@ func TestBetaToolRunner_CompactBeforeNextTurn_FailedRequestIsNotRetried(t *testi
 			forEachRunner(t, func(t *testing.T, stream bool) {
 				script := append([]string{toolUseTurnJSON, overloadedErrorJSON}, tt.afterward...)
 				server, requests := scriptedMessagesServer(t, script...)
-				runner := newTurnRunner(newTestToolRunnerClient(server), stream, []BetaTool{&stubBetaTool{name: "weather"}}, pauseTurnParams(0))
+				weather := &stubBetaTool{name: "weather"}
+				runner := newTurnRunner(newTestToolRunnerClient(server), stream, []BetaTool{weather}, pauseTurnParams(0))
 				ctx := context.Background()
 
 				if _, err := runner.next(ctx); err != nil {
@@ -2094,6 +2095,9 @@ func TestBetaToolRunner_CompactBeforeNextTurn_FailedRequestIsNotRetried(t *testi
 				}
 
 				ids := runner.run(t, nil)
+				if got := weather.runs.Load(); got != 1 {
+					t.Fatalf("tool executed %d times after failed compaction, want 1", got)
+				}
 				bodies := requests()
 				requireRequestCount(t, bodies, len(script))
 				if !tt.askAgain {

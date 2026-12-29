@@ -73,6 +73,10 @@ type betaToolRunnerBase struct {
 	opts           []option.RequestOption
 	err            error
 
+	// toolResultsAppended records whether lastMessage's tool results are already in
+	// the history, so retrying a failed request does not run those tools again.
+	toolResultsAppended bool
+
 	autoResume          *autoresume.Call[BetaMessage, BetaRawMessageStreamEventUnion]
 	contentBeforeResume []BetaContentBlockUnion
 	containerJSON       string
@@ -736,7 +740,7 @@ func (b *betaToolRunnerBase) nextRequest(ctx context.Context) (*toolRunnerReques
 		}
 		resuming = sendsBetaResumptionToken(request.params) || endWithBetaReply(next.Params.Messages, next.lastReply) && next.lastReply.StopReason == BetaStopReasonPauseTurn
 	}
-	if turn != nil && !paused {
+	if turn != nil && !paused && !b.toolResultsAppended {
 		toolMessage, err := b.executeTools(ctx, turn)
 		if err != nil {
 			return nil, err
@@ -750,6 +754,7 @@ func (b *betaToolRunnerBase) nextRequest(ctx context.Context) (*toolRunnerReques
 				index = b.afterLastReply()
 			}
 			b.Params.Messages = slices.Insert(b.Params.Messages, index, *toolMessage)
+			b.toolResultsAppended = true
 		}
 	}
 
@@ -946,6 +951,7 @@ func (b *betaToolRunnerBase) handleResponse(request *toolRunnerRequest, message 
 		return b.finishCompaction(request, message)
 	}
 	b.lastMessage = message
+	b.toolResultsAppended = false
 	b.containerJSON = request.containerJSON
 	sent := request.params
 	if b.thread != nil && endWithBetaReply([]BetaMessageParam{message.ToParam()}, b.thread.lastReply) {
@@ -996,6 +1002,7 @@ func (b *betaToolRunnerBase) finishCompaction(request *toolRunnerRequest, messag
 			// The response has to be sent back as it came, first, replacing the
 			// messages it summarizes.
 			b.lastMessage = message
+			b.toolResultsAppended = false
 			b.Params.Messages = []BetaMessageParam{message.ToParam()}
 			if b.thread != nil {
 				b.takeAppended()

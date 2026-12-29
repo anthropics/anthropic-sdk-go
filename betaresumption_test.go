@@ -273,6 +273,47 @@ func TestBetaAutoResume_StreamsTheBlockThatReplacesAnIncompleteOne(t *testing.T)
 	}
 }
 
+func TestBetaAutoResume_KeepsMetadataFromTheResumedMessageStart(t *testing.T) {
+	contextEdit := `{"applied_edits":[{"type":"clear_tool_uses_20250919","cleared_tool_uses":2,"cleared_input_tokens":128}]}`
+	transformations := `[{"type":"thinking_dropped","path":"messages.1.content.0","reason":"prefix_binding_mismatch"}]`
+	fields := `"context_management":` + contextEdit + `,"input_transformations":` + transformations
+	resumed := ended().response(2)
+	whole := mergeRaw(resumed.body, "", "{"+fields+"}")
+	streamed := strings.Replace(resumed.events, `"message":{`, `"message":{`+fields+",", 1)
+	terminalNull := strings.Replace(streamed, `"type":"message_delta",`, `"type":"message_delta","context_management":null,"input_transformations":null,`, 1)
+	for name, events := range map[string]string{
+		"terminal null": terminalNull,
+		"streamed":      streamed,
+		"whole":         threadEvent("message_start", `{"type":"message_start","message":`+whole+`}`) + messageStopEvent(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := newResumeServer(t, paused("P"), threadResponse{stream: true, body: events})
+			message := mustCall(t, server.client(autoResume(1)), true, messageParams())
+			require.JSONEq(t, contextEdit, gjson.Get(message.RawJSON(), "context_management").Raw)
+			require.JSONEq(t, transformations, gjson.Get(message.RawJSON(), "input_transformations").Raw)
+			require.Equal(t, int64(128), message.ContextManagement.AppliedEdits[0].ClearedInputTokens)
+			require.Equal(t, "thinking_dropped", message.InputTransformations[0].Type)
+		})
+	}
+	t.Run("only the terminal delta reports its replacements", func(t *testing.T) {
+		last := threadEvent("message_delta", `{"type":"message_delta","delta":{"stop_reason":"end_turn"},"context_management":{"applied_edits":[]},"input_transformations":[],"usage":{"output_tokens":5}}`)
+		events := strings.Replace(streamed, messageStopEvent(), last+messageStopEvent(), 1)
+		server := newResumeServer(t, paused("P"), threadResponse{stream: true, body: events})
+		client := server.client(autoResume(1))
+		reply := client.Beta.Messages.NewStreaming(context.Background(), messageParams())
+		defer reply.Close()
+
+		var seen [][2]string
+		for reply.Next() {
+			if event := reply.Current(); event.Type == "message_delta" {
+				seen = append(seen, [2]string{event.JSON.ContextManagement.Raw(), event.JSON.InputTransformations.Raw()})
+			}
+		}
+		require.NoError(t, reply.Err())
+		require.Equal(t, [][2]string{{"", ""}, {`{"applied_edits":[]}`, "[]"}}, seen)
+	})
+}
+
 func TestBetaAutoResume_StreamsAResumeThatArrivesWholeInMessageStart(t *testing.T) {
 	whole := turnPart{stop: "tool_use", blocks: []string{callAJSON, callBJSON}, container: `{"id":"c1"}`}.response(2)
 	whole.events = threadEvent("message_start", `{"type":"message_start","message":`+whole.body+`}`) + messageStopEvent()

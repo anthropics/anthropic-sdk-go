@@ -345,7 +345,11 @@ func parseRetryAfterHeader(resp *http.Response) (time.Duration, bool) {
 			// retry-after values are expressed in either number of
 			// seconds or an HTTP-date indicating when to try again
 			custom: func(ra string) (time.Duration, bool) {
-				t, err := time.Parse(time.RFC1123, ra)
+				t, err := http.ParseTime(ra)
+				if err != nil {
+					// Keep accepting RFC 1123 dates with a zone other than GMT.
+					t, err = time.Parse(time.RFC1123, ra)
+				}
 				if err != nil {
 					return 0, false
 				}

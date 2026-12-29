@@ -180,11 +180,20 @@ func (s *joinedStream) endResponse() {
 
 func (s *joinedStream) releaseEnding(joined *anthropic.BetaMessage) {
 	s.releaseBlockStop()
-	for _, event := range s.heldEnding {
+	for i, event := range s.heldEnding {
 		data := event.RawJSON()
 		if event.Type == "message_delta" && joined != nil && s.turn.resumes > 0 {
 			data, _ = sjson.SetRaw(data, "delta.container", joined.JSON.Container.Raw())
 			data, _ = sjson.SetRaw(data, "usage", joined.JSON.Usage.Raw())
+			// The resumed message_start was suppressed. Carry its metadata on the delta before message_stop.
+			if i == len(s.heldEnding)-2 {
+				if raw := joined.JSON.ContextManagement.Raw(); raw != "" && !event.JSON.ContextManagement.Valid() {
+					data, _ = sjson.SetRaw(data, "context_management", raw)
+				}
+				if raw := joined.JSON.InputTransformations.Raw(); raw != "" && !event.JSON.InputTransformations.Valid() {
+					data, _ = sjson.SetRaw(data, "input_transformations", raw)
+				}
+			}
 		}
 		s.write(event.Type, data)
 	}

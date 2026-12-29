@@ -623,11 +623,17 @@ func (cfg *RequestConfig) send(ctx context.Context, call *tracing.APICall) (err 
 		// a response that ends the call is read.
 		endsCall := lastAttempt || !retry
 		var readErr error
-		if err == nil && res != nil && endsCall && cfg.readsBody(res) {
+		readResponse := err == nil && res != nil && endsCall && cfg.readsBody(res)
+		if readResponse {
 			readErr = bufferBody(res)
 		}
 		// Once the caller's context is done there is nothing left to retry.
 		if callerErr := callerCtx.Err(); callerErr != nil {
+			// bufferBody closes the original body even on a read error. Otherwise
+			// cancellation skips both the handoff to the caller and retry cleanup.
+			if err == nil && !readResponse {
+				closeBody(res)
+			}
 			return callerErr
 		}
 		// Only the per-attempt timeout expired: treat it like a connection error so it is retried,

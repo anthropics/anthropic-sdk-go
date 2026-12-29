@@ -2144,6 +2144,70 @@ func eachBodyServer(t *testing.T, test func(t *testing.T, s *bodyServer)) {
 	}
 }
 
+type closeCountingBody struct {
+	io.Reader
+	closes int
+}
+
+func (b *closeCountingBody) Close() error {
+	b.closes++
+	return nil
+}
+
+func TestResponseBodyClosedOnCallerCancellation(t *testing.T) {
+	for name, status := range map[string]int{
+		"raw response":       http.StatusOK,
+		"retryable response": http.StatusServiceUnavailable,
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			body := &closeCountingBody{Reader: unreadBody{t}}
+			attempts := 0
+			client := anthropic.NewClient(
+				option.WithAPIKey("my-anthropic-api-key"),
+				option.WithMaxRetries(1),
+				option.WithMiddleware(func(req *http.Request, _ option.MiddlewareNext) (*http.Response, error) {
+					attempts++
+					// The caller cancels after headers arrive, before the SDK hands off the body.
+					cancel()
+					return &http.Response{StatusCode: status, Body: body, Request: req}, nil
+				}),
+			)
+			var res *http.Response
+			err := client.Get(ctx, "events", nil, &res)
+			if !errors.Is(err, context.Canceled) || res != nil {
+				t.Fatalf("expected cancellation without a response, got %v, %v", err, res)
+			}
+			if attempts != 1 || body.closes != 1 {
+				t.Errorf("attempts = %d, closes = %d, want 1 each", attempts, body.closes)
+			}
+		})
+	}
+}
+
+func TestResponseBodyClosedOnceIfCanceledDuringRead(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	body := &closeCountingBody{Reader: readerFunc(func([]byte) (int, error) {
+		cancel()
+		return 0, context.Canceled
+	})}
+	client := anthropic.NewClient(
+		option.WithAPIKey("my-anthropic-api-key"),
+		option.WithMiddleware(func(req *http.Request, _ option.MiddlewareNext) (*http.Response, error) {
+			return &http.Response{StatusCode: http.StatusOK, Body: body, Request: req}, nil
+		}),
+	)
+	var data []byte
+	if err := client.Get(ctx, "events", nil, &data); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+	if body.closes != 1 {
+		t.Errorf("got %d closes, want 1", body.closes)
+	}
+}
+
 func TestResponseBodyIsClosedIfNothingTakesTheResponse(t *testing.T) {
 	eachBodyServer(t, func(t *testing.T, s *bodyServer) {
 		s.get(nil)

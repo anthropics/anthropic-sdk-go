@@ -6,12 +6,30 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apierror"
 	"github.com/anthropics/anthropic-sdk-go/v2/shared"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestRetryAfterHTTPDates(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const delay = time.Minute
+		at := time.Now().UTC().Add(delay)
+		for _, header := range []string{
+			at.Format(http.TimeFormat),
+			at.In(time.FixedZone("GMT", 0)).Format(time.RFC850),
+			at.Format(time.ANSIC),
+			at.Format(time.RFC1123), // Previously accepted UTC suffix.
+		} {
+			response := &http.Response{Header: http.Header{"Retry-After": {header}}}
+			assert.Equal(t, delay, retryDelay(response, 0), "Retry-After: %s", header)
+		}
+	})
+}
 
 // mockBaseURL is a helper function to create a URL for testing
 func mockBaseURL(server *httptest.Server) *url.URL {

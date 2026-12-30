@@ -427,7 +427,12 @@ func TestWorkPoller_SpanStatusMatchesHowTheItemEnded(t *testing.T) {
 		"next item":                {at(0), nil, codes.Ok, nil},
 		"break":                    {at(0), exitLoop, codes.Ok, nil},
 		"ack refused":              {at(0).failFor("a", "ack", 404, 9), nil, codes.Error, "error"},
+		"already stopped":          {at(0).failFor("a", "stop", 409, 1), exitLoop, codes.Ok, nil},
+		"stop refused":             {at(0).failFor("a", "stop", 403, 1), exitLoop, codes.Error, "error"},
+		"stop fallback succeeds":   {at(0).failFor("a", "stop", 401, 1), exitLoop, codes.Ok, nil},
+		"stop fallback fails":      {at(0).failFor("a", "stop", 401, 2), exitLoop, codes.Error, "error"},
 		"cancelled during the ack": {at(0).failFor("a", "ack", hang, 1).at(1).cancel("a"), nil, codes.Unset, nil},
+		"cancel then stop fails":   {at(0).failFor("a", "stop", 403, 1).at(1).cancel("a"), sleepingFor(9), codes.Unset, nil},
 		"cancelled in the body":    {at(1).cancel("a"), sleepingFor(9), codes.Unset, nil},
 	}, func(t *testing.T, c test) {
 		recorder := newSpanRecorder()

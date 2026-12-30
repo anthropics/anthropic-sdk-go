@@ -333,17 +333,19 @@ func (p *WorkPoller) ack(work *anthropic.BetaSelfHostedWork) bool {
 }
 
 func (p *WorkPoller) finishCurrent() {
+	var stopErr error
 	if work := p.toStop; work != nil {
 		p.toStop = nil
 		credential := cmp.Or(sessionsTokenFromSecret(work.Secret), p.opts.EnvironmentKey)
 		reqOpts := helperReqOpts(p.opts.RequestOptions, credential, stainlessheader.EnvironmentsWorkPoller)
 		log := p.log.With(slog.String("work_id", work.ID))
-		if err := stop(p.workCtx, p.client, work, true, reqOpts, log); isStatus(err, http.StatusUnauthorized) {
+		stopErr = stop(p.workCtx, p.client, work, true, reqOpts, log)
+		if isStatus(stopErr, http.StatusUnauthorized) {
 			// Not forced, because another worker may be serving the item by now.
-			_ = stop(p.workCtx, p.client, work, false, p.reqOpts, log)
+			stopErr = stop(p.workCtx, p.client, work, false, p.reqOpts, log)
 		}
 	}
-	p.finishWork(nil)
+	p.finishWork(stopErr)
 }
 
 // Current returns the most recent claimed work item. Only valid after Next

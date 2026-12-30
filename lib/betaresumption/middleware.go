@@ -69,23 +69,30 @@ func middleware(cfg config) option.Middleware {
 			}), -1), nil
 		}
 
+		var message []byte
 		for {
-			message, err := io.ReadAll(turn.response.Body)
+			message, err = io.ReadAll(turn.response.Body)
 			turn.response.Body.Close()
 			if err != nil {
 				return nil, fmt.Errorf("betaresumption: reading response body: %w", err)
+			}
+			// Let the normal response decoder report a malformed continuation instead of
+			// replacing its bytes with the content from a previous successful response.
+			if turn.resumes > 0 && !json.Valid(message) {
+				break
 			}
 			joined := turn.Join(string(message))
 			if !turn.StartResume(joined) {
 				if turn.resumes > 0 {
 					message = []byte(joined.RawJSON())
 				}
-				return responseWithBody(turn.response, io.NopCloser(bytes.NewReader(message)), int64(len(message))), nil
+				break
 			}
 			if err := resume(req.Context()); err != nil {
 				return turn.response, err
 			}
 		}
+		return responseWithBody(turn.response, io.NopCloser(bytes.NewReader(message)), int64(len(message))), nil
 	}
 }
 

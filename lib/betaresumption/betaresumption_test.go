@@ -99,3 +99,37 @@ func countResumes(ctx context.Context, t *testing.T, client anthropic.Client, op
 	require.NoError(t, err)
 	return len(message.Content) - 1
 }
+
+func TestInvalidResumedMessageReturnsDecodeError(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body string
+		want error
+	}{
+		{"empty", "", io.EOF},
+		{"truncated", `{"id":`, io.ErrUnexpectedEOF},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				request, err := io.ReadAll(r.Body)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if gjson.GetBytes(request, "resumption.token").Exists() {
+					_, _ = io.WriteString(w, tc.body)
+					return
+				}
+				_, _ = io.WriteString(w, `{"type":"message","content":[{"type":"text","text":"part"}],"stop_reason":"max_tokens","stop_details":{"type":"max_tokens","resumption":{"type":"available","token":"T"}}}`)
+			}))
+			t.Cleanup(server.Close)
+			client := anthropic.NewClient(option.WithBaseURL(server.URL), option.WithAPIKey("test"))
+			_, err := client.Beta.Messages.New(t.Context(), anthropic.BetaMessageNewParams{
+				Model: "m", MaxTokens: 10,
+				Messages: []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("hi"))},
+			}, betaresumption.WithResumes(1))
+			require.ErrorIs(t, err, tc.want)
+		})
+	}
+}

@@ -1282,7 +1282,9 @@ func (q *resultQueue) pop() (call DispatchedToolCall, ok bool) {
 	if len(q.calls) == 0 {
 		return call, false
 	}
-	call, q.calls = q.calls[0], q.calls[1:]
+	call = q.calls[0]
+	q.calls[0] = DispatchedToolCall{}
+	q.calls = q.calls[1:]
 	return call, true
 }
 

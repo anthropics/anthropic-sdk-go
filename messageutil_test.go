@@ -331,6 +331,63 @@ func TestAccumulateMessageDeltaKeepsOmittedUsage(t *testing.T) {
 	}
 }
 
+func TestAccumulateUsageMetadata(t *testing.T) {
+	events := []string{
+		messageStartWithUsage,
+		`{"type":"message_delta","delta":{},"usage":{"output_tokens":15,"cache_read_input_tokens":0,"output_tokens_details":{"thinking_tokens":7},"future_counter":3,"iterations":[]}}`,
+		`{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":25,"output_tokens_details":null}}`,
+		`{"type":"message_stop"}`,
+	}
+	t.Run("Messages", func(t *testing.T) {
+		message := accumulateMessage(t, events...)
+		var decoded anthropic.Message
+		if err := json.Unmarshal([]byte(message.RawJSON()), &decoded); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(message.Usage, decoded.Usage) || message.JSON.Usage != decoded.JSON.Usage {
+			t.Errorf("streamed usage %s differs from decoded usage %s", message.Usage.RawJSON(), decoded.Usage.RawJSON())
+		}
+		if message.Usage.InputTokens != 10 || message.Usage.OutputTokens != 25 || message.Usage.CacheReadInputTokens != 0 ||
+			message.Usage.JSON.ServiceTier.Raw() != `"standard"` || message.Usage.JSON.ExtraFields["future_counter"].Raw() != "3" ||
+			message.Usage.OutputTokensDetails.ThinkingTokens != 7 {
+			t.Errorf("unexpected merged usage %s", message.Usage.RawJSON())
+		}
+	})
+	t.Run("BetaMessages", func(t *testing.T) {
+		message := accumulateBetaMessage(t, events...)
+		var decoded anthropic.BetaMessage
+		if err := json.Unmarshal([]byte(message.RawJSON()), &decoded); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(message.Usage, decoded.Usage) || message.JSON.Usage != decoded.JSON.Usage {
+			t.Errorf("streamed usage %s differs from decoded usage %s", message.Usage.RawJSON(), decoded.Usage.RawJSON())
+		}
+		if message.Usage.JSON.Iterations.Raw() != "[]" {
+			t.Errorf("expected empty iterations from the delta; got %s", message.Usage.JSON.Iterations.Raw())
+		}
+	})
+}
+
+func TestAccumulateUsageWithoutWireJSON(t *testing.T) {
+	message := accumulateMessage(t, messageStartWithUsage)
+	event := anthropic.MessageStreamEventUnion{Type: "message_delta", Usage: anthropic.MessageDeltaUsage{OutputTokens: 7}}
+	if err := message.Accumulate(event); err != nil {
+		t.Fatal(err)
+	}
+	if message.Usage.InputTokens != 10 || message.Usage.OutputTokens != 7 {
+		t.Errorf("usage after typed delta: input %d, output %d", message.Usage.InputTokens, message.Usage.OutputTokens)
+	}
+
+	beta := accumulateBetaMessage(t, messageStartWithUsage)
+	betaEvent := anthropic.BetaRawMessageStreamEventUnion{Type: "message_delta", Usage: anthropic.BetaMessageDeltaUsage{OutputTokens: 7}}
+	if err := beta.Accumulate(betaEvent); err != nil {
+		t.Fatal(err)
+	}
+	if beta.Usage.InputTokens != 10 || beta.Usage.OutputTokens != 7 {
+		t.Errorf("beta usage after typed delta: input %d, output %d", beta.Usage.InputTokens, beta.Usage.OutputTokens)
+	}
+}
+
 // TestAccumulateMessageDeltaStopDetails checks the refusal detail reaches the
 // message, and that the last delta wins even when its stop_details is null —
 // the key is always sent and null is a meaningful final value, as it is for

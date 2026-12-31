@@ -76,7 +76,11 @@ func (acc *BetaMessage) Accumulate(event BetaRawMessageStreamEventUnion) error {
 			acc.JSON.raw, _ = sjson.SetRaw(acc.JSON.raw, "input_transformations", event.JSON.InputTransformations.Raw())
 		}
 		acc.JSON.raw = mergeRaw(acc.JSON.raw, "", event.Delta.JSON.raw)
-		acc.JSON.raw = mergeRaw(acc.JSON.raw, "usage", event.Usage.RawJSON())
+		wireUsage := acc.Usage
+		if err := mergeUsageJSON(&acc.JSON.raw, &acc.JSON.Usage, event.Usage.RawJSON(), &wireUsage); err != nil {
+			return err
+		}
+		acc.Usage.JSON = wireUsage.JSON
 	case "content_block_start":
 		// Content blocks start in index order with no gaps: a start event always
 		// addresses the slot right after the last block still in Content, even when

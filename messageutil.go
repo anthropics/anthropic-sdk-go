@@ -60,7 +60,11 @@ func (acc *Message) Accumulate(event MessageStreamEventUnion) error {
 			acc.Usage.OutputTokensDetails = event.Usage.OutputTokensDetails
 		}
 		acc.JSON.raw = mergeRaw(acc.JSON.raw, "", event.Delta.JSON.raw)
-		acc.JSON.raw = mergeRaw(acc.JSON.raw, "usage", event.Usage.RawJSON())
+		wireUsage := acc.Usage
+		if err := mergeUsageJSON(&acc.JSON.raw, &acc.JSON.Usage, event.Usage.RawJSON(), &wireUsage); err != nil {
+			return err
+		}
+		acc.Usage.JSON = wireUsage.JSON
 	case "content_block_start":
 		// Content blocks start in index order with no gaps: a start event always
 		// addresses the slot right after the previous block, even when deltas and
@@ -166,6 +170,22 @@ func mergeRaw(dst, path, src string) string {
 		return true
 	})
 	return dst
+}
+
+// mergeUsageJSON updates the nested usage snapshot as well as the containing
+// message. Decode just the merged usage object to get its field metadata,
+// including fields first seen in a delta and fields this SDK does not model.
+func mergeUsageJSON(message *string, field *respjson.Field, delta string, usage json.Unmarshaler) error {
+	raw := mergeRaw(field.Raw(), "", delta)
+	if raw == field.Raw() {
+		return nil
+	}
+	if err := usage.UnmarshalJSON([]byte(raw)); err != nil {
+		return err
+	}
+	*field = respjson.NewField(raw)
+	*message, _ = sjson.SetRaw(*message, "usage", raw)
+	return nil
 }
 
 // rawArray renders the wire JSON of each item as an array, skipping any item

@@ -2625,6 +2625,10 @@ func TestBetaMessageThread_SendStreaming_PartialReply(t *testing.T) {
 			textEvents(0, "Let me check.") + toolUseStartEvent(1, "toolu_a", "get_weather") + inputDeltaEvent(1, `{"city": "Pa`),
 			partialJSON(textBlockJSON("Let me check.")),
 		},
+		"keeps unfinished text after a still open tool call": {
+			toolUseStartEvent(0, "toolu_open", "get_weather") + textStartEvent(1) + textDeltaEvent(1, "Looking up the weather"),
+			partialJSON(textBlockJSON("Looking up the weather")),
+		},
 		"drops a text block without text": {
 			textEvents(0, "Let me check.") + textStartEvent(1),
 			partialJSON(textBlockJSON("Let me check.")),
@@ -2647,6 +2651,30 @@ func TestBetaMessageThread_SendStreaming_PartialReply(t *testing.T) {
 			readStream(thread, turn("Weather?"))
 
 			requireMessages(t, thread.Messages(), messagesOf(userJSON("Hello"), assistantJSON("Reply A"), userJSON("Weather?"), test.recorded))
+		})
+	}
+}
+
+func TestBetaMessageThread_Send_ReplaysOnlyTheParallelToolCallThatFinished(t *testing.T) {
+	for _, finished := range []int{0, 1} {
+		t.Run(fmt.Sprintf("finished index %d", finished), func(t *testing.T) {
+			ids := []string{"toolu_a", "toolu_b"}
+			cut := cutOffStream(messageStartEvent("msg_a"),
+				toolUseStartEvent(0, ids[0], "get_weather"),
+				toolUseStartEvent(1, ids[1], "get_weather"),
+				inputDeltaEvent(1-finished, `{"city":"Lo`),
+				inputDeltaEvent(finished, `{"city":"Paris"}`),
+				blockStopEvent(finished))
+			thread, server := newThread(t, threadParams(), cut, reply("msg_b", "Sunny"))
+			readStream(thread, turn("Weather?"))
+
+			result := NewBetaUserMessage(NewBetaToolResultBlock(ids[finished], "Sunny", false))
+			send(t, thread, BetaMessageThreadSendParams{Messages: []BetaMessageParam{result}})
+
+			raw, err := result.MarshalJSON()
+			require.NoError(t, err)
+			requireCreate(t, server.requests()[1], messagesOf(userJSON("Weather?"),
+				partialJSON(toolCallJSON(ids[finished])), string(raw)))
 		})
 	}
 }

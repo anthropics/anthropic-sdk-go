@@ -821,8 +821,8 @@ type betaThreadStreamTurn struct {
 	joined  autoresume.Turn[BetaMessage, BetaRawMessageStreamEventUnion]
 	// reply is the reply so far. It has an ID once message_start has arrived.
 	reply BetaMessage
-	// finishedBlocks counts the content blocks that received content_block_stop.
-	finishedBlocks int
+	// Stops can arrive out of order, so track completion by position in reply.Content.
+	finishedBlocks []bool
 }
 
 // Next reads the next event and reports whether there is one. It returns false
@@ -843,9 +843,15 @@ func (s *BetaMessageThreadStream) Next() bool {
 		return false
 	}
 	switch event.Type {
+	case "message_start":
+		turn.finishedBlocks = make([]bool, len(turn.reply.Content))
+	case "content_block_start":
+		turn.finishedBlocks = append(turn.finishedBlocks, false)
 	case "content_block_stop":
-		if !event.Incomplete {
-			turn.finishedBlocks++
+		if event.Incomplete {
+			turn.finishedBlocks = turn.finishedBlocks[:len(turn.reply.Content)]
+		} else {
+			turn.finishedBlocks[event.Index] = true
 		}
 	case "message_stop":
 		s.turn = nil
@@ -894,14 +900,16 @@ func (s *BetaMessageThreadStream) endTurn() {
 // partialBetaThreadReply returns the part of reply that can be sent back, or nil:
 // its finished blocks and the text so far of an unfinished text block. Any other
 // unfinished block has an incomplete input or signature.
-func partialBetaThreadReply(reply *BetaMessage, finishedBlocks int) *BetaMessage {
-	finishedBlocks = min(finishedBlocks, len(reply.Content))
-	content := slices.Clone(reply.Content[:finishedBlocks])
-	if finishedBlocks < len(reply.Content) {
-		if unfinished := reply.Content[finishedBlocks]; unfinished.Type == "text" && unfinished.Text != "" {
-			refreshBetaContentBlockRaw(&unfinished)
-			content = append(content, unfinished)
+func partialBetaThreadReply(reply *BetaMessage, finishedBlocks []bool) *BetaMessage {
+	var content []BetaContentBlockUnion
+	for i, block := range reply.Content {
+		if i >= len(finishedBlocks) || !finishedBlocks[i] {
+			if block.Type != "text" || block.Text == "" {
+				continue
+			}
+			refreshBetaContentBlockRaw(&block)
 		}
+		content = append(content, block)
 	}
 	if len(content) == 0 {
 		return nil

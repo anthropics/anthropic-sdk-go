@@ -35,6 +35,10 @@ type child struct {
 }
 
 func startChild(program Program, args Args, options childOptions) (*child, error) {
+	return startChildWithWatchdog(program, args, options, startWatchdog)
+}
+
+func startChildWithWatchdog(program Program, args Args, options childOptions, watch func(int, []*os.File) *exec.Cmd) (*child, error) {
 	if args.err != nil {
 		return nil, args.err
 	}
@@ -64,7 +68,7 @@ func startChild(program Program, args Args, options childOptions) (*child, error
 	}
 	c := &child{cmd: cmd, isSession: options.isSession, exited: make(chan struct{})}
 	if len(options.watched) > 0 {
-		c.watchdog = startWatchdog(cmd.Process.Pid, options.watched)
+		c.watchdog = watch(cmd.Process.Pid, options.watched)
 	}
 	go func() {
 		cmd.Wait() // every descriptor is a file, so this returns at the exit of the leader, not at the end of the pipes

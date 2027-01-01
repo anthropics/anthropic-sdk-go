@@ -97,7 +97,9 @@ type BetaOrganizationAnalyticsUserUsageReportListParams struct {
 	// before the current UTC day.
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. When omitted, defaults to the earlier of now and
-	// `starting_at` + 31 days. The range may span at most 31 days.
+	// `starting_at` + 31 days. The range may span at most 31 days. A `starting_at` or
+	// `ending_at` in the last second of a minute, such as 23:59:59, counts as the
+	// start of the next minute.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Opaque cursor from a previous response's `next_page` field.
 	Page param.Opt[string] `query:"page,omitzero" json:"-"`
@@ -115,7 +117,8 @@ type BetaOrganizationAnalyticsUserUsageReportListParams struct {
 	// The time bucket counts toward `limit`, so one page can return multiple rows for
 	// the same actor. `ending_at` is required when `bucket_width` is set, and with
 	// `bucket_width="1m"` the range may span at most 24 hours. When omitted, each row
-	// aggregates the full `[starting_at, ending_at)` range.
+	// aggregates the requested range with `starting_at` and `ending_at` each rounded
+	// down to the hour.
 	//
 	// Any of "1d", "1h", "1m".
 	BucketWidth BetaOrganizationAnalyticsUserUsageReportListParamsBucketWidth `query:"bucket_width,omitzero" json:"-"`
@@ -179,7 +182,8 @@ type BetaOrganizationAnalyticsUserUsageReportListParams struct {
 // The time bucket counts toward `limit`, so one page can return multiple rows for
 // the same actor. `ending_at` is required when `bucket_width` is set, and with
 // `bucket_width="1m"` the range may span at most 24 hours. When omitted, each row
-// aggregates the full `[starting_at, ending_at)` range.
+// aggregates the requested range with `starting_at` and `ending_at` each rounded
+// down to the hour.
 type BetaOrganizationAnalyticsUserUsageReportListParamsBucketWidth string
 
 const (

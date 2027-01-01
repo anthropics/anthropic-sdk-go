@@ -105,13 +105,13 @@ func (d *messageStreamRecorder) record(event ssestream.Event, decoded any) {
 		}
 		tracing.SetSpanResponseAttributes(call, response)
 		call.Span.SetAttributes(tokenSumAttributes(gjson.Parse(response), complete)...)
-	case "content_block_start":
-		// Applied without content mode too: a fallback block names the model that
-		// served the response, and the accumulator takes the Message's model from it.
+	case "content_block_start", "content_block_stop":
+		// Applied without content mode too: the accumulator takes the Message's model
+		// from a fallback block, which can have the index of a block that was cut off.
 		if !d.noContent && message.AccumulateEvent(decoded) != nil {
 			d.noContent = true
 		}
-	case "content_block_delta", "content_block_stop":
+	case "content_block_delta":
 		if content && message.AccumulateEvent(decoded) != nil {
 			d.noContent = true
 		}

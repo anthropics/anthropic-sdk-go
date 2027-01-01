@@ -79,7 +79,7 @@ func (r *BetaOrganizationProviderGoogleProjectDataControlService) Get(ctx contex
 // When the returned error is an [*apierror.Error], compare the
 // [apierror.Error.ErrorCode] against these values.
 //
-//   - [ErrorCodeBetaCMEKNotApproved] (HTTP 400)
+//   - [ErrorCodeCMEKNotApproved] (HTTP 400)
 //   - [ErrorCodeBetaExternalKeyNotFound] (HTTP 400)
 //   - [ErrorCodeBetaExternalKeyProviderMismatch] (HTTP 400)
 //   - [ErrorCodeBetaGCPProjectNotVerified] (HTTP 400)

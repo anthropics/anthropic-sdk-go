@@ -254,15 +254,20 @@ func (r *BetaUserProfileService) NewEnrollmentURL(ctx context.Context, userProfi
 
 type BetaDeletedUserProfile struct {
 	// Identifier of the deleted user profile, prefixed `uprof_`.
+	//
+	// Deprecated: Use `user_profile_id` instead; `id` always has the same value.
 	ID string `json:"id" api:"required"`
 	// Object type. Always `user_profile_deleted`.
 	Type constant.UserProfileDeleted `json:"type" default:"user_profile_deleted"`
+	// Identifier of the deleted user profile, prefixed `uprof_`.
+	UserProfileID string `json:"user_profile_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID            respjson.Field
+		Type          respjson.Field
+		UserProfileID respjson.Field
+		ExtraFields   map[string]respjson.Field
+		raw           string
 	} `json:"-"`
 }
 

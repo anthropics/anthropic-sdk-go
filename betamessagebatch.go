@@ -666,6 +666,13 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// Specifies the geographic region for inference processing. If not specified, the
 	// workspace's `default_inference_geo` is used.
 	InferenceGeo param.Opt[string] `json:"inference_geo,omitzero"`
+	// How many minutes the server works on the request: an integer from 15 to 60. The
+	// default is 60. The value is an upper bound and is not precise. A request that is
+	// still running at the timeout ends in a `timeout_error`. With `resumption`
+	// enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+	// new output or the server cannot stop it cleanly. A client that enables
+	// `resumption` can set its own timeout to the same value.
+	ServerTimeoutMinutes param.Opt[int64] `json:"server_timeout_minutes,omitzero"`
 	// Whether to incrementally stream the response using server-sent events. When
 	// `true`, SDKs return a raw event stream.
 	//
@@ -771,6 +778,12 @@ type BetaMessageBatchNewParamsRequestParams struct {
 	// Deprecated: Use `output_config.format` instead. This parameter will be removed
 	// in a future release.
 	OutputFormat BetaJSONOutputFormatParam `json:"output_format,omitzero"`
+	// With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+	// timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+	// and `stop_details.resumption` says whether a token continues the turn. After a
+	// refusal, the token is for another model. `{"type": "disabled"}`, the default,
+	// returns no token.
+	Resumption BetaResumptionParamUnion `json:"resumption,omitzero"`
 	// Determines whether to use priority capacity (if available) or standard capacity
 	// for this request.
 	//

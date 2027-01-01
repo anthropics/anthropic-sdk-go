@@ -16,6 +16,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/requestconfig"
 	"github.com/anthropics/anthropic-sdk-go/v2/lib/betafallback"
+	"github.com/anthropics/anthropic-sdk-go/v2/lib/betaresumption"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 	"github.com/stretchr/testify/assert"
@@ -791,6 +792,31 @@ func TestRefusalFallbackMiddlewareErrorsWhenServerSideFallbacksAreRequested(t *t
 	require.ErrorContains(t, err, "Sending the `fallbacks:` request param is not supported when using the `BetaRefusalFallbackMiddleware` middleware. You should either remove the middleware and send `fallbacks:` with the `server-side-fallback-2026-07-01` beta header to let the API handle refusal fallbacks, or omit the `fallbacks:` param if you'd like the `BetaRefusalFallbackMiddleware` middleware to handle fallbacks on the client side.")
 	assert.Empty(t, transport.bodies, "no request reaches the server")
 }
+
+func TestRefusalFallbackMiddlewareErrorsWhenResumptionIsEnabled(t *testing.T) {
+	client, transport := fallbackTestClient(t,
+		[]string{messageResponse("primary-model")},
+		betafallback.BetaRefusalFallbackMiddleware(
+			[]anthropic.BetaFallbackParam{{Model: "fallback-model"}},
+		),
+	)
+	ctx := context.Background()
+	const want = "`BetaRefusalFallbackMiddleware` does not support `resumption`"
+
+	params := fallbackTestParams
+	params.Resumption = anthropic.BetaResumptionParamUnion{OfEnabled: &anthropic.BetaResumptionEnabledParam{}}
+	_, err := client.Beta.Messages.New(ctx, params)
+	require.ErrorContains(t, err, want)
+	require.ErrorContains(t, client.Beta.Messages.NewStreaming(ctx, params).Err(), want)
+	_, err = client.Beta.Messages.New(ctx, fallbackTestParams, betaresumption.WithResumes(1))
+	require.ErrorContains(t, err, want)
+	assert.Empty(t, transport.bodies, "no request reaches the server")
+
+	params.Resumption = anthropic.BetaResumptionParamUnion{OfDisabled: anthropic.Ptr(anthropic.NewBetaResumptionDisabledParam())}
+	_, err = client.Beta.Messages.New(ctx, params)
+	require.NoError(t, err)
+}
+
 func TestRefusalFallbackMiddlewareRetriesARejectedTokenOnceWithoutIt(t *testing.T) {
 	// The credit contract's documented recovery for a redemption-failure 400
 	// is to retry without the token.

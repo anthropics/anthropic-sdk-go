@@ -112,6 +112,9 @@ func WithBetaFallbackState(state *BetaFallbackState) option.RequestOption {
 // redeem the refusal's fallback_credit_token. A request using server-side
 // fallbacks errors: only one of the chains can adjudicate refusals.
 //
+// This middleware does not support Resumption. A request that enables it
+// returns an error.
+//
 // The client retry layer treats the chain as one try; a retried request
 // re-enters it from the original params or the state's pin.
 func BetaRefusalFallbackMiddleware(fallbacks []anthropic.BetaFallbackParam) option.Middleware {
@@ -157,16 +160,16 @@ func BetaRefusalFallbackMiddleware(fallbacks []anthropic.BetaFallbackParam) opti
 		// Unparseable bodies pass through for the server to reject.
 		var body map[string]json.RawMessage
 		if json.Unmarshal(orig, &body) != nil {
-			return next(requestWithBody(req, orig))
+			return next(requestconfig.RequestWithBody(req, orig))
 		}
 		// model+messages+max_tokens is the create shape (token counting lacks
 		// max_tokens; the platform transforms strip model).
 		for _, key := range []string{"model", "messages", "max_tokens"} {
 			if _, ok := body[key]; !ok {
-				return next(requestWithBody(req, orig))
+				return next(requestconfig.RequestWithBody(req, orig))
 			}
 		}
-		// Tag this and every hop derived from it (requestWithBody clones
+		// Tag this and every hop derived from it (RequestWithBody clones
 		// req.Header) with the middleware's helper telemetry.
 		stainlessheader.AppendHeaderValue(req.Header, stainlessheader.FallbackRefusalMiddleware)
 
@@ -174,6 +177,9 @@ func BetaRefusalFallbackMiddleware(fallbacks []anthropic.BetaFallbackParam) opti
 		// rather than letting them race.
 		if _, ok := body["fallbacks"]; ok {
 			return nil, fmt.Errorf("Sending the `fallbacks:` request param is not supported when using the `BetaRefusalFallbackMiddleware` middleware. You should either remove the middleware and send `fallbacks:` with the `server-side-fallback-2026-07-01` beta header to let the API handle refusal fallbacks, or omit the `fallbacks:` param if you'd like the `BetaRefusalFallbackMiddleware` middleware to handle fallbacks on the client side.")
+		}
+		if gjson.GetBytes(body["resumption"], "type").String() == "enabled" {
+			return nil, fmt.Errorf("`BetaRefusalFallbackMiddleware` does not support `resumption` or the `betaresumption` options. Either turn resumption off, or remove `BetaRefusalFallbackMiddleware` and send the `fallbacks` request param, where available, to let the API handle refusals.")
 		}
 		if string(bytes.TrimSpace(body["stream"])) == "true" {
 			// A bad chain fails only requests the middleware would act on.
@@ -207,7 +213,7 @@ func BetaRefusalFallbackMiddleware(fallbacks []anthropic.BetaFallbackParam) opti
 		orig = trimHistory(body, orig)
 
 		send := func(body []byte) (*http.Response, error) {
-			r := requestWithBody(req, body)
+			r := requestconfig.RequestWithBody(req, body)
 			ensureFallbackCreditBeta(r.Header)
 			return next(r)
 		}
@@ -404,15 +410,6 @@ func trimFallbackTurns(messages json.RawMessage) (json.RawMessage, bool) {
 		return messages, false
 	}
 	return mustMarshal(msgs), true
-}
-
-// requestWithBody clones req around a replayable body.
-func requestWithBody(req *http.Request, body []byte) *http.Request {
-	r := req.Clone(req.Context())
-	r.Body = io.NopCloser(bytes.NewReader(body))
-	r.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(body)), nil }
-	r.ContentLength = int64(len(body))
-	return r
 }
 
 // ensureFallbackCreditBeta opts a request into the fallback-credit beta.

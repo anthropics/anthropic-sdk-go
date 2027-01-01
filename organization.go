@@ -35,6 +35,7 @@ type OrganizationService struct {
 	Plugins               OrganizationPluginService
 	PluginMarketplaces    OrganizationPluginMarketplaceService
 	TelemetryDestinations OrganizationTelemetryDestinationService
+	Academy               OrganizationAcademyService
 }
 
 // NewOrganizationService generates a new service that applies the given options to
@@ -59,6 +60,7 @@ func NewOrganizationService(opts ...option.RequestOption) (r OrganizationService
 	r.Plugins = NewOrganizationPluginService(opts...)
 	r.PluginMarketplaces = NewOrganizationPluginMarketplaceService(opts...)
 	r.TelemetryDestinations = NewOrganizationTelemetryDestinationService(opts...)
+	r.Academy = NewOrganizationAcademyService(opts...)
 	return
 }
 

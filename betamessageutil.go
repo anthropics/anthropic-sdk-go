@@ -14,6 +14,9 @@ import (
 // any other Message, including the Message.JSON field, which holds the wire JSON with the streamed deltas
 // applied and is complete once message_stop arrives.
 //
+// A block that was cut off is in IncompleteContent instead of Content, or in neither if
+// its type has no incomplete form.
+//
 //	message := anthropic.Message{}
 //	for stream.Next() {
 //		event := stream.Current()
@@ -76,11 +79,12 @@ func (acc *BetaMessage) Accumulate(event BetaRawMessageStreamEventUnion) error {
 		acc.JSON.raw = mergeRaw(acc.JSON.raw, "usage", event.Usage.RawJSON())
 	case "content_block_start":
 		// Content blocks start in index order with no gaps: a start event always
-		// addresses the slot right after the previous block, even when deltas and
-		// stops for still-open blocks interleave after it.
+		// addresses the slot right after the last block still in Content, even when
+		// deltas and stops for still-open blocks interleave after it.
 		if event.Index != int64(len(acc.Content)) {
 			return fmt.Errorf("received event of type %s for content block at index %d, expected index %d", event.Type, event.Index, len(acc.Content))
 		}
+		acc.IncompleteContent = acc.IncompleteContent[:0]
 		acc.Content = append(acc.Content, BetaContentBlockUnion{})
 		err := acc.Content[event.Index].UnmarshalJSON([]byte(event.ContentBlock.RawJSON()))
 		if err != nil {
@@ -130,14 +134,59 @@ func (acc *BetaMessage) Accumulate(event BetaRawMessageStreamEventUnion) error {
 			refreshBetaContentBlockRaw(&acc.Content[i])
 		}
 		acc.JSON.raw, _ = sjson.SetRaw(acc.JSON.raw, "content", rawArray(acc.Content))
+		if len(acc.IncompleteContent) > 0 {
+			acc.JSON.raw, _ = sjson.SetRaw(acc.JSON.raw, "incomplete_content", rawArray(acc.IncompleteContent))
+		}
 	case "content_block_stop":
 		if err := checkContentBlockIndex(event.Type, event.Index, len(acc.Content)); err != nil {
 			return err
 		}
-		refreshBetaContentBlockRaw(&acc.Content[event.Index])
+		if !event.Incomplete {
+			refreshBetaContentBlockRaw(&acc.Content[event.Index])
+			return nil
+		}
+		incomplete, err := toBetaIncompleteContent(acc.Content[event.Index])
+		if err != nil {
+			return err
+		}
+		acc.IncompleteContent = append(acc.IncompleteContent[:0:0], incomplete...)
+		acc.Content = acc.Content[:event.Index]
 	}
 
 	return nil
+}
+
+// toBetaIncompleteContent returns the incomplete form of cb, which was cut off, if its
+// type has one.
+func toBetaIncompleteContent(cb BetaContentBlockUnion) ([]BetaIncompleteContentBlockUnion, error) {
+	partialJSON := string(cb.Input)
+	if partialJSON == cb.JSON.Input.Raw() {
+		// No input_json_delta arrived.
+		partialJSON = ""
+	}
+	refreshBetaContentBlockRaw(&cb)
+
+	raw, _ := sjson.SetRaw(cb.JSON.raw, "type", jsonString("incomplete_"+cb.Type))
+	switch cb.Type {
+	case "text":
+		if len(cb.Citations) == 0 {
+			raw, _ = sjson.SetRaw(raw, "citations", "null")
+		}
+	case "thinking":
+		raw, _ = sjson.Delete(raw, "signature")
+	case "tool_use", "server_tool_use", "mcp_tool_use":
+		raw, _ = sjson.Delete(raw, "id")
+		raw, _ = sjson.SetRaw(raw, "tool_use_id", jsonString(cb.ID))
+		raw, _ = sjson.Delete(raw, "input")
+		raw, _ = sjson.SetRaw(raw, "partial_json", jsonString(partialJSON))
+	default:
+		return nil, nil
+	}
+	var block BetaIncompleteContentBlockUnion
+	if err := block.UnmarshalJSON([]byte(raw)); err != nil {
+		return nil, err
+	}
+	return []BetaIncompleteContentBlockUnion{block}, nil
 }
 
 // refreshBetaContentBlockRaw overlays the delta-mutated fields onto the block's

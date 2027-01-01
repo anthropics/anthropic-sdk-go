@@ -23,7 +23,12 @@ func (c *child) stopTree() {
 }
 
 // PATHEXT is ignored: it can name script types, and those need a shell.
-func fileNamesFor(name string) []string { return []string{name + ".exe", name + ".com"} }
+func fileNamesFor(name string) []string {
+	if windowsProgram.MatchString(name) {
+		return []string{name}
+	}
+	return []string{name + ".exe", name + ".com"}
+}
 
 func isExecutableFile(path string) bool {
 	info, err := os.Stat(path)

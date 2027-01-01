@@ -419,14 +419,19 @@ const (
 // Confirmation of a deleted credential.
 type BetaManagedAgentsDeletedCredential struct {
 	// The unique ID of the deleted credential (`vcrd_...`).
+	//
+	// Deprecated: Use `vault_credential_id` instead; `id` always has the same value.
 	ID   string                                      `json:"id" api:"required"`
 	Type constant.VaultCredentialDeletedResponseType `json:"type" default:"vault_credential_deleted"`
+	// The unique ID of the deleted credential (`vcrd_...`).
+	VaultCredentialID string `json:"vault_credential_id" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		ID          respjson.Field
-		Type        respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		ID                respjson.Field
+		Type              respjson.Field
+		VaultCredentialID respjson.Field
+		ExtraFields       map[string]respjson.Field
+		raw               string
 	} `json:"-"`
 }
 

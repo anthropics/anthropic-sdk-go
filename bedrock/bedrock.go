@@ -252,11 +252,12 @@ var withPlatform = requestconfig.RequestOptionFunc(func(rc *requestconfig.Reques
 // carries 1024, or one more than the thinking budget if that is larger, unless
 // it sets its own with [option.WithJSONSet].
 //
-// Amazon Bedrock does not serve the User Profiles API, so a request to it
-// returns an error instead of being sent. A user profile ID on a Messages
+// Amazon Bedrock does not serve the User Profiles API, so its methods return an
+// error instead of sending a request. A user profile ID on a Messages
 // request is sent in the request body. A token counting request leaves it out.
-// Amazon Bedrock does not serve the Admin API either, so a request to it also
-// returns an error instead of being sent.
+// Amazon Bedrock does not serve the Admin API either, so its methods also return
+// an error. A request made with client.Get, client.Post and the like is always
+// sent.
 //
 // The option also serves the resources under client.Beta.Bedrock:
 //
@@ -299,6 +300,9 @@ func WithConfig(cfg aws.Config) option.RequestOption {
 		}
 		applied := rc.BaseURL
 		return rc.Apply(option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
+			if err := refusal(rc.OpenTelemetry.SpanRoute); err != nil {
+				return nil, err
+			}
 			// Options that follow this one can still replace the base URL.
 			derived := envBaseURL == "" && rc.BaseURL == applied
 			if requestconfig.Qualifiers(r)["bedrock"] == "true" && derived {
@@ -331,15 +335,20 @@ func resolveAuth(cfg aws.Config) aws.Config {
 	return cfg
 }
 
+// refusal is the error of an SDK method whose API Amazon Bedrock does not serve.
+// Only the request of an SDK method has a route.
+func refusal(route string) error {
+	if strings.HasPrefix(route, "/v1/user_profiles") {
+		return errors.New("bedrock: Amazon Bedrock does not serve the User Profiles API; manage user profiles with a first-party client")
+	}
+	if strings.HasPrefix(route, "/v1/organizations/") {
+		return errors.New("bedrock: Amazon Bedrock does not serve the Admin API; manage your organization with a first-party client")
+	}
+	return nil
+}
+
 func bedrockMiddleware(cfg aws.Config) option.Middleware {
 	return func(r *http.Request, next option.MiddlewareNext) (res *http.Response, err error) {
-		if strings.Contains(r.URL.Path, "/v1/user_profiles") {
-			return nil, errors.New("bedrock: Amazon Bedrock does not serve the User Profiles API; manage user profiles with a first-party client")
-		}
-		if strings.Contains(r.URL.Path, "/v1/organizations/") {
-			return nil, errors.New("bedrock: Amazon Bedrock does not serve the Admin API; manage your organization with a first-party client")
-		}
-
 		// The runtime takes the API version and the betas from the body.
 		runtime := requestconfig.Qualifiers(r)["bedrock"] != "true"
 

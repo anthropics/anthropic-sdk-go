@@ -37,6 +37,7 @@ type BetaOrganizationService struct {
 	RBACRoles              BetaOrganizationRBACRoleService
 	Plugins                BetaOrganizationPluginService
 	PluginMarketplaces     BetaOrganizationPluginMarketplaceService
+	Academy                BetaOrganizationAcademyService
 	Connectors             BetaOrganizationConnectorService
 	ConnectorRequests      BetaOrganizationConnectorRequestService
 	ConnectorRequestBlocks BetaOrganizationConnectorRequestBlockService
@@ -71,6 +72,7 @@ func NewBetaOrganizationService(opts ...option.RequestOption) (r BetaOrganizatio
 	r.RBACRoles = NewBetaOrganizationRBACRoleService(opts...)
 	r.Plugins = NewBetaOrganizationPluginService(opts...)
 	r.PluginMarketplaces = NewBetaOrganizationPluginMarketplaceService(opts...)
+	r.Academy = NewBetaOrganizationAcademyService(opts...)
 	r.Connectors = NewBetaOrganizationConnectorService(opts...)
 	r.ConnectorRequests = NewBetaOrganizationConnectorRequestService(opts...)
 	r.ConnectorRequestBlocks = NewBetaOrganizationConnectorRequestBlockService(opts...)

@@ -998,3 +998,12 @@ func WithDefaultBaseURL(baseURL string) RequestOption {
 		return nil
 	})
 }
+
+// RequestWithBody clones req around a replayable body.
+func RequestWithBody(req *http.Request, body []byte) *http.Request {
+	r := req.Clone(req.Context())
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	r.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(body)), nil }
+	r.ContentLength = int64(len(body))
+	return r
+}

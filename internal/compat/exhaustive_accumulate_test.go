@@ -8,7 +8,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 )
 
-// TestAccumulateExhaustive fails when the generated code gains a delta variant
+// TestAccumulateExhaustive fails when the generated code gains a variant
 // that Accumulate does not handle, so no new variant is dropped silently. On
 // failure, handle the named variant in Accumulate, then add it to the list.
 func TestAccumulateExhaustive(t *testing.T) {
@@ -23,6 +23,10 @@ func TestAccumulateExhaustive(t *testing.T) {
 	}{
 		{"deltas", anthropic.RawContentBlockDeltaUnion{}, deltas},
 		{"beta deltas", anthropic.BetaRawContentBlockDeltaUnion{}, append([]string{"compaction_delta"}, deltas...)},
+		{"beta incomplete content", anthropic.BetaIncompleteContentBlockUnion{}, []string{
+			"incomplete_mcp_tool_use", "incomplete_server_tool_use", "incomplete_text",
+			"incomplete_thinking", "incomplete_tool_use",
+		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			generated := variants(t, tt.union)
@@ -33,6 +37,13 @@ func TestAccumulateExhaustive(t *testing.T) {
 				t.Errorf("listed %s variants no longer generated %q: remove them", tt.name, stale)
 			}
 		})
+	}
+}
+
+func TestAutoResumeIterationsExhaustive(t *testing.T) {
+	handled := []string{"advisor_message", "compaction", "fallback_message", "message"}
+	if extra := diff(variants(t, anthropic.BetaIterationsUsageItemUnion{}), handled); len(extra) > 0 {
+		t.Errorf("new iteration variants %q: handle them in betaresumption's resumedTurn.Join, then list them here", extra)
 	}
 }
 
@@ -95,6 +106,17 @@ func TestAccumulateDeltaFieldsExhaustive(t *testing.T) {
 				t.Errorf("listed %s fields no longer generated %q: remove them", tt.name, stale)
 			}
 		})
+	}
+}
+
+func TestThreadResumeFieldsExhaustive(t *testing.T) {
+	handled := []string{
+		"Betas", "BillingPolicy", "CacheControl", "Compaction", "Container", "ContextManagement", "Diagnostics", "FallbackCreditToken",
+		"Fallbacks", "InferenceGeo", "MaxTokens", "MCPServers", "Messages", "Metadata", "Model", "Resumption", "ServerTimeoutMinutes",
+		"ServiceTier", "Speed", "StopSequences", "System", "Thinking", "ToolChoice", "Tools", "UserProfileID", "WorkspaceID",
+	}
+	if extra := diff(fields(anthropic.BetaMessageThreadSendParams{}), handled); len(extra) > 0 {
+		t.Errorf("new send fields %q: clear any that a resume must not send again in carriedOverrides, then list them here", extra)
 	}
 }
 

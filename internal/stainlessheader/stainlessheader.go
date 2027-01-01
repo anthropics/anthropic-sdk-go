@@ -24,6 +24,7 @@ const Header = "x-stainless-helper"
 type Value string
 
 const (
+	AutoResumeMiddleware      Value = "auto-resume-middleware"
 	BetaToolRunner            Value = "BetaToolRunner"
 	Compaction                Value = "compaction"
 	EnvironmentsWorkPoller    Value = "environments-work-poller"

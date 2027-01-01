@@ -32,7 +32,7 @@ func main() {
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(content)),
 		},
-		Model:         anthropic.ModelClaudeSonnet5_5,
+		Model:         anthropic.ModelClaudeSonnet5_6,
 		StopSequences: []string{"```\n"},
 	})
 	if err != nil {

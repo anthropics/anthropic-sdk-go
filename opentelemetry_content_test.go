@@ -743,6 +743,17 @@ func TestOpenTelemetryStreamFallbackModel(t *testing.T) {
 	}
 }
 
+func TestOpenTelemetryStreamFallbackModelAfterAnIncompleteBlock(t *testing.T) {
+	const start = "event: content_block_start\n"
+	cut := start + `data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"hm","signature":""}}` + "\n\n" +
+		"event: content_block_stop\n" + `data: {"type":"content_block_stop","index":0,"incomplete":true}` + "\n\n"
+	body := strings.Replace(fallbackStreamBody, start, cut+start, 1)
+
+	streamed, _ := streamedAndNot(t, "beta", body, fallbackMessageJSON)
+
+	wantAttrs(t, streamed, map[string]any{"gen_ai.response.model": "claude-fallback"})
+}
+
 func TestOpenTelemetryContentToolUseWithoutInput(t *testing.T) {
 	content := option.WithOpenTelemetryTracesContentMode(option.OpenTelemetryContentModeContent)
 	client, recorder := newTracedClient(t, respond(200, "application/json", messageJSON), content)

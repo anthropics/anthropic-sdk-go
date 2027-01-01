@@ -102,6 +102,13 @@ type BetaMessageThreadSendParams struct {
 	// Specifies the geographic region for inference processing. If not specified, the
 	// workspace's `default_inference_geo` is used.
 	InferenceGeo param.Opt[string] `json:"inference_geo,omitzero"`
+	// How many minutes the server works on the request: an integer from 15 to 60. The
+	// default is 60. The value is an upper bound and is not precise. A request that is
+	// still running at the timeout ends in a `timeout_error`. With `resumption`
+	// enabled, it ends with `stop_reason: "server_timeout"` instead, unless it has no
+	// new output or the server cannot stop it cleanly. A client that enables
+	// `resumption` can set its own timeout to the same value.
+	ServerTimeoutMinutes param.Opt[int64] `json:"server_timeout_minutes,omitzero"`
 	// The user profile ID to attribute this request to. Use when acting on behalf of a
 	// party other than your organization.
 	UserProfileID param.Opt[string] `header:"anthropic-user-profile-id,omitzero" json:"-"`
@@ -193,6 +200,12 @@ type BetaMessageThreadSendParams struct {
 	MCPServers []BetaRequestMCPServerURLDefinitionParam `json:"mcp_servers,omitzero"`
 	// An object describing metadata about the request.
 	Metadata BetaMetadataParam `json:"metadata,omitzero"`
+	// With `{"type": "enabled"}`, a response that stops at `max_tokens`, the server
+	// timeout, `pause_turn` or a refusal leaves any incomplete block out of `content`,
+	// and `stop_details.resumption` says whether a token continues the turn. After a
+	// refusal, the token is for another model. `{"type": "disabled"}`, the default,
+	// returns no token.
+	Resumption BetaResumptionParamUnion `json:"resumption,omitzero"`
 	// Determines whether to use priority capacity (if available) or standard capacity
 	// for this request.
 	//
@@ -320,6 +333,7 @@ func (r BetaMessageThreadSendParams) toBetaMessageNewParams() (params BetaMessag
 	params.Messages = r.Messages
 	params.Model = r.Model
 	params.InferenceGeo = r.InferenceGeo
+	params.ServerTimeoutMinutes = r.ServerTimeoutMinutes
 	params.UserProfileID = r.UserProfileID
 	params.WorkspaceID = r.WorkspaceID
 	params.Container = r.Container
@@ -333,6 +347,7 @@ func (r BetaMessageThreadSendParams) toBetaMessageNewParams() (params BetaMessag
 	params.Diagnostics = r.Diagnostics
 	params.MCPServers = r.MCPServers
 	params.Metadata = r.Metadata
+	params.Resumption = r.Resumption
 	params.ServiceTier = r.ServiceTier
 	params.StopSequences = r.StopSequences
 	params.System = r.System
@@ -349,6 +364,7 @@ func (r BetaMessageNewParams) toBetaMessageThreadSendParams() (params BetaMessag
 	params.Messages = r.Messages
 	params.Model = r.Model
 	params.InferenceGeo = r.InferenceGeo
+	params.ServerTimeoutMinutes = r.ServerTimeoutMinutes
 	params.UserProfileID = r.UserProfileID
 	params.WorkspaceID = r.WorkspaceID
 	params.Container = r.Container
@@ -362,6 +378,7 @@ func (r BetaMessageNewParams) toBetaMessageThreadSendParams() (params BetaMessag
 	params.Diagnostics = r.Diagnostics
 	params.MCPServers = r.MCPServers
 	params.Metadata = r.Metadata
+	params.Resumption = r.Resumption
 	params.ServiceTier = r.ServiceTier
 	params.StopSequences = r.StopSequences
 	params.System = r.System

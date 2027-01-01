@@ -87,7 +87,9 @@ type BetaOrganizationAnalyticsCostReportListParams struct {
 	// before the current UTC day.
 	StartingAt time.Time `query:"starting_at" api:"required" format:"date-time" json:"-"`
 	// End of range, exclusive. When omitted, defaults to the earlier of now and
-	// `starting_at` + 31 days. The range may span at most 31 days.
+	// `starting_at` + 31 days. The range may span at most 31 days. A `starting_at` or
+	// `ending_at` in the last second of a minute, such as 23:59:59, counts as the
+	// start of the next minute.
 	EndingAt param.Opt[time.Time] `query:"ending_at,omitzero" format:"date-time" json:"-"`
 	// Maximum number of time buckets per page. Defaults and caps vary by
 	// `bucket_width` (`1d`: default 7, max 31; `1h`: default 24, max 168; `1m`:

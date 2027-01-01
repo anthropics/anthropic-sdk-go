@@ -580,6 +580,25 @@ func TestAWSMiddlewareBodyReplayed(t *testing.T) {
 
 // --- User profiles ---
 
+func TestRawActionURLsRequestIsSent(t *testing.T) {
+	var sent string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { sent = r.URL.Path }))
+	t.Cleanup(server.Close)
+	client, err := NewClient(context.Background(), ClientConfig{APIKey: "test-key", WorkspaceID: "ws-123", BaseURL: server.URL})
+	if err != nil {
+		t.Fatalf("NewClient failed: %v", err)
+	}
+
+	raw := anthropic.NewClient(client.Options...)
+	path := "/v1/user_profiles/uprof_1/action_urls"
+	if err := raw.Post(context.Background(), path, map[string]any{}, nil); err != nil {
+		t.Errorf("POST %s failed: %v", path, err)
+	}
+	if sent != path {
+		t.Errorf("sent to %q, want %q", sent, path)
+	}
+}
+
 func TestUserProfilesCRUD(t *testing.T) {
 	ctx := context.Background()
 	tests := []struct {
